@@ -57,7 +57,7 @@ POST /api/roll/hit-location    { tableCode, attackRoll? }                    -- 
 POST /api/roll/critical        { location, criticalValue, suddenDeath? }     -- Table 6-3 → 6-4…6-7 / AP-7
 POST /api/roll/insanity                                                      -- WFRPCore:9-1 → an Insanity row
 POST /api/roll/fear            { targetRef, kind: fear|terror, modifier }    -- WP test; terror failure offers +1 IP
-POST /api/slaughter-margin     { statBlockSlug | characterId }               -- runs the simulation
+POST /api/slaughter-margin     { characterId }                              -- user-built only; corpus margins are baked
 ```
 
 `POST /api/roll*` are the encounter runner's workhorses. They are **stateless and cheap**; the encounter document is saved separately. Each returns the **full working** — dice, target, degrees, location, damage before and after TB + AP — because the GM is adjudicating, needs to see it, and will frequently overrule it.
@@ -76,5 +76,18 @@ POST /api/encounters/{id}/damage   { combatantId, amount, location, ignoreArmour
 - Book filtering applies to every rules list endpoint via the EF Core global query filter — never per-endpoint code.
 - Every authenticated endpoint requires the caller's `(Provider, ProviderSubjectId)` to be on the **allowlist**; a valid OAuth session alone is not enough.
 - Authorization on every character and encounter endpoint is ownership-based: `OwnerId == caller` before acting. `IsPublic` grants **read only, never write** — and only within the allowlisted set.
+- **Every reference a document carries is validated at the write boundary**, not just the document's owner: a referenced character must be owned by the caller or public; a referenced slug must resolve. Owning an encounter is not authority over what its combatants point at.
+- **Enrichment is assembled here, never calculated here.** Every game-meaningful value — including a skill's effective value — comes from `WFRP.Rules`. The projection layer shapes the response; it does no arithmetic.
+- Saved-character resolution goes through a **single resolver that ignores the book filter**. Handlers never reach the rules context directly on that path.
 - Anti-forgery on all state-changing requests.
 - A characteristic the creature does not possess serialises as `null`, never `0` and never omitted.
+- **`DELETE /api/characters/{id}` always succeeds for its owner.** No encounter blocks it, and nothing is soft-deleted or snapshotted. Encounters holding that reference degrade instead — see §6.
+- **`?books=` present and empty means an empty set**, not an absent parameter. Absent runs the fallback chain (`UserBookPreference`, then all); empty selects nothing and the response carries a flag saying so, so the client renders *no books selected* rather than *no results*. Falling through to "all" would make a content-gating filter fail open.
+- **A roll against a non-rollable table is a refusal, not an empty result.** `POST /api/roll` on a table whose `DieExpression` is null (`WFRPCore:9-2`, `WFRPCore:9-5`) returns `422` naming the code and that it is a lookup. A roll against an entry-less stub **follows `SupersededBy`** and rolls the successor, returning both codes so the substitution is visible — `WFRPCore:11-1` rolls `OWB:2-1`.
+- **`POST /api/generate/vampire` with `method: custom` validates its target before writing anything**: `baseCharacterId` must resolve, must be owned by the caller, must not already carry a `vampire` block, and must be living. A re-overlay returns `409`; it would stack Blood Gifts and re-roll `NDM:7-2` characteristics against an already-modified base.
+
+## 6. Unresolved references
+
+A combatant whose referenced character has been deleted serialises as a typed **unresolved reference** — the missing `id`, and the state the encounter still owns (`wounds`, `conditions`, `criticalValue`), which survives because it never lived in the stat block. `GET /api/encounters/{id}` returns `200` with that combatant marked, never a `500`.
+
+Any action needing the missing stat block returns a controlled refusal naming the `id`: `POST /api/roll/attack` with a dangling `attackerRef`, `POST /api/encounters/{id}/damage` where the amount would have to be derived rather than supplied. What does **not** need the stat block keeps working — a GM-supplied damage amount applies, and wounds stay directly editable, because the encounter owns those fields outright.

@@ -8,6 +8,8 @@ Two stores, two `DbContext`s, no cross-store joins. The rules store is a read-on
 
 Every content entity carries `SourceBookId` and a stable `Slug`.
 
+**Slugs are globally unique, bare, and permanent.** `SourceBook` carries a declared precedence (`WFRPCore` = 0, the core book is always correct); on a *new* collision the higher-precedence book keeps the bare slug and the loser takes `book:slug`. A committed slug registry outranks precedence — it records every slug ever issued, is never reassigned, and retired content leaves a **tombstone** row with an optional redirect rather than being deleted. Full rules in `ingestion.md` §2.17.
+
 ### 1.1 Core
 
 ```
@@ -97,6 +99,7 @@ SpecialRule(Id, Slug, Name, Text, SourceBookId)
 ```
 
 - **`Kind = Benchmark`** holds Johann Schmidt, so the slaughter-margin simulator loads its opponent from the same table as everything else rather than from a hard-coded literal.
+- **`SlaughterMarginComputed` is populated at build time**, not at runtime — the artifact is read-only, so a value that lives in it must be baked before it is sealed. The runtime endpoint serves user-built characters, which have no row here.
 - **Every column on `StatBlockCharacteristics` is nullable, and `NULL` is not `0`.** The books print `–` for a characteristic the creature does not possess and `0` for one it possesses at zero, and the difference is mechanical: a Skeleton (`–` Int/WP/Fel) can never take or fail a test on those, while a Zombie (`0%` BS, `–` Int) *can* be asked to shoot and simply always fails. `Mindless` depends on exactly this. The parser must not default `–` to zero, the API must serialise it as `null`, and the renderer must print `–`.
 - **`SpecialRule` is deduplicated.** Bestiary entries cross-reference each other: `*Blood Drain:* See Blood Dragon Vampire for rules.` The API must return the rule text, never the pointer. The parser resolves these at ingest; an unresolved reference **fails the build**.
 
@@ -147,6 +150,14 @@ The rest of Chapter IX needs **no new schema** — every table is an ordinary `R
 | `WFRPCore:9-5` | Encounter Difficulty | keyed by difficulty label → xp; ingested, no v1 feature reads it |
 | *(unnumbered)* | Host of Fiends daemon aspect | d100, defined inline inside the disorder's description |
 
+
+**A table that cannot be rolled refuses the roll; it never returns an empty result.** Two shapes carry that meaning and each has its own answer.
+
+- **`DieExpression` is null** — the table is a lookup, not a roll table, and the null is the schema saying so. `WFRPCore:9-2` is keyed by Heal difficulty and `WFRPCore:9-5` by difficulty label. A roll against either is a category error and is refused, naming the code and the fact that it is a lookup. Returning an arbitrary or empty row would invent a result the book does not have. Only `9-2` is reachable in v1; nothing reads `9-5` yet.
+- **The table is an entry-less stub** — it exists so a historical citation resolves, and it carries `SupersededBy`. A roll **follows the redirect and rolls the successor**, returning both codes so the substitution is visible rather than silent. `WFRPCore:11-1` therefore rolls `OWB:2-1`. The redirect is already in the schema; declining to use it would throw away information the row is holding.
+
+A stub with no `SupersededBy` has neither answer available and fails the ingest, alongside the other structural assertions — the stub mechanism exists to keep every reference resolving, so a stub that resolves to nothing defeats it.
+
 Several disorders carry live mechanics rather than flavour (Blasphemous Rage, The Fear, Mandrake Man, Terrible Thirstings, The Glorious Corruption, Host of Fiends, Wheel of Dread and Pleasure). Those effects live in `Insanity.Description` as text; the engine reads them for display, not for automated application — the GM applies them.
 
 ---
@@ -177,7 +188,8 @@ Stores **slugs and deltas only** — never denormalised rule text, never a copie
   "schemaVersion": 1,
   "name": "Grethe Vogel",
   "kind": "npc",
-  "race": "human",              // Wood Elf displays as such, resolves to "elf" for rules
+  "race": "human",              // a Race SLUG. "wood-elf" is a legal value; the Race
+                                // entity carries the label and the table column key
   "sex": "female",
   "books": ["WFRPCore", "OWB"], // books active when created; informational
 
@@ -207,7 +219,7 @@ Stores **slugs and deltas only** — never denormalised rule text, never a copie
   "spells": [ { "spellSlug": "magic-dart" } ],
   "vampire": null,               // or { "type": "von-carstein", "bloodGifts": [...] }
 
-  "state": { "wounds": 12, "insanity": 0, "fate": 2 },
+  "state": { "wounds": 12, "insanity": 0, "fate": 2, "fortune": 2 },
   "xp": { "total": 400, "spent": 300 },
   "notes": ""
 }
@@ -217,13 +229,36 @@ Insanities are tracked as `insanities: [{ insanitySlug, gainedFrom }]` alongside
 
 ### 2.2 Base vs. advances
 
-`baseCharacteristics` and `advances` are stored separately and **never merged on write**. The current value is always `base + advance`, computed, never persisted. `careerHistory[].advancesTaken` records **which career** each advance was bought under, which is what the rules actually constrain — you may only buy advances your current career's scheme allows.
+`baseCharacteristics` and `advances` are stored separately and **never merged on write**. The current value is always `base + advance`, computed, never persisted. `careerHistory[].advancesTaken` records **which career** each advance was bought under. This is **provenance and history, not a validation input**: advances are measured against the Starting Profile and career schemes do not stack, so legality depends only on the total `advance` already stored and the **current** career's scheme value for that characteristic. See `rules-engine.md` §3.
 
 Derived values — SB, TB, encumbrance, armour points per location, wounds maximum — are **never** stored. They are computed by the rules engine from the document plus the rules DB.
 
+**`baseCharacteristics` + `advances` is the profile — what the character *is*. `state` is what is currently true in play.** It is *not* a uniform max/current split; that holds only for Wounds. Reading it as one pair for all three is the mistake the shape invites:
+
+| | `baseCharacteristics` (+ `advances`) | `state` | Relationship |
+|---|---|---|---|
+| **W** | together the **wounds maximum**, derived, never stored as such | current wounds | max / current |
+| **IP** | **starting** IP — 0 for a PC, non-zero for some stat blocks | current accumulated IP | start / accumulator — **no maximum exists** |
+| **FP** | the **Table 2-3 starting roll**, history only | the **current owned total** | history / live total — **no maximum exists** |
+| **Fortune** | — | today's unspent pool | max is `state.fate` |
+
+- **Wounds.** `0 ≤ state.wounds ≤ base.W + advances.W`, asserted on save. The lower bound is real: damage exceeding remaining wounds lands the combatant at 0 and converts the excess to a Critical Value, so wounds never go negative.
+- **Insanity has no cap.** The 6-IP breaking point is a **threshold constant, not a maximum** — a character can sit at 12 IP. See `rules-engine.md` §3b.
+- **Fate is not a current-out-of-max.** Spent Fate Points are *lost permanently*, so spending decrements the real total; `state.fate` moves down when spent and up when awarded for heroic action. `baseCharacteristics.FP` is only the starting roll.
+- **`state.fortune` is the one true max/current pair** — a daily renewable pool equal to the character's Fate Points, recalculated at the start of each day (`Combat.md`, Fate and Fortune Points). Three of its four spend modes are in-combat, so the encounter runner reads and writes it.
+- **`advances.IP` and `advances.FP` are forbidden by the schema.** No core career advances either — `Careers List Core.md` has no `Secondary: … IP +n` or `FP +n` — and Chapter IX states outright that Fate Points may never be bought with Experience Points.
+
+**`race` is a Race slug, and the specific value is what is stored.** A Wood Elf character stores `"race": "wood-elf"`; the `Race` entity carries the display label (`Wood Elf`) and the **table column key** (`elf`). Table 2-1's columns are Dwarf, Elf, Halfling and Human — there is no Wood Elf column — and Table 2-5 and the `RaceRestriction` derived from it key the same way, while the random-race table rolls *Wood Elf* directly. So the specific value is what the character has and the general value is what the tables need. Storing both would be two owners of one fact, the exact drift the slug rule exists to prevent; deriving the column key costs a lookup. A sourcebook that adds a race with its **own** Table 2-1 column simply sets that race's column key to itself.
+
 ### 2.3 Schema versioning
 
-`schemaVersion` is mandatory. Migration is a pure function `v(n) → v(n+1)` applied on read; the document is rewritten on next save. No in-place database migration of `jsonb`.
+`schemaVersion` is mandatory **on both user documents — the character and the encounter — and this section governs both.** Migration is a pure function `v(n) → v(n+1)` applied on read; the document is rewritten on next save. No in-place database migration of `jsonb`.
+
+**The two documents version independently.** Nothing couples their counters. An encounter's combatants hold **references**, never copies — `{ "type": "character", "id": … }` or `{ "type": "statblock", "slug": … }` — so a character migrating from v1 to v2 never forces an encounter migration, and slug tombstones already cover a reseed. An encounter's schema changes only when the encounter's own fields change.
+
+**There is no discard path for an un-migratable encounter.** Encounters feel ephemeral, which invites a "just drop it" branch. A migration that cannot run is a bug, not a state to design for.
+
+**Each version's shape is a committed JSON Schema in `/data/schema/`, one per document type per version** — `character.v1.schema.json`, `encounter.v1.schema.json`. The writer validates against the schema for the version it is writing, before persisting. A new version is a new schema file, never an edit to an existing one — otherwise nothing owns the field names that C# writes and TypeScript reads, and a rename surfaces at runtime only for a character that happens to exercise it. Seed JSON regenerates; saved characters do not.
 
 ### 2.4 Encounter document
 
@@ -244,6 +279,12 @@ Derived values — SB, TB, encumbrance, armour points per location, wounds maxim
 
 A combatant referencing a `statblock` is a **live reference, not a copy** — the same swap-safety rule as §2.1. Per-combatant mutable state (wounds, conditions) lives in the encounter, not in the stat block.
 
+**A reference that stops resolving is a state, not a crash.** Deleting a character or NPC always succeeds — there is no soft-delete, no tombstone and no snapshot on this side of the store, and an existing encounter is never a veto over the owner's decision. The dangling combatant is what absorbs the loss, and it absorbs it cheaply: because mutable state lives here and not in the stat block, `wounds`, `conditions` and `criticalValue` survive the deletion untouched. Only the derived stat block is gone.
+
+Resolution therefore returns a typed **unresolved reference** for that combatant rather than throwing. The runner renders the slot with its surviving state and an unresolved marker; wounds stay directly editable, as they are for every combatant; the GM may drop the combatant. Any action needing stat-block data — a roll on its behalf, an enrichment read — returns a controlled refusal naming the missing `id`, in keeping with the core's rule that refusals are values, not exceptions.
+
+This is the read-boundary counterpart to the write-boundary validation in §2.1: writes guarantee a reference resolved *when it was made*, and nothing can guarantee it still does.
+
 ### 2.5 Ownership
 
 A `Character` belongs to exactly one `AppUser`. `IsPublic` allows read-only sharing by link. No sharing model beyond that in v1 — no groups, no co-editing.
@@ -251,6 +292,8 @@ A `Character` belongs to exactly one `AppUser`. `IsPublic` allows read-only shar
 ### 2.6 Book filtering
 
 Every rules table carries `SourceBookId`. A request-scoped `IBookFilter` — populated from `?books=WFRPCore,OWB`, falling back to `UserBookPreference`, falling back to all — drives an **EF Core global query filter** on `RulesDbContext`. Filtering is therefore implemented once and cannot be forgotten in a new endpoint.
+
+**Absent and empty are different.** `?books=` omitted runs the fallback chain above. `?books=` present and empty is an **explicit empty set** and is honoured as such. Falling through to "all" on an empty value would mean deselecting every book shows everything — a content-gating filter failing *open*, silently, while looking like success. The response flags an empty selection distinguishably so the client can render *no books selected* rather than *no results*, and the empty set never reaches the saved-character resolver, which ignores query filters on every path regardless.
 
 Saved characters are exempt: a character created with OWB active still resolves its OWB content even if the user later disables OWB. Disabling a book hides content from *pickers*; it does not corrupt existing records. The UI flags such content as "from a disabled book".
 

@@ -8,6 +8,10 @@ markdown (source of truth) → python parsers → /data/seed/*.json (committed) 
 
 Each parser has **golden-file tests**: a fixed input excerpt and a checked-in expected JSON output.
 
+**A JSON Schema owns the wire format.** `/data/schema/` holds one schema per seed file type. Python validates its output *before writing*; the C# loader validates its input *before loading*. Neither language's types are the contract — otherwise a field renamed in Python surfaces as a null in C# at load time, which is a break discovered in the language that did not make the mistake. The same directory holds one schema per version of the character and encounter documents; a migration's `v(n)` shape *is* its schema file, and a new version is a new file rather than an edit to an existing one.
+
+**Margins are baked here, not at runtime.** The build computes every corpus stat block's slaughter margin and writes it into the artifact, and the 80%-within-one-step calibration runs as a **build gate** — if it regresses, the build fails and no artifact ships. See `rules-engine.md` §5.
+
 ---
 
 ## 1. Source data inventory
@@ -58,6 +62,8 @@ The repository already contains the extracted rulebook Markdown. It is the input
 Six numbers, twelve tables. Every prose reference is file-local and unambiguous to a reader, but a database keyed on `7-4` alone silently returns the wrong table half the time.
 
 **Fix:** namespace every table code by source book — `OWB:2-1` vs `WFRPCore:2-1`, `NDM:7-4` vs `WFRPCore:7-4` — and keep the human-facing display name separate from the lookup key. **Never key a table by its bare number.** The parser derives the book prefix from the file's provenance header (§2.14), not from guesswork.
+
+**The same collision exists for entity slugs, and is solved differently.** Table codes are namespaced because the book prints the number; entity slugs stay **bare and globally unique** because a character document references them and every extra qualifier is permanent noise. See §2.17.
 
 **2.5 — Off-by-one in the two new tables.** As originally written:
 
@@ -164,6 +170,21 @@ The added header follows the `Combat.md` form and declares the namespace the cha
 
 Parser consequences: assert exactly **one** definition of `WFRPCore:9-1` across the corpus, still **20** disorders, and the five Chapter IX tables `WFRPCore:9-1` through `9-5` plus the unnumbered Host of Fiends daemon-aspect table.
 
+**2.17 — Slug identity, precedence, and the frozen registry.** Entity slugs are **globally unique and bare** (`hand-weapon`, `agitator`), because a saved character references them forever and every qualifier is permanent noise.
+
+`SourceBook` carries a **declared integer precedence**; `WFRPCore` is rank 0 — the core book is always correct. On a slug collision the higher-precedence book keeps the bare slug and the loser takes a book-qualified one (`ndm:hand-weapon`). A collision between two books of **equal** precedence **fails the ingest**: there is no natural winner, and file-walk order is not an answer.
+
+**`/data/slugs/` holds a committed registry of every slug ever issued, and it outranks precedence.** The parser reads it, reuses existing assignments, appends new ones, and **never reassigns**. Precedence applies *only* when issuing a slug the registry has never seen. Two consequences:
+
+- An ingest run whose corpus is **missing a book the registry holds assignments for fails outright**. Precedence computed over a subset would reassign a slug the registry already owns — a partial corpus cannot produce a shippable artifact.
+- Content removed or renamed in a later ingest leaves a **tombstone** row carrying the retired slug and, where one exists, a redirect to its replacement. Nothing is hard-deleted from the artifact, so no reseed can break a saved character.
+
+**2.18 — Record counts move to a per-book manifest.** The absolute per-corpus counts (113 careers, 196 spells) cannot coexist with "adding a book needs no code change": the next book breaks them. `/data/manifest/` holds expected counts per book per entity family, and a new book adds a row.
+
+The manifest carries **two numbers — live and retired — and both are asserted.** A single count is ambiguous once §2.17's tombstones exist: counting live rows fails the build on a correct retirement, while counting all rows passes a build in which four rows quietly changed identity. A retirement is therefore a deliberate two-number manifest edit, visible in the diff.
+
+**Structural assertions stay absolute** and are book-agnostic: range contiguity and non-overlap over `1..N`; no two tables sharing a namespaced code; every `Table N-M` prose reference resolves; every content row attributable to a book; no unresolved special-rule cross-reference; seed validates against its schema. No allowlists, no documented skips. Adding a sourcebook edits **data**, never assertions.
+
 ---
 
 ## 3. Known content gaps
@@ -187,12 +208,13 @@ Consequence: all four app sections are unblocked, Fear and Terror are real mecha
 ## 4. Adding a sourcebook
 
 1. Add the extracted Markdown to `Sources/`.
-2. Add a row to `SourceBook` with the book's code.
-3. Run the ingest. Existing parsers handle careers, stat blocks, spells, equipment and tables, because the source formats are consistent across books.
-4. Review the JSON diff. Commit.
+2. Add a row to `SourceBook` with the book's code **and its precedence rank** (§2.17).
+3. Add the book's expected live and retired counts to `/data/manifest/` (§2.18).
+4. Run the ingest. Existing parsers handle careers, stat blocks, spells, equipment and tables, because the source formats are consistent across books. New slugs are appended to the registry; a bare-slug collision against an existing book resolves by precedence.
+5. Review the JSON diff — including the registry additions. Commit.
 
 No schema change. No code change. No frontend change — the book appears in the filter automatically, its careers appear in the graph, its spells in the lore lists, its creatures in the bestiary.
 
-The three design choices that make this true: `SourceBookId` on every content row, the generic `RandomTable` engine, and slug-based references.
+The design choices that make this true: `SourceBookId` on every content row, the generic `RandomTable` engine, slug-based references, and counts held as data rather than as assertions.
 
 New content **types** — a book introducing, say, a new kind of mutation record — do require schema work. That is expected, and it is the boundary of the claim.

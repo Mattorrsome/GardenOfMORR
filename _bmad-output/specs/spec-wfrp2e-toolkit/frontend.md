@@ -41,13 +41,24 @@ Left pane: the build steps. Right pane: a live, fully enriched stat block previe
 
 A row per combatant: name, wounds bar, conditions, and quick-roll buttons for each weapon and each trained skill. Clicking an attack rolls WS/BS, reverses the digits for hit location on that creature's table, rolls damage including Ulric's Fury, and shows the result before and after TB + AP — **as a suggestion**. The GM applies it, edits it, or ignores it. **Wounds are directly editable at all times; nothing is computed behind the GM's back.**
 
-When a combatant drops to 0 Wounds the app **offers** a critical roll (full effect, or Sudden Death) and, on a critical, offers the resulting Insanity Point. Offers, not applies.
+When damage **strictly exceeds** a combatant's remaining Wounds the app **offers** a critical roll (full effect, or Sudden Death) and, on a critical, offers the resulting Insanity Point. Offers, not applies. Damage exactly equal to remaining Wounds is **not** a critical - the combatant sits at 0 with nothing offered. Wounds floor at 0, never negative; leftover damage becomes `CriticalValue`, capped 1-10. Once at 0, any further damage exceeds 0 and always crits. See `rules-engine.md` step 6.
+
+
+**A combatant whose character was deleted is a state, not a crash.** Deletion is never blocked by an open encounter, and nothing is snapshotted, so the reference simply stops resolving. The row survives: wounds, conditions and `criticalValue` live in the encounter document and are untouched by the deletion — only the stat block is gone. Render the row with its state and an unresolved marker, keep wounds directly editable, and let the GM drop it. The quick-roll buttons, which need the stat block, disable with the reason shown rather than failing on click. One dead reference never takes down the encounter.
 
 A running log of everything rolled, with manual entries allowed. Keyboard-first: next turn, roll, apply damage without touching the mouse.
 
 ## 4. Career Viewer
 
 A filterable list and a directed graph built from `CareerExit` edges — `/api/careers/graph` returns nodes and edges directly, so the client only lays out. Selecting a career highlights its entries and exits and offers "path from X to Y" (shortest path over the exit edges), which is the question a player actually asks.
+
+---
+
+## 4a. Book selection
+
+`/settings` toggles active source books, and **deselecting every book is honoured, not reinterpreted**. An empty selection returns nothing from every rules endpoint, which is correct and must not be silently upgraded to "all" — that would be the content filter failing open. The API flags an empty selection distinguishably, so every list renders **"No books selected"** with a link back to settings, never the ordinary "no results" empty state. The two look nothing alike on purpose: one is a filter the GM set, the other is a search that found nothing.
+
+Saved characters are exempt from the filter entirely, so an empty selection never blanks or corrupts an existing sheet.
 
 ---
 
@@ -82,7 +93,7 @@ Three variants of the book's "stone slab" (`--slab` `#DAD6C8`), which the source
 ### Density, print, responsive
 
 - **Density:** tables over cards. A GM comparing six goblins wants rows, not a card grid.
-- **Print stylesheet is a first-class deliverable.** GMs print stat blocks. `@media print` gives clean black-on-white — parchment and slab fills drop out, the stat-block black bar becomes a 1px rule with black-on-white text — no chrome, one stat block per page break.
+- **Print stylesheet is a first-class deliverable.** GMs print stat blocks. `@media print` gives clean black-on-white — parchment and slab fills drop out, the stat-block black bar becomes a 1px rule with black-on-white text — no chrome, and a page break **between** stat blocks. **Every disclosure is forced open on print and export**, regardless of screen state: a printed compact block is exactly the book being escaped. A fully expanded NPC runs two to three sheets, which is accepted because printing is a prep-time activity, not a mid-session one. `EXPERIENCE.md` owns the behaviour.
 - **Responsive down to tablet** — this gets used at the table, not only at a desk. Below tablet, the encounter runner degrades to a **single-combatant focus view** rather than a squeezed table. Any table wider than its container scrolls inside its own `overflow-x: auto`; the page body never scrolls sideways.
 - **Texture** is a subtle CSS gradient or one self-authored tileable noise layer at no more than ~4% luminance variance. The book's parchment mottle is low-amplitude; heavy texture reads as a skin. The ornamental woodcut borders are **not** reproduced (GW IP) — the frame is evoked structurally with `--woodcut` double rules and `--terracotta` corner marks.
 

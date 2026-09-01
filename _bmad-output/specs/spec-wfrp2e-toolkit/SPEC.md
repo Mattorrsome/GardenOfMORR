@@ -9,6 +9,9 @@ companions:
   - frontend.md
   - verification.md
   - phasing.md
+  - ../../planning-artifacts/architecture/architecture-GardenOfMORR-2026-09-01/ARCHITECTURE-SPINE.md
+  - ../../planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/DESIGN.md
+  - ../../planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/EXPERIENCE.md
   - ../../../Sources/Style.md
 sources:
   - ../../../Sources/Spec.md
@@ -43,7 +46,7 @@ sources:
 
 - **CAP-5 — NPC Maker**
   - **intent:** An NPC or monster is built by any of four entry paths — from scratch under PC rules, from a Common NPC template, from a bestiary stat block, or from a creature stat block with a creature career layered on.
-  - **success:** Each path produces a saved, legal character document, with a live enriched stat block preview on screen that is byte-identical to what prints and exports.
+  - **success:** Each path produces a saved, legal character document, with a live enriched stat block preview rendered by the *same component* that prints and exports — identical in content, differing only in that print forces every disclosure open.
 
 - **CAP-6 — Vampire creation path**
   - **intent:** A toggled NDM path builds a vampire by its own tables, including overlaying the vampire template onto an already-generated living NPC.
@@ -83,7 +86,7 @@ sources:
 
 - **CAP-15 — Slaughter margin computation**
   - **intent:** Any stat block or user-built NPC gets an estimated Slaughter Margin, computed rather than looked up, since user-built creatures have no printed value.
-  - **success:** The label mapping reproduces the 85 printed margins within one difficulty step for at least 80% of them — a unit test, not a judgement call — and `Impossible` is detected structurally, not statistically. Printed and computed values display side by side, the computed one labelled an estimate.
+  - **success:** The label mapping reproduces the 85 printed margins within one difficulty step for at least 80% of them, asserted as a **build gate** — if it regresses the build fails and no artifact ships. Corpus margins are baked into the artifact at build time; the runtime endpoint serves user-built characters only. `Impossible` is detected structurally, not statistically. Printed and computed values display side by side, the computed one labelled an estimate.
 
 - **CAP-16 — Authentication and access**
   - **intent:** An allowlisted user signs in with an existing Google or Discord account, owns their characters and encounters, and may share a character read-only by link within that closed set.
@@ -95,25 +98,35 @@ sources:
 
 - **CAP-18 — Book-faithful presentation**
   - **intent:** Stat blocks and rules read like the source book on screen and on paper, because that is how a GM already reads them.
-  - **success:** The print stylesheet yields clean black-on-white, one stat block per page break, no chrome; the on-screen stat block uses the book's black header bar and neutral grey cells; the design-system checks in `verification.md` pass.
+  - **success:** The print stylesheet yields clean black-on-white with no chrome and a page break **between** stat blocks; every disclosure is forced open on print and export, so a printed sheet carries no bare names; the on-screen stat block uses the book's black header bar and neutral grey cells; the design-system checks in `verification.md` pass.
 
 ## Constraints
 
 - User documents store **slugs and deltas only** — never denormalised rule text, never a copied damage value. Nothing is copied, so nothing can go stale.
-- The rules DB is a read-only build artifact regenerated on every ingest, so all cross-store references use **stable slugs, never integer surrogate keys**. Violating this silently corrupts every saved character on the next reseed.
+- The rules DB is a read-only build artifact regenerated on every ingest, so all cross-store references use **stable slugs, never integer surrogate keys**. Violating this silently corrupts every saved character on the next reseed. Nothing writes to the artifact at runtime.
+- Entity slugs are **globally unique and bare**, and a **committed slug registry** is authoritative: it records every slug ever issued, is never reassigned, and outranks book precedence. `SourceBook` carries a declared precedence with `WFRPCore` at rank 0; on a *new* collision the higher-precedence book keeps the bare slug and the loser takes a book-qualified one. Equal-precedence collision fails the ingest, as does a corpus missing a book the registry holds assignments for. Retired content leaves a **tombstone** with an optional redirect; nothing is hard-deleted. A slug is a permanent public API.
+- All rules logic is a **functional core** — `WFRP.Rules` references no project and no framework package, takes randomness and time as injected parameters rather than ambient calls, and returns rule refusals as values carrying the rule text rather than exceptions. Every simulation records its seed, so a failed calibration is replayable. The 10,000-duel simulator is what forces this.
+- **A committed JSON Schema owns every document shape that crosses a language or a version**: each seed file type, and each version of the character and encounter documents. Neither Python's nor C#'s types are the contract, and a migration's `v(n)` shape *is* its schema file.
+- Career **choice groups are resolved only in the core**, from the injected die source or an explicit caller-supplied selection. The client presents and collects; it never invents a choice. Unresolved is a legitimate persisted state.
+- Every **cross-entity reference is validated at the write boundary**: a referenced character must be owned by the caller or public; a referenced slug must resolve. Owning an encounter is not authority over what its combatants reference.
+- **Deleting a character or NPC always succeeds**, and an encounter that referenced it degrades in a controlled way rather than blocking the delete or preserving a corpse. There is no soft-delete and no snapshot: the reference simply stops resolving. Because per-combatant mutable state already lives in the encounter document and never in the stat block, the encounter keeps wounds, conditions and `criticalValue` intact — only the derived stat block is lost. Resolution of a dangling combatant returns a typed *unresolved reference* rather than throwing, every stat-block-dependent action on that combatant returns a controlled refusal carrying the missing id, and the GM may still edit wounds directly or drop the combatant. Deletion is an owner's decision and an old encounter is not a veto over it.
+- **A roll against a table that cannot be rolled is an error, never an empty result.** Two cases, two answers. A roll against an entry-less stub follows its `SupersededBy` redirect and rolls the successor, reporting both codes so the substitution is visible — `WFRPCore:11-1` therefore rolls `OWB:2-1`. A roll against a table whose `DieExpression` is null is a category error and is refused: those tables (`WFRPCore:9-2` keyed by Heal difficulty, `WFRPCore:9-5` keyed by difficulty label) are lookups, and a null die expression is the schema saying so.
+- **The vampire overlay is guarded by a single precondition on the target**, checked once before anything is written: the target must not already carry a `vampire` block, and must be living. Both refusals are the same rule — the customisation method is defined as overlaying onto an existing living NPC. Re-overlay would stack Blood Gifts and re-roll `NDM:7-2` characteristics against an already-modified base, producing a character that looks legal and is arithmetically impossible.
+- **An empty `?books=` is an explicit empty set, not an absent parameter.** Absent runs the fallback chain — `UserBookPreference`, then all; present-and-empty is honoured as selecting nothing. Falling through to "all" would make deselecting every book show everything, which is a content-gating filter failing *open*. The empty selection is flagged distinguishably in the response so the client renders *no books selected* rather than *no results*, and it never reaches the saved-character resolver, which ignores query filters regardless.
 - Two `DbContext`s — SQLite for rules, PostgreSQL for user data — and **no cross-store joins**.
 - All rules logic lives once in the `WFRP.Rules` C# library, with no ASP.NET dependency. The frontend mirrors only the sub-ten-line derivation formulas needed for live form feedback; C# remains authoritative and validates on save.
 - Book filtering is an **EF Core global query filter**, so it is implemented once and cannot be forgotten in a new endpoint.
-- Saved characters are **exempt** from the book filter. Disabling a book hides content from pickers; it never corrupts existing records.
+- Saved characters are **exempt** from the book filter. Disabling a book hides content from pickers; it never corrupts existing records. **The exemption is as centralised as the filter**: saved-character resolution goes through a single resolver that always ignores query filters, and handlers never touch the rules context directly on that path. Otherwise the exemption is the one place the filter's "cannot be forgotten" guarantee inverts into "must be remembered".
+- **One environment**, structured logs to stdout, no metrics or tracing or error-reporting service — an allowlisted handful of users carries no uptime obligation. Postgres migrations run as an **explicit deploy step**, never on application startup: a failed migration on a cold-starting container is the one failure a restart cannot fix.
 - A characteristic of `NULL` is **not** `0`, end to end — parser, API serialisation and renderer. A Skeleton can never test Int/WP/Fel; a Zombie tests BS at zero and always fails. `Mindless` depends on exactly this.
 - Table lookup keys are **namespaced by source book**; never key a table by its bare number. WFRPCore Ch. VII and NDM Ch. VII collide across six numbers, and `Table 2-1` means two different things in two books.
 - Never cite a table by bare number across files — always number plus title. An unqualified cross-file reference is an ingest failure.
-- The ingest **fails the build** on: content with no resolvable source book, an unresolved special-rule cross-reference, an unresolved `Table N-M` prose reference, a random table whose ranges are not contiguous and non-overlapping over `1..N`, two tables sharing a namespaced code, or a record-count assertion mismatch. These assertions stay **absolute** — no allowlists, no documented skips. They have already caught a real regression in newly added source.
+- The ingest **fails the build** on: content with no resolvable source book, an unresolved special-rule cross-reference, an unresolved `Table N-M` prose reference, a random table whose ranges are not contiguous and non-overlapping over `1..N`, two tables sharing a namespaced code, seed that fails its schema, or a manifest count mismatch. The **structural** assertions in that list stay **absolute and book-agnostic** — no allowlists, no documented skips. They have already caught a real regression in newly added source. **Per-book record counts live in a committed manifest** carrying live *and* retired counts per entity family, both asserted — a single count is ambiguous once tombstones exist. Adding a sourcebook therefore edits data, never assertions.
 - Seed JSON is **committed**, so a parser regression appears in `git diff` as 400 changed careers rather than a mystery at runtime.
 - Career skill/talent/trapping lists are stored as **choice groups with a `GroupIndex`**, not flat strings. Rows sharing a `GroupIndex` are alternatives; a single-row group is mandatory.
 - The application **never runs combat**, enforces the action economy, or overrules the GM. It tracks state, rolls on request, and offers. This holds for Fear, Terror and Insanity Points too — the app offers the test and the consequence; the GM applies it.
-- Derived values — SB, TB, encumbrance, armour points, wounds maximum, wound state — are computed, **never persisted**.
-- Character documents carry a mandatory `schemaVersion`; migration is a pure function `v(n) → v(n+1)` applied on read and rewritten on next save. No in-place `jsonb` migration.
+- Derived values — SB, TB, encumbrance, armour points, wounds maximum, wound state — are computed, **never persisted**. **Every value with game meaning is computed in the core**, enrichment arithmetic included: the API is obliged to *return* enrichment, not to *compute* it, so the projection layer assembles and shapes but never calculates. The client's mirrored whitelist and the core are tested against **one committed fixture file**, never transcribed constants.
+- **Both user documents** — character and encounter — carry a mandatory `schemaVersion` and version **independently**; migration is a pure function `v(n) → v(n+1)` applied on read and rewritten on next save. No in-place `jsonb` migration.
 - **Access is allowlisted** and the site is served `noindex, nofollow`. Signing in with a valid Google or Discord account is necessary but not sufficient.
 - **No passwords** are stored in any form, and provider **email is not stored** — it is not needed, and storing it creates a data-protection obligation the app has no use for.
 - Client secrets live in .NET user-secrets locally and environment variables in production — never in `appsettings.json`, never in the repo.
@@ -145,3 +158,11 @@ A GM generates a random Human NPC with three Outlaw advances, saves it, reloads 
 
 - `Sources/Spec.md` is the sole intent source of record. `Sources/Brainstorming.md` is superseded wherever the two differ, since the spec explicitly documents and corrects the brainstorm's dice-range and authentication defects.
 - The allowlist is small and hand-maintained. No invitation flow, quota, or self-service request path is specified; adding a user is an operator action.
+- Mid-session reading happens **on screen**; printing is a prep-time activity. This is why fully-expanded multi-sheet printouts are acceptable — nobody waits at the table while they come out. Ratified indirectly through the key journey, not stated outright.
+- Stack rows carrying a pinned number were web-verified 2026-09-01. TanStack Query, Zod, Playwright (.NET), xUnit and Vitest were **not** individually verified and are pinned by lockfile rather than by this spec.
+
+## Open questions
+
+One question remains, and it is not a rules ambiguity — the corpus cannot settle it because it is a measurement. It blocks story 24 only, in phase 2. The four sub-questions previously bundled here as *reference lifecycle* were resolved 2026-09-01 and now sit in Constraints; they were four unrelated decisions sharing one label, blocking stories 3, 9, 18 and 27 in three different phases.
+
+- **PDF memory ceiling.** Playwright launches Chromium in a 512 MB free-tier container, and forced-open disclosures make pages larger than the ~300 MB *disk* estimate accounted for. Revisit on first OOM; `export.md` covers the need until then.

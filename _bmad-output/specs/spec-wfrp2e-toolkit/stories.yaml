@@ -1,4 +1,37 @@
 - id: "1"
+  title: Identity and contract foundations
+  description: >-
+    Establish the shapes everything downstream validates against: the slug registry with
+    book precedence ranks, the JSON Schema per seed type and per user-document version,
+    the per-book manifest format, and the tombstone row shape. No parsers.
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    These are the shapes six parsers and two languages will validate against, so getting
+    them wrong is expensive to unwind. Spine AD-4 through AD-7 specify them.
+
+    SLUGS: globally unique and bare. SourceBook carries a declared integer precedence,
+    WFRPCore at rank 0 - the core book is always correct. On a NEW collision the
+    higher-precedence book keeps the bare slug and the loser takes `book:slug`. A
+    collision between two books of EQUAL precedence fails the ingest; file-walk order is
+    not an answer.
+
+    THE REGISTRY OUTRANKS PRECEDENCE. It records every slug ever issued and is never
+    reassigned; precedence applies only to slugs it has never seen. An ingest whose
+    corpus lacks a book the registry holds assignments for FAILS OUTRIGHT - precedence
+    computed over a subset would reassign a slug the registry already owns.
+
+    TOMBSTONES: retired or renamed content leaves a row carrying the retired slug and an
+    optional redirect. Nothing is hard-deleted. A slug is a permanent public API.
+
+    JSON SCHEMA is the sole authority on every shape crossing a language or a version -
+    each seed file type, and each version of the character and encounter documents.
+    Neither Python's nor C#'s types are the contract. A new document version is a NEW
+    schema file, never an edit to an existing one.
+
+    MANIFEST: per book, per entity family, TWO numbers - live and retired. A single count
+    is ambiguous once tombstones exist: counting live rows fails the build on a correct
+    retirement, counting all rows passes a build where rows changed identity.
+- id: "2"
   title: Ingest harness, provenance resolution and the assertion suite
   description: >-
     Build the ingest framework CAP-1 rests on: source file walk, book-attribution
@@ -11,14 +44,22 @@
     line 1. Content with no resolvable source book fails the build - unfilterable
     content defeats the whole book-filter feature.
 
-    The assertions you write here stay ABSOLUTE. No allowlists, no documented skips,
-    no "just this one file". They have already caught a reintroduced off-by-one and a
-    missing provenance header in real source; that is the entire return on them.
+    VALIDATE AGAINST STORY 1's ARTIFACTS; do not reinvent them. Every seed file
+    validates against its JSON Schema before you write it. Slug assignment goes through
+    the registry. Record counts are asserted against the manifest, NOT against literals
+    in code - a new sourcebook must edit data, never assertions.
 
-    Seed JSON is committed to the repo so a parser regression is a reviewable diff.
-    Every parser family gets golden-file tests: fixed input excerpt, checked-in
-    expected JSON.
-- id: "2"
+    STRUCTURAL assertions stay ABSOLUTE and book-agnostic: range contiguity and
+    non-overlap over 1..N, no two tables sharing a namespaced code, every Table N-M
+    prose reference resolves, every row attributable to a book, no unresolved
+    special-rule cross-reference, seed validates against schema. No allowlists, no
+    documented skips, no "just this one file". They have already caught a reintroduced
+    off-by-one and a missing provenance header in real source; that is the entire return
+    on them.
+
+    Seed JSON is committed so a parser regression is a reviewable diff. Every parser
+    family gets golden-file tests: fixed input excerpt, checked-in expected JSON.
+- id: "3"
   title: Generic random-table engine and every table in the corpus
   description: >-
     Parse every table across all books into RandomTable/RandomTableEntry - 2-1..2-5,
@@ -31,14 +72,26 @@
     Characteristic Generation in one book and Expanded Chaos Mutations in another.
     Keep the human-facing display name separate from the lookup key.
 
+    Note the deliberate asymmetry with story 1: TABLE CODES are namespaced because the
+    book prints the number; ENTITY SLUGS stay bare because a character document
+    references them forever and every qualifier is permanent noise.
+
     Assert every table's ranges are contiguous, non-overlapping, and cover exactly
     1..N. Percentile dice read 01-00; there is no 100 and no 0. This assertion has
     already caught four real defects.
 
     Assert no two tables share a namespaced code. Register `WFRPCore:11-1` as an
     entry-less stub with `SupersededBy = OWB:2-1` so the one deliberate historical
-    citation resolves without weakening the every-reference-resolves rule.
-- id: "3"
+    citation resolves without weakening the every-reference-resolves rule. A ROLL
+    AGAINST A NON-ROLLABLE TABLE IS A REFUSAL, NEVER AN EMPTY RESULT - DECIDED, two
+    shapes and two answers. Null DieExpression (9-2 keyed by Heal difficulty, 9-5 by
+    difficulty label) means the table is a LOOKUP and the null is the schema saying so:
+    refuse with 422 naming the code. Returning an arbitrary or empty row invents a
+    result the book does not have. An ENTRY-LESS STUB instead FOLLOWS ITS SupersededBy
+    and rolls the successor, returning BOTH codes so the substitution is visible rather
+    than silent - WFRPCore:11-1 rolls OWB:2-1. A stub with no SupersededBy has neither
+    answer available and FAILS THE INGEST alongside the other structural assertions.
+- id: "4"
   title: Career and creature-career parsers
   description: >-
     Parse 113 careers (60 basic, 53 advanced) and 9 creature careers into Career,
@@ -53,14 +106,14 @@
     the NPC maker unable to resolve, validate or randomise a career - the single
     most-used operation in the app.
 
-    Assert the 60/53 split on the `## Advanced Careers` heading. Store `Note` verbatim
-    and never parse the prose; derive RaceRestriction from Table 2-5 (a dash means
-    unavailable) and set RequiresInsanity for Flagellant only. Do not build a
-    requirement DSL for 17 strings.
+    Assert the 60/53 split on the `## Advanced Careers` heading. Counts come from the
+    manifest, not from literals. Store `Note` verbatim and never parse the prose;
+    derive RaceRestriction from Table 2-5 (a dash means unavailable) and set
+    RequiresInsanity for Flagellant only. Do not build a requirement DSL for 17 strings.
 
     Creature careers take the same shape as careers so the advancement engine treats
     both through one interface.
-- id: "4"
+- id: "5"
   title: Skill, talent and equipment parsers
   description: >-
     Parse skills, talents, weapons, weapon qualities, armour and trappings, including
@@ -75,14 +128,16 @@
     `HasUnextractedRules` is set by matching "as detailed in Chapter 9: The Game
     Master" and similar. Chapter IX is now in the corpus, so this should resolve to
     the EMPTY SET - assert that. A non-empty result means either a new book deferred
-    to something unextracted, or the Chapter IX merge lost content.
+    to something unextracted, or the Chapter IX merge lost content. Keep the flag and
+    the assertion as the tripwire for the next book; the UI marker and the
+    outstanding-work query are OUT OF SCOPE for v1, since the set is asserted empty.
 
     Store `DamageFormula` exactly as written (`SB`, `SB+1`, `SB-3`, `SB-4`) and let
     the rules engine evaluate it. Craftsmanship is a modifier at the character link,
     never a duplicated row. Equipment.md is majority WFRPCore with Chaos Armour (OWB)
     and Silvered and Blessed Weapons (NDM) inline - the file header is a default, not
     an absolute.
-- id: "5"
+- id: "6"
   title: Magic parser - lores and spells
   description: >-
     Parse 196 spells across Petty, Lesser, 8 Arcane Lores, Dark Lores, 9 Divine Lores
@@ -95,16 +150,17 @@
     (Dark Lores, Lore of Spirits, Lore of Nagash) are flagged, so losing a marker fails
     the ingest.
 
-    Assert 196 spell rows. Magic.md's tail heading levels were normalised in source
-    precisely so lore membership follows heading nesting - you need no special-case
-    mapping for that region.
+    Magic.md's tail heading levels were normalised in source precisely so lore
+    membership follows heading nesting - you need no special-case mapping for that
+    region. If you find a `/data/mappings/` entry for a lore section map, it is stale:
+    the spec has an open contradiction on this point, so ask before building against it.
 
     Magic.md and Vampire Rules.md share 17 identical content lines (the Duration and
     Range block and the Speak Arcane Language paragraph). Deduplicate on normalised
     text and REPORT the collapse count so it is watched rather than silently growing.
     Do not collapse the Fate Point material in Combat.md against the Fate Point
     material in Fear, Terror and Insanity.md - those overlap in subject, not text.
-- id: "6"
+- id: "7"
   title: Stat block parser
   description: >-
     Parse 73 bestiary stat blocks, 11 common NPCs, 12 animals and 8 mounts into
@@ -116,8 +172,10 @@
     en dash for a characteristic the creature does not possess and 0 for one it
     possesses at zero, and the difference is mechanical: a Skeleton (dash Int/WP/Fel)
     can never take or fail those tests, while a Zombie (0% BS, dash Int) can be asked
-    to shoot and simply always fails. `Mindless` depends on exactly this. Do not
-    default a dash to zero anywhere.
+    to shoot and simply always fails. `Mindless` depends on exactly this.
+
+    Represent it as a NULLABLE VALUE TYPE end to end - never -1, never 0, never a
+    magic number, JSON null on the wire, never omitted. Spine AD-14.
 
     Resolve `*Rule:* See X for rules.` against the canonical SpecialRule table. An
     unresolved reference FAILS THE BUILD - shipping a dangling pointer into the API
@@ -126,22 +184,34 @@
     Parse the mastery suffix (`Gossip +10%` means taken twice) into Mastery in
     {0,10,20}; never store it in the skill name. Assign HitLocationTableCode from a
     checked-in hand-maintained mapping file of about 50 entries - it is not in the
-    source data. Ingest Johann Schmidt as `Kind = Benchmark` so the slaughter-margin
-    simulator loads its opponent from the same table as everything else.
-- id: "7"
+    source data. Ingest Johann Schmidt as `Kind = Benchmark` so the simulator loads its
+    opponent from the same table as everything else.
+
+    Leave SlaughterMarginComputed NULL. It is baked in story 21, not here.
+- id: "8"
   title: build-rulesdb - seed JSON to rules.sqlite
   description: >-
     The build step that loads the committed seed into the read-only rules.sqlite that
-    ships with the app. First point at which a real, queryable artifact exists.
+    ships with the app. First point at which a real, queryable artifact exists. Margin
+    baking is explicitly NOT in this story - see story 21.
   done_checkpoint: true
   invoke_dev_with: >-
     rules.sqlite is a read-only BUILD ARTIFACT, regenerated from source on every
     ingest. That is precisely why nothing may reference its integer surrogate keys -
-    they are not stable across regenerations. Slugs are the only stable identity.
+    they are not stable across regenerations. Slugs are the only stable identity, and
+    story 1's registry is what makes them stable.
+
+    Validate the seed against its JSON Schema BEFORE loading, not after. A field
+    renamed in Python must fail here, loudly, rather than arriving as a null.
 
     Assert the post-load counts match the seed exactly, so a loader bug cannot silently
     drop rows that the parsers correctly produced.
-- id: "8"
+
+    SlaughterMarginComputed ships NULL from this story. The 85 printed margins still
+    display, so nothing user-visible is missing. Do NOT add a runtime fallback that
+    computes them - that reopens the two-owners problem spine AD-8 closed. Nothing
+    writes to this artifact at runtime, ever.
+- id: "9"
   title: Rules API with book filtering and enrichment
   description: >-
     Minimal API over RulesDbContext serving CAP-2 and CAP-3: every rules endpoint,
@@ -151,27 +221,50 @@
     Book filtering is an EF Core GLOBAL QUERY FILTER driven by a request-scoped
     IBookFilter (from ?books=, falling back to UserBookPreference, falling back to
     all). Implement it once, in one place. Never per-endpoint - a new endpoint that
-    forgets the filter must be impossible, not merely discouraged.
+    forgets the filter must be impossible, not merely discouraged. AN EMPTY ?books= IS
+    AN EXPLICIT EMPTY SET - DECIDED. Absent runs the fallback chain; present-and-empty
+    selects nothing. Do NOT fall through to "all" on an empty value: that makes
+    deselecting every book show everything, which is a content-gating filter failing
+    OPEN, silently, while looking like success. Flag the empty selection in the
+    response so the client renders "no books selected" rather than "no results". The
+    empty set never reaches the saved-character resolver, which ignores query filters
+    on every path regardless.
 
-    Enrichment is an API-layer obligation, not the client's job. A stat block's
-    skills[] return characteristic, specialisation, mastery, effectiveValue and
-    description; weapons[] return damage, qualities WITH quality descriptions, and
-    reload; spells[] return CN, casting time and description. The UI must never make
-    twelve extra calls to assemble what one response should carry.
+    THE EXEMPTION IS AS CENTRALISED AS THE FILTER. Saved-character resolution goes
+    through a SINGLE resolver that always ignores query filters; handlers never touch
+    RulesDbContext directly on that path. This is the one place the filter's
+    "cannot be forgotten" guarantee inverts into "must be remembered".
+
+    ENRICHMENT IS ASSEMBLED HERE, NEVER CALCULATED HERE. A stat block's skills[]
+    return characteristic, specialisation, mastery, effectiveValue and description;
+    weapons[] return damage, qualities WITH quality descriptions, and reload; spells[]
+    return CN, casting time and description. But every game-meaningful value including
+    effectiveValue comes FROM WFRP.Rules - the projection shapes, it does no
+    arithmetic. Spine AD-13.
 
     A characteristic the creature lacks serialises as `null` - never 0, never omitted.
     No `See X for rules` string may appear in any response. Strong ETag and long
-    Cache-Control, output caching keyed on the book filter; the rules DB never changes
-    at runtime so entries are valid until deployment.
-- id: "9"
-  title: Authentication, allowlist and ownership
+    Cache-Control, output caching keyed on the book filter.
+- id: "10"
+  title: Authentication, allowlist, ownership and reference validation
   description: >-
-    OAuth 2.0 / OIDC with Google and Discord, cookie session, the allowlist gate, and
-    ownership-based authorization across every user-data endpoint. Serves CAP-16.
+    OAuth 2.0 / OIDC with Google and Discord, cookie session, the allowlist gate,
+    ownership-based authorization, and write-boundary validation of every reference a
+    document carries. Serves CAP-16.
   invoke_dev_with: >-
     SECURITY-CRITICAL. A successful OAuth sign-in is necessary but NOT SUFFICIENT: the
     resulting (Provider, ProviderSubjectId) must appear on the allowlist or the session
-    is refused. The site is served noindex, nofollow.
+    is refused. The site is served noindex, nofollow. Specify where the allowlist LIVES
+    and how an operator edits it - the spec never said - and make removal kill live
+    sessions, or a sliding-expiry cookie outlives revocation indefinitely.
+
+    EVERY REFERENCE IS VALIDATED AT THE WRITE BOUNDARY, not just the document's owner.
+    A referenced character must be owned by the caller or public; a referenced slug
+    must resolve. Owning an encounter is NOT authority over what its combatants point
+    at - without this, any allowlisted user reads any other user's private character by
+    putting its id in their own encounter, and the ownership check passes. Spine AD-11.
+    Add an integration test that a foreign private character id is rejected at POST
+    and PUT.
 
     Store no passwords in any form. Do NOT store the provider email - it is not needed,
     and storing it creates a data-protection obligation the app has no use for. AppUser
@@ -180,42 +273,49 @@
     Client secrets live in .NET user-secrets locally and environment variables in
     production. Never in appsettings.json, never in the repo. Cookie session must be
     HttpOnly, Secure, SameSite=Lax with sliding expiry. Anti-forgery on all
-    state-changing requests. Every character and encounter endpoint checks
-    OwnerId == caller before acting; IsPublic grants read only, never write. Rate-limit
-    the generation and simulation endpoints.
-- id: "10"
+    state-changing requests. Rate-limit the generation and simulation endpoints.
+- id: "11"
   title: Design tokens, stat-block renderer and print stylesheet
   description: >-
     tokens.css, the enforcement lint, both themes, the book-faithful stat-block
-    component and the print stylesheet. Serves CAP-18 and is consumed by every screen
-    after it.
+    component with its disclosure behaviour, and the print stylesheet. Serves CAP-18
+    and is consumed by every screen after it.
   invoke_dev_with: >-
+    DESIGN.md and EXPERIENCE.md are the contract for this story; Sources/Style.md is
+    upstream of DESIGN.md and wins on conflict over token values.
+
     No component may hard-code a colour. Every hex lives in tokens.css and Tailwind's
     default colour palette is DISABLED, so an unnamed colour has nowhere to come from -
-    this is enforced by a build lint that fails on any hex literal, rgb( or hsl(
-    outside tokens.css, not by review.
+    enforced by a build lint that fails on any hex literal, rgb( or hsl( outside
+    tokens.css, not by review.
 
     Light parchment is the default theme. Define the full light palette on bare :root;
     redefine tokens under @media (prefers-color-scheme: dark) guarded by
     :root:not([data-theme="light"]), and again under :root[data-theme="dark"]. No
     colour may get its only definition inside a media query.
 
-    An absent characteristic renders as an en dash - never 0, never blank. This is a
-    rules detail wearing styling clothes; a renderer that coalesces it silently changes
-    what the game says. Snapshot-test a Skeleton against a Zombie and assert both DOM
-    text and serialised API value stay distinct.
+    THE DISCLOSURE IS THE PRODUCT. Every skill, talent, weapon, spell and special-rule
+    name is a real button with aria-expanded, opening its text INLINE IN PLACE and
+    pushing content down. No modal, no tooltip, no side panel, no navigation. Closed is
+    the default; nothing auto-opens; independent state per name; expand-all and
+    collapse-all above any block with more than three names.
 
-    Stat blocks copy the book: black header bar, reversed bold text, neutral grey
-    #E6E7E8 cells (NOT parchment), tabular-nums on numerics. --gold is display-only at
-    1.4:1 - legal solely as a stroked wordmark, and assert its absence from every
-    non-h1 rule. Every other foreground/background token pair must meet WCAG AA 4.5:1
-    in both themes. The print stylesheet is a first-class deliverable, not an
-    afterthought: clean black-on-white, one stat block per page break, no chrome.
+    ONE COMPONENT serves the NPC Maker preview, Character Builder preview, bestiary
+    detail and encounter combatant. Print, export.pdf and export.md derive from that
+    same component and differ ONLY by forcing every disclosure open - a printed compact
+    block is exactly the book being escaped. Page break BETWEEN stat blocks, never one
+    per page; a full NPC runs 2-3 sheets and that is accepted.
+
+    An absent characteristic renders as an en dash - never 0, never blank. Snapshot-test
+    a Skeleton against a Zombie and assert both DOM text and serialised API value stay
+    distinct. Black header bar, reversed bold text, neutral grey #E6E7E8 cells (NOT
+    parchment), tabular-nums. --gold is display-only at 1.4:1, legal solely as a
+    stroked wordmark; assert its absence from every non-h1 rule. Every other
+    foreground/background pair meets WCAG AA 4.5:1 in both themes.
 
     These bindings are RATIFIED. Token hex values, small-caps headings, the deckled
-    callout edge, texture, the 68ch measure and the font choice are PROVISIONAL - build
-    against them, expect Style.md to move them.
-- id: "11"
+    callout edge, texture, the 68ch measure and the font choice are PROVISIONAL.
+- id: "12"
   title: Browse UI - bestiary, careers and book settings
   description: >-
     The read-only surface over the rules API that closes phase 0: bestiary and career
@@ -234,17 +334,33 @@
     Disabling a book hides content from PICKERS only. Saved characters are exempt and
     still resolve their content; flag such content as "from a disabled book" rather
     than hiding or breaking it.
-- id: "12"
+
+    Slaughter margins show PRINTED only at this point - computed values are NULL until
+    story 21. Do not render an empty computed column as a zero or a dash that reads as
+    a real answer.
+- id: "13"
   title: Rules engine core - dice, tests and derived values
   description: >-
     The WFRP.Rules foundation every later story builds on: dice notation, structured
     roll results, degrees of success, and the derived-value formulas. No combat yet.
   invoke_dev_with: >-
-    WFRP.Rules is a standalone C# library with NO ASP.NET dependency. All rules logic
-    lives here once. The frontend may mirror only the sub-ten-line pure derivations
-    (SB/TB as first digit of S/T, encumbrance sums, AP totals) for live form feedback;
-    C# stays authoritative and validates on save. Do not build a second engine in
-    TypeScript - the drift is silent.
+    WFRP.Rules is a standalone C# library with NO ASP.NET dependency and no
+    ProjectReference at all - add a build check that asserts this, because the drift is
+    what the whole paradigm exists to prevent. FUNCTIONAL CORE, IMPERATIVE SHELL: pure
+    functions over immutable values.
+
+    RANDOMNESS AND TIME ARE INJECTED PARAMETERS. No Random.Shared, no DateTime.Now,
+    no Guid.NewGuid anywhere in this library. Every function needing a die takes a die
+    source. Every simulation run records its seed - this is what makes story 20's
+    calibration replayable instead of a mystery. Spine AD-2.
+
+    RULE REFUSALS ARE RETURNED VALUES, NOT EXCEPTIONS. An out-of-scheme advance, an
+    over-cap mastery, an illegal career entry, a test against an ABSENT characteristic -
+    each returns a failure carrying the rule text the UI shows verbatim. Exceptions are
+    for programmer error only. Spine AD-3.
+
+    A test against a NULL characteristic returns the absent-characteristic failure. It
+    does NOT roll against zero.
 
     Every roll returns a STRUCTURED result: dice shown, target, degrees of
     success/failure. Never a bare number. Every full 10% below the target is one degree
@@ -253,7 +369,27 @@
     Unskilled use of a Basic skill tests half the characteristic, ROUNDED UP. Advanced
     skills cannot be attempted untrained. Derived values (SB, TB, encumbrance, armour
     points, wounds maximum, wound state) are computed and NEVER persisted.
-- id: "13"
+
+    THE DICE DISTRIBUTION TEST IS DECIDED - do not re-invent it. CHI-SQUARE
+    goodness-of-fit over 100k samples, FIXED SEED, one threshold per fixture at
+    p=0.001: d100 uniformity over values 1-100, df=99, chi-square < 148.2; AP-1
+    hit-location band, df=5, chi-square < 20.52; 2d10 sum over values 2-20, df=18,
+    chi-square < 42.31. Chi-square rather than per-bucket bounds because it is one
+    number instead of a hundred and has no multiple-comparison problem - a 3-sigma
+    per-bucket bound fails about a quarter of runs on a CORRECT generator.
+
+    THE AP-1 EXPECTED VECTOR IS 16/20/20/25/10/9, NOT the printed band widths
+    15/20/20/25/10/10. Reversal plus the 100-to-01 special case puts roll 100 in the
+    head band and makes location 00 unreachable. Coding the naive widths fails a
+    correct engine by 8.6 sigma on the head cell. Getting this vector right is what
+    makes the test worth having; the threshold barely matters, since the padding bug
+    it exists to catch moves the bands to 24/18/18/22/9/9 and puts the head cell 69
+    sigma out. See verification.md section 2.
+
+    A fixed seed is a regression guard, not a randomness audit - it cannot catch
+    generator bias this seed happens to hide. That is accepted: the die source is the
+    injected system RNG. Add a multi-seed sweep only if a custom generator replaces it.
+- id: "14"
   title: Character document, persistence and schema versioning
   description: >-
     The PostgreSQL user store and the character document contract - the shape every
@@ -265,37 +401,136 @@
     damage value. This is what makes "swap a weapon and the data updates correctly"
     true by construction - nothing is copied, so nothing can go stale.
 
-    Cross-store references use stable slugs, NEVER integer surrogate keys. The rules DB
-    is regenerated on every ingest and its integer IDs are not stable across
-    regenerations. Violating this silently corrupts every saved character on the next
-    reseed. Two DbContexts, no cross-store joins.
+    THE DOCUMENT SHAPE IS OWNED BY A JSON SCHEMA, one per schemaVersion, from story 1.
+    Validate before persisting. Seed JSON regenerates; saved characters do not, so this
+    is the more dangerous of the two contracts. A new version is a NEW schema file,
+    never an edit to an existing one, and the migration chain's v(n) shapes ARE those
+    files.
+
+    Cross-store references use stable slugs, NEVER integer surrogate keys. Tombstones
+    from story 1 mean a retired slug still resolves - no reseed can break a character.
+    Two DbContexts, no cross-store joins.
 
     baseCharacteristics and advances are stored separately and NEVER merged on write.
     The current value is base + advance, computed, never persisted.
-    careerHistory[].advancesTaken records which career each advance was bought under -
-    that is what the rules actually constrain.
+    careerHistory[].advancesTaken records which career each advance was bought under.
 
-    schemaVersion is mandatory. Migration is a pure function v(n) -> v(n+1) applied on
-    read; the document is rewritten on next save. No in-place jsonb migration.
-- id: "14"
+    THE MAX-VERSUS-CURRENT QUESTION IS DECIDED, AND IT IS NOT ONE ANSWER. baseCharacteristics
+    plus advances is THE PROFILE - what the character IS. state is WHAT IS CURRENTLY TRUE IN
+    PLAY. That is a max/current split for WOUNDS ONLY; reading it as one uniform pair for all
+    three is the mistake the shape invites.
+
+    WOUNDS: base.W + advances.W is the wounds MAXIMUM, derived, never stored as such;
+    state.wounds is current. Assert 0 <= state.wounds <= base.W + advances.W on save. The
+    LOWER bound is real - damage exceeding remaining wounds lands the combatant at 0 and
+    converts the excess to a Critical Value, so wounds never go negative.
+
+    INSANITY: NEITHER value is a maximum. base.IP is the STARTING IP (0 for a PC, non-zero
+    for some stat blocks); state.insanity is the current accumulated count. The 6-IP breaking
+    point is a THRESHOLD CONSTANT, NOT A CAP - a character can sit at 12 IP.
+
+    FATE: NEITHER value is a maximum either. Spent Fate Points are LOST PERMANENTLY, so
+    spending decrements the real total - state.fate IS the current owned total, moving down
+    when spent and up when awarded for heroic action. baseCharacteristics.FP is only the
+    Table 2-3 starting roll, history.
+
+    ADD state.fortune - IT WAS MISSING AND IT IS THE ONE TRUE MAX/CURRENT PAIR. Fortune is a
+    daily renewable pool equal to the character's Fate Points, RECALCULATED AT THE START OF
+    EACH DAY, so its maximum is state.fate. Three of its four spend modes are in-combat
+    (re-roll a failed test, extra parry/dodge, extra 1d10 Initiative, extra half action), so
+    the ENCOUNTER RUNNER reads and writes this field.
+
+    FORBID advances.IP AND advances.FP IN THE SCHEMA. No core career advances either - there
+    is no "Secondary: ... IP +n" or "FP +n" anywhere in Careers List Core.md - and Chapter IX
+    states outright that Fate Points may never be bought with Experience Points.
+
+    RACE IS A SLUG AND THE SPECIFIC VALUE IS WHAT IS STORED. A Wood Elf stores race:
+    "wood-elf"; the Race entity carries the display label "Wood Elf" and the TABLE COLUMN KEY
+    "elf". Table 2-1's columns are Dwarf, Elf, Halfling and Human - there is NO Wood Elf
+    column - and Table 2-5 and its RaceRestriction key the same way, while the random-race
+    table rolls "Wood Elf" directly. Store the specific, DERIVE the general. Do NOT add a
+    second field: that is two owners of one fact, the exact drift the slug rule prevents. A
+    sourcebook adding a race with its OWN Table 2-1 column just sets that race's column key
+    to itself.
+
+    schemaVersion is mandatory ON BOTH USER DOCUMENTS - character AND encounter. Migration is
+    a pure function v(n) -> v(n+1) applied on read; the document is rewritten on next save.
+    No in-place jsonb migration. THE TWO DOCUMENTS VERSION INDEPENDENTLY - nothing couples
+    their counters, because an encounter's combatants hold REFERENCES, never copies, so a
+    character migrating v1 to v2 never forces an encounter migration and slug tombstones
+    cover a reseed. Schema files are one per DOCUMENT TYPE per version:
+    character.v1.schema.json, encounter.v1.schema.json. THERE IS NO DISCARD PATH for an
+    un-migratable encounter - a migration that cannot run is a bug, not a state to design
+    for.
+- id: "15"
   title: Advancement engine
   description: >-
     XP spending and its legality rules per Table 3-1, including the career scheme
     constraint that is the actual mechanic. Serves CAP-9.
   invoke_dev_with: >-
-    An advance may only be bought if the CURRENT CAREER's advance scheme allows it and
-    the scheme's cap for that stat is not exceeded. Skill mastery caps at +20% (taken
-    three times). Career entry is 100 xp if the target is in the current career's
-    CareerExit set, or 200 xp for any basic career.
+    ADVANCES ARE MEASURED AGAINST THE STARTING PROFILE AND CAREER SCHEMES DO NOT STACK.
+    A scheme value is NOT a per-career allowance - it is the MAXIMUM TOTAL ADVANCE ABOVE
+    THE STARTING PROFILE currently available. Compute advance = current - starting (story
+    14 stores it directly) and permit a purchase only while advance + step is at most
+    currentCareer.scheme[characteristic], step being +5% Main or +1 Secondary. A dash is
+    0 and permits nothing.
 
-    The Free Advance at creation is one +5% Main or +1 Secondary and must be in the
-    starting career's scheme. Shallya's Mercy replaces a poor Main Profile roll with
-    the racial average (base + 11) - but VAMPIRES DO NOT GET SHALLYA'S MERCY.
+    WORKED, because the wrong model is the intuitive one. Career granting WS +10% first:
+    buy two +5%, total +10%. Then a career granting WS +5%: you gain NOTHING, because you
+    are already above that career's ceiling - total stays +10%, NOT +15%. Reversed order:
+    the +5% career buys one +5%, then the +10% career buys one more, total +10%. Either
+    order lands on +10%. REACHING +15% REQUIRES A CAREER WHOSE SCHEME OFFERS WS +15% OR
+    MORE; there is no route to it by collecting several smaller schemes.
+
+    Entering a career whose scheme value is BELOW the advance already taken removes and
+    refunds NOTHING - it simply offers nothing for that characteristic. The Free Advance
+    at creation is an advance above the Starting Profile like any other and consumes
+    scheme headroom in the starting career.
+
+    SCHEME HEADROOM NEVER RESETS - re-entry offers exactly what it offered before, which
+    the character has already taken, so career-cycling farms nothing. There is no
+    per-career budget to reset. careerHistory[].advancesTaken is PROVENANCE AND HISTORY,
+    NOT A VALIDATION INPUT: legality needs only the total advance and the current career's
+    scheme. Refusals name the ceiling verbatim - "Outlaw's advance scheme allows WS +10%
+    above your Starting Profile, and you have already taken +10%."
+
+    Skill mastery caps at +20% (taken three times); that cap is per skill and GLOBAL, not
+    per career, and is untouched by any of the above.
+
+    CAREER ENTRY HAS THREE BRANCHES AND THE THIRD IS A REFUSAL. In the current career's
+    CareerExit set: 100 xp. A BASIC career not an exit: 200 xp, flagged for GM approval.
+    An ADVANCED career not an exit: REFUSED - return the rule text, do not fall through
+    to the 200xp branch, which would permit Rat Catcher to Wizard Lord and delete the
+    career tree. The 200xp hatch says "Basic Career" in its own text and advanced careers
+    "must be earned through play by progressing from Basic Careers" - two independent
+    lines, same conclusion. This is a missing REFUSAL, not a missing price. The
+    GM-approval flag gets the Special Training treatment: permitted and marked, not gated.
+
+    TRAPPINGS ARE AN ENTRY PRECONDITION on both legal branches - collect the profession's
+    required equipment before entering. Flag it, do not block. SCHEME COMPLETION IS ADVICE
+    AND IS NOT ENFORCED, despite reading like a precondition.
+
+    SHALLYA'S MERCY IS DECIDED - IT APPLIES EXACTLY ONCE PER CHARACTER. One Main
+    Profile characteristic, the player's choice, at generation only. Not once per
+    characteristic and not once per re-rolled stat. Unbounded application would flatten
+    every randomised character to the racial average and delete the reason to roll.
+    A fresh generation gets a fresh single use; a saved character has spent or forgone
+    it permanently and NO ADVANCE EVER RE-OPENS IT.
+
+    "POOR" IS NOT A THRESHOLD - it is whatever the replacement improves. The corpus
+    names no number and none is needed: replacing with base + 11 is an increase only
+    when the 2d10 rolled below 11, so OFFER THE MERCY ONLY WHERE IT WOULD RAISE THE
+    VALUE. Offering it on a roll of 11 or more is offering a downgrade. MAIN PROFILE
+    ONLY - Wounds and Fate Points come off 1d10 charts and are out of scope. And
+    VAMPIRES DO NOT GET SHALLYA'S MERCY AT ALL.
 
     Special Training is the one legal way out of the scheme: a skill or talent the
     current career does not offer costs 200 xp instead of 100. It needs in-story
     justification, so permit it and flag the purchase rather than gating it.
-- id: "15"
+
+    Every refusal returns the rule text, not an exception - the UI shows "Skill mastery
+    caps at +20%" verbatim.
+- id: "16"
   title: Random character and NPC generation
   description: >-
     The nine WFRPCore generation steps, each individually overridable, plus automatic
@@ -307,6 +542,13 @@
     optionally roll twice and choose), career choice groups, Free Advance. EVERY step
     must be individually overridable.
 
+    CHOICE-GROUP RESOLUTION HAPPENS HERE, IN THE CORE - never in the client. From the
+    injected die source, or from an explicit caller-supplied selection. The client
+    presents a group and collects a choice; it may never invent one. UNRESOLVED IS A
+    LEGITIMATE PERSISTED STATE and must never be silently filled. Spine AD-16: without
+    this you get two definitions of "legal character", one of them not reproducible
+    from a seed.
+
     Wood Elf is a DISPLAY LABEL that resolves to `elf` for characteristic generation
     and starting-career rolls - Tables 2-1 and 2-5 only know Elf.
 
@@ -314,21 +556,33 @@
     exactly one option, racial skills and talents applied, Free Advance within the
     starting career's scheme. Assert this with a component test. For NPCs, accept a
     target advance count and spend it legally against the career scheme.
-- id: "16"
+- id: "17"
   title: NPC Maker UI
   description: >-
-    The primary deliverable - four entry paths on one screen with a live enriched
-    preview. Serves CAP-5 and is the reason the NPC Maker was prioritised first.
+    The primary deliverable - four entry paths and nine always-visible steps with a
+    live enriched preview. Serves CAP-5 and is the reason the NPC Maker was
+    prioritised first.
   done_checkpoint: true
   invoke_dev_with: >-
-    Four entry paths: from scratch (same flow as a PC), from a Common NPC template,
-    from a bestiary stat block, and from a creature stat block plus a creature career.
-    A vampire toggle switches the whole flow to the NDM path.
+    EXPERIENCE.md is the contract for this story.
 
-    Left pane: build steps. Right pane: a live, fully enriched stat block preview that
-    is EXACTLY what prints and exports - the same component, not a lookalike. A
-    randomise control at every step and randomise-all at the top.
-- id: "17"
+    A START SCREEN at /npcs/new offers the four paths - from scratch, from a Common NPC
+    template, from a bestiary stat block, from a creature stat block plus a creature
+    career - plus the vampire toggle. Picking one enters the builder. Changing path
+    afterwards means starting over; state that on the card rather than letting it be
+    discovered.
+
+    ALL NINE STEPS VISIBLE AT ONCE in a scrollable stack. No wizard, no gating, no
+    step locking, no greyed-out steps. A dice control on every row, randomise-all at
+    the top, every step overridable in any order at any time. Overriding one step never
+    silently re-rolls another: where a change genuinely invalidates a later step
+    (changing race invalidates a career rolled on the old race's column), FLAG the
+    downstream step as stale and offer a re-roll. Never re-roll on its own.
+
+    Right pane: a live, fully enriched preview using the SAME component from story 11 -
+    not a lookalike. Unresolved choice groups mark in --blood and never block save,
+    preview, print or export.
+- id: "18"
   title: Vampire creation path
   description: >-
     The toggled NDM path - randomised generation by Chapter VII tables, plus the
@@ -344,7 +598,15 @@
     Both methods must work: full randomisation, and overlaying the vampire template
     onto an already-generated living NPC. Populate the document's `vampire` block;
     leave it null for non-vampires.
-- id: "18"
+
+    GUARD THE OVERLAY - DECIDED, and it is ONE precondition check on the target, run
+    before anything is written. The target must resolve, be owned by the caller, NOT
+    already carry a `vampire` block, and be LIVING. Already-a-vampire and not-living
+    are the same refusal for the same reason: the customisation method is defined as
+    overlaying onto an existing LIVING NPC. Return 409. Double overlay would stack
+    Blood Gifts and re-roll NDM:7-2 characteristics against an already-modified base,
+    producing a character that looks legal and is arithmetically impossible.
+- id: "19"
   title: Combat resolution engine
   description: >-
     The full book-correct resolution sequence in WFRP.Rules, needed by the
@@ -352,15 +614,33 @@
     manually.
   spec_checkpoint: true
   invoke_dev_with: >-
-    Hit location REVERSES THE DIGITS of the attack roll (37 becomes 73) and reads the
-    creature's assigned table. It is NOT a separate roll. Getting this wrong changes
+    Hit location PADS THE ATTACK ROLL TO TWO DIGITS AND REVERSES THE PAIR, then reads
+    the creature's assigned table. It is NOT a separate roll. Getting this wrong changes
     the entire damage distribution.
+
+    DECIDED - implement exactly this: 5 pads to 05 and reverses to location 50; 37
+    reverses to 73; a roll of 100 gives LOCATION 01 (special case, not 100). A
+    single-digit roll must NOT keep its own value, or every roll of 01-09 lands in
+    AP-1's low band and nine percent of all attacks become head hits. Location value
+    100 is consequently unreachable and that is fine - it sits inside the legs band
+    many other rolls reach.
+
+    DISPLAY IS A SEPARATE CONCERN from the reversal: every roll renders padded to two
+    digits (05), and a dice reading of 00 renders as 100.
 
     Ulric's Fury is UNBOUNDED: a damage die of 10 triggers a second to-hit roll at the
     same modifiers; on success add another 1d10 and repeat while the die reads 10. It
     is what makes low-level characters lethal and the simulator must model it.
 
-    Wounds floor at 0, never negative. CriticalValue is leftover damage capped 1-10.
+    CRITICAL BOUNDARY - DECIDED: a critical requires damage to STRICTLY EXCEED
+    remaining wounds. Damage exactly equal to remaining wounds is NOT a critical; the
+    combatant sits at 0 and nothing is offered. Once at 0, remaining is 0, so any
+    further damage exceeds it and always crits with CriticalValue equal to the full
+    damage - that is what makes finishing a downed target lethal. The trigger is
+    "damage exceeded remaining wounds", NEVER "wounds reached 0".
+
+    Wounds floor at 0, never negative. CriticalValue is leftover damage capped 1-10,
+    and is therefore always at least 1.
     Reduction is Damage - TB - AP(location), minimum 0. Unarmed is SB-4 and ARMOUR
     COUNTS DOUBLE against it. Parry and dodge are each once per round, cannot both
     apply to one attack, and neither applies to ranged. A helpless target is hit
@@ -369,34 +649,65 @@
     The four worked examples printed in Combat.md are your fixtures - Ariel's longbow
     shot (25 to Left Arm, 11 damage, 9 after TB), Arnalf's Ulric's Fury chain
     (4+10+10+8=32), Jean-Pierre's head critical (85% at +7, effect 7), and the Sudden
-    Death example (78% at +4, result 6, dead). They are free, exact and book-authored.
-    If the engine disagrees with any of them, the engine is wrong.
-- id: "19"
+    Death example (78% at +4, result 6, dead). Put them in ONE COMMITTED FIXTURE FILE
+    that the Vitest suite reads too - transcribed constants let two suites drift by a
+    typo and both pass. If the engine disagrees with any example, the engine is wrong.
+- id: "20"
   title: Slaughter margin simulator and calibration
   description: >-
     Monte Carlo duel against the Johann Schmidt benchmark, mapped onto the eight
-    labels, with the calibration test against the corpus's 85 printed margins. Serves
-    CAP-15.
+    labels, calibrated against the corpus's 85 printed margins. The runtime endpoint
+    for user-built characters. Serves CAP-15.
   spec_checkpoint: true
-  done_checkpoint: true
   invoke_dev_with: >-
     Load Johann Schmidt from the Kind=Benchmark stat block row, not a hard-coded
-    literal. The definition is exact: a straight one-on-one fight, nothing else counts
-    - no ambush, luck, magic or Fate. 10,000 iterations, alternating rounds, full
-    combat engine including criticals and Ulric's Fury. Sudden Death is the simulator's
-    default.
+    literal. The definition is exact: a straight one-on-one fight, nothing else counts -
+    no ambush, luck, magic or Fate. 10,000 iterations, alternating rounds, full combat
+    engine including criticals and Ulric's Fury. Sudden Death is the simulator's
+    default. Record the seed for every run.
 
-    `Impossible` is detected STRUCTURALLY, not statistically: if the soldier's best
-    available attack cannot reduce the creature's wounds under any roll, the answer is
-    Impossible regardless of what the simulation says.
+    `Impossible` is detected STRUCTURALLY, not statistically - but state it as an
+    IMMUNITY check, not an arithmetic one. "The best attack cannot reduce wounds under
+    any roll" is never true while Ulric's Fury is unbounded, so as written the detector
+    never fires and Ethereal creatures get scored Very Hard. The rule is: Impossible
+    iff the soldier's attacks cannot legally affect the creature at all.
 
-    THE CALIBRATION IS A UNIT TEST, NOT A JUDGEMENT CALL. Reproduce the 85 printed
-    margins within one difficulty step for at least 80% of them, or the thresholds are
-    wrong and must be retuned. SlaughterMarginPrinted is NEVER overwritten - show
-    printed and computed side by side, with the computed one clearly labelled an
-    estimate. Rate-limit the endpoint; 10,000 iterations is the obvious way to burn a
-    server.
-- id: "20"
+    THE CALIBRATION MUST REPRODUCE the 85 printed margins within one difficulty step
+    for at least 80% of them. Report the NULL-MODEL BASELINE beside it - the same score
+    for a constant-label predictor (always Average, and always the corpus modal label).
+    Without that number an 80% pass carries no information, because the printed margins
+    cluster.
+
+    This story owns the endpoint for USER-BUILT characters and the calibration test.
+    Wiring the bake into the build is story 21. SlaughterMarginPrinted is NEVER
+    overwritten - show printed and computed side by side, computed labelled an estimate.
+    Rate-limit the endpoint.
+- id: "21"
+  title: Margin bake wired into the build, calibration gate live
+  description: >-
+    Move margin computation into build-rulesdb so the artifact ships real values for
+    every corpus stat block, and promote the calibration from a test to a build gate.
+    Closes phase 1b and completes spine AD-8.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    This is the second half of story 8, deferred because it needs stories 19 and 20 to
+    exist. Story 8 shipped the artifact with SlaughterMarginComputed NULL; this story
+    fills it.
+
+    Bake every corpus stat block's computed margin during the build - roughly 150 stat
+    blocks x 10,000 duels. Accept the build cost; it buys margins that are free at
+    runtime and diffable in the committed seed.
+
+    PROMOTE THE CALIBRATION TO A BUILD GATE. If the mapping regresses, THE BUILD FAILS
+    AND NO ARTIFACT SHIPS. This is stronger than a test someone hopes still passes, and
+    it is the reason baking beat caching.
+
+    After this story the runtime endpoint serves USER-BUILT CHARACTERS ONLY - they have
+    no row. Do not let it fall back to computing a corpus stat block; that is the
+    two-owners-of-one-value problem spine AD-8 closed.
+
+    The artifact is still read-only at runtime. The bake happens before it is sealed.
+- id: "22"
   title: Insanity, Fear and Terror, and permanent injuries
   description: >-
     The Chapter IX subsystem as real mechanics and real records - tests, IP
@@ -415,13 +726,51 @@
     more IP, a Will Power Test; on failure he LOSES 6 IP and gains a disorder from
     WFRPCore:9-1.
 
+    BOTH INSANITY-LOOP QUESTIONS ARE DECIDED - do not re-open them.
+
+    (1) THE BREAKING-POINT TRIGGER IS A GAIN EVENT, NOT A STATE, on BOTH branches. Offer
+    the Will Power Test when, and only when, an IP GAIN leaves the total at 6 or more.
+    Offer nothing on downward movement - a cure, or a disorder that consumes 6 IP - and
+    raise no standing offer for a character parked at 6+. The source fixes this cadence
+    in the success branch ("he must test again the next time he gains another IP") and
+    the heading verb is "Reaching", not "being at". So failing at 12 IP deducts 6, leaves
+    6, and STOPS; the next gain to 7 arms the next offer. A character sitting at 6+ who
+    never gains another IP is never tested again - that is CORRECT, not a gap. IP is a
+    ratchet armed by the next gain. Rejected: re-testing while still at 6+, which lets
+    one gain event cascade a character at 30 IP down to 0 shedding five disorders.
+
+    (2) A FAILED TERROR RETRY DOES GRANT ANOTHER INSANITY POINT. A retry is a Terror
+    Test, and the IP rule reads "1 Insanity Point each time the character fails a Terror
+    Test". Implement the two bounds rather than just noting them: the retest is MAY,
+    never MUST, so the engine OFFERS it each round and declining costs nothing but
+    staying terrified; and the loop terminates on OUT OF SIGHT, which a character running
+    at top speed reaches in a round or two. Six consecutive failures is only reachable by
+    a character who cannot flee, and he already counts as helpless.
+
+    THE OFFERS NEST. A failed Terror retry grants 1 IP; if that gain lands the total at
+    6+ it arms a breaking-point offer IN THE SAME ROUND, whose failure costs 6 IP and a
+    disorder while the character is still terrified and still facing a retry offer next
+    round. Carry a nested offer - do not assume one offer per round.
+
+    THE BREAKING POINT IS NOT ONE UNIFORM LOOP. Build a hasDisorder predicate and
+    per-disorder outcome overrides: The Glorious Corruption and Host of Fiends are open
+    ONLY to a character with 6+ IP who has NOT yet gained a disorder, and each consumes
+    the 6 IP through its own path, bypassing the breaking-point test entirely; Heart of
+    Despair replaces the next outcome, testing Will Power or fixating on suicide instead
+    of granting a new disorder. IP is NOT monotonic - surgery, magic and those two
+    disorders all reduce it, after which it climbs and re-arms the ratchet.
+
+    DEPENDS ON STORY 14: whether an OFFERED-BUT-UNRESOLVED test survives a save is
+    document state and is settled by that story's shape question, still open. Until it
+    lands, do not persist a pending offer.
+
     Insanities and injuries are stored as SLUG REFERENCES, never free text - a
-    character holding one insanity may enter Flagellant and one holding none may not,
-    so these must be real records. Cure paths: Surgery (Heal Wounds + Surgery talent,
-    1d10 hours, patient reduced to 0 Wounds regardless of outcome, difficulty per 9-2,
-    botch on 9-3), Drugs (Trade Apothecary, Very Hard -30%, botch on 9-4, suppresses
-    one week and never cures), and the two Shallyan spells.
-- id: "21"
+    character holding one insanity may enter Flagellant and one holding none may not.
+    Cure paths: Surgery (Heal Wounds + Surgery talent, 1d10 hours, patient reduced to 0
+    Wounds regardless of outcome, difficulty per 9-2, botch on 9-3), Drugs (Trade
+    Apothecary, Very Hard -30%, botch on 9-4, suppresses one week and never cures), and
+    the two Shallyan spells.
+- id: "23"
   title: Character Builder UI
   description: >-
     Full PC creation and ongoing advancement across career changes, reusing the
@@ -432,7 +781,7 @@
 
     Use the same enriched preview component as the NPC maker. Two implementations of
     the stat block is exactly the drift the single-renderer rule exists to prevent.
-- id: "22"
+- id: "24"
   title: Character export - Markdown and PDF
   description: >-
     export.md and export.pdf, the latter rendered by Playwright over the existing print
@@ -443,10 +792,20 @@
     renderer, so PDF output and print output cannot drift. Do not author a second
     PDF layout.
 
-    Both exports must match the on-screen enriched preview. The print stylesheet is
-    already a mandated deliverable from story 10 - this story consumes it, it does not
-    reinvent it.
-- id: "23"
+    BOTH EXPORTS FORCE EVERY DISCLOSURE OPEN, regardless of screen state. A printed
+    compact block is exactly the book being escaped. A full NPC runs 2-3 sheets; that
+    is accepted because printing is a prep-time activity, not a mid-session one.
+
+    WATCH MEMORY. Playwright launches Chromium inside a 512MB free-tier container and
+    forced-open disclosures make pages LARGER than the ~300MB disk estimate accounted
+    for. Reuse ONE browser instance rather than launching per request. If it still
+    OOMs, the escape hatches are a paid instance or making PDF paid-tier-only while
+    export.md stays free - the spec flags this as an open question, so surface it
+    rather than silently picking.
+
+    The print stylesheet is already a mandated deliverable from story 11 - this story
+    consumes it, it does not reinvent it.
+- id: "25"
   title: Career Viewer and exit graph
   description: >-
     Filterable career list plus the directed graph over CareerExit edges, with
@@ -458,8 +817,9 @@
     structure is needed.
 
     "Path from X to Y" is a shortest path over the exit edges and is the question a
-    player actually asks. Report honestly when no path exists.
-- id: "24"
+    player actually asks. Report honestly when no path exists - "No path from Rat
+    Catcher to Witch Hunter." is a fact about the game, not a failure message.
+- id: "26"
   title: Roll endpoints
   description: >-
     The stateless roll surface the encounter runner drives - tests, attacks, hit
@@ -473,8 +833,14 @@
 
     These endpoints are stateless and cheap; the encounter document is saved
     separately. /api/roll/hit-location reverses the attack roll's digits when given
-    one - same rule as the engine, do not reimplement it differently here.
-- id: "25"
+    one - CALL INTO WFRP.Rules, do not reimplement it differently here. Same for the
+    padding rule story 19 settled.
+
+    Rolling on an entry-less stub table (WFRPCore:11-1) or one with a null
+    DieExpression (9-2, 9-5) has no defined result - the spec flags it. Return a
+    conflict naming SupersededBy for a stub, and reject a roll against a null
+    DieExpression, rather than returning an empty result.
+- id: "27"
   title: Encounter Runner
   description: >-
     The group tracker with a well-informed dice roller attached - wounds, conditions,
@@ -488,11 +854,42 @@
 
     A combatant referencing a stat block is a LIVE REFERENCE, not a copy.
     Per-combatant mutable state (wounds, conditions, criticalValue) lives in the
-    encounter document, never in the stat block.
+    encounter document, never in the stat block. The encounter document has its own
+    schemaVersion and its own JSON Schema, and ITS MIGRATION IS NOW SPECIFIED (story 14):
+    the identical pure v(n) -> v(n+1) chain applied on read, rewritten on next save, with
+    the two user documents versioning INDEPENDENTLY - combatants hold references, never
+    copies, so a character migration never forces an encounter migration. Schema file is
+    encounter.v1.schema.json. NO DISCARD PATH for an un-migratable encounter.
+
+    FORTUNE POINTS ARE ENCOUNTER-FACING STATE. state.fortune (added by story 14) is a daily
+    renewable pool whose maximum is the character's current state.fate, recalculated at the
+    start of each day. Three of the four spends happen in combat - re-roll one failed test,
+    an extra parry or dodge beyond the normal one per round, an extra 1d10 on Initiative -
+    and the fourth is an extra half action on your turn. The runner READS AND WRITES this
+    field. Same posture as everything else here: OFFER the spend, never apply it.
+
+    DELETION IS NOT BLOCKED AND NOTHING IS SNAPSHOTTED - DECIDED. Deleting a character
+    or NPC always succeeds; an old encounter is never a veto over the owner. There is
+    no soft-delete and no tombstone on this side of the store. The encounter absorbs
+    the loss cheaply because per-combatant state lives HERE: wounds, conditions and
+    criticalValue survive the deletion untouched, and only the derived stat block is
+    lost. Resolve the dangling combatant to a TYPED UNRESOLVED REFERENCE carrying the
+    missing id - never throw, never 500 the whole encounter over one combatant. Render
+    the slot with its surviving state and an unresolved marker. Wounds stay directly
+    editable, as for every combatant, and the GM may drop it. Any action needing the
+    stat block returns a controlled refusal naming the id; a GM-supplied damage amount
+    still applies, because the encounter owns that field outright. Refusals are values,
+    not exceptions - same rule as the core.
 
     Wounds are DIRECTLY EDITABLE AT ALL TIMES and nothing is computed behind the GM's
-    back. At 0 wounds the app OFFERS a critical roll (full effect or Sudden Death) and,
-    on a critical, offers the resulting Insanity Point. Offers, never applies.
+    back. The app OFFERS a critical roll (full effect or Sudden Death) WHEN DAMAGE
+    EXCEEDED REMAINING WOUNDS - not merely when wounds reached 0. A hit landing exactly
+    on 0 offers nothing; the next hit on that combatant always crits. On a critical it
+    offers the resulting Insanity Point. Offers, never applies.
+
+    Wounds floor at 0 and are never carried negative: leftover damage becomes
+    CriticalValue, capped 1-10, so it is always at least 1. EXPERIENCE.md section 3
+    and its State Patterns table were corrected to match (2026-09-01).
 
     Keyboard-first: next turn, roll, apply damage without touching the mouse. Announce
     every roll result to a screen-reader live region. Never convey wound or critical

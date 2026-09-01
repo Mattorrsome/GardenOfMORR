@@ -1,0 +1,274 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>GardenOfMORR — why the architecture is what it is</title>
+<style>
+:root{
+  --parchment:#E9DCB7; --parchment-light:#F1E6C6; --parchment-mid:#EAE1BC; --parchment-shade:#D5C9A7;
+  --ink:#1C1814; --ink-muted:#5A5347; --ink-faint:#8A8272;
+  --blood:#C6232A; --terracotta:#8D4C34; --woodcut:#371914; --slab:#DAD6C8;
+  --th-bg:#000; --th-fg:#FDFDFD; --tc-bg:#E6E7E8; --t-rule:#252525;
+  --font:"Libre Caslon Text","EB Garamond",Georgia,"Times New Roman",serif;
+  --measure:74ch;
+}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:var(--parchment);color:var(--ink);font-family:var(--font);
+  font-size:17px;line-height:1.6;padding:32px 20px 80px}
+.page{max-width:960px;margin:0 auto;border:3px solid var(--woodcut);padding:0;position:relative;background:var(--parchment)}
+.page::after{content:"";position:absolute;inset:3px;border:1px solid var(--woodcut);pointer-events:none}
+.inner{padding:28px 34px 40px}
+h1{font-size:2.1rem;font-variant-caps:all-small-caps;letter-spacing:.02em;text-align:center;
+  margin:.2em 0 .1em;font-weight:400;color:var(--ink)}
+.sub{text-align:center;color:var(--ink-muted);font-size:15px;margin-bottom:.4em}
+.sub b{color:var(--blood)}
+hr.major{border:0;border-top:2px solid var(--blood);margin:26px 0}
+h2{font-size:1.5rem;color:var(--blood);font-variant-caps:all-small-caps;text-align:center;
+  font-weight:400;margin:34px 0 14px}
+h2::before,h2::after{content:"—";margin:0 .5em}
+h3{font-size:1.18rem;font-variant-caps:all-small-caps;font-weight:400;margin:26px 0 6px;
+  border-bottom:1px solid var(--parchment-shade);padding-bottom:3px}
+p,li{max-width:var(--measure)}
+code{background:var(--parchment-mid);padding:0 3px;font-family:var(--font);font-style:italic}
+.lede{font-size:18px;background:var(--slab);border:2px solid var(--ink-faint);padding:14px 18px;margin:18px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0 18px;font-size:15px}
+caption{background:var(--th-bg);color:var(--th-fg);font-weight:700;text-align:left;padding:5px 9px;font-size:14px}
+th{background:var(--tc-bg);border:1px solid var(--t-rule);padding:5px 8px;text-align:left;
+  font-variant-caps:all-small-caps;font-weight:400;letter-spacing:.03em}
+td{background:var(--tc-bg);border:1px solid var(--t-rule);padding:5px 8px;vertical-align:top}
+td.win{background:#dce9d5}
+td.lose{color:var(--ink-muted)}
+.ad{background:var(--parchment-light);border-left:3px solid var(--terracotta);padding:10px 14px;margin:14px 0}
+.ad .id{font-variant-caps:all-small-caps;color:var(--terracotta);font-size:15px;letter-spacing:.04em}
+.warn{background:var(--slab);border:2px solid var(--blood);padding:12px 16px;margin:16px 0}
+.warn .t{font-variant-caps:all-small-caps;color:var(--blood);font-size:16px;display:block;margin-bottom:4px}
+.aside{background:var(--slab);border:2px solid var(--ink-faint);padding:12px 16px;margin:16px 0;font-size:16px}
+.aside .t{font-variant-caps:all-small-caps;font-size:16px;display:block;margin-bottom:4px}
+.q{font-style:italic;color:var(--ink-muted);border-left:2px solid var(--parchment-shade);
+  padding-left:12px;margin:12px 0}
+figure{margin:18px 0;text-align:center}
+figcaption{font-size:14px;color:var(--ink-muted);margin-top:6px}
+svg{max-width:100%;height:auto}
+.foot{font-size:14px;color:var(--ink-muted);border-top:1px solid var(--parchment-shade);
+  margin-top:34px;padding-top:12px}
+ul{padding-left:22px}
+</style>
+
+<div class="page"><div class="inner">
+
+<h1>GardenOfMORR</h1>
+<div class="sub">Why the architecture is what it is &middot; <b>1 September 2026</b></div>
+<div class="sub">Companion to <code>ARCHITECTURE-SPINE.md</code> &middot; 16 decisions, and what lost</div>
+
+<hr class="major">
+
+<div class="lede">
+The spine records <em>decisions</em>. This records <em>why</em>, and what the alternatives were, because in three months
+you will want to change something and the dangerous move is changing a decision whose reason you have forgotten.
+<br><br>
+When these two disagree, <strong>the spine wins</strong> — it is the contract; this is a memory aid.
+</div>
+
+<h2>The one idea everything else follows from</h2>
+
+<p><strong>Functional core, imperative shell.</strong> <code>WFRP.Rules</code> is pure functions over immutable
+values. No IO, no clock, no ambient randomness, no ASP.NET, no EF. Advancement is
+<code>Advance(character, purchase)</code> returning a result, not <code>character.Advance(purchase)</code>.</p>
+
+<p>This was not chosen on taste. It was <em>forced</em>, and by the least obvious requirement in the spec:</p>
+
+<div class="q">
+The slaughter-margin simulator must fight ten thousand duels against Johann Schmidt with no human in the loop.
+</div>
+
+<p>Ten thousand iterations in a tight loop cannot touch a database, a clock, or a network. So the combat engine
+must be pure. And once combat is pure, everything is pure — because the roll endpoints share that same code, and
+you refuse to have two combat engines. The hardest requirement dictated the paradigm; nothing else got a vote.</p>
+
+<table>
+  <caption>What was on the table</caption>
+  <tr><th style="width:26%">Paradigm</th><th>Verdict</th></tr>
+  <tr><td class="win"><strong>Functional core,<br>imperative shell</strong></td>
+      <td class="win">Chosen. The spec already described it without naming it — derived values computed never persisted,
+      migration as a pure <code>v(n) → v(n+1)</code>, every roll a structured result, a rules library with no ASP.NET
+      dependency. The simulator runs with no mocking, no DB, no clock.</td></tr>
+  <tr><td class="lose">Layered N-tier,<br>rich domain</td>
+      <td class="lose">Rejected. Conventional in .NET and EF Core is built for it — but the pattern wants entities to own
+      persistence, and here one store is a read-only artifact and the other is a jsonb document. It fights both, and it
+      pulls rules logic toward the DbContext, which is the exact drift the "all rules live once" constraint exists to stop.</td></tr>
+  <tr><td class="lose">Hexagonal,<br>ports and adapters</td>
+      <td class="lose">Rejected. Honours the no-ASP.NET rule, but it is ceremony for two stores and one consumer —
+      interfaces with a single implementation each — and it never answers what shape the core has <em>inside</em>,
+      which was the actual question.</td></tr>
+</table>
+
+<div class="aside"><span class="t">The cost you accepted</span>
+You gave up entity-holds-its-own-behaviour. Some C# developers find <code>Advance(character, purchase)</code>
+inside-out. If that ever grates, the thing to remember is that the simulator is the reason — not elegance.</div>
+
+<h2>The shape</h2>
+
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Build-time pipeline feeding a read-only artifact, and a runtime container">
+  <rect x="4" y="4" width="692" height="140" fill="#EAE1BC" stroke="#8A8272" stroke-dasharray="4 3"/>
+  <text x="14" y="22" font-size="12" font-family="Georgia,serif" fill="#5A5347">BUILD TIME — reproducible from source</text>
+  <g font-size="12" font-family="Georgia,serif" fill="#1C1814">
+    <rect x="20" y="40" width="96" height="42" fill="#F1E6C6" stroke="#371914"/>
+    <text x="34" y="58">Sources/</text><text x="34" y="73">*.md corpus</text>
+    <rect x="146" y="40" width="96" height="42" fill="#F1E6C6" stroke="#371914"/>
+    <text x="160" y="58">python</text><text x="160" y="73">parsers</text>
+    <rect x="272" y="40" width="104" height="42" fill="#F1E6C6" stroke="#371914"/>
+    <text x="284" y="58">seed/*.json</text><text x="284" y="73">committed</text>
+    <rect x="406" y="40" width="104" height="42" fill="#F1E6C6" stroke="#371914"/>
+    <text x="418" y="58">build-rulesdb</text><text x="418" y="73">+ margin bake</text>
+    <rect x="540" y="40" width="140" height="42" fill="#E6E7E8" stroke="#252525" stroke-width="2"/>
+    <text x="556" y="58">rules.sqlite</text><text x="556" y="73">sealed artifact</text>
+    <rect x="272" y="96" width="238" height="34" fill="#DAD6C8" stroke="#C6232A" stroke-width="2"/>
+    <text x="284" y="117" fill="#C6232A">calibration gate — 80% within one step</text>
+  </g>
+  <g stroke="#371914" fill="none" marker-end="url(#a)">
+    <path d="M116 61h26"/><path d="M242 61h26"/><path d="M376 61h26"/><path d="M510 61h26"/>
+    <path d="M458 96v-12" stroke="#C6232A"/>
+  </g>
+  <rect x="4" y="156" width="692" height="138" fill="#EAE1BC" stroke="#8A8272" stroke-dasharray="4 3"/>
+  <text x="14" y="174" font-size="12" font-family="Georgia,serif" fill="#5A5347">RUNTIME — one container, one environment</text>
+  <g font-size="12" font-family="Georgia,serif" fill="#1C1814">
+    <rect x="60" y="196" width="150" height="74" fill="#F1E6C6" stroke="#371914"/>
+    <text x="74" y="216">WFRP.Api</text><text x="74" y="232" fill="#5A5347">shell: HTTP, EF,</text>
+    <text x="74" y="247" fill="#5A5347">auth, Playwright</text>
+    <rect x="250" y="196" width="150" height="74" fill="#E6E7E8" stroke="#252525" stroke-width="2"/>
+    <text x="264" y="216">WFRP.Rules</text><text x="264" y="232" fill="#5A5347">functional core —</text>
+    <text x="264" y="247" fill="#5A5347">references nothing</text>
+    <rect x="440" y="190" width="120" height="38" fill="#F1E6C6" stroke="#371914"/>
+    <text x="452" y="213">Neon Postgres</text>
+    <rect x="440" y="240" width="120" height="38" fill="#F1E6C6" stroke="#371914"/>
+    <text x="452" y="263">WFRP.Web static</text>
+  </g>
+  <g stroke="#371914" fill="none" marker-end="url(#a)">
+    <path d="M210 233h36"/><path d="M210 210h224 M434 210h4"/><path d="M210 256h224 M434 259h4"/>
+    <path d="M610 82v108h-50" stroke="#5A5347" stroke-dasharray="4 3"/>
+  </g>
+  <text x="512" y="150" font-size="11" font-family="Georgia,serif" fill="#5A5347">read-only</text>
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M0 0 L8 4 L0 8 z" fill="#371914"/></marker></defs>
+</svg>
+<figcaption>Everything expensive happens at build time. Runtime reads a sealed artifact and writes only user data.</figcaption>
+</figure>
+
+<h2>The six forks you decided</h2>
+
+<h3>Fork 1 &middot; Slug identity <span style="color:var(--terracotta)">&rarr; AD-4, AD-5</span></h3>
+<p>Table codes were already namespaced (<code>NDM:7-4</code>); entity slugs were bare. Two books defining
+<code>hand-weapon</code> was a matter of when, not if — and a wrong answer silently repoints every saved character.</p>
+<p>You chose <strong>globally unique, bare, and the core book always wins</strong>. Your phrasing was better than the option
+I offered: "first book wins" would depend on file-walk order, whereas <em>core is always correct</em> is deterministic.
+And bare slugs are safe precisely <em>because</em> WFRPCore is already ingested at rank 0 — no future book can outrank
+it and steal a slug a character already references.</p>
+<p>Rejected: book-qualified always (every slug uglier forever, for a collision that has not happened) and
+bare-plus-qualified-on-collision (two resolution paths forever, and adding a book could retroactively make an
+existing bare slug ambiguous).</p>
+
+<h3>Fork 2 &middot; Assertions versus extensibility <span style="color:var(--terracotta)">&rarr; AD-7</span></h3>
+<p>The spec said two incompatible things: assertions stay absolute with no allowlists, and adding a sourcebook needs
+no code change. With <code>113 careers</code> hard-coded, the eighteenth book breaks the suite.</p>
+<p>You chose the <strong>manifest</strong>: per-book counts become committed data a new book adds a row to, while
+structural invariants stay absolute. Adding a book edits data, never assertions. This keeps the tripwire that has
+already earned its keep twice — it caught a reintroduced Table 9-1 off-by-one and a missing provenance header the
+first time genuinely new source arrived.</p>
+
+<h3>Fork 3 &middot; Who owns a computed margin <span style="color:var(--terracotta)">&rarr; AD-8</span></h3>
+<p>The review found <code>SlaughterMarginComputed</code> as a column in a read-only artifact <em>and</em> a runtime
+endpoint. Two owners, one value.</p>
+<p>You chose <strong>bake at ingest</strong>. Roughly 150 stat blocks &times; 10,000 duels during the build. The
+consequence worth remembering: <strong>calibration became a build gate.</strong> If the label mapping regresses, the
+build fails and no artifact ships. That is stronger than the spec asked for, and it is the reason baking beat caching.
+The runtime endpoint now serves user-built characters only, which have no row.</p>
+
+<h3>Fork 4 &middot; Surviving a reseed <span style="color:var(--terracotta)">&rarr; AD-5</span></h3>
+<p>The rules DB regenerates from source on every ingest. Nothing recorded which build a character was made against,
+so a slug that disappeared between builds would silently cost a character a skill.</p>
+<p>You chose <strong>tombstones</strong> over recording a <code>rulesVersion</code> and warning on mismatch. The reason
+holds up: a warning the user cannot act on is noise, whereas a tombstone means <em>the reference still resolves</em>.
+Nothing is ever hard-deleted.</p>
+
+<h3>Fork 5 &middot; Two languages, one wire format <span style="color:var(--terracotta)">&rarr; AD-6</span></h3>
+<p>Python writes the seed; C# reads it. Nothing owned the shape, so a field rename in Python would surface as a null
+in C#, at load time, in the language that did not make the mistake.</p>
+<p>You chose a <strong>committed JSON Schema</strong> as the authority for both sides. Rejected: C# types as the contract
+with Python matching by convention (silent until load), and codegen from one side to the other (a codegen step in a
+two-language build for about 25 record types). The clincher: the loader already asserts post-load counts against the
+seed, so validating shape at the same boundary is nearly free.</p>
+
+<h3>Fork 6 &middot; The operational floor <span style="color:var(--terracotta)">&rarr; AD-15</span></h3>
+<p>You chose <strong>one environment, logs only</strong> — no staging, no metrics, no tracing, no error reporter.
+Correct for an allowlisted handful of users with no uptime obligation. If it is down, restart it.</p>
+<p>One thing I decided for you, because you answered the other two parts: <strong>migrations run as an explicit deploy
+step, not on application startup.</strong> It costs nothing and removes the single failure mode a restart cannot fix —
+a failed migration on a cold-starting container, with logs-only meaning nobody is told. Marked as an assumption in the
+memlog; say the word and it flips.</p>
+
+<h2>Three invariants nobody had written down</h2>
+
+<p>These surfaced while distilling. Each is a place two authors would have diverged with nothing to stop them.</p>
+
+<div class="ad"><span class="id">AD-2 &middot; randomness is injected, never ambient</span>
+No <code>Random.Shared</code>, no <code>DateTime.Now</code>, anywhere in the core. Every function needing a die takes a
+die source. This is what makes a failing 10,000-duel calibration <em>replayable from its seed</em> — without it, the
+build gate from Fork 3 would fail with no way to investigate.</div>
+
+<div class="ad"><span class="id">AD-3 &middot; results, not exceptions</span>
+Every rule-level refusal returns a value carrying the rule text. Without this, half your validation is HTTP 400 bodies
+and half is 500s from unhandled exceptions — and the UI cannot show <em>"Skill mastery caps at +20%"</em>, which the
+UX spine's voice rules require.</div>
+
+<div class="ad"><span class="id">AD-14 &middot; an absent characteristic is a type, not a sentinel</span>
+The NULL-is-not-zero <em>rule</em> was already in the spec. What was open was its <em>representation</em> — and a
+<code>-1</code> sentinel or an <code>int</code> default would make a Skeleton testable on Intelligence, changing what
+the game says, in a way no happy-path test notices.</div>
+
+<h2>What the reviewers broke</h2>
+
+<p>Two lenses ran against the finished draft. The adversarial one <strong>failed it</strong>, which is the outcome worth
+having: it constructed five pairs of units that obey every rule and still build incompatibly. All five are closed;
+these two are worth remembering.</p>
+
+<div class="warn"><span class="t">AD-4 and AD-5 contradicted each other</span>
+On a partial-corpus rebuild — a contributor clones and runs the ingest over NDM alone — AD-4 says precedence decides
+and AD-5 says the registry decides, and they give different answers. The losing resolution makes
+<code>hand-weapon</code> mean NDM's weapon, corrupting every character saved against the real artifact. The exact
+failure both rules existed to prevent, produced by obeying both.
+<br><br>
+<strong>Closed:</strong> the registry outranks precedence, which now applies only to slugs never issued before. A
+corpus missing a book the registry knows about fails the ingest outright.</div>
+
+<div class="warn"><span class="t">Nothing owned the character document's shape</span>
+Fork 5 gave the <em>seed</em> a schema. The character jsonb — written by C#, read by TypeScript — had no owner. One
+side writes <code>insanities</code>, the other reads <code>insanity</code>, both obeying every rule, and it surfaces
+at runtime only for a character that actually has an insanity.
+<br><br>
+<strong>Closed:</strong> AD-6 now covers versioned schemas for the character and encounter documents too. Seed JSON
+regenerates; saved characters do not — this was the more dangerous half all along.</div>
+
+<p>The version lens found one thing that changed an inherited decision: <strong>Railway removed its free tier in
+2024</strong> and does not run containers continuously on what remains, so "Render or Railway" was a false choice and
+the spine now names Render only. It also flagged that Playwright launching Chromium inside a 512 MB free-tier
+container is an unchecked memory risk — worse than the spec assumed, because forced-open disclosures make the pages
+larger. Deferred with three escape hatches and an OOM trigger, not pre-solved.</p>
+
+<h2>What the spine deliberately does not decide</h2>
+
+<ul>
+  <li><strong>The core's internal shape.</strong> Namespaces, signatures, value types — the code's, once the dependency
+  and purity rules hold. Fixing them here would be a mirror to maintain.</li>
+  <li><strong>Per-story detail.</strong> The spine keeps the 25 stories coherent; it does not design them.</li>
+  <li><strong>Caching beyond the artifact.</strong> Permitted, but nothing needs it — Fork 3 baked the only expensive
+  computation.</li>
+  <li><strong>A second environment.</strong> Declined on purpose. Revisit if anyone but you deploys.</li>
+  <li><strong>PDF's memory ceiling.</strong> Revisit on the first OOM; <code>export.md</code> covers the need until then.</li>
+</ul>
+
+<div class="foot">
+Sources: <code>ARCHITECTURE-SPINE.md</code> (the contract) &middot; <code>.memlog.md</code> (18 entries, full rationale)
+&middot; <code>reviews/</code> (both reviewer lenses in full) &middot; <code>SPEC.md</code> and the two UX spines (inherited, unchanged).
+<br>Palette and type from <code>Sources/Style.md</code>, measured off the source book.
+</div>
+
+</div></div>

@@ -46,7 +46,7 @@ This is a scope decision, not a limitation, and it is absolute: no automated tur
 | The app may | The app must never |
 |---|---|
 | Roll and show the full working | Apply the result on its own |
-| Offer a critical roll at 0 wounds | Deduct the wounds itself |
+| Offer a critical roll when damage exceeds remaining wounds | Deduct the wounds itself |
 | Offer +1 Insanity Point after a Critical Hit or a failed Terror Test | Add the point without a click |
 | Compute a legal advance and its cost | Refuse a Special Training purchase — flag it, permit it |
 | Flag a step as unresolved | Block the user from moving on |
@@ -87,7 +87,7 @@ The register is a **rules reference, not a companion.** The book is dry, precise
 | "Outlaw Chief is not an exit from Outlaw. Enter as a basic career for 200 xp?" | "That career isn't available" |
 | "From a disabled book (NDM)" | "This content is locked" |
 | "No path from Rat Catcher to Witch Hunter." | "Sorry, we couldn't find anything!" |
-| "Reduced to 0 wounds. Roll a critical?" | "Ouch! Your character is hurt" |
+| "8 damage against 5 wounds. Roll a critical?" | "Ouch! Your character is hurt" |
 
 Game terms take the book's capitalisation exactly: Insanity Point, Fate Point, Critical Hit, Ulric's Fury, Slaughter Margin, Special Training, Free Advance. Table citations always carry number **and** title — never a bare number.
 
@@ -146,7 +146,7 @@ Nodes and edges arrive from the API already formed; the client only lays out. Se
 | **Special Training** | Permitted and flagged, never gated. "Outside your career scheme — 200 xp." |
 | **Error (API)** | Zod validates every response at the boundary, so a seed regression surfaces as a named validation error rather than a blank screen. The message names what failed to parse |
 | **Rate limited** | Generation and slaughter-margin endpoints are limited. "Simulation limit reached. Try again in N seconds." — never a silent failure |
-| **At 0 wounds** | The app offers a critical roll — full effect or Sudden Death — and never deducts on its own. See [`mockups/key-encounter-runner.html`](mockups/key-encounter-runner.html) |
+| **Damage exceeds remaining wounds** | The app offers a critical roll — full effect or Sudden Death — and never deducts on its own. Damage exactly equal to remaining wounds is not a critical: the combatant sits at 0 and nothing is offered. Wounds floor at 0; once there, any further damage exceeds 0 and always crits. See [`mockups/key-encounter-runner.html`](mockups/key-encounter-runner.html) |
 | **Slaughter margin** | Printed and computed values sit side by side, the computed one labelled an estimate. `Impossible` reads as a structural fact, not a score |
 
 ## Interaction Primitives
@@ -234,7 +234,7 @@ Not under time pressure, and the output is paper.
 1. Loads the saved bandit chief and four bandits into an encounter.
 2. Clicks the chief's halberd. The app rolls WS, reverses the digits for hit location on that creature's table, rolls damage including Ulric's Fury, and shows the result before and after TB + AP — **as a suggestion**.
 3. He disagrees about cover, edits the wounds directly, and moves on. The app does not argue.
-4. A bandit drops to 0 wounds. The app **offers** a critical roll — full effect, or Sudden Death. He takes Sudden Death.
+4. A bandit on 5 wounds takes 8 damage — it exceeds what is left, so the app **offers** a critical roll: full effect, or Sudden Death. He takes Sudden Death.
 5. The critical lands. The app **offers** the resulting Insanity Point on the character who took it. He declines; it was an NPC and it does not matter.
 6. Everything rolled is in the log, alongside two lines he typed himself.
 
