@@ -1,0 +1,190 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Encounter runner — desktop and focus view</title>
+<style>
+/*
+  GOVERNED BY
+  EXPERIENCE.md § Offers, Never Applies (the whole table)
+  EXPERIENCE.md § Interaction Primitives → Roll, Edit wounds
+  EXPERIENCE.md § Responsive and Platform → below tablet, single-combatant focus view
+  EXPERIENCE.md § Accessibility Floor → never colour alone, live region, keyboard
+  EXPERIENCE.md § Key Flows → "Matthew runs the fight", steps 2–6
+  DESIGN.md § Components → stat-block (presentation reused, state model is its own)
+*/
+:root{
+  --parchment:#E9DCB7; --parchment-light:#F1E6C6; --parchment-mid:#EAE1BC; --parchment-shade:#D5C9A7;
+  --ink:#1C1814; --ink-muted:#5A5347; --ink-faint:#8A8272;
+  --blood:#C6232A; --blood-hover:#8E1A20;
+  --terracotta:#8D4C34; --terracotta-light:#F6875A; --woodcut:#371914; --slab:#DAD6C8;
+  --th-bg:#000; --th-fg:#FDFDFD; --tc-bg:#E6E7E8; --t-rule:#252525;
+  --font-body:"Libre Caslon Text","EB Garamond",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:#6b6257;font-family:var(--font-body);color:var(--ink);padding:24px;font-size:15px}
+.wrap{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
+.browser{border:1px solid var(--woodcut);background:var(--parchment)}
+.chrome{background:#2a2521;color:#cfc6b4;font-size:12px;padding:6px 10px;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:9999px;background:#6f665c}
+.url{margin-left:8px;background:#1a1713;padding:2px 8px;color:#b9ae9a}
+.frame{border:3px solid var(--woodcut);margin:10px;position:relative}
+.frame::after{content:"";position:absolute;inset:3px;border:1px solid var(--woodcut);pointer-events:none}
+.runhead{background:var(--parchment-mid);border-bottom:1px solid var(--woodcut);padding:8px 14px;
+  font-variant-caps:all-small-caps;letter-spacing:.03em;display:flex;justify-content:space-between;font-size:15px}
+.body{padding:12px}
+.kbd{font-size:12px;color:var(--ink-muted);margin-bottom:8px}
+.kbd b{background:var(--parchment-light);border:1px solid var(--parchment-shade);padding:0 4px;font-family:inherit}
+/* combatant rows */
+.row{display:grid;grid-template-columns:22px 1.2fr 130px 1fr auto;gap:10px;align-items:center;
+  padding:8px 6px;border-bottom:1px solid var(--parchment-shade);background:var(--parchment)}
+.row:nth-child(even){background:var(--parchment-mid)}
+.row.active{outline:2px solid var(--terracotta-light);outline-offset:-2px}
+.turn{color:var(--terracotta);font-size:14px;text-align:center}
+.who{font-variant-caps:all-small-caps;letter-spacing:.02em}
+.who small{display:block;font-variant-caps:normal;font-size:11.5px;color:var(--ink-muted);letter-spacing:0}
+.wounds{display:flex;align-items:center;gap:6px;font-variant-numeric:lining-nums tabular-nums}
+.wounds input{width:42px;font-family:inherit;font-size:15px;text-align:center;
+  border:1px solid var(--woodcut);background:var(--parchment-light);padding:2px}
+.bar{height:8px;flex:1;background:var(--parchment-shade);border:1px solid var(--woodcut)}
+.bar i{display:block;height:100%;background:var(--ink-muted)}
+.bar.hurt i{background:var(--blood)}
+.state{font-size:12px;color:var(--ink-muted)}
+.state.wounded{color:var(--blood)}
+.state b{font-variant-caps:all-small-caps}
+.rolls{display:flex;gap:6px;flex-wrap:wrap}
+.qr{font-family:inherit;font-size:12.5px;padding:3px 8px;border:1px solid var(--woodcut);
+  background:var(--parchment-mid);color:var(--ink);cursor:pointer}
+.qr.w{border-color:var(--terracotta);color:var(--terracotta)}
+/* offer */
+.offer{grid-column:1/6;margin:8px 2px 2px;padding:9px 12px;background:var(--slab);
+  border:2px solid var(--blood);font-size:13.5px}
+.offer b{font-variant-caps:all-small-caps;color:var(--blood);font-size:15px}
+.offer .acts{margin-top:6px;display:flex;gap:8px}
+.btn{font-family:inherit;font-size:13px;padding:4px 12px;border:1px solid var(--woodcut);cursor:pointer}
+.btn-primary{background:var(--blood);color:var(--parchment-light)}
+.btn-secondary{background:var(--parchment-mid);color:var(--ink)}
+/* result / live region */
+.result{margin-top:12px;padding:10px 12px;background:var(--parchment-light);border-left:2px solid var(--terracotta);font-size:13.5px;line-height:1.5}
+.result .head{font-variant-caps:all-small-caps;color:var(--terracotta);font-size:14px}
+.result code{font-family:inherit;background:var(--parchment-mid);padding:0 3px}
+.live{font-size:11.5px;color:var(--ink-muted);margin-top:6px;font-style:italic}
+/* log */
+.side{border:1px solid var(--woodcut);background:var(--parchment);padding:12px}
+.side h3{font-variant-caps:all-small-caps;font-size:1.05rem;margin:0 0 .5em;font-weight:400;
+  border-bottom:2px solid var(--blood);padding-bottom:3px}
+.log{font-size:12.5px;line-height:1.5}
+.log li{margin-bottom:6px;list-style:none;border-bottom:1px solid var(--parchment-shade);padding-bottom:5px}
+.log .ts{color:var(--ink-faint);font-size:11px}
+.log .manual{color:var(--terracotta)}
+/* phone */
+.phone{width:300px;border:10px solid #1a1713;background:var(--parchment);margin-top:14px}
+.phone .runhead{font-size:13px;padding:6px 10px}
+.phone .body{padding:10px}
+.focusname{font-variant-caps:all-small-caps;font-size:1.2rem;margin:0 0 6px}
+.nav{display:flex;justify-content:space-between;font-size:13px;color:var(--terracotta);
+  border-top:1px solid var(--parchment-shade);margin-top:10px;padding-top:8px}
+.note{font-size:12px;color:var(--ink-muted);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:lining-nums tabular-nums;margin-top:6px}
+caption{background:var(--th-bg);color:var(--th-fg);font-weight:700;text-align:left;padding:3px 7px;font-size:12px}
+td,th{background:var(--tc-bg);border:1px solid var(--t-rule);text-align:center;padding:3px 1px;font-size:12px}
+th{font-variant-caps:all-small-caps;font-weight:400}
+</style>
+
+<div class="wrap">
+  <div>
+    <div class="browser">
+      <div class="chrome"><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+        <span class="url">wfrp.local/encounters/7</span></div>
+      <div class="frame">
+        <div class="runhead"><span>Ambush on the B&ouml;genhafen road</span><span>Round 2</span></div>
+        <div class="body">
+          <p class="kbd">Keyboard: <b>n</b> next turn &middot; <b>r</b> roll &middot; <b>d</b> apply damage &middot;
+            <b>w</b> edit wounds &middot; <b>/</b> log entry</p>
+
+          <div class="row active">
+            <span class="turn">&#9656;</span>
+            <span class="who">Grethe Vogel<small>Outlaw Chief &middot; your character</small></span>
+            <span class="wounds"><input value="14"> / 14 <span class="bar"><i style="width:100%"></i></span></span>
+            <span class="state">Unhurt</span>
+            <span class="rolls"><button class="qr w">Halberd</button><button class="qr w">Bow</button>
+              <button class="qr">Perception</button></span>
+          </div>
+
+          <div class="row">
+            <span class="turn"></span>
+            <span class="who">Bandit A<small>live ref &middot; bestiary: bandits</small></span>
+            <span class="wounds"><input value="4"> / 12 <span class="bar hurt"><i style="width:33%"></i></span></span>
+            <span class="state wounded">&#9679; <b>Heavily wounded</b></span>
+            <span class="rolls"><button class="qr w">Hand Weapon</button><button class="qr">Dodge</button></span>
+          </div>
+
+          <div class="row">
+            <span class="turn"></span>
+            <span class="who">Bandit B<small>live ref &middot; bestiary: bandits</small></span>
+            <span class="wounds"><input value="0"> / 12 <span class="bar hurt"><i style="width:0"></i></span></span>
+            <span class="state wounded">&#9632; <b>At 0 wounds</b></span>
+            <span class="rolls"><button class="qr w">Hand Weapon</button></span>
+
+            <div class="offer">
+              <b>Bandit B reduced to 0 wounds. Roll a critical?</b>
+              Critical Value 4 &mdash; leftover damage after Toughness Bonus and Armour Points.
+              <div class="acts">
+                <button class="btn btn-primary">Sudden Death</button>
+                <button class="btn btn-secondary">Full effect (Table 6-3: Critical Hits)</button>
+                <button class="btn btn-secondary">Ignore</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="turn"></span>
+            <span class="who">Bandit C<small>live ref &middot; from a disabled book (NDM)</small></span>
+            <span class="wounds"><input value="12"> / 12 <span class="bar"><i style="width:100%"></i></span></span>
+            <span class="state">Unhurt</span>
+            <span class="rolls"><button class="qr w">Hand Weapon</button></span>
+          </div>
+
+          <div class="result" role="status" aria-live="polite">
+            <div class="head">Grethe attacks Bandit A with a halberd</div>
+            To hit <code>d100 = 25</code> vs WS <code>43</code> &mdash; <b>success, 1 degree</b><br>
+            Hit location: reverse the digits &mdash; <code>25 &rarr; 52</code> &mdash; <b>Left Arm</b> (Table AP-1)<br>
+            Damage <code>1d10 = 6</code> + SB+2 <code>5</code> = <b>11</b><br>
+            After TB <code>3</code> + AP <code>0</code> at Left Arm &mdash; <b>8 wounds</b><br>
+            <em>Suggestion only. Wounds are yours to set.</em>
+            <div class="live">Announced to the screen-reader live region in full, including the working.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- below tablet -->
+    <div class="phone">
+      <div class="runhead"><span>Round 2 &middot; 2 of 4</span><span>&#9776;</span></div>
+      <div class="body">
+        <h3 class="focusname">Bandit A</h3>
+        <span class="wounds"><input value="4"> / 12 <span class="bar hurt"><i style="width:33%"></i></span></span>
+        <div class="state wounded" style="margin-top:5px">&#9679; <b>Heavily wounded</b></div>
+        <table><caption>Main Profile</caption>
+          <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+          <tr><td>33%</td><td>33%</td><td>31%</td><td>32%</td><td>33%</td><td>30%</td><td>29%</td><td>28%</td></tr></table>
+        <div class="rolls" style="margin-top:8px"><button class="qr w">Hand Weapon</button><button class="qr">Dodge</button></div>
+        <div class="nav"><span>&#8592; Grethe</span><span>Bandit B &#8594;</span></div>
+        <p class="note">Below tablet the runner degrades to a <b>single-combatant focus view</b>,
+        never a squeezed table.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <h3>Log</h3>
+    <ul class="log" style="padding:0;margin:0">
+      <li><span class="ts">21:14</span><br>Grethe hits Bandit A, Left Arm, 11 damage, 8 after TB+AP</li>
+      <li><span class="ts">21:13</span><br>Bandit B reduced to 0 wounds &mdash; critical offered, not yet resolved</li>
+      <li><span class="ts">21:12</span> <span class="manual">&#9998; manual</span><br>
+        Bandit C took cover behind the cart. &minus;20% to hit him.</li>
+      <li><span class="ts">21:11</span><br>Bandit A misses Grethe &mdash; <code>d100 = 71</code> vs WS 33</li>
+      <li><span class="ts">21:10</span><br>Round 2 begins</li>
+    </ul>
+    <p class="note">Everything rolled, plus lines Matthew types himself.
+    The app never writes a wound change he did not make.</p>
+  </div>
+</div>

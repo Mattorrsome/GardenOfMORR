@@ -1,0 +1,174 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stat block — every state</title>
+<style>
+/*
+  GOVERNED BY
+  DESIGN.md § Components → stat-block, disclosure
+  DESIGN.md § Colors → data greys (grey is not parchment, for data)
+  EXPERIENCE.md § The Enrichment Contract (all five rules)
+  EXPERIENCE.md § Print and Export (every disclosure forced open)
+  EXPERIENCE.md § Accessibility Floor (the en dash is semantic)
+  EXPERIENCE.md § Key Flows → "Matthew preps a printed encounter", steps 2–4
+*/
+:root{
+  --parchment:#E9DCB7; --parchment-light:#F1E6C6; --parchment-mid:#EAE1BC; --parchment-shade:#D5C9A7;
+  --ink:#1C1814; --ink-muted:#5A5347; --ink-faint:#8A8272;
+  --blood:#C6232A; --terracotta:#8D4C34; --woodcut:#371914;
+  --th-bg:#000; --th-fg:#FDFDFD; --tc-bg:#E6E7E8; --t-rule:#252525;
+  --font-body:"Libre Caslon Text","EB Garamond",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:#6b6257;font-family:var(--font-body);color:var(--ink);padding:24px;font-size:15px}
+.grid{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
+.card{background:var(--parchment);border:1px solid var(--woodcut);padding:12px}
+.card.paper{background:#fff;border:1px solid #999}
+.cap{font-variant-caps:all-small-caps;font-size:13px;color:var(--blood);letter-spacing:.05em;
+  border-bottom:2px solid var(--blood);padding-bottom:3px;margin-bottom:10px}
+.card.paper .cap{color:#000;border-bottom:2px solid #000}
+.sbname{font-variant-caps:all-small-caps;font-size:1.15rem;margin:0 0 .35em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:lining-nums tabular-nums}
+caption{background:var(--th-bg);color:var(--th-fg);font-weight:700;text-align:left;padding:3px 7px;font-size:12px}
+td,th{background:var(--tc-bg);border:1px solid var(--t-rule);text-align:center;padding:3px 1px;font-size:12px}
+th{font-variant-caps:all-small-caps;letter-spacing:.04em;font-weight:400}
+.spacer{height:5px}
+.labels{margin-top:9px;font-size:13.5px;line-height:1.5}
+.lrow{margin:5px 0 5px 1.5rem;text-indent:-1.5rem}
+.dt{color:var(--terracotta);text-decoration:underline;text-underline-offset:.15em;cursor:pointer}
+.dt::after{content:" \203A"}
+.dt.open::after{content:" \2304";color:var(--ink)}
+.panel{margin:3px 0 7px 1.25rem;padding:5px 9px;background:var(--parchment-mid);
+  border-left:2px solid var(--parchment-shade);font-size:12.5px;line-height:1.45;text-indent:0}
+.meta{color:var(--ink-muted);font-size:11.5px}
+.rule{font-style:italic}
+/* print column: no fills, 1px rule instead of the black bar, everything open */
+.paper caption{background:#fff;color:#000;border:0;border-bottom:1px solid #000;padding-left:0;font-size:12px}
+.paper td,.paper th{background:#fff;border:1px solid #000;color:#000}
+.paper .panel{background:#fff;border-left:1px solid #000;color:#000}
+.paper .dt{color:#000;text-decoration:none;cursor:default}
+.paper .dt::after{content:""}
+.paper .meta{color:#333}
+.legend{max-width:1400px;margin:18px auto 0;background:var(--parchment);border:1px solid var(--woodcut);
+  padding:12px 16px;font-size:13.5px;line-height:1.55}
+.legend b{font-variant-caps:all-small-caps;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.dash{color:var(--blood);font-weight:700}
+</style>
+
+<div class="grid">
+
+  <!-- 1. compact, closed -->
+  <div class="card">
+    <div class="cap">1 &middot; Compact — the reading state</div>
+    <div class="sbname">Bandit</div>
+    <table><caption>Main Profile</caption>
+      <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+      <tr><td>33%</td><td>33%</td><td>31%</td><td>32%</td><td>33%</td><td>30%</td><td>29%</td><td>28%</td></tr></table>
+    <div class="spacer"></div>
+    <table><caption>Secondary Profile</caption>
+      <tr><th>A</th><th>W</th><th>SB</th><th>TB</th><th>M</th><th>Mag</th><th>IP</th><th>FP</th></tr>
+      <tr><td>1</td><td>12</td><td>3</td><td>3</td><td>4</td><td>0</td><td>0</td><td>0</td></tr></table>
+    <div class="labels">
+      <div class="lrow"><b>Skills:</b> <span class="dt">Concealment +10%</span>, <span class="dt">Perception</span>, <span class="dt">Silent Move +10%</span></div>
+      <div class="lrow"><b>Talents:</b> <span class="dt">Rover</span></div>
+      <div class="lrow"><b>Weapons:</b> <span class="dt">Hand Weapon</span>, <span class="dt">Bow</span></div>
+      <div class="lrow"><b>Armour:</b> Leather jack</div>
+    </div>
+    <p class="meta" style="margin-top:10px">Nothing opens on its own. Book-shaped, scannable.</p>
+  </div>
+
+  <!-- 2. partially disclosed -->
+  <div class="card">
+    <div class="cap">2 &middot; Partly disclosed — answering</div>
+    <div class="sbname">Bandit</div>
+    <table><caption>Main Profile</caption>
+      <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+      <tr><td>33%</td><td>33%</td><td>31%</td><td>32%</td><td>33%</td><td>30%</td><td>29%</td><td>28%</td></tr></table>
+    <div class="labels">
+      <div class="lrow"><b>Skills:</b>
+        <span class="dt open">Concealment +10%</span>, <span class="dt">Perception</span>, <span class="dt">Silent Move +10%</span>
+        <div class="panel">Hide from view. Opposed by the observer&rsquo;s Perception test.
+          <div class="meta">Agility &middot; effective 43% &middot; Basic &middot; WFRPCore</div></div>
+      </div>
+      <div class="lrow"><b>Talents:</b> <span class="dt open">Rover</span>
+        <div class="panel">+10% to Concealment and Silent Move tests when outdoors and not within a city.
+          <div class="meta">Talent &middot; WFRPCore</div></div>
+      </div>
+      <div class="lrow"><b>Weapons:</b> <span class="dt">Hand Weapon</span>, <span class="dt">Bow</span></div>
+    </div>
+    <p class="meta" style="margin-top:10px">Independent state per name. Opening one never closes another &mdash;
+    two talents stay open side by side.</p>
+  </div>
+
+  <!-- 3. fully disclosed -->
+  <div class="card">
+    <div class="cap">3 &middot; Fully disclosed — expand all</div>
+    <div class="sbname">Bandit</div>
+    <div class="labels">
+      <div class="lrow"><b>Skills:</b>
+        <span class="dt open">Concealment +10%</span>
+        <div class="panel">Hide from view. Opposed by Perception.<div class="meta">Ag &middot; 43% &middot; Basic</div></div>
+        <span class="dt open">Perception</span>
+        <div class="panel">Notice details, spot ambushes, find what is out of place.<div class="meta">Int &middot; 30% &middot; Basic</div></div>
+        <span class="dt open">Silent Move +10%</span>
+        <div class="panel">Move without being heard. Opposed by Perception.<div class="meta">Ag &middot; 43% &middot; Basic</div></div>
+      </div>
+      <div class="lrow"><b>Weapons:</b>
+        <span class="dt open">Hand Weapon</span>
+        <div class="panel">Damage <b>SB</b> = <b>3</b><div class="meta">Melee &middot; Enc 50 &middot; WFRPCore</div></div>
+        <span class="dt open">Bow</span>
+        <div class="panel">Damage <b>SB</b> = <b>3</b> &middot; Range 24/48 &middot; Reload half action
+          <div class="meta">Missile &middot; two-handed &middot; WFRPCore</div></div>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:10px">Longest on-screen state. The block grows downward;
+    the page never grows sideways.</p>
+  </div>
+
+  <!-- 4. print -->
+  <div class="card paper">
+    <div class="cap">4 &middot; Print / export.pdf</div>
+    <div class="sbname">Bandit</div>
+    <table><caption>Main Profile</caption>
+      <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+      <tr><td>33%</td><td>33%</td><td>31%</td><td>32%</td><td>33%</td><td>30%</td><td>29%</td><td>28%</td></tr></table>
+    <div class="labels">
+      <div class="lrow"><b>Skills:</b>
+        <span class="dt open">Concealment +10%</span>
+        <div class="panel">Hide from view. Opposed by Perception.<div class="meta">Ag &middot; 43%</div></div>
+        <span class="dt open">Perception</span>
+        <div class="panel">Notice details, spot ambushes.<div class="meta">Int &middot; 30%</div></div>
+      </div>
+      <div class="lrow"><b>Talents:</b>
+        <span class="dt open">Rover</span>
+        <div class="panel">+10% Concealment and Silent Move outdoors, not within a city.</div>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:10px"><b>Every disclosure forced open, regardless of screen state.</b>
+    Parchment and slab fills drop out; the black bar becomes a 1px rule.
+    Page break falls <em>between</em> stat blocks, never one per page.</p>
+  </div>
+</div>
+
+<!-- the en dash pair -->
+<div class="legend">
+  <b>The en dash is a rule, not a style</b>
+  <div class="pair">
+    <div>
+      <div class="sbname" style="font-size:1rem">Skeleton</div>
+      <table><caption>Main Profile</caption>
+        <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+        <tr><td>25%</td><td>0%</td><td>30%</td><td>30%</td><td>20%</td><td class="dash">&ndash;</td><td class="dash">&ndash;</td><td class="dash">&ndash;</td></tr></table>
+      <p class="meta">Int, WP and Fel are <b>absent</b>. Cannot ever take or fail those tests.
+      Serialised as <code>null</code>. Announced as absent, not read as a hyphen.</p>
+    </div>
+    <div>
+      <div class="sbname" style="font-size:1rem">Zombie</div>
+      <table><caption>Main Profile</caption>
+        <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+        <tr><td>25%</td><td>0%</td><td>30%</td><td>35%</td><td>15%</td><td class="dash">&ndash;</td><td>10%</td><td>10%</td></tr></table>
+      <p class="meta">BS is <b>zero</b>, not absent. The Zombie can be asked to shoot and simply always fails.
+      A renderer that coalesces <code>&ndash;</code> to <code>0</code> silently changes what the game says.</p>
+    </div>
+  </div>
+</div>

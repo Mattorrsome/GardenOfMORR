@@ -1,0 +1,189 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>NPC Maker — two-pane</title>
+<style>
+/*
+  GOVERNED BY
+  EXPERIENCE.md § Component Patterns → step-row, disclosure, stat-block
+  EXPERIENCE.md § Interaction Primitives → Randomise all, Override, Disclose
+  EXPERIENCE.md § Key Flows → "Matthew needs a bandit chief in two minutes" steps 1–6
+  EXPERIENCE.md § State Patterns → Unresolved
+  DESIGN.md § Components → step-row, disclosure, stat-block
+  DESIGN.md § Shapes (everything square), § Elevation (no shadows, rules only)
+*/
+:root{
+  --parchment:#E9DCB7; --parchment-light:#F1E6C6; --parchment-mid:#EAE1BC; --parchment-shade:#D5C9A7;
+  --ink:#1C1814; --ink-muted:#5A5347; --ink-faint:#8A8272;
+  --blood:#C6232A; --blood-hover:#8E1A20; --gold:#F4E253;
+  --terracotta:#8D4C34; --terracotta-light:#F6875A; --woodcut:#371914;
+  --slab:#DAD6C8;
+  --th-bg:#000; --th-fg:#FDFDFD; --tc-bg:#E6E7E8; --tc-alt:#DDDEDF; --t-rule:#252525;
+  --font-body:"Libre Caslon Text","EB Garamond",Georgia,"Times New Roman",serif;
+  --measure:68ch;
+}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:#6b6257;font-family:var(--font-body);color:var(--ink);padding:24px}
+.browser{max-width:1280px;margin:0 auto;border:1px solid var(--woodcut);background:var(--parchment)}
+.chrome{background:#2a2521;color:#cfc6b4;font-size:12px;padding:6px 10px;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:9999px;background:#6f665c}
+.url{margin-left:8px;background:#1a1713;padding:2px 8px;color:#b9ae9a}
+.frame{border:3px solid var(--woodcut);margin:10px;position:relative}
+.frame::after{content:"";position:absolute;inset:3px;border:1px solid var(--woodcut);pointer-events:none}
+.runhead{background:var(--parchment-mid);border-bottom:1px solid var(--woodcut);padding:8px 14px;
+  font-variant-caps:all-small-caps;letter-spacing:.03em;font-size:15px;display:flex;justify-content:space-between}
+.panes{display:grid;grid-template-columns:minmax(340px,1fr) minmax(420px,1.15fr)}
+.left{border-right:1px solid var(--parchment-shade);padding:14px}
+.right{padding:14px;background:var(--parchment)}
+h2{font-size:1.35rem;color:var(--blood);font-variant-caps:all-small-caps;text-align:center;margin:.2em 0 .6em;font-weight:400}
+h2::before,h2::after{content:"—";margin:0 .5em}
+h3{font-size:1.1rem;font-variant-caps:all-small-caps;margin:0 0 .4em;font-weight:400}
+.btn{font-family:inherit;font-size:14px;padding:6px 14px;border:1px solid var(--woodcut);cursor:pointer}
+.btn-primary{background:var(--blood);color:var(--parchment-light)}
+.btn-secondary{background:var(--parchment-mid);color:var(--ink)}
+.topbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.adv{margin-left:auto;font-size:13px;color:var(--ink-muted)}
+.adv input{width:38px;font-family:inherit;font-size:14px;text-align:center;border:1px solid var(--woodcut);background:var(--parchment-light);padding:3px}
+/* step-row */
+.steps{border-top:1px solid var(--parchment-shade)}
+.step{display:grid;grid-template-columns:20px 1fr auto 30px;gap:8px;align-items:baseline;
+  padding:7px 6px;border-bottom:1px solid var(--parchment-shade);background:var(--parchment);font-size:14px}
+.step:nth-child(even){background:var(--parchment-mid)}
+.step .n{color:var(--ink-faint);font-size:12px}
+.step .lbl{font-variant-caps:all-small-caps;letter-spacing:.02em}
+.step .val{color:var(--ink-muted);text-align:right}
+.step .val.set{color:var(--ink)}
+.step .val.unres{color:var(--blood)}
+.dice{color:var(--terracotta);text-align:center;cursor:pointer;font-size:15px}
+.step.auto .dice{color:var(--ink-faint);cursor:default}
+.stale{grid-column:2/5;font-size:12px;color:var(--blood);margin-top:2px}
+.stale a{color:var(--terracotta)}
+.groups{grid-column:1/5;margin:6px 0 2px;padding:8px 10px;background:var(--parchment-light);
+  border-left:2px solid var(--blood);font-size:13px}
+.groups .g{margin:3px 0}
+.pick{color:var(--terracotta);text-decoration:underline;text-underline-offset:.15em}
+.chosen{font-weight:700}
+/* stat block */
+.sb{max-width:100%;overflow-x:auto}
+.sbname{font-variant-caps:all-small-caps;font-size:1.25rem;margin:0 0 .3em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:lining-nums tabular-nums}
+caption{background:var(--th-bg);color:var(--th-fg);font-weight:700;text-align:left;padding:4px 8px;font-size:13px}
+td,th{background:var(--tc-bg);border:1px solid var(--t-rule);text-align:center;padding:4px 2px;font-size:13px}
+th{font-variant-caps:all-small-caps;letter-spacing:.04em;font-weight:400}
+.spacer{height:6px}
+.labels{margin-top:10px;font-size:14px;line-height:1.5}
+.lrow{margin:6px 0 6px 1.5rem;text-indent:-1.5rem}
+.lrow b{font-weight:700}
+.dt{color:var(--terracotta);cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
+.dt::after{content:" \203A";color:var(--terracotta)}
+.dt.open::after{content:" \2304";color:var(--ink)}
+.panel{margin:4px 0 8px 1.25rem;padding:6px 10px;background:var(--parchment-mid);
+  border-left:2px solid var(--parchment-shade);font-size:13px;line-height:1.45;text-indent:0}
+.panel .meta{color:var(--ink-muted);font-size:12px}
+.tools{display:flex;gap:10px;font-size:13px;margin:8px 0;color:var(--terracotta)}
+.tools span{cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
+.note{font-size:12px;color:var(--ink-muted);margin-top:14px;border-top:1px solid var(--parchment-shade);padding-top:8px}
+.chg{background:#f7e9a8;padding:0 2px}
+</style>
+
+<div class="browser">
+  <div class="chrome"><i class="dot"></i><i class="dot"></i><i class="dot"></i>
+    <span class="url">wfrp.local/npcs/new</span></div>
+  <div class="frame">
+    <div class="runhead"><span>NPC Maker — from scratch</span><span>Matthew</span></div>
+    <div class="panes">
+
+      <!-- LEFT: step stack -->
+      <div class="left">
+        <div class="topbar">
+          <button class="btn btn-primary">Randomise all</button>
+          <button class="btn btn-secondary">Save</button>
+          <span class="adv">Advances <input value="3"></span>
+        </div>
+
+        <div class="steps">
+          <div class="step"><span class="n">1</span><span class="lbl">Sex</span><span class="val set">female</span><span class="dice">&#9860;</span></div>
+          <div class="step"><span class="n">2</span><span class="lbl">Race</span><span class="val set">Human</span><span class="dice">&#9860;</span></div>
+          <div class="step"><span class="n">3</span><span class="lbl">Characteristics</span><span class="val set">33 33 31 32 33 30 29 28</span><span class="dice">&#9860;</span></div>
+          <div class="step"><span class="n">4</span><span class="lbl">Wounds &amp; Fate</span><span class="val set">12 &middot; 2</span><span class="dice">&#9860;</span></div>
+          <div class="step"><span class="n">5</span><span class="lbl">Random talents</span><span class="val set">Savvy, Very Resilient</span><span class="dice">&#9860;</span></div>
+          <div class="step auto"><span class="n">6</span><span class="lbl">Racial skills &amp; talents</span><span class="val">applied &mdash; Human</span><span class="dice">&mdash;</span></div>
+
+          <div class="step">
+            <span class="n">7</span><span class="lbl">Starting career</span>
+            <span class="val set">Outlaw Chief</span><span class="dice">&#9860;</span>
+            <span class="stale">Overridden &mdash; rolled Outlaw on Table 2-5: Starting Career. <a href="#">Restore roll</a></span>
+          </div>
+
+          <div class="step">
+            <span class="n">8</span><span class="lbl">Career choices</span>
+            <span class="val unres">2 unresolved</span><span class="dice">&#9860;</span>
+            <div class="groups">
+              <div class="g">Academic Knowledge (History) <span class="pick">or</span> <span class="chosen">Gossip</span></div>
+              <div class="g">Coolheaded <span class="pick">or</span> <span class="pick">Street Fighting</span> &nbsp;<em>&mdash; pick one</em></div>
+              <div class="g"><span class="pick">Rope</span> <span class="pick">or</span> <span class="pick">Grappling hook</span> &nbsp;<em>&mdash; pick one</em></div>
+            </div>
+          </div>
+
+          <div class="step"><span class="n">9</span><span class="lbl">Free Advance</span><span class="val set">WS +5%</span><span class="dice">&#9860;</span></div>
+        </div>
+
+        <p class="note">Unresolved choices never block save, preview, print or export.
+        An NPC with an open choice is a legitimate thing to take to the table.</p>
+      </div>
+
+      <!-- RIGHT: live enriched preview -->
+      <div class="right">
+        <h2>Live preview</h2>
+        <div class="sb">
+          <div class="sbname">Grethe Vogel &mdash; Outlaw Chief</div>
+
+          <table>
+            <caption>Main Profile</caption>
+            <tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr>
+            <tr><td>43%</td><td>33%</td><td>31%</td><td>32%</td><td>38%</td><td>30%</td><td>29%</td><td>28%</td></tr>
+          </table>
+          <div class="spacer"></div>
+          <table>
+            <caption>Secondary Profile</caption>
+            <tr><th>A</th><th>W</th><th>SB</th><th>TB</th><th>M</th><th>Mag</th><th>IP</th><th>FP</th></tr>
+            <tr><td>1</td><td>14</td><td>3</td><td>3</td><td>4</td><td>0</td><td>0</td><td>2</td></tr>
+          </table>
+
+          <div class="tools"><span>Expand all</span><span>Collapse all</span><span>Print</span><span>Export .md</span></div>
+
+          <div class="labels">
+            <div class="lrow"><b>Skills:</b>
+              <span class="dt">Concealment +10%</span>,
+              <span class="dt">Gossip</span>,
+              <span class="dt">Perception</span>,
+              <span class="dt">Silent Move +10%</span>
+            </div>
+
+            <div class="lrow"><b>Talents:</b>
+              <span class="dt open">Rover</span>, <span class="dt">Savvy</span>, <span class="dt">Very Resilient</span>
+              <div class="panel">
+                +10% to Concealment and Silent Move tests when outdoors and not within a city.
+                <div class="meta">Talent &middot; WFRPCore &middot; may be taken once</div>
+              </div>
+            </div>
+
+            <div class="lrow"><b>Weapons:</b>
+              <span class="dt open">Halberd</span>, <span class="dt">Bow</span>
+              <div class="panel">
+                Damage <b>SB+2</b> = <b class="chg">5</b> &middot; two-handed &middot; Impact
+                <div class="meta">Impact: roll damage twice and take the higher. Melee &middot; WFRPCore
+                  &middot; <em>was Hand Weapon, damage 3</em></div>
+              </div>
+            </div>
+
+            <div class="lrow"><b>Armour:</b> Leather jack &nbsp; <b>Armour Points:</b> Head 0, Arms 0, Body 1, Legs 0</div>
+          </div>
+
+          <p class="note">The document stores <b>no damage value</b>. Swapping the hand weapon for a
+          halberd changed the number above because it is computed from a slug.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
