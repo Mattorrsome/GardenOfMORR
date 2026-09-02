@@ -63,13 +63,22 @@ No general requirement DSL is built for 17 strings. If a later sourcebook adds a
 Weapon(Id, Slug, Name, Class[Melee|Missile], Cost, Encumbrance, GroupName,
        DamageFormula, Range, Reload, Availability, TwoHanded, SourceBookId)
 WeaponQualityLink(WeaponId, QualityId)
-WeaponQuality(Id, Slug, Name, Description)
+WeaponQuality(Id, Slug, Name, Description, SourceBookId)
 Armour(Id, Slug, Name, Type[Light|Medium|Heavy], Cost, Encumbrance,
        LocationsCovered, ArmourPoints, Availability, SourceBookId)
 Trapping(Id, Slug, Name, Category, Cost, Encumbrance, Availability, SourceBookId)
 ```
 
-`DamageFormula` is stored **as written** (`SB`, `SB+1`, `SB-3`, `SB-4`) and evaluated by the rules engine. Craftsmanship (Best / Good / Common / Poor) is a modifier applied at the character link, not a duplicated row.
+`DamageFormula` is stored **as written** and evaluated by the rules engine. It takes **two shapes, and both are printed in the book**:
+
+- **SB-relative**, for melee and thrown weapons — `SB`, `SB+1`, `SB-3`, `SB-4`, and `SB-1` for the Javelin.
+- **A flat integer**, for most missile weapons — Bow `3`, Crossbow `4`, Crossbow Pistol `2`, Longbow `3`, Sling `3`, Pistol `4`, Blunderbuss `3`. `Equipment.md:165` states the rule: "Damage — Base damage. On a hit the weapon deals this amount **plus 1d10**. Melee damage is based on the wielder's **Strength Bonus (SB)**."
+
+A schema or parser accepting only the `SB…` shape rejects the entire missile weapons table. A flat integer is **not** a pre-computed value to be refused — it is what the book prints.
+
+Craftsmanship (Best / Good / Common / Poor) is a modifier applied at the character link, not a duplicated row.
+
+**`WeaponQuality` deliberately records no polarity and no applicability. Closed, do not re-raise.** It is true that Fast and Impact are advantages while Slow, Tiring and Undamaging are penalties, and that some qualities read as melee-only and others as missile-only — but that is a limit of the game's own rules, not a gap in this model. The toolkit never authors a new weapon: every weapon it serves is printed in a book with its qualities already listed, so nothing ever needs to reason about a quality in isolation. Melee-versus-missile applies to **the weapon as a whole** and is already carried by `Weapon.Class`. A `IsFlaw` boolean or an `AppliesTo` column would be two owners of a fact the printed row already settles, and the first sourcebook to print a quality that is a boon on one weapon and a bane on another would break it.
 
 ### 1.4 Magic
 
@@ -77,8 +86,14 @@ Trapping(Id, Slug, Name, Category, Cost, Encumbrance, Availability, SourceBookId
 Lore(Id, Slug, Name, Type[Petty|Lesser|Arcane|Dark|Divine|Ritual],
      LoreSkill, IsNpcOnly, SourceBookId)
 Spell(Id, Slug, LoreId, Name, CastingNumber, CastingTime,
+      Range, Target, Duration,
       Ingredient, IngredientBonus, Description, SourceBookId)
 ```
+
+**`Range`, `Target` and `Duration` are real columns, stored as written, and every one of them is nullable.** They are parsed from the spell entry, never inferred, and `null` means *the book prints no such line* — not "none", not zero.
+
+- **`Range` and `Duration` are an NDM addition.** `Magic.md:1234` states it outright: "Night's Dark Masters adds two lines to spell entries." NDM's spell table carries them as columns and prints values like `Instant`, `1 minute/Magic`, `1 round/Magic`, `24 hours`, `See text` for duration, and `You`, `Touch`, `Touch (you)`, `12 yards (6 squares)` for range. Core spells print neither, so both are null for every `WFRPCore` row. Stored verbatim — `1 minute/Magic` is not expanded, because the multiplier is the caster's Magic characteristic and the engine evaluates it the same way it evaluates `DamageFormula`.
+- **`Target` is not printed as a field anywhere in the current corpus.** It appears only inside description prose ("Target any one Banshee, Wraith, or Spirit within 24 yards"). The column exists so that a sourcebook which *does* print it needs data and not a schema change (CAP-17); until then it is null on every row. Do not attempt to mine it out of the description — a parser guessing at a target line is worse than a null.
 
 **`IsNpcOnly = true` for all Dark Lores, the Lore of Nagash, and the Lore of Spirits.** The character builder never offers them; `GET /api/lores` excludes them unless `includeNpcOnly=true`, which the NPC maker sets. The flag is parsed from an explicit source marker, not hard-coded — see `ingestion.md`.
 
@@ -132,10 +147,12 @@ This is the most important extensibility decision in the spec: **adding a source
 Insanity(Id, Slug, Name, Description, SourceBookId)
 CriticalEffect(Id, Location[Arm|Leg|Head|Body|Wing], EffectNumber[1..10],
                Text, IsPermanent, SourceBookId)
-PermanentInjury(Id, Slug, Name, Description)   -- Lost Hand/Arm/Eye/Foot/Leg
+PermanentInjury(Id, Slug, Name, Description, SourceBookId)  -- Lost Hand/Arm/Eye/Foot/Leg
 ```
 
 The 20 disorders from `Table 9-1: Insanities` are content rows; the table itself is an ordinary `RandomTable` whose `ResultRef` points at the `Insanity` row — which is exactly why the generic table engine earns its keep. Insanities matter beyond flavour: **Flagellant requires at least one to enter the career**, so the builder needs them as real records, not free text.
+
+**`PermanentInjury` carries `SourceBookId` like every other content row.** The five injuries come from `Combat.md` Chapter VI — `WFRPCore` — alongside the critical-effect tables that inflict them (`ingestion.md` §3). It was the one content entity written without a book, which would have been a silent exception to AD-7's absolute "every content row attributable to a book"; there is no such exception.
 
 `CriticalEffect` covers Tables 6-4 through 6-7 plus AP-7 (wing), keyed by location and effect number 1–10. Table 6-3 maps `(d100, CriticalValue 1..10) → EffectNumber` and is a `RandomTable` with `ColumnKey = "+1".."+10"`.
 
@@ -188,8 +205,8 @@ Stores **slugs and deltas only** — never denormalised rule text, never a copie
   "schemaVersion": 1,
   "name": "Grethe Vogel",
   "kind": "npc",
-  "race": "human",              // a Race SLUG. "wood-elf" is a legal value; the Race
-                                // entity carries the label and the table column key
+  "race": "human",              // a Race SLUG, and the table column key is the same
+                                // value. "wood-elf" is a race in its own right
   "sex": "female",
   "books": ["WFRPCore", "OWB"], // books active when created; informational
 
@@ -248,7 +265,9 @@ Derived values — SB, TB, encumbrance, armour points per location, wounds maxim
 - **`state.fortune` is the one true max/current pair** — a daily renewable pool equal to the character's Fate Points, recalculated at the start of each day (`Combat.md`, Fate and Fortune Points). Three of its four spend modes are in-combat, so the encounter runner reads and writes it.
 - **`advances.IP` and `advances.FP` are forbidden by the schema.** No core career advances either — `Careers List Core.md` has no `Secondary: … IP +n` or `FP +n` — and Chapter IX states outright that Fate Points may never be bought with Experience Points.
 
-**`race` is a Race slug, and the specific value is what is stored.** A Wood Elf character stores `"race": "wood-elf"`; the `Race` entity carries the display label (`Wood Elf`) and the **table column key** (`elf`). Table 2-1's columns are Dwarf, Elf, Halfling and Human — there is no Wood Elf column — and Table 2-5 and the `RaceRestriction` derived from it key the same way, while the random-race table rolls *Wood Elf* directly. So the specific value is what the character has and the general value is what the tables need. Storing both would be two owners of one fact, the exact drift the slug rule exists to prevent; deriving the column key costs a lookup. A sourcebook that adds a race with its **own** Table 2-1 column simply sets that race's column key to itself.
+**`race` is a Race slug, and it is the only race value there is.** A Wood Elf character stores `"race": "wood-elf"`, and `wood-elf` is *also* the column key every character-generation table is looked up by: Tables `2-1`, `2-2`, `2-3` and `2-5` are keyed Dwarf / **Wood Elf** / Halfling / Human, re-keyed in source (`ingestion.md` §2.5). The `Race` entity therefore carries a display label and **no table column key** — one value, one owner, nothing to derive and nothing to drift. The `RaceRestriction` taken from Table 2-5 keys the same way, and the random-race table already rolls *Wood Elf* directly.
+
+This asserts the only elf in the game is a Wood Elf, which is true of the whole corpus. A sourcebook adding a second elf race with no Table 2-1 column of its own would need a column-key mapping reintroduced; none does, so it is not carried speculatively.
 
 ### 2.3 Schema versioning
 

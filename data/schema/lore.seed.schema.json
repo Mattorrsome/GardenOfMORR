@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/lore.seed.schema.json",
+  "title": "Lore seed rows",
+  "description": "data-model.md §1.4. Uniform seed envelope: `{ \"family\": \"lore\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "lore"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "skillLink": {
+      "title": "A reference to one skill",
+      "description": "Slug plus specialisation. A grouped skill is one row and the specialisation lives on the linker, so it is carried here and never folded into the skill name.",
+      "type": "object",
+      "required": [
+        "skillSlug",
+        "specialisation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "skillSlug": {
+          "description": "A `skill` row's slug -- book-qualified if that skill lost an AD-4 contest.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "specialisation": {
+          "description": "The specialisation as printed (`Fire`), or null for an ungrouped skill.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "row": {
+      "title": "One seed row",
+      "description": "One row per lore.",
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "type",
+        "loreSkill",
+        "isNpcOnly",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The lore's tier, as printed.",
+          "enum": [
+            "Petty",
+            "Lesser",
+            "Arcane",
+            "Dark",
+            "Divine",
+            "Ritual"
+          ]
+        },
+        "loreSkill": {
+          "description": "The skill a caster uses for this lore, as a link rather than a name: one Skill row plus a specialisation string, exactly as data-model.md §1.1 requires of anything linking to a grouped skill. null where the book names none.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/skillLink"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "isNpcOnly": {
+          "description": "True for the Dark Lores, the Lore of Nagash and the Lore of Spirits. Parsed from an explicit source marker, never a hard-coded list. The character builder never offers these; the NPC maker asks for them.",
+          "type": "boolean"
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    }
+  }
+}

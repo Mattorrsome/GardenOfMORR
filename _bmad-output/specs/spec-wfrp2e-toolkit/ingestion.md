@@ -69,7 +69,11 @@ Six numbers, twelve tables. Every prose reference is file-local and unambiguous 
 
 - Race: `81–95: Dwarf` and `95-100: Wood Elf` **both claim 95**, and percentile dice read `01`–`00`, so there is no `100`. Corrected: `01-70` Human, `71-80` Halfling, `81-95` Dwarf, `96-00` Wood Elf.
 - Sex: `0-50 male` — **there is no 0** on a d100. Corrected: `01-50` male, `51-00` female.
-- `Wood Elf` is not a distinct race in Table 2-1 or 2-5, which only know `Elf`. Store it as a display label resolving to `elf`.
+- `Wood Elf` **is** the elf of this game, and the character-generation tables are keyed to it. ✅ **Fixed in source:** the `Elf` column in Tables `2-1`, `2-2`, `2-3` and `2-5` is now `Wood Elf`, as is the four-playable-races prose above them (`Character Rules Summary.md` lines 53, 73, 94, 103, 139). `Speak Arcane Language`'s *Arcane Elf* is a language, not a race, and is deliberately untouched.
+
+  Consequence: **there is no label-to-column-key mapping.** Every race's slug is its own table column key, so `Race` carries no `tableColumnKey` field and nothing derives one. Storing the general value alongside the specific one would be two owners of one fact — the drift the slug rule exists to prevent — and re-keying the tables removes the need for either.
+
+  Known ceiling: this asserts the only elf in the game is a Wood Elf. A sourcebook adding a second elf race with no column of its own in Table 2-1 would reintroduce the mapping; nothing in the corpus does, so it is not built now.
 
 The ingest validator asserts every random table's ranges are **contiguous, non-overlapping, and cover exactly `1..N`**. This class of bug is then caught for all future tables.
 

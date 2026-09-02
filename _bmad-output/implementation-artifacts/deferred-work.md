@@ -5,9 +5,10 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 ## Deferred
 
 - id: DW-1
+  status: DONE in part, superseded by DW-4 (2026-09-02)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/1-identity-and-contract-foundations.md`
-  summary: Author the 18 per-entity-family seed JSON Schemas, from data-model.md sections 1.1 through 1.8.
-  evidence: Split from story 1 at 2,700 tokens against a 1,600 ceiling. Each family's field list comes from a different data-model.md subsection, so authoring all 18 in one pass is the context-rot case the ceiling guards against. Independently shippable: they only add files the story-1 validator already sweeps, and land before the parsers in story 2 consume them.
+  summary: Author the 18 per-entity-family seed JSON Schemas, from data-model.md sections 1.1 through 1.8. The 14 FLAT families landed in commit 90d036e; the 4 nested ones are DW-4.
+  evidence: Split from story 1 at 2,700 tokens against a 1,600 ceiling. Each family's field list comes from a different data-model.md subsection, so authoring all 18 in one pass is the context-rot case the ceiling guards against. Delivered in two halves rather than one: story 1b took the 14 flat families and fixed the shared `{family, rows[]}` envelope, leaving career, creature_career, stat_block and random_table to DW-4 because those carry the child-collection design decisions.
 
 - id: DW-2
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/1-identity-and-contract-foundations.md`
@@ -26,3 +27,8 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   owner: story 2
   summary: Stale citation in `ingestion.md` section 2.11 - it cites `Insanity.md:32`, but section 2.16 deleted that file and the content now lives in `Fear, Terror and Insanity.md`.
   evidence: Story 1 touches no parsers and no prose in `ingestion.md`; the parser author in story 2 is the one who will follow the citation and needs it to point at a file that exists.
+
+- id: DW-4
+  source_spec: `_bmad-output/implementation-artifacts/spec-1b-per-family-seed-schemas.md`
+  summary: Author the four NESTED seed schemas - career, creature_career, stat_block, random_table - each carrying child collections inside its parent file.
+  evidence: Split from story 1b on 2026-09-02 at ~2,150 tokens against a 1,600 ceiling. Split on the nesting axis rather than by data-model section, because career sits in section 1.2 yet is one of the most nested families - a section-based split would have put the hardest family in the "flat" half. These four carry the design decisions the flat fourteen do not: choice groups keyed by GroupIndex where rows sharing an index are alternatives and a single-row group is mandatory; the six stat_block child tables plus every characteristic being nullable where null is not 0; and random_table's entries with 1-100 roll ranges, a nullable DieExpression meaning the table is a lookup, and an optional SupersededBy for an entry-less stub (decision 1b). Depends on the flat spec only for the envelope shape it establishes.

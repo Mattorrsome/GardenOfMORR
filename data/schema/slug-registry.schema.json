@@ -36,11 +36,8 @@
       "description": "ISO-8601 calendar date, UTC."
     },
     "slugRef": {
-      "description": "A bare slug, or a book-qualified one where AD-4 forced it.",
-      "anyOf": [
-        { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/slug" },
-        { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/qualifiedSlug" }
-      ]
+      "description": "A bare slug, or a book-qualified one where AD-4 forced it. The shape is owned by common.schema.json#/$defs/anySlug; this name is the ledger's local word for it.",
+      "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
     },
     "assignment": {
       "type": "object",

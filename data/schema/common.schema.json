@@ -19,6 +19,11 @@
       "pattern": "^[a-z0-9]+:[a-z0-9]+(-[a-z0-9]+)*$",
       "examples": ["ndm:hand-weapon"]
     },
+    "anySlug": {
+      "title": "Any slug value",
+      "description": "Either shape a slug may legally take. Deliberately neutral: the same value is a row's own identity in one place and a pointer to another row in another, so the meaning belongs to the site that uses it, not to this def. One owner, because AD-4's qualified form must never drift between the places that accept it.",
+      "anyOf": [{ "$ref": "#/$defs/slug" }, { "$ref": "#/$defs/qualifiedSlug" }]
+    },
     "bookCode": {
       "title": "Source book code",
       "description": "Pattern, never an enum — a new sourcebook adds data, not a schema edit. One character is legal: a single-letter code must not need a schema edit either.",
@@ -39,6 +44,12 @@
       "description": "null means the creature does not possess the characteristic and can never take or fail a test on it. 0 is a different and entirely legal value — it possesses the characteristic at zero. A Zombie has BS 0, can be asked to shoot, and always fails; a Skeleton's Int is null and can never be tested. Mindless depends on exactly that difference (AD-14, data-model.md §1.5). Never a -1 sentinel, never omitted from the wire.",
       "type": ["integer", "null"],
       "minimum": 0
+    },
+    "primaryCharacteristic": {
+      "title": "Primary characteristic key",
+      "description": "The abbreviation naming one of the eight primary characteristics (data-model.md §2.1). This is the characteristic's NAME; nullableCharacteristic is a characteristic's VALUE. Enumerated deliberately: a misspelled abbreviation is exactly the AD-6 failure that surfaces as a null in the language that did not make the mistake. The secondary profile keys (A, W, SB, TB, M, Mag, IP, FP) are not primaries and are not here.",
+      "type": "string",
+      "enum": ["WS", "BS", "S", "T", "Ag", "Int", "WP", "Fel"]
     },
     "mastery": {
       "title": "Skill mastery",

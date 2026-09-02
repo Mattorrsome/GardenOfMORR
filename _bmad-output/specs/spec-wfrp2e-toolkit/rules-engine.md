@@ -236,7 +236,7 @@ Full random generation per `WFRPCore`, each step individually overridable:
 8. **Career skills/talents/trappings** — resolve each choice group, randomly or by prompt. **Resolution happens here, never in the client**: from the injected die source or an explicit caller-supplied selection. The client presents a group and collects a choice; it never invents one, and *unresolved* is a legitimate persisted state rather than something to silently fill.
 9. **Free Advance.**
 
-`Wood Elf` is a **display label** that resolves to `elf` for characteristic generation and starting-career rolls — Tables 2-1 and 2-5 only know `Elf`.
+`Wood Elf` is a **race in its own right**, not a label over a generic elf: Tables `2-1`, `2-2`, `2-3` and `2-5` are keyed `Wood Elf` (re-keyed in source — `ingestion.md` §2.5). Characteristic generation, starting wounds, starting Fate Points and starting-career rolls all look up `wood-elf` directly, so **no label-to-column mapping exists and none is derived**.
 
 For NPCs the generator additionally accepts a target number of career advances and spends them against the career scheme automatically.
 

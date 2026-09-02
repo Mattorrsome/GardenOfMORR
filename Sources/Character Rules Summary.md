@@ -50,7 +50,7 @@ Characteristics represent a character's raw physical and mental abilities and ar
 . If a player rolls a particularly poor score for a Main Profile characteristic, they may use Shallya’s Mercy to replace that score with the racial average (the base number plus 11)
 .
 ### Racial Features
-Each of the four playable races—Dwarf, Elf, Halfling, and Human—grants a specific set of starting skills and talents that define their background and innate capabilities
+Each of the four playable races—Dwarf, Wood Elf, Halfling, and Human—grants a specific set of starting skills and talents that define their background and innate capabilities
 .
 **Dwarfs** receive skills related to their heritage and trades (like mining or stoneworking) and talents that reflect their resilience, such as Stout-hearted and Resistance to Magic
 .
@@ -70,7 +70,7 @@ A character's former occupation before becoming an adventurer is determined by r
 
 ### Table 2-1: Characteristic Generation
 
-| Characteristic | Dwarf | Elf | Halfling | Human |
+| Characteristic | Dwarf | Wood Elf | Halfling | Human |
 |---|---|---|---|---|
 | Weapon Skill (WS) | 30+2d10 | 20+2d10 | 10+2d10 | 20+2d10 |
 | Ballistic Skill (BS) | 20+2d10 | 30+2d10 | 30+2d10 | 20+2d10 |
@@ -91,7 +91,7 @@ A character's former occupation before becoming an adventurer is determined by r
 
 ### Table 2-2: Starting Wounds
 
-| d10 Roll | Dwarf | Elf | Halfling | Human |
+| d10 Roll | Dwarf | Wood Elf | Halfling | Human |
 |---|---|---|---|---|
 | 1-3 | 11 | 9 | 8 | 10 |
 | 4-6 | 12 | 10 | 9 | 11 |
@@ -100,7 +100,7 @@ A character's former occupation before becoming an adventurer is determined by r
 
 ### Table 2-3: Starting Fate Points
 
-| d10 Roll | Dwarf | Elf | Halfling | Human |
+| d10 Roll | Dwarf | Wood Elf | Halfling | Human |
 |---|---|---|---|---|
 | 1-4 | 1 | 1 | 2 | 2 |
 | 5-7 | 2 | 2 | 2 | 3 |
@@ -136,7 +136,7 @@ A character's former occupation before becoming an adventurer is determined by r
 
 ### Table 2-5: Starting Career
 
-| Career | Dwarf | Elf | Halfling | Human |
+| Career | Dwarf | Wood Elf | Halfling | Human |
 |---|---|---|---|---|
 | Agitator | 01-02 | — | 01-03 | 01-02 |
 | Apprentice Wizard | — | 01-07 | — | 03-04 |

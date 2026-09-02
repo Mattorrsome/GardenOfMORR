@@ -1,0 +1,6 @@
+# Tooling config only. There is no Python package here: the validator is a
+# PEP 723 script and carries its own dependencies. This file exists so the test
+# suite has a checked-in entry point -- `pytest` from the repo root finds it --
+# rather than living only in a command line in a spec.
+[tool.pytest.ini_options]
+testpaths = ["tools"]

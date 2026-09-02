@@ -444,14 +444,15 @@
     is no "Secondary: ... IP +n" or "FP +n" anywhere in Careers List Core.md - and Chapter IX
     states outright that Fate Points may never be bought with Experience Points.
 
-    RACE IS A SLUG AND THE SPECIFIC VALUE IS WHAT IS STORED. A Wood Elf stores race:
-    "wood-elf"; the Race entity carries the display label "Wood Elf" and the TABLE COLUMN KEY
-    "elf". Table 2-1's columns are Dwarf, Elf, Halfling and Human - there is NO Wood Elf
-    column - and Table 2-5 and its RaceRestriction key the same way, while the random-race
-    table rolls "Wood Elf" directly. Store the specific, DERIVE the general. Do NOT add a
-    second field: that is two owners of one fact, the exact drift the slug rule prevents. A
-    sourcebook adding a race with its OWN Table 2-1 column just sets that race's column key
-    to itself.
+    RACE IS A SLUG AND THAT SLUG IS THE ONLY RACE VALUE. A Wood Elf stores race:
+    "wood-elf", and "wood-elf" is ALSO the column key the character-generation tables
+    are looked up by - Tables 2-1, 2-2, 2-3 and 2-5 are keyed Dwarf / Wood Elf /
+    Halfling / Human, re-keyed in source (ingestion.md 2.5). The Race entity carries a
+    display label and NO tableColumnKey field. One value, one owner, nothing to derive
+    and nothing to drift. Do NOT add a second field and do NOT write a label-to-column
+    mapping. Table 2-5's RaceRestriction keys the same way; the random-race table
+    already rolls "Wood Elf" directly. Known ceiling: this asserts the only elf in the
+    game is a Wood Elf, which holds across the whole corpus.
 
     schemaVersion is mandatory ON BOTH USER DOCUMENTS - character AND encounter. Migration is
     a pure function v(n) -> v(n+1) applied on read; the document is rewritten on next save.
@@ -549,8 +550,10 @@
     this you get two definitions of "legal character", one of them not reproducible
     from a seed.
 
-    Wood Elf is a DISPLAY LABEL that resolves to `elf` for characteristic generation
-    and starting-career rolls - Tables 2-1 and 2-5 only know Elf.
+    Wood Elf is a RACE IN ITS OWN RIGHT, not a label over a generic elf. Tables 2-1,
+    2-2, 2-3 and 2-5 are keyed Wood Elf, so characteristic generation, starting wounds,
+    starting Fate Points and starting-career rolls look up `wood-elf` directly. No
+    label-to-column mapping exists and none is derived.
 
     Randomise-all must produce a LEGAL character: every choice group resolved to
     exactly one option, racial skills and talents applied, Free Advance within the
