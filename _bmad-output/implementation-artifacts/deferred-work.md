@@ -26,3 +26,8 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   owner: story 2
   summary: Stale citation in `ingestion.md` section 2.11 - it cites `Insanity.md:32`, but section 2.16 deleted that file and the content now lives in `Fear, Terror and Insanity.md`.
   evidence: Story 1 touches no parsers and no prose in `ingestion.md`; the parser author in story 2 is the one who will follow the citation and needs it to point at a file that exists.
+
+- id: DW-4
+  source_spec: `_bmad-output/implementation-artifacts/spec-1b-per-family-seed-schemas.md`
+  summary: Author the four NESTED seed schemas - career, creature_career, stat_block, random_table - each carrying child collections inside its parent file.
+  evidence: Split from story 1b on 2026-09-02 at ~2,150 tokens against a 1,600 ceiling. Split on the nesting axis rather than by data-model section, because career sits in section 1.2 yet is one of the most nested families - a section-based split would have put the hardest family in the "flat" half. These four carry the design decisions the flat fourteen do not: choice groups keyed by GroupIndex where rows sharing an index are alternatives and a single-row group is mandatory; the six stat_block child tables plus every characteristic being nullable where null is not 0; and random_table's entries with 1-100 roll ranges, a nullable DieExpression meaning the table is a lookup, and an optional SupersededBy for an entry-less stub (decision 1b). Depends on the flat spec only for the envelope shape it establishes.

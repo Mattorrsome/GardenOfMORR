@@ -132,10 +132,12 @@ This is the most important extensibility decision in the spec: **adding a source
 Insanity(Id, Slug, Name, Description, SourceBookId)
 CriticalEffect(Id, Location[Arm|Leg|Head|Body|Wing], EffectNumber[1..10],
                Text, IsPermanent, SourceBookId)
-PermanentInjury(Id, Slug, Name, Description)   -- Lost Hand/Arm/Eye/Foot/Leg
+PermanentInjury(Id, Slug, Name, Description, SourceBookId)  -- Lost Hand/Arm/Eye/Foot/Leg
 ```
 
 The 20 disorders from `Table 9-1: Insanities` are content rows; the table itself is an ordinary `RandomTable` whose `ResultRef` points at the `Insanity` row — which is exactly why the generic table engine earns its keep. Insanities matter beyond flavour: **Flagellant requires at least one to enter the career**, so the builder needs them as real records, not free text.
+
+**`PermanentInjury` carries `SourceBookId` like every other content row.** The five injuries come from `Combat.md` Chapter VI — `WFRPCore` — alongside the critical-effect tables that inflict them (`ingestion.md` §3). It was the one content entity written without a book, which would have been a silent exception to AD-7's absolute "every content row attributable to a book"; there is no such exception.
 
 `CriticalEffect` covers Tables 6-4 through 6-7 plus AP-7 (wing), keyed by location and effect number 1–10. Table 6-3 maps `(d100, CriticalValue 1..10) → EffectNumber` and is a `RandomTable` with `ColumnKey = "+1".."+10"`.
 
@@ -188,8 +190,8 @@ Stores **slugs and deltas only** — never denormalised rule text, never a copie
   "schemaVersion": 1,
   "name": "Grethe Vogel",
   "kind": "npc",
-  "race": "human",              // a Race SLUG. "wood-elf" is a legal value; the Race
-                                // entity carries the label and the table column key
+  "race": "human",              // a Race SLUG, and the table column key is the same
+                                // value. "wood-elf" is a race in its own right
   "sex": "female",
   "books": ["WFRPCore", "OWB"], // books active when created; informational
 
@@ -248,7 +250,9 @@ Derived values — SB, TB, encumbrance, armour points per location, wounds maxim
 - **`state.fortune` is the one true max/current pair** — a daily renewable pool equal to the character's Fate Points, recalculated at the start of each day (`Combat.md`, Fate and Fortune Points). Three of its four spend modes are in-combat, so the encounter runner reads and writes it.
 - **`advances.IP` and `advances.FP` are forbidden by the schema.** No core career advances either — `Careers List Core.md` has no `Secondary: … IP +n` or `FP +n` — and Chapter IX states outright that Fate Points may never be bought with Experience Points.
 
-**`race` is a Race slug, and the specific value is what is stored.** A Wood Elf character stores `"race": "wood-elf"`; the `Race` entity carries the display label (`Wood Elf`) and the **table column key** (`elf`). Table 2-1's columns are Dwarf, Elf, Halfling and Human — there is no Wood Elf column — and Table 2-5 and the `RaceRestriction` derived from it key the same way, while the random-race table rolls *Wood Elf* directly. So the specific value is what the character has and the general value is what the tables need. Storing both would be two owners of one fact, the exact drift the slug rule exists to prevent; deriving the column key costs a lookup. A sourcebook that adds a race with its **own** Table 2-1 column simply sets that race's column key to itself.
+**`race` is a Race slug, and it is the only race value there is.** A Wood Elf character stores `"race": "wood-elf"`, and `wood-elf` is *also* the column key every character-generation table is looked up by: Tables `2-1`, `2-2`, `2-3` and `2-5` are keyed Dwarf / **Wood Elf** / Halfling / Human, re-keyed in source (`ingestion.md` §2.5). The `Race` entity therefore carries a display label and **no table column key** — one value, one owner, nothing to derive and nothing to drift. The `RaceRestriction` taken from Table 2-5 keys the same way, and the random-race table already rolls *Wood Elf* directly.
+
+This asserts the only elf in the game is a Wood Elf, which is true of the whole corpus. A sourcebook adding a second elf race with no Table 2-1 column of its own would need a column-key mapping reintroduced; none does, so it is not carried speculatively.
 
 ### 2.3 Schema versioning
 
