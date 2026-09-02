@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/manifest.schema.json",
+  "title": "Per-book expected record counts",
+  "description": "AD-7, ingestion.md §2.18. Counts live here as data so structural assertions can stay absolute. Two numbers per family — live and retired — both required, because tombstones make a single count ambiguous. Book codes are keys matched by pattern: a new book adds a row, never a schema edit.",
+  "type": "object",
+  "required": ["books"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "books": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode" },
+      "additionalProperties": { "$ref": "#/$defs/bookCounts" }
+    }
+  },
+  "$defs": {
+    "bookCounts": {
+      "description": "One entry per entity family. The validator asserts every family is present.",
+      "type": "object",
+      "propertyNames": { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/family" },
+      "additionalProperties": { "$ref": "#/$defs/counts" }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["live", "retired"],
+      "additionalProperties": false,
+      "properties": {
+        "live": { "type": "integer", "minimum": 0 },
+        "retired": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

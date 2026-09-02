@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/common.schema.json",
+  "title": "Shared primitives",
+  "description": "One owner per pattern. Every other schema $refs these; nothing redefines them. Book codes are a pattern, never an enum (AD-7, CAP-17): adding a sourcebook must stay a data edit.",
+  "$defs": {
+    "slug": {
+      "title": "Bare entity slug",
+      "description": "Globally unique, lower-kebab, ASCII-folded, bare. A permanent public API (AD-5).",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "examples": ["hand-weapon", "agitator"]
+    },
+    "qualifiedSlug": {
+      "title": "Book-qualified entity slug",
+      "description": "book:slug, lowercased book prefix. Issued only when AD-4's precedence rule forces it.",
+      "$comment": "The tail after the colon is #/$defs/slug's pattern verbatim, less its leading anchor. JSON Schema cannot compose regexes soundly (a partially anchored allOf would let 'a:b' pass as a bare slug), so tools/contracts/test_validate_contracts.py asserts the two stay identical.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+:[a-z0-9]+(-[a-z0-9]+)*$",
+      "examples": ["ndm:hand-weapon"]
+    },
+    "bookCode": {
+      "title": "Source book code",
+      "description": "Pattern, never an enum — a new sourcebook adds data, not a schema edit. One character is legal: a single-letter code must not need a schema edit either.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,31}$",
+      "examples": ["WFRPCore", "OWB", "NDM"]
+    },
+    "tableCode": {
+      "title": "Namespaced random-table code",
+      "description": "Always BOOK:N-M (or BOOK:AP-N for the hit-location appendix). A bare number is never a key.",
+      "$comment": "The prefix before the colon is #/$defs/bookCode's pattern verbatim, less its anchors. Asserted in tools/contracts/test_validate_contracts.py.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,31}:(AP-[0-9]+|[0-9]+-[0-9]+)$",
+      "examples": ["WFRPCore:9-1", "NDM:7-4", "OWB:AP-1"]
+    },
+    "nullableCharacteristic": {
+      "title": "Characteristic that may be absent",
+      "description": "null means the creature does not possess the characteristic and can never take or fail a test on it. 0 is a different and entirely legal value — it possesses the characteristic at zero. A Zombie has BS 0, can be asked to shoot, and always fails; a Skeleton's Int is null and can never be tested. Mindless depends on exactly that difference (AD-14, data-model.md §1.5). Never a -1 sentinel, never omitted from the wire.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "mastery": {
+      "title": "Skill mastery",
+      "description": "Parsed from the +10%/+20% suffix; never stored in the skill name.",
+      "type": "integer",
+      "enum": [0, 10, 20]
+    },
+    "craftsmanship": {
+      "title": "Craftsmanship grade",
+      "description": "A modifier applied at the character link, not a duplicated row.",
+      "type": "string",
+      "enum": ["Best", "Good", "Common", "Poor"]
+    },
+    "family": {
+      "title": "Entity family",
+      "description": "The seed/manifest families. A new content type is deliberately a schema edit; a new book is not.",
+      "enum": [
+        "source_book",
+        "skill",
+        "talent",
+        "career",
+        "weapon",
+        "weapon_quality",
+        "armour",
+        "trapping",
+        "lore",
+        "spell",
+        "stat_block",
+        "special_rule",
+        "creature_career",
+        "random_table",
+        "insanity",
+        "critical_effect",
+        "permanent_injury",
+        "race"
+      ]
+    }
+  }
+}
