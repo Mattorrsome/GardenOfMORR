@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/slug-registry.schema.json",
+  "title": "Frozen slug registry",
+  "description": "The identity ledger (AD-5, ingestion.md §2.17). Append-only, never reassigned; it outranks precedence. Retirement adds a tombstone and KEEPS the assignment row — nothing is ever deleted, so a tombstoned slug appears in both arrays by design, and the manifest's live and retired counts partition the assignments. Live and retired are one file because a slug is one fact.",
+  "type": "object",
+  "required": ["precedence", "assignments", "tombstones"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "precedence": {
+      "title": "Declared book precedence",
+      "description": "Lower rank wins a new collision. WFRPCore is 0. Ranks are spaced so a book can be inserted without renumbering — renumbering changes who wins.",
+      "type": "object",
+      "propertyNames": { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode" },
+      "additionalProperties": { "type": "integer", "minimum": 0 },
+      "minProperties": 1
+    },
+    "assignments": {
+      "title": "Every slug ever issued",
+      "description": "Retiring a slug never removes its row. Whether a slug is still live is decided by the absence of a tombstone for it, never by removal from here.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/assignment" }
+    },
+    "tombstones": {
+      "title": "Retired slugs",
+      "description": "Each one must name a slug that appears in assignments; book and name are inherited from that row rather than copied, so the two can never disagree.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/tombstone" }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "ISO-8601 calendar date, UTC."
+    },
+    "slugRef": {
+      "description": "A bare slug, or a book-qualified one where AD-4 forced it.",
+      "anyOf": [
+        { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/slug" },
+        { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/qualifiedSlug" }
+      ]
+    },
+    "assignment": {
+      "type": "object",
+      "required": ["slug", "family", "name", "book", "issued"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "$ref": "#/$defs/slugRef" },
+        "family": { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/family" },
+        "name": {
+          "description": "The book's term, verbatim — what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "book": { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode" },
+        "issued": { "$ref": "#/$defs/date" }
+      }
+    },
+    "tombstone": {
+      "type": "object",
+      "required": ["slug", "family", "retired"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "$ref": "#/$defs/slugRef" },
+        "family": { "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/family" },
+        "retired": { "$ref": "#/$defs/date" },
+        "redirect": {
+          "description": "The slug that replaced this one. Absent is valid — nothing replaced it.",
+          "$ref": "#/$defs/slugRef"
+        }
+      }
+    }
+  }
+}
