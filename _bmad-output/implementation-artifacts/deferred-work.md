@@ -5,9 +5,10 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 ## Deferred
 
 - id: DW-1
+  status: DONE in part, superseded by DW-4 (2026-09-02)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/1-identity-and-contract-foundations.md`
-  summary: Author the 18 per-entity-family seed JSON Schemas, from data-model.md sections 1.1 through 1.8.
-  evidence: Split from story 1 at 2,700 tokens against a 1,600 ceiling. Each family's field list comes from a different data-model.md subsection, so authoring all 18 in one pass is the context-rot case the ceiling guards against. Independently shippable: they only add files the story-1 validator already sweeps, and land before the parsers in story 2 consume them.
+  summary: Author the 18 per-entity-family seed JSON Schemas, from data-model.md sections 1.1 through 1.8. The 14 FLAT families landed in commit 90d036e; the 4 nested ones are DW-4.
+  evidence: Split from story 1 at 2,700 tokens against a 1,600 ceiling. Each family's field list comes from a different data-model.md subsection, so authoring all 18 in one pass is the context-rot case the ceiling guards against. Delivered in two halves rather than one: story 1b took the 14 flat families and fixed the shared `{family, rows[]}` envelope, leaving career, creature_career, stat_block and random_table to DW-4 because those carry the child-collection design decisions.
 
 - id: DW-2
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/1-identity-and-contract-foundations.md`

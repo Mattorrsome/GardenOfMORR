@@ -35,6 +35,9 @@
         "name",
         "castingNumber",
         "castingTime",
+        "range",
+        "target",
+        "duration",
         "ingredient",
         "ingredientBonus",
         "description",
@@ -63,6 +66,30 @@
         "castingTime": {
           "description": "As printed (`Half action`, `1 full action`).",
           "type": "string",
+          "minLength": 1
+        },
+        "range": {
+          "description": "As printed, verbatim -- `You`, `Touch`, `Touch (you)`, `12 yards (6 squares)`. An NDM addition (Magic.md:1234, \"Night's Dark Masters adds two lines to spell entries\"), so null on every WFRPCore row: null means the book prints no such line, not a range of none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "target": {
+          "description": "As printed. Not printed as a field anywhere in the current corpus -- it appears only inside description prose -- so null on every row today. The column exists so a sourcebook that does print it needs data, not a schema change (CAP-17). Never mine it out of the description: a guessed target is worse than a null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "duration": {
+          "description": "As printed, verbatim -- `Instant`, `1 minute/Magic`, `1 round/Magic`, `24 hours`, `See text`. An NDM addition alongside range, so null on every WFRPCore row. `1 minute/Magic` is stored unexpanded: the multiplier is the caster's Magic characteristic and the engine evaluates it, exactly as it does DamageFormula.",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1
         },
         "ingredient": {

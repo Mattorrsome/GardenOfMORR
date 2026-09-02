@@ -187,14 +187,36 @@ VALID_ROWS: dict[str, list[dict]] = {
     ],
     "spell": [
         {
+            # A WFRPCore spell: range and duration are an NDM addition, so the book
+            # prints neither and all three are null. Target is null on every row in
+            # the current corpus -- it is never printed as a field.
             "slug": "magic-dart",
             "loreSlug": "petty-magic",
             "name": "Magic Dart",
             "castingNumber": 3,
             "castingTime": "Half action",
+            "range": None,
+            "target": None,
+            "duration": None,
             "ingredient": "A sliver of iron",
             "ingredientBonus": 1,
             "description": "You hurl a dart of pure magic.",
+            "sourceBook": BOOK,
+        },
+        {
+            # An NDM spell, which does print the two lines, stored verbatim:
+            # `1 minute/Magic` keeps its multiplier for the engine to evaluate.
+            "slug": "fountains-of-blood",
+            "loreSlug": "lore-of-nagash",
+            "name": "Fountains of Blood",
+            "castingNumber": 6,
+            "castingTime": "Half action",
+            "range": "12 yards (6 squares)",
+            "target": None,
+            "duration": "1 minute/Magic",
+            "ingredient": "A leech",
+            "ingredientBonus": 1,
+            "description": "Blood erupts from the ground.",
             "sourceBook": BOOK,
         },
         {
@@ -203,6 +225,9 @@ VALID_ROWS: dict[str, list[dict]] = {
             "name": "Dispel",
             "castingNumber": 8,
             "castingTime": "Half action",
+            "range": None,
+            "target": None,
+            "duration": None,
             "ingredient": None,
             "ingredientBonus": None,
             "description": "You counter a spell as it is cast.",
@@ -614,7 +639,43 @@ def test_a_thrown_missile_weapon_may_omit_its_reload():
 
 def test_an_ingredient_bonus_cannot_sit_beside_a_null_ingredient():
     """A bonus nothing can ever grant. The prose said so; nothing enforced it."""
-    assert rejects("spell", {**VALID_ROWS["spell"][1], "ingredientBonus": 3})
+    # Built from intent, not from a fixture index: indices shift whenever a row is
+    # added, and this test needs specifically the ingredient-less shape.
+    row = {**row_of("spell"), "ingredient": None, "ingredientBonus": 3}
+    assert rejects("spell", row)
+
+
+@pytest.mark.parametrize("field", ["range", "target", "duration"])
+def test_a_spell_may_carry_no_range_target_or_duration(field):
+    """Null is legal on all three, and means the book prints no such line.
+
+    Range and duration are an NDM addition (Magic.md:1234), so every WFRPCore
+    spell has both null. Target is never printed as a field in this corpus at
+    all, so it is null on every row today and exists so a book that does print
+    it needs data rather than a schema change.
+    """
+    row = {**row_of("spell"), field: None}
+    doc = seed_file("spell", [row])
+    assert validator("spell").is_valid(doc), why("spell", doc)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("range", "12 yards (6 squares)"),
+        ("range", "Touch (you)"),
+        ("duration", "1 minute/Magic"),
+        ("duration", "See text"),
+        ("target", "1"),
+    ],
+)
+def test_a_printed_range_target_or_duration_is_kept_verbatim(field, value):
+    """Stored as written. `1 minute/Magic` keeps its multiplier -- the engine
+    evaluates it against the caster's Magic, exactly as with DamageFormula."""
+    row = {**row_of("spell"), field: value}
+    doc = seed_file("spell", [row])
+    assert validator("spell").is_valid(doc), why("spell", doc)
+    assert rejects("spell", {**row_of("spell"), field: ""}), f"{field} empty"
 
 
 def test_a_printed_ingredient_whose_bonus_the_book_omits_stays_legal():

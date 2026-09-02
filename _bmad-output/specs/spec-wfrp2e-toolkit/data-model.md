@@ -78,14 +78,22 @@ A schema or parser accepting only the `SB…` shape rejects the entire missile w
 
 Craftsmanship (Best / Good / Common / Poor) is a modifier applied at the character link, not a duplicated row.
 
+**`WeaponQuality` deliberately records no polarity and no applicability. Closed, do not re-raise.** It is true that Fast and Impact are advantages while Slow, Tiring and Undamaging are penalties, and that some qualities read as melee-only and others as missile-only — but that is a limit of the game's own rules, not a gap in this model. The toolkit never authors a new weapon: every weapon it serves is printed in a book with its qualities already listed, so nothing ever needs to reason about a quality in isolation. Melee-versus-missile applies to **the weapon as a whole** and is already carried by `Weapon.Class`. A `IsFlaw` boolean or an `AppliesTo` column would be two owners of a fact the printed row already settles, and the first sourcebook to print a quality that is a boon on one weapon and a bane on another would break it.
+
 ### 1.4 Magic
 
 ```
 Lore(Id, Slug, Name, Type[Petty|Lesser|Arcane|Dark|Divine|Ritual],
      LoreSkill, IsNpcOnly, SourceBookId)
 Spell(Id, Slug, LoreId, Name, CastingNumber, CastingTime,
+      Range, Target, Duration,
       Ingredient, IngredientBonus, Description, SourceBookId)
 ```
+
+**`Range`, `Target` and `Duration` are real columns, stored as written, and every one of them is nullable.** They are parsed from the spell entry, never inferred, and `null` means *the book prints no such line* — not "none", not zero.
+
+- **`Range` and `Duration` are an NDM addition.** `Magic.md:1234` states it outright: "Night's Dark Masters adds two lines to spell entries." NDM's spell table carries them as columns and prints values like `Instant`, `1 minute/Magic`, `1 round/Magic`, `24 hours`, `See text` for duration, and `You`, `Touch`, `Touch (you)`, `12 yards (6 squares)` for range. Core spells print neither, so both are null for every `WFRPCore` row. Stored verbatim — `1 minute/Magic` is not expanded, because the multiplier is the caster's Magic characteristic and the engine evaluates it the same way it evaluates `DamageFormula`.
+- **`Target` is not printed as a field anywhere in the current corpus.** It appears only inside description prose ("Target any one Banshee, Wraith, or Spirit within 24 yards"). The column exists so that a sourcebook which *does* print it needs data and not a schema change (CAP-17); until then it is null on every row. Do not attempt to mine it out of the description — a parser guessing at a target line is worse than a null.
 
 **`IsNpcOnly = true` for all Dark Lores, the Lore of Nagash, and the Lore of Spirits.** The character builder never offers them; `GET /api/lores` excludes them unless `includeNpcOnly=true`, which the NPC maker sets. The flag is parsed from an explicit source marker, not hard-coded — see `ingestion.md`.
 
