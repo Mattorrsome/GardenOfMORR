@@ -17,8 +17,8 @@ Three passes, in this order:
 3. Cross-file -- the assertions no single schema can express: unique ranks,
    slug uniqueness, no reassignment, every tombstone owned by an assignment,
    redirects that resolve transitively to a live slug, real dates, manifest
-   counts reconciled against the registry, and the book-code ``enum`` trap
-   (AD-7).
+   counts reconciled against the registry, every ``$ref`` resolving, the uniform
+   seed envelope, and the book-code ``enum`` trap (AD-7).
 
 Retirement keeps the assignment row (AD-5: nothing is ever deleted) and adds a
 tombstone. A slug is therefore *expected* in both lists; a tombstone whose slug
@@ -55,6 +55,7 @@ SCHEMA_BASE = "https://gardenofmorr.local/schema/"
 COMMON_ID = SCHEMA_BASE + "common.schema.json"
 
 SCHEMA_DIR = Path("data/schema")
+SEED_SUFFIX = ".seed.schema.json"
 REGISTRY_FILE = Path("data/slugs/registry.json")
 MANIFEST_FILE = Path("data/manifest/manifest.json")
 R = REGISTRY_FILE.as_posix()
@@ -368,6 +369,159 @@ def _check_manifest(
     return errors
 
 
+# --- pass 3: every $ref resolves --------------------------------------------
+
+
+def _iter_refs(node, path: tuple = ()):
+    """Yield (pointer-to-the-``$ref``, uri) for every ``$ref`` in a schema."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "$ref" and isinstance(value, str):
+                yield "/".join(path) or "(root)", value
+            else:
+                yield from _iter_refs(value, path + (str(key),))
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from _iter_refs(value, path + (str(i),))
+
+
+def _check_refs(id_of: dict[str, str], docs: dict[str, dict], resources: Registry) -> list[str]:
+    """Every ``$ref`` in every schema must resolve.
+
+    Nothing else forces resolution of a schema that validates no instance: the
+    control files exercise their own refs, but only along the paths their content
+    happens to reach, and a seed schema validates nothing at all until story 2's
+    rows exist. So a primitive reference pointing nowhere -- ``bookCodeTYPO`` for
+    ``bookCode`` -- would pass every other check and ship, with the field it was
+    meant to constrain silently unconstrained.
+    """
+    # ponytail: resolves each $ref against the document's own $id. Correct for
+    # every schema here; a subschema declaring its own nested $id would shift the
+    # base and could report a false positive. Thread the real base through
+    # referencing's walker if one is ever introduced -- it fails loudly, not
+    # silently, so it can wait.
+    errors: list[str] = []
+    for rel, schema_id in sorted(id_of.items()):
+        resolver = resources.resolver(base_uri=schema_id)
+        for pointer, ref in dict(_iter_refs(docs[rel])).items():
+            try:
+                resolver.lookup(ref)
+            except Unresolvable:
+                # referencing's own message inlines the whole target resource;
+                # the file, the pointer and the uri are the whole finding.
+                errors.append(
+                    f"{rel}: unresolvable $ref {ref} at {pointer} -- the field it was meant to "
+                    f"constrain is unconstrained"
+                )
+    return errors
+
+
+# --- pass 3: the seed envelope ----------------------------------------------
+
+
+def _check_envelope(rel: str, stem: str, doc: dict) -> list[str]:
+    """The uniform envelope, asserted rather than trusted.
+
+    Story 1b fixes one shape for every seed family so the sweep reads them
+    generically. A test over the committed files cannot police the fifteenth, so
+    the shape lives here.
+    """
+    errors: list[str] = []
+    props = doc.get("properties") if isinstance(doc.get("properties"), dict) else {}
+
+    family = props.get("family")
+    declared = family.get("const") if isinstance(family, dict) else None
+    if declared != stem:
+        errors.append(
+            f"{rel}: envelope declares family {declared!r} but the filename says {stem!r} -- the "
+            f"envelope must not lie about itself; the filename is the only second opinion on which "
+            f"family a seed file carries"
+        )
+
+    if doc.get("type") != "object" or doc.get("additionalProperties") is not False:
+        errors.append(
+            f"{rel}: the envelope must be type object with additionalProperties false -- an "
+            f"unnamed key must fail the build, not arrive as a null on the other side (AD-6)"
+        )
+    if sorted(doc.get("required") or []) != ["family", "rows"]:
+        errors.append(
+            f"{rel}: the envelope must require exactly family and rows, got "
+            f"{doc.get('required')!r}"
+        )
+
+    rows = props.get("rows") if isinstance(props.get("rows"), dict) else {}
+    if rows.get("type") != "array" or rows.get("items") != {"$ref": "#/$defs/row"}:
+        errors.append(
+            f"{rel}: properties/rows must be an array of #/$defs/row -- one shape in every family "
+            f"is what lets the sweep stay generic"
+        )
+    if rows.get("uniqueItems") is not True:
+        errors.append(
+            f"{rel}: properties/rows must set uniqueItems -- a byte-identical duplicate row is "
+            f"never intended and would double a manifest count"
+        )
+
+    defs = doc.get("$defs") if isinstance(doc.get("$defs"), dict) else {}
+    row = defs.get("row")
+    if not isinstance(row, dict):
+        errors.append(f"{rel}: no $defs/row -- every seed schema names its row shape there")
+        return errors
+    if row.get("type") != "object" or row.get("additionalProperties") is not False:
+        errors.append(
+            f"{rel}: $defs/row must be type object with additionalProperties false -- a parser "
+            f"typo must fail the build (AD-6)"
+        )
+
+    required = row.get("required") if isinstance(row.get("required"), list) else []
+    row_props = row.get("properties") if isinstance(row.get("properties"), dict) else {}
+    if sorted(required) != sorted(row_props):
+        errors.append(
+            f"{rel}: every row property must be required -- optionality is a null on the wire, "
+            f"never an absent key (AD-6); required {sorted(required)!r} vs properties "
+            f"{sorted(row_props)!r}"
+        )
+    if stem != "source_book" and "sourceBook" not in required:
+        errors.append(
+            f"{rel}: rows must require sourceBook -- AD-7 attributes every content row to a book, "
+            f"and source_book is the only family exempt, being the attribution target itself"
+        )
+    return errors
+
+
+def _check_seed_schemas(docs: dict[str, dict], common: dict | None) -> list[str]:
+    """Filename, family enum, one file per family, and the uniform envelope."""
+    errors: list[str] = []
+    seed = {
+        rel: doc for rel, doc in sorted(docs.items()) if Path(rel).name.endswith(SEED_SUFFIX)
+    }
+    if not seed:
+        return errors
+
+    families, reason = _family_list(common)
+    if families is None:
+        errors.append(
+            f"{SCHEMA_DIR.as_posix()}/: seed family names not checked: {reason} -- a broken "
+            f"common.schema.json must not silently disable the check"
+        )
+
+    claimed: dict[str, str] = {}
+    for rel, doc in seed.items():
+        stem = Path(rel).name.removesuffix(SEED_SUFFIX)
+        prior = claimed.setdefault(stem, rel)
+        if prior != rel:
+            errors.append(
+                f"{rel}: family {stem!r} is already claimed by {prior} -- one schema per family, "
+                f"or two files disagree about a family's shape with nothing to break the tie"
+            )
+        if families is not None and stem not in families:
+            errors.append(
+                f"{rel}: {stem!r} is not a value of common.schema.json's family enum -- the "
+                f"filename must name a real family"
+            )
+        errors += _check_envelope(rel, stem, doc)
+    return errors
+
+
 # --- pass 3: the AD-7 book-code enum trap -----------------------------------
 
 
@@ -481,6 +635,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     good: dict[str, dict] = {}  # $id -> doc, 2020-12 and metaschema-valid only
     docs: dict[str, dict] = {}  # rel path -> doc, parsed only
+    id_of: dict[str, str] = {}  # rel path -> $id, for the docs in `good`
     seen_ids: dict[str, str] = {}
     for path in schema_paths:
         rel = path.relative_to(root)
@@ -518,6 +673,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             continue
         if schema_id and dialect_ok:
             good[schema_id] = doc
+            id_of[name] = schema_id
 
     # --- pass 2: control-file instances ------------------------------------
     resources = Registry().with_resources(
@@ -549,6 +705,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     registry_errors, live, retired = _check_registry(registry, today)
     errors += registry_errors
     errors += _check_manifest(manifest, registry, good.get(COMMON_ID), live, retired)
+    errors += _check_refs(id_of, docs, resources)
+    errors += _check_seed_schemas(docs, good.get(COMMON_ID))
     errors += _check_no_book_enums(docs, registry)
     return checked, errors
 

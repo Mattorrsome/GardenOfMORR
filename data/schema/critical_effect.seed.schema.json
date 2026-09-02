@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/critical_effect.seed.schema.json",
+  "title": "Critical effect seed rows",
+  "description": "data-model.md §1.8. Tables 6-4 through 6-7 plus AP-7 (wing). Uniform seed envelope: `{ \"family\": \"critical_effect\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "critical_effect"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true,
+      "$comment": "(location, effectNumber) is the primary key, so it is enforced rather than described. uniqueItems catches only byte-identical rows; two different texts for (Arm, 1) is the real failure, and the loser would be whichever the loader happened to read second. JSON Schema has no composite uniqueItems, so this is the 5x10 enumeration of contains/maxContains that expresses it. minContains 0 keeps each one an upper bound: a book need not print every location.",
+      "allOf": [
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 1}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 2}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 3}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 4}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 5}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 6}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 7}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 8}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 9}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Arm"}, "effectNumber": {"const": 10}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 1}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 2}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 3}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 4}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 5}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 6}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 7}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 8}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 9}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Leg"}, "effectNumber": {"const": 10}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 1}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 2}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 3}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 4}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 5}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 6}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 7}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 8}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 9}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Head"}, "effectNumber": {"const": 10}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 1}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 2}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 3}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 4}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 5}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 6}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 7}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 8}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 9}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Body"}, "effectNumber": {"const": 10}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 1}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 2}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 3}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 4}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 5}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 6}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 7}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 8}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 9}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"location": {"const": "Wing"}, "effectNumber": {"const": 10}}}, "minContains": 0, "maxContains": 1}
+      ]
+    }
+  },
+  "$defs": {
+    "row": {
+      "title": "One seed row",
+      "description": "The one family whose rows are not slug-addressed: a row is keyed by (location, effectNumber), and `slug` is therefore not a property here at all -- supplying one is a rejected unknown field, not an ignored extra.",
+      "type": "object",
+      "required": [
+        "location",
+        "effectNumber",
+        "text",
+        "isPermanent",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "description": "The hit location the table belongs to.",
+          "enum": [
+            "Arm",
+            "Leg",
+            "Head",
+            "Body",
+            "Wing"
+          ],
+          "$comment": "Deliberately NOT armour's vocabulary. These are singular -- the limb actually struck -- and include Wing for Table AP-7, which no armour row covers. armour.locationsCovered is the plural human-body armour table (Head, Arms, Body, Legs); both are correct per §1.5 and unifying them would invent columns the books do not print."
+        },
+        "effectNumber": {
+          "description": "The effect's number within its location's table. Table 6-3 maps (d100, CriticalValue 1..10) onto this.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "text": {
+          "description": "Rules text as printed, resolved -- never a pointer to another entry.",
+          "type": "string",
+          "minLength": 1
+        },
+        "isPermanent": {
+          "description": "True where the effect inflicts a permanent injury.",
+          "type": "boolean"
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    }
+  }
+}

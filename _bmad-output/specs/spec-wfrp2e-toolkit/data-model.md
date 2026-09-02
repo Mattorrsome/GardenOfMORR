@@ -63,13 +63,20 @@ No general requirement DSL is built for 17 strings. If a later sourcebook adds a
 Weapon(Id, Slug, Name, Class[Melee|Missile], Cost, Encumbrance, GroupName,
        DamageFormula, Range, Reload, Availability, TwoHanded, SourceBookId)
 WeaponQualityLink(WeaponId, QualityId)
-WeaponQuality(Id, Slug, Name, Description)
+WeaponQuality(Id, Slug, Name, Description, SourceBookId)
 Armour(Id, Slug, Name, Type[Light|Medium|Heavy], Cost, Encumbrance,
        LocationsCovered, ArmourPoints, Availability, SourceBookId)
 Trapping(Id, Slug, Name, Category, Cost, Encumbrance, Availability, SourceBookId)
 ```
 
-`DamageFormula` is stored **as written** (`SB`, `SB+1`, `SB-3`, `SB-4`) and evaluated by the rules engine. Craftsmanship (Best / Good / Common / Poor) is a modifier applied at the character link, not a duplicated row.
+`DamageFormula` is stored **as written** and evaluated by the rules engine. It takes **two shapes, and both are printed in the book**:
+
+- **SB-relative**, for melee and thrown weapons — `SB`, `SB+1`, `SB-3`, `SB-4`, and `SB-1` for the Javelin.
+- **A flat integer**, for most missile weapons — Bow `3`, Crossbow `4`, Crossbow Pistol `2`, Longbow `3`, Sling `3`, Pistol `4`, Blunderbuss `3`. `Equipment.md:165` states the rule: "Damage — Base damage. On a hit the weapon deals this amount **plus 1d10**. Melee damage is based on the wielder's **Strength Bonus (SB)**."
+
+A schema or parser accepting only the `SB…` shape rejects the entire missile weapons table. A flat integer is **not** a pre-computed value to be refused — it is what the book prints.
+
+Craftsmanship (Best / Good / Common / Poor) is a modifier applied at the character link, not a duplicated row.
 
 ### 1.4 Magic
 

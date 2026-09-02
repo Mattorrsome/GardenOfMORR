@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/race.seed.schema.json",
+  "title": "Race seed rows",
+  "description": "data-model.md §2.2. Uniform seed envelope: `{ \"family\": \"race\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "race"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "row": {
+      "title": "One seed row",
+      "description": "A race's slug *is* its character-generation table column key -- Tables 2-1, 2-2, 2-3 and 2-5 are keyed Dwarf / Wood Elf / Halfling / Human in source, and `wood-elf` is a race in its own right. There is deliberately no column-key field: one value, one owner, nothing to derive and nothing to drift.",
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/source_book.seed.schema.json",
+  "title": "Source book seed rows",
+  "description": "data-model.md §1.1. The book register itself. Uniform seed envelope: `{ \"family\": \"source_book\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "source_book"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "row": {
+      "title": "One seed row",
+      "description": "The one family with no `sourceBook`. A book row *is* the attribution target, not something needing attribution -- AD-7's wording is \"every content row attributable to a book\" -- and carrying both `code` and `sourceBook` would be two owners of one fact with no way to enforce their equality, since JSON Schema cannot assert field equality.",
+      "type": "object",
+      "required": [
+        "slug",
+        "code",
+        "title",
+        "description"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "code": {
+          "description": "The book's own code -- the value every other family's `sourceBook` points at.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        },
+        "title": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "The book's blurb; null where none is carried.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

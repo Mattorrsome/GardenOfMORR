@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/skill.seed.schema.json",
+  "title": "Skill seed rows",
+  "description": "data-model.md §1.1. Uniform seed envelope: `{ \"family\": \"skill\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "skill"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "row": {
+      "title": "One seed row",
+      "description": "One row per skill, grouped or not.",
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "characteristic",
+        "type",
+        "description",
+        "isGrouped",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "characteristic": {
+          "description": "The characteristic the skill tests against.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/primaryCharacteristic"
+        },
+        "type": {
+          "description": "Basic or Advanced, as printed.",
+          "enum": [
+            "Basic",
+            "Advanced"
+          ]
+        },
+        "description": {
+          "description": "Rules text as printed, resolved -- never a pointer to another entry.",
+          "type": "string",
+          "minLength": 1
+        },
+        "isGrouped": {
+          "description": "True for a skill taking a specialisation -- Academic Knowledge (History), Speak Language (Reikspiel), Trade (Gunsmith). One row per skill; the specialisation is a string on whatever links to it, never part of the name.",
+          "type": "boolean"
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    }
+  }
+}

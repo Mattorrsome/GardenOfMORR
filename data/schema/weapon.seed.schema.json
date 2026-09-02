@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/weapon.seed.schema.json",
+  "title": "Weapon seed rows",
+  "description": "data-model.md §1.3. Uniform seed envelope: `{ \"family\": \"weapon\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "weapon"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "row": {
+      "title": "One seed row",
+      "description": "One row per weapon. Craftsmanship is not here: it is a modifier applied at the character link (data-model.md §1.3), never a duplicated row.",
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "class",
+        "cost",
+        "encumbrance",
+        "groupName",
+        "damageFormula",
+        "range",
+        "reload",
+        "availability",
+        "twoHanded",
+        "qualities",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "class": {
+          "description": "Melee or Missile, as printed.",
+          "enum": [
+            "Melee",
+            "Missile"
+          ]
+        },
+        "cost": {
+          "description": "As printed -- `1 GC`, `10/-`, `5/6`. Stored as written and evaluated downstream; nothing pre-computes a total here. null where the book prints no price.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "encumbrance": {
+          "description": "Encumbrance as printed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "groupName": {
+          "description": "The weapon group as printed (Ordinary, Two-handed, Fencing, Flail, Crossbow, Blackpowder). Not enumerated: a sourcebook adding a group stays a data edit.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z][^\\s]*( [^\\s]+)*$"
+        },
+        "damageFormula": {
+          "description": "Stored exactly as written, in either of the two shapes the book prints (data-model.md §1.3): SB-relative for melee and thrown weapons -- `SB`, `SB+1`, `SB-3`, `SB-1` for the Javelin -- or a flat integer for most missile weapons: Bow `3`, Crossbow `4`, Sling `3`, Pistol `4`. `Equipment.md:165` gives the rule: the weapon deals this amount plus 1d10, and melee damage is based on the wielder's Strength Bonus. A flat integer is therefore not a pre-computed value to refuse -- it is what the book prints. The engine evaluates whichever shape it finds; nothing bakes an SB in.",
+          "$comment": "Both shapes, and nothing else: `1d10` is the die the rules add and never part of a printed Damage cell, and `SB+0` says with a modifier what `SB` says without one. The modifier is bounded to two digits so a stray `SB+000` fails.",
+          "type": "string",
+          "pattern": "^(SB([+-][1-9][0-9]?)?|(0|[1-9][0-9]?))$"
+        },
+        "range": {
+          "description": "As printed (`24/48`). null for a melee weapon -- absent, not zero.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "reload": {
+          "description": "As printed (`Half action`, `Full action`). null where the weapon needs no reload.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "availability": {
+          "description": "As printed (Common, Plentiful, Scarce, Rare, Exotic). data-model.md does not enumerate the rungs, so neither does this -- a sourcebook adding one stays a data edit.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z][^\\s]*( [^\\s]+)*$"
+        },
+        "twoHanded": {
+          "description": "True where the weapon needs both hands.",
+          "type": "boolean"
+        },
+        "qualities": {
+          "description": "The weapon's qualities, as `weapon_quality` slugs. A link table becomes an array here, not a file: the seed side has no surrogate keys to join on, and an empty array is the honest encoding of a weapon with no qualities.",
+          "type": "array",
+          "items": {
+            "description": "A `weapon_quality` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "A melee weapon has neither a range nor a reload. The prose said so and the schema did not, so a missile weapon's range could land on a melee row.",
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Melee"
+              }
+            },
+            "required": [
+              "class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "range": {
+                "type": "null"
+              },
+              "reload": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "$comment": "Every missile weapon prints a range. `reload` is deliberately left free here: thrown weapons print none, so null is legal on a missile row.",
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Missile"
+              }
+            },
+            "required": [
+              "class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "range": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/spell.seed.schema.json",
+  "title": "Spell seed rows",
+  "description": "data-model.md §1.4. Uniform seed envelope: `{ \"family\": \"spell\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "spell"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "row": {
+      "title": "One seed row",
+      "description": "One row per spell.",
+      "type": "object",
+      "required": [
+        "slug",
+        "loreSlug",
+        "name",
+        "castingNumber",
+        "castingTime",
+        "ingredient",
+        "ingredientBonus",
+        "description",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "loreSlug": {
+          "description": "The owning `lore` row's slug -- book-qualified if that lore lost an AD-4 contest. data-model.md §1.4 calls it LoreId; the seed side has no surrogate keys, and integer ids are not stable across a reseed (§2.7).",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "castingNumber": {
+          "description": "The target casting number.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "castingTime": {
+          "description": "As printed (`Half action`, `1 full action`).",
+          "type": "string",
+          "minLength": 1
+        },
+        "ingredient": {
+          "description": "The ingredient as printed; null where the spell names none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "ingredientBonus": {
+          "description": "The bonus the ingredient grants. null where there is no ingredient -- absent, not a zero bonus.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "description": {
+          "description": "Rules text as printed, resolved -- never a pointer to another entry.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "The prose said a null bonus means no ingredient; nothing stopped a bonus sitting beside a null ingredient, which is a bonus nothing can ever grant. Only this direction is enforced: a printed ingredient whose bonus the book omits stays legal.",
+          "if": {
+            "properties": {
+              "ingredient": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "ingredient"
+            ]
+          },
+          "then": {
+            "properties": {
+              "ingredientBonus": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
