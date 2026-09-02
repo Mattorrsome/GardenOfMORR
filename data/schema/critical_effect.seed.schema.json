@@ -80,7 +80,7 @@
   "$defs": {
     "row": {
       "title": "One seed row",
-      "description": "The one family whose rows are not slug-addressed: a row is keyed by (location, effectNumber), and `slug` is therefore not a property here at all -- supplying one is a rejected unknown field, not an ignored extra.",
+      "description": "One of the two families whose rows are not slug-addressed -- `random_table`, keyed by its book-namespaced code, is the other: a row here is keyed by (location, effectNumber), and `slug` is therefore not a property at all -- supplying one is a rejected unknown field, not an ignored extra.",
       "type": "object",
       "required": [
         "location",

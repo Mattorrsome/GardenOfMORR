@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/random_table.seed.schema.json",
+  "title": "Random table seed rows",
+  "description": "data-model.md §1.7. Uniform seed envelope: `{ \"family\": \"random_table\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here. **One structure covers every table in the corpus** -- Tables 2-1…2-5, 3-1, 6-3, 7-1…7-9, 9-1…9-5, AP-1…AP-7, the expanded mutation table and the two new tables -- which is the spec's most important extensibility bet: adding a sourcebook adds rows, not schema and not code. Entries nest inside their table and drop the parent key, which nesting already implies.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "random_table"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "entry": {
+      "title": "One entry in a table",
+      "description": "A child of its table with the parent key dropped: `RandomTableEntry(TableId, ColumnKey, RollMin, RollMax, Result, ResultRef?)` becomes `{ columnKey, rollMin, rollMax, result, resultRef }`, because nesting already says which table the entry belongs to.",
+      "$comment": "Four invariants belong here and are deliberately NOT expressed, because JSON Schema cannot express any of them soundly and an approximation would read as coverage: (1) rollMin <= rollMax within an entry -- 2020-12 has no way to compare two sibling values; (2) the ranges of a table's entries are contiguous, non-overlapping and cover exactly 1..N per column key -- a cross-row assertion over a collection whose length and column set are data; (3) one table's entries are either all keyed or all unkeyed -- a mix means a column-keyed table with an orphan row that no lookup can reach, and the check needs every sibling entry; (4) resultRef resolves to a real row in the family the result names -- resolution is a cross-file fact, and the seed files are validated one at a time. All four are ingest assertions (AD-7, ingestion.md §2.5) and belong to story 2, where rows exist. The first two caught the 9-1 and random-race off-by-ones twice; nothing here should suggest they have moved. The 1-100 bounds ARE expressed, and are a deliberate d100 assumption: every rollable table in the corpus is d100 and every other is a lookup whose range is ordinal, so the bound costs nothing today and would need widening the day a book prints a d1000 table.",
+      "type": "object",
+      "required": [
+        "columnKey",
+        "rollMin",
+        "rollMax",
+        "result",
+        "resultRef"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "columnKey": {
+          "description": "Which column of the table this entry sits in, or null for a single-column table. **A free string, deliberately**: it is a `race` slug for Tables 2-1…2-5 -- `wood-elf`, not `elf`, after the re-keying -- `\"+1\"`…`\"+10\"` for Table 6-3's critical-value columns, and a difficulty label for the lookups. Enumerating it would make the generic table engine stop being generic, which is the one thing it exists to be.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "rollMin": {
+          "description": "The low end of the entry's roll range, inclusive. Percentile dice read `01`-`00`, so `00` is 100 and there is no 0 and no 101. On a lookup table -- one whose `dieExpression` is null -- the range is the entry's ordinal position, because the key that selects it is `columnKey`, not a roll.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "rollMax": {
+          "description": "The high end of the entry's roll range, inclusive. Same bounds and same reading as `rollMin`.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "result": {
+          "description": "The result as printed, verbatim -- `2d10+20`, `Wood Elf`, `Venomous Thoughts`. Stored as written and evaluated downstream, exactly as with a damage formula; nothing is pre-computed here.",
+          "type": "string",
+          "minLength": 1
+        },
+        "resultRef": {
+          "description": "The slug of the row this result *is*, where the result names one -- Table 9-1's results are `insanity` rows, and that is precisely why the generic engine earns its keep. null where the result is only text.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "row": {
+      "title": "One seed row",
+      "description": "One row per table, with its entries nested inside it. The other family whose rows are not slug-addressed: a table is keyed by its book-namespaced `code`, so `slug` is not a property here at all and supplying one is a rejected unknown field.",
+      "type": "object",
+      "required": [
+        "code",
+        "name",
+        "dieExpression",
+        "supersededBy",
+        "entries",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "This table's identity, namespaced by book -- `OWB:2-1` and `WFRPCore:2-1` are different tables. A bare number is never a key.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/tableCode"
+        },
+        "name": {
+          "description": "The table's title as printed, without its number.",
+          "type": "string",
+          "minLength": 1
+        },
+        "dieExpression": {
+          "description": "The dice rolled against this table, as printed (`1d100`, `1d10`). **null means the table is a lookup and is not rollable** -- `WFRPCore:9-2` is keyed by Heal difficulty and `WFRPCore:9-5` by difficulty label -- and is a legal, expected value, never a missing field. A roll against a null is refused, naming the code and the fact that it is a lookup, rather than returning a row the book does not have.",
+          "$comment": "Unpatterned on purpose. data-model.md names no die grammar, the engine owns evaluation the way it owns a damage formula, and a pattern invented here would be a second owner able to reject a printed expression the corpus actually carries.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "supersededBy": {
+          "description": "The `code` of the table that replaced this one, or null. Carries the one stub case in the corpus: `WFRPCore:11-1` → `OWB:2-1`, registered so the prose citation resolves. A roll follows the redirect and rolls the successor, returning both codes so the substitution is visible rather than silent.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/tableCode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entries": {
+          "description": "The table's rows. Empty only for a stub, which must then carry `supersededBy` -- see the row's allOf.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          },
+          "uniqueItems": true
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "An entry-less stub must carry a successor, expressed structurally rather than left in prose. A stub exists so a historical citation resolves; with no entries and no redirect it has neither answer available -- a roll cannot roll it and cannot follow it -- so it resolves to nothing and defeats the mechanism it was added for. `type: string` is what excludes the null here; the property's own $ref still owns the code's shape. What this conditional does NOT reach, and is not approximated: supersededBy must name a table other than this row's own code, must resolve to a table that exists, and must not close a cycle with another row's redirect -- all three need the other rows, which JSON Schema cannot see from inside one. The same holds for hitLocationTableCode on a stat block. They join the ingest assertions in story 2, where the rows exist; the redirect chain check already written for the slug registry (validate_contracts.py _check_redirects) is the shape they take.",
+          "if": {
+            "properties": {
+              "entries": {
+                "maxItems": 0
+              }
+            },
+            "required": [
+              "entries"
+            ]
+          },
+          "then": {
+            "properties": {
+              "supersededBy": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

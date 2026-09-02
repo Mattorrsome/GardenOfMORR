@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/career.seed.schema.json",
+  "title": "Career seed rows",
+  "description": "data-model.md §1.2. Uniform seed envelope: `{ \"family\": \"career\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here. The five link tables of §1.2 are nested collections rather than files of their own, and each **drops its parent key**: `CareerAdvance(CareerId, Stat, Value)` becomes `advances: [{ stat, value }]`, because nesting already says which career the advance belongs to and a seed row has no surrogate key to carry anyway.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "career"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "advance": {
+      "title": "One characteristic advance in the career's scheme",
+      "description": "`WS +5%`, `W +2`, `Mag +1` (data-model.md §1.2). The value is the printed number without its percent sign: whether it reads as a percentage is a property of the characteristic, not of the row, so nothing is stored twice.",
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "description": "The characteristic the scheme advances. The eight primaries plus the advanceable secondaries. `SB` and `TB` are absent because they are derived from S and T and never advanced (data-model.md §2.2), and `IP` and `FP` are absent because no career advances either -- Careers List Core.md prints no `IP +n` or `FP +n`, and Chapter IX forbids buying Fate Points with experience.",
+          "enum": [
+            "WS",
+            "BS",
+            "S",
+            "T",
+            "Ag",
+            "Int",
+            "WP",
+            "Fel",
+            "A",
+            "W",
+            "M",
+            "Mag"
+          ]
+        },
+        "value": {
+          "description": "The printed advance, always positive. A `—` in the scheme means the career advances that characteristic not at all, and is encoded by the row's absence rather than by a zero.",
+          "$comment": "The ceiling is the percentile scale's, not the rules': an advance cannot exceed the 0-100 range it is measured on. Careers List Core.md's own maxima are +40% on a primary and +8 on a secondary, so a tighter bound is available -- and is deliberately not taken here, because a sourcebook printing +45% must stay a data edit (CAP-17). It still fails a parser that has read a characteristic column or a cost as an advance.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "skillOption": {
+      "title": "One skill a career offers",
+      "description": "Slug plus specialisation. A grouped skill is one Skill row and the specialisation lives on the linker, so it is carried here and never folded into the skill name.",
+      "type": "object",
+      "required": [
+        "skillSlug",
+        "specialisation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "skillSlug": {
+          "description": "A `skill` row's slug -- book-qualified if that skill lost an AD-4 contest.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "specialisation": {
+          "description": "The specialisation as printed (`History`), or null for an ungrouped skill.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "trappingOption": {
+      "title": "One trapping a career offers",
+      "description": "The text as printed, plus a `trapping` slug where the text names a row the corpus has. §1.2 makes the slug optional: `Writing kit` resolves, `Guild licence` does not, and the text is what is displayed either way.",
+      "type": "object",
+      "required": [
+        "text",
+        "trappingSlug",
+        "quantity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "The trapping as printed, verbatim.",
+          "type": "string",
+          "minLength": 1
+        },
+        "trappingSlug": {
+          "description": "A `trapping` row's slug, or null where the printed text names nothing the corpus carries as a row.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "description": "How many the career grants, as printed, or **null where the book prints no count**. Null is not 1: defaulting an absent count would make `1 Sword` and `Sword` indistinguishable, which is the same loss `nullableCharacteristic` refuses for a `–` characteristic. The renderer prints no count for a null; the engine reads it as one.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "row": {
+      "title": "One seed row",
+      "description": "One row per career, with its five child collections nested inside it.",
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "type",
+        "description",
+        "note",
+        "raceRestriction",
+        "requiresInsanity",
+        "advances",
+        "skillOptions",
+        "talentOptions",
+        "trappingOptions",
+        "exits",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "Basic or Advanced, as printed.",
+          "enum": [
+            "Basic",
+            "Advanced"
+          ]
+        },
+        "description": {
+          "description": "The career's descriptive text as printed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "description": "The career's `**Note:**` line, stored verbatim and always displayed (data-model.md §1.2, ingestion.md §2.13). 17 careers carry one; null for the rest. Deliberately carries no pattern: the prose is never parsed, so nothing here may reject a line for how it is written.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "raceRestriction": {
+          "description": "The races that may enter this career, as `race` slugs, or null where every race may. Derived from Table 2-5, where a `—` in a race's column already means unavailable -- free and authoritative, never parsed out of `note`. Keyed by race slug, the same value a character stores and every character-generation table is looked up by (data-model.md §2.2): `wood-elf`, not `elf`.",
+          "$comment": "An array rather than one slug because Table 2-5 can strike out any subset of its four columns, and a career open to Dwarfs and Humans but not Halflings or Wood Elves is otherwise unrepresentable. Empty is not that state -- a career no race may enter is not a career -- so minItems is 1 and `no restriction at all` is the null.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "description": "A `race` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "requiresInsanity": {
+          "description": "True where the career demands at least one Insanity Point to enter. Flagellant is the one real mechanical gate in the corpus (Careers List Core.md:778); no general requirement DSL is built for 17 note strings.",
+          "type": "boolean"
+        },
+        "advances": {
+          "description": "The career's advance scheme. A child collection with its parent key dropped: nesting says which career this is, so no `careerId` appears.",
+          "$comment": "uniqueItems catches a byte-identical repeat only. One advance per stat is the real rule and is a cross-row assertion within the collection; it belongs to story 2's ingest, alongside the other structural assertions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/advance"
+          },
+          "uniqueItems": true
+        },
+        "skillOptions": {
+          "description": "The career's skills as **choice groups**: one inner array per group, the alternatives inside it. `Academic Knowledge (History) or Gossip, Concealment` is `[[academic-knowledge/History, gossip], [concealment]]` -- a single-element group is a mandatory pick. GroupIndex is the inner array's position and is reconstructed by build-rulesdb, so the malformed states are unrepresentable rather than merely invalid: there is no index to duplicate, no gap to leave in the sequence, and no orphan row claiming a group that does not exist.",
+          "type": "array",
+          "items": {
+            "title": "One choice group",
+            "description": "The alternatives in one group -- pick exactly one. Never empty: a group with no options is not a choice.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/skillOption"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "$comment": "uniqueItems on both levels. Inside a group it rejects the same alternative listed twice; across groups it rejects the same group emitted twice -- `[[gossip], [gossip]]` is the identical parser artefact one level up, and the positional GroupIndex means the duplicate would silently become two mandatory picks of one skill.",
+          "uniqueItems": true
+        },
+        "talentOptions": {
+          "description": "The career's talents as choice groups, keyed the same way as `skillOptions`. `Coolheaded or Street Fighting, Flee!` is `[[coolheaded, street-fighting], [flee]]`.",
+          "type": "array",
+          "items": {
+            "title": "One choice group",
+            "description": "The `talent` slugs in one group -- pick exactly one. Never empty.",
+            "type": "array",
+            "items": {
+              "description": "A `talent` row's slug.",
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "uniqueItems": true
+        },
+        "trappingOptions": {
+          "description": "The career's trappings as choice groups, keyed the same way as `skillOptions`.",
+          "type": "array",
+          "items": {
+            "title": "One choice group",
+            "description": "The trappings in one group -- pick exactly one. Never empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/trappingOption"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "uniqueItems": true
+        },
+        "exits": {
+          "description": "The career graph's outgoing edges, as `career` slugs (data-model.md §1.2). `Career Entries` in the source is the reverse edge; it validates this set at ingest rather than being stored twice.",
+          "type": "array",
+          "items": {
+            "description": "A `career` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    }
+  }
+}
