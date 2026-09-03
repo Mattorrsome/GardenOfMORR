@@ -292,11 +292,25 @@ This asserts the only elf in the game is a Wood Elf, which is true of the whole 
       "conditions": [], "criticalValue": 0, "notes": "" }
   ],
   "round": 1, "activeIndex": 0,
-  "log": [ { "ts": "...", "text": "Bandit A hits Left Arm for 5, 2 after TB+AP" } ]
+  "log": [ { "ts": "...", "text": "Bandit A hits Left Arm for 5, 2 after TB+AP",
+             "source": "rolled" } ]
 }
 ```
 
 A combatant referencing a `statblock` is a **live reference, not a copy** — the same swap-safety rule as §2.1. Per-combatant mutable state (wounds, conditions) lives in the encounter, not in the stat block.
+
+**Four cross-field invariants JSON Schema cannot express, and every one belongs to the writer** (`WFRP.Rules` / the API), exactly as §2.2's do for the character. They are recorded in `encounter.v1.schema.json`'s root `$comment` and their reversed cases are deliberately *accepted* by that file, so a half-approximation fails loudly rather than shipping:
+
+- **Wounds.** `0 <= wounds.current <= wounds.max`, asserted on save. Only the lower bound is expressible, and it is expressed as `minimum: 0`; the upper bound is a sibling field, so it cannot be a `maximum` keyword.
+- **The active slot.** `combatants non-empty implies activeIndex < combatants.length`. The bound is the length of another field and moves whenever a combatant is added or dropped. An empty `combatants` with `activeIndex: 0` is a legitimate saved state, which is why the invariant is guarded on non-empty.
+- **Slot identity.** `combatants[].id unique within the document`. The `id` is local and opaque — the log and the client address a slot by it. `uniqueItems` on the array rejects only a byte-identical duplicate, which is a never-legal subset; two slots sharing an `id` while differing elsewhere are the writer's to refuse.
+- **Derived state.** `derived wound state is never written into conditions[]`. Lightly Wounded, Heavily Wounded, Stunned and Helpless are derived from wounds and the rules, never stored (`rules-engine.md` §4) — and a free-text array cannot tell one string from another.
+
+**Three field-level decisions, taken when `encounter.v1.schema.json` was authored, and this section is their authority:**
+
+1. **`conditions[]` is an array of unique free-text labels** (1–120 characters), not condition slugs. No condition vocabulary exists in the corpus and condition tracking — diseases, poisons — is deferred out of v1 (`ingestion.md` §3), so a slug would give a combatant something the write boundary must resolve, which is exactly what has to survive a deletion. Free text resolves against nothing and cannot dangle. A future vocabulary needs no `v2`: a slug is also a string.
+2. **`log[].source` is required, and is `rolled` or `manual`.** The runner renders the distinction and it cannot be recovered from the text — the app never claims to have rolled what the GM typed. It is added here rather than later because adding it later would cost a `v2` and leave every existing line indistinguishable. Lower-kebab because the book prints neither word; the vocabulary is the app's own and is closed at two.
+3. **`criticalValue` is an integer 0–10, where `0` means none.** The cap is real and printed: Table 6-3 has ten columns, `+1..+10` (`rules-engine.md` §4). Unlike insanity's 6-IP breaking point — a threshold constant, not a maximum — this one is enforced by the schema.
 
 **A reference that stops resolving is a state, not a crash.** Deleting a character or NPC always succeeds — there is no soft-delete, no tombstone and no snapshot on this side of the store, and an existing encounter is never a veto over the owner's decision. The dangling combatant is what absorbs the loss, and it absorbs it cheaply: because mutable state lives here and not in the stat block, `wounds`, `conditions` and `criticalValue` survive the deletion untouched. Only the derived stat block is gone.
 

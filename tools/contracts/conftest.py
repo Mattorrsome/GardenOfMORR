@@ -37,6 +37,14 @@ SCHEMA_SRC = REPO_ROOT / "data" / "schema"
 TODAY = dt.datetime.now(dt.UTC).date().isoformat()
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
+# The committed versioned user documents. One place names them, because the
+# partition check asserts set equality against it: a third document is one line
+# here rather than one line in every module that sweeps the directory.
+USER_DOCUMENTS = ("character.v1.schema.json", "encounter.v1.schema.json")
+# A duplicated entry would collapse in the `set()` the partition check compares
+# against and pass while naming one file twice.
+assert len(USER_DOCUMENTS) == len(set(USER_DOCUMENTS)), USER_DOCUMENTS
+
 
 def common_defs() -> dict:
     return json.loads((SCHEMA_SRC / "common.schema.json").read_text("utf-8"))["$defs"]
@@ -147,11 +155,15 @@ def local_ref(schema: dict, node):
 def object_props(schema: dict, node: dict) -> dict:
     """The properties an object-shaped node declares.
 
-    Looks inside ``anyOf`` as well: ``X or null`` is how every optional nested
-    object here is written, and the bounds inside X must stay reachable.
+    Looks inside ``anyOf`` and ``oneOf`` as well: ``X or null`` is how every
+    optional nested object here is written and a closed set of alternative
+    shapes -- the encounter combatant's ``ref`` -- is how the other is, and the
+    bounds inside a branch must stay reachable either way. Branches are merged,
+    so a key two branches both declare is probed with the last branch's node;
+    the probes that matter are the unconditional ones, which every branch shares.
     """
     props = dict(node.get("properties") or {})
-    for branch in node.get("anyOf") or ():
+    for branch in (*(node.get("anyOf") or ()), *(node.get("oneOf") or ())):
         if isinstance(branch, dict):
             props.update(local_ref(schema, branch).get("properties") or {})
     return props
