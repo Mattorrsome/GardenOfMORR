@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/manifest.schema.json",
+  "books": {
+    "WFRPCore": {
+      "source_book": { "live": 1, "retired": 0 }
+    },
+    "OWB": {
+      "source_book": { "live": 1, "retired": 0 }
+    },
+    "NDM": {
+      "source_book": { "live": 1, "retired": 0 }
+    }
+  }
+}

@@ -24,6 +24,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 ## Defects found
 
 - id: DEF-1
+  status: CLOSED 2026-09-03 by story 2 (`2-ingest-harness-provenance-resolution-and-assertion-suite.md`). `ingestion.md` section 2.11 now cites `Fear, Terror and Insanity.md:89`, confirmed by direct read to hold `96-00 | Wheel of Dread and Pleasure` - the value section 2.11 describes as already fixed.
   found_in: story 1 (`1-identity-and-contract-foundations.md`, Code Map, "Not this story")
   owner: story 2
   summary: Stale citation in `ingestion.md` section 2.11 - it cites `Insanity.md:32`, but section 2.16 deleted that file and the content now lives in `Fear, Terror and Insanity.md`.
@@ -49,3 +50,18 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   source_spec: `_bmad-output/implementation-artifacts/spec-1e-encounter-document.md`
   summary: Lift the duplicated per-document test harness - `_text`, `schema`, `_resources`, `validator`, `why`, `accepts`, `messages`, `doc` - out of `test_user_documents.py` and `test_encounter_document.py` into `conftest.py`, parameterised by document name.
   evidence: Raised by the story 1e review. About 50 lines are byte-similar between the two modules, and the same story proved the shared-into-conftest move works by lifting the user-document roster and the bound-sweep helpers. Deferred because two instances is not yet a pattern and the refactor would touch story 1d's passing module for no behaviour change; the third user document is the trigger. The parameterisation is not free - each helper closes over that module's `DOC_NAME`, so the lift means a fixture factory rather than a straight move.
+
+- id: DW-8
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/2-ingest-harness-provenance-resolution-and-assertion-suite.md`
+  summary: Harden `tools/ingest/provenance.py`'s header-scan paren match, `assertions.py`'s `_TABLE_CITATION` (singular "Table" only) and `_RULE_POINTER` (single-line only) against real prose, once a real parser calls them.
+  evidence: Raised by story 2's review. All three are proven only against synthetic fixtures - nothing in the real corpus exercises them yet, since `source_book` needs none of them. Deferred rather than guessed now: the real shapes to guard against (a plural "Tables 6-4 through 6-7" range citation, a rule pointer wrapping a line break, an incidental parenthetical in a file's first 15 lines that isn't a header) should come from the actual prose story 3/6/7 parses, not from imagination. Whichever of those stories first calls `assert_table_references_resolve` or `assert_special_rule_references_resolve` against real text is the trigger.
+
+- id: DW-9
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/2-ingest-harness-provenance-resolution-and-assertion-suite.md`
+  summary: `manifest.assert_counts` and `registry.require_books_present` are called once per whole run today, not scoped per-parser or per-family.
+  evidence: Raised by story 2's review. Correct and sufficient for one parser and one batch (`source_book`'s three rows). Once story 3 adds a second parser, revisit whether book-presence and count assertions should scope to the family currently being ingested rather than the whole run's corpus - two parsers with genuinely different book coverage in one run is the trigger, and nothing in this story exercises that case.
+
+- id: DW-10
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/2-ingest-harness-provenance-resolution-and-assertion-suite.md`
+  summary: The ingest pipeline fails fast on the first problem found (mapping/registry mismatch, missing book, manifest mismatch, schema violation) rather than aggregating every issue in one run.
+  evidence: Raised by story 2's review. Harmless at three hand-authored rows - one fix-and-rerun cycle costs nothing. Reconsider once story 3-7 add real volume, where several simultaneous defects in one ingest run turning into several sequential fix-and-rerun cycles becomes the actual cost this trades against error-aggregation complexity.

@@ -3,7 +3,7 @@
   "books": {
     "WFRPCore": {
       "source_book": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "skill": {
@@ -77,7 +77,7 @@
     },
     "OWB": {
       "source_book": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "skill": {
@@ -151,7 +151,7 @@
     },
     "NDM": {
       "source_book": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "skill": {
