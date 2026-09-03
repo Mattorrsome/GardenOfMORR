@@ -11,6 +11,7 @@ doing what it is meant to do.
 
 from __future__ import annotations
 
+import copy
 import json
 from functools import lru_cache
 
@@ -28,10 +29,10 @@ from validate_contracts import (
     check,
 )
 
-# The four nested families -- career, creature_career, stat_block, random_table
-# -- are deferred as DW-4. That is a schedule, not an invariant, so it is a
-# comment: when one lands it needs a VALID_ROWS entry and everything below picks
-# it up. Nothing asserts their absence.
+# All 18 families now have a schema: story 1b landed the 14 flat ones and 1c the
+# four that carry child collections -- career, creature_career, stat_block,
+# random_table. Nothing here encodes that history either: a nineteenth family
+# needs a VALID_ROWS entry and everything below picks it up.
 
 
 @lru_cache(maxsize=None)
@@ -268,6 +269,237 @@ VALID_ROWS: dict[str, list[dict]] = {
         }
     ],
     "race": [{"slug": "wood-elf", "name": "Wood Elf", "sourceBook": BOOK}],
+    "career": [
+        {
+            # Flagellant: the one real mechanical gate in the corpus, and a note
+            # that is flavour-plus-gate rather than a race restriction.
+            "slug": "flagellant",
+            "name": "Flagellant",
+            "type": "Basic",
+            "description": "You wander the Empire scourging yourself for the sins of mankind.",
+            "note": "You must have at least one insanity to enter this career.",
+            "raceRestriction": None,
+            "requiresInsanity": True,
+            "advances": [{"stat": "WS", "value": 5}, {"stat": "W", "value": 2}],
+            "skillOptions": [
+                [
+                    {"skillSlug": "academic-knowledge", "specialisation": "Theology"},
+                    {"skillSlug": "gossip", "specialisation": None},
+                ],
+                [{"skillSlug": "concealment", "specialisation": None}],
+            ],
+            "talentOptions": [["coolheaded", "street-fighting"], ["flee"]],
+            "trappingOptions": [
+                [{"text": "Whip", "trappingSlug": "whip", "quantity": 1}],
+                # A printed count of nothing is a null, not a defaulted 1.
+                [{"text": "Guild licence", "trappingSlug": None, "quantity": None}],
+            ],
+            "exits": ["zealot", "outlaw"],
+            "sourceBook": BOOK,
+        },
+        # A race-restricted career, so the Table 2-5 extraction is exercised and
+        # every child collection is also seen empty.
+        {
+            "slug": "troll-slayer",
+            "name": "Troll Slayer",
+            "type": "Advanced",
+            "description": "You have taken the Slayer oath and seek death in battle.",
+            "note": "Only Dwarfs can enter this career.",
+            "raceRestriction": ["dwarf"],
+            "requiresInsanity": False,
+            "advances": [],
+            "skillOptions": [],
+            "talentOptions": [],
+            "trappingOptions": [],
+            "exits": [],
+            "sourceBook": BOOK,
+        },
+    ],
+    "creature_career": [
+        {
+            "slug": "vampire-thrall",
+            "name": "Vampire Thrall",
+            "description": "You serve a vampire lord in life and in death.",
+            # Flat +X, no percentage scheme (data-model.md §1.6).
+            "advances": [{"stat": "WS", "value": 5}, {"stat": "W", "value": 4}],
+            "skillOptions": [[{"skillSlug": "concealment", "specialisation": None}]],
+            "talentOptions": [["night-vision"]],
+            "trappingOptions": [[{"text": "Hand Weapon", "trappingSlug": None, "quantity": 1}]],
+            "exits": ["vampire-count"],
+            "sourceBook": BOOK,
+        }
+    ],
+    "stat_block": [
+        {
+            "slug": "bestigor",
+            "name": "Bestigor",
+            "kind": "Creature",
+            "description": "The toughest and most experienced Beastmen.",
+            "faction": "Beastmen, Chaos",
+            "race": None,
+            "careerSlug": None,
+            "slaughterMarginPrinted": "Challenging",
+            "slaughterMarginComputed": None,
+            "hitLocationTableCode": f"{BOOK}:AP-1",
+            "characteristics": {
+                "WS": 45, "BS": 25, "S": 41, "T": 47, "Ag": 37, "Int": 25,
+                "WP": 35, "Fel": 27, "A": 1, "W": 14, "SB": 4, "TB": 4,
+                "M": 5, "Mag": 0, "IP": 0, "FP": 0,
+            },
+            "skills": [
+                {"skillSlug": "intimidate", "specialisation": None, "mastery": 10},
+                {"skillSlug": "speak-language", "specialisation": "Dark Tongue", "mastery": 0},
+            ],
+            "talents": ["keen-senses", "strike-mighty-blow"],
+            "weapons": [
+                {"weaponSlug": "great-weapon", "note": None},
+                {"weaponSlug": "horns", "note": "SB Damage"},
+            ],
+            "armour": [
+                {
+                    "armourText": "Medium Armour (Full Mail Armour)",
+                    "apHead": 3, "apArms": 3, "apBody": 3, "apLegs": 3,
+                }
+            ],
+            "specialRules": ["chaos-mutations"],
+            "sourceBook": BOOK,
+        },
+        # A Skeleton: null is not zero, and the difference is the whole point of
+        # nullableCharacteristic. Also the profile that prints no faction, no
+        # armour and no special rules.
+        {
+            "slug": "skeleton",
+            "name": "Skeleton",
+            "kind": "Creature",
+            "description": None,
+            "faction": None,
+            "race": None,
+            "careerSlug": None,
+            "slaughterMarginPrinted": None,
+            "slaughterMarginComputed": None,
+            "hitLocationTableCode": f"{BOOK}:AP-1",
+            "characteristics": {
+                "WS": 25, "BS": 0, "S": 30, "T": 30, "Ag": 20, "Int": None,
+                "WP": None, "Fel": None, "A": 1, "W": 9, "SB": 3, "TB": 3,
+                "M": 4, "Mag": 0, "IP": 0, "FP": 0,
+            },
+            "skills": [],
+            "talents": ["undead"],
+            "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
+            # The one encoding of no armour. `Armour: None` with zeroed points is
+            # the same state and arrives here, not as an armourText sentinel.
+            "armour": [],
+            "specialRules": [],
+            "sourceBook": BOOK,
+        },
+        # Johann Schmidt: the Benchmark that makes the slaughter-margin simulator
+        # load its opponent from this table rather than from a hard-coded
+        # literal. Also the profile that carries a real `race` and `careerSlug`,
+        # so narrowing either to null fails here rather than in story 2.
+        {
+            "slug": "johann-schmidt",
+            "name": "Johann Schmidt",
+            "kind": "Benchmark",
+            "description": "The yardstick the slaughter margins are measured against.",
+            "faction": None,
+            "race": "human",
+            "careerSlug": "mercenary",
+            "slaughterMarginPrinted": None,
+            "slaughterMarginComputed": None,
+            "hitLocationTableCode": f"{BOOK}:AP-1",
+            "characteristics": {
+                "WS": 41, "BS": 35, "S": 35, "T": 38, "Ag": 33, "Int": 30,
+                "WP": 32, "Fel": 29, "A": 1, "W": 13, "SB": 3, "TB": 3,
+                "M": 4, "Mag": 0, "IP": 0, "FP": 2,
+            },
+            "skills": [{"skillSlug": "dodge-blow", "specialisation": None, "mastery": 0}],
+            "talents": ["strike-mighty-blow"],
+            "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
+            "armour": [
+                {
+                    "armourText": "Light Armour (Leather Jack)",
+                    "apHead": 0, "apArms": 0, "apBody": 1, "apLegs": 0,
+                }
+            ],
+            "specialRules": [],
+            "sourceBook": BOOK,
+        },
+        {
+            "slug": "bandit-chief",
+            "name": "Bandit Chief",
+            "kind": "NPC",
+            "description": None,
+            "faction": None,
+            "race": "human",
+            "careerSlug": "outlaw-chief",
+            "slaughterMarginPrinted": "Average",
+            "slaughterMarginComputed": None,
+            "hitLocationTableCode": f"{BOOK}:AP-1",
+            "characteristics": {
+                "WS": 45, "BS": 38, "S": 36, "T": 37, "Ag": 36, "Int": 32,
+                "WP": 34, "Fel": 33, "A": 2, "W": 14, "SB": 3, "TB": 3,
+                "M": 4, "Mag": 0, "IP": 0, "FP": 1,
+            },
+            "skills": [{"skillSlug": "intimidate", "specialisation": None, "mastery": 20}],
+            "talents": ["menacing"],
+            "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
+            "armour": [],
+            "specialRules": [],
+            "sourceBook": BOOK,
+        },
+    ],
+    "random_table": [
+        {
+            "code": f"{BOOK}:9-1",
+            "name": "Insanities",
+            "dieExpression": "1d100",
+            "supersededBy": None,
+            "entries": [
+                {
+                    "columnKey": None,
+                    "rollMin": 1,
+                    "rollMax": 5,
+                    "result": "The Fear",
+                    "resultRef": "the-fear",
+                },
+                {
+                    "columnKey": None,
+                    "rollMin": 96,
+                    "rollMax": 100,
+                    "result": "Wheel of Dread and Pleasure",
+                    "resultRef": "wheel-of-dread-and-pleasure",
+                },
+            ],
+            "sourceBook": BOOK,
+        },
+        # A lookup: keyed by Heal difficulty, so it is not rollable and the null
+        # dieExpression is the schema saying so.
+        {
+            "code": f"{BOOK}:9-2",
+            "name": "Insanity Surgery",
+            "dieExpression": None,
+            "supersededBy": None,
+            "entries": [
+                {
+                    "columnKey": "Very Hard",
+                    "rollMin": 1,
+                    "rollMax": 1,
+                    "result": "The disorder is cured.",
+                    "resultRef": None,
+                }
+            ],
+            "sourceBook": BOOK,
+        },
+        # The one stub in the corpus: no entries, and a successor to redirect to.
+        {
+            "code": f"{BOOK}:11-1",
+            "name": "Chaos Mutations",
+            "dieExpression": "1d100",
+            "supersededBy": "OWB:2-1",
+            "entries": [],
+            "sourceBook": BOOK,
+        },
+    ],
 }
 
 FAMILIES = sorted(VALID_ROWS)
@@ -305,6 +537,32 @@ def test_no_seed_schema_is_orphaned():
     """Every *.seed.schema.json names a family common.schema.json declares."""
     orphans = on_disk() - set(families())
     assert orphans == set(), f"orphaned seed schemas: {sorted(orphans)}"
+
+
+def test_every_declared_family_has_a_seed_schema():
+    """The other direction, assertable only now that DW-4 is closed.
+
+    The validator polices the schemas that exist -- one file per family, and a
+    filename that names a real family -- but nothing anywhere required a declared
+    family to *have* a file. That gap could not be closed while four families
+    were deliberately deferred; now it can, so a family added to
+    ``common.schema.json`` with no schema beside it fails here rather than
+    surfacing as a seed file with nothing to validate against.
+    """
+    missing = set(families()) - on_disk()
+    assert missing == set(), f"families with no seed schema: {sorted(missing)}"
+
+
+def test_the_slugless_families_are_the_two_that_key_on_something_else():
+    """Computed, not narrated.
+
+    Two schemas describe this fact in prose -- ``critical_effect`` keys on
+    (location, effectNumber) and ``random_table`` on its namespaced code -- and
+    nothing kept the two descriptions in sync or noticed a third family losing
+    its slug. The set is derivable, so it is asserted instead.
+    """
+    slugless = {f for f in FAMILIES if "slug" not in seed_schema(f)["$defs"]["row"]["properties"]}
+    assert slugless == {"critical_effect", "random_table"}, sorted(slugless)
 
 
 def test_the_validator_sweeps_every_schema_and_exits_zero():
@@ -740,6 +998,17 @@ def test_resolved_text_that_merely_cites_something_is_accepted(text):
             ["Petty", "Lesser", "Arcane", "Dark", "Divine", "Ritual"],
             ["petty", "Chaos", None],
         ),
+        ("career", "type", ["Basic", "Advanced"], ["basic", "Expert", "", None]),
+        # Benchmark is load-bearing: it holds Johann Schmidt, so the
+        # slaughter-margin simulator loads its opponent from this table rather
+        # than from a hard-coded literal. Removing it from the enum passed
+        # everything until it was named here and seeded as a fixture row.
+        (
+            "stat_block",
+            "kind",
+            ["Creature", "NPC", "Animal", "Mount", "Benchmark"],
+            ["creature", "Ally", "PC", "", None],
+        ),
     ],
 )
 def test_enumerated_columns_accept_only_the_printed_values(family, field, good, bad):
@@ -761,6 +1030,11 @@ def test_enumerated_columns_accept_only_the_printed_values(family, field, good, 
         ("weapon", "groupName"),
         ("weapon", "availability"),
         ("armour", "availability"),
+        # The sixth label site. `Common Animals.md:226` prints `Very Easy` with
+        # two trailing spaces, so the same printed rung would fragment into two
+        # labels across the 85-profile regression set the simulator is
+        # calibrated against.
+        ("stat_block", "slaughterMarginPrinted"),
     ],
 )
 def test_labels_reject_the_casings_and_spacings_that_fragment_a_grouping(family, field):
@@ -776,48 +1050,132 @@ def test_labels_reject_the_casings_and_spacings_that_fragment_a_grouping(family,
 # --- every declared bound is pinned by something ---------------------------
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-def test_every_declared_bound_on_every_row_field_is_pinned(family):
-    """Generic, so a new family inherits it.
+def _local(schema: dict, node):
+    """Follow a local ``$ref``.
 
-    Each ``minLength``, ``pattern``, ``minimum``, ``maximum`` and integer type
-    declared on a row field is probed with the value it exists to reject. Fields
-    whose valid value is null, a list or an object are covered by their own named
-    tests above; probing them here would prove nothing about the local bound.
+    A ``common.schema.json`` reference is deliberately left unfollowed: the
+    primitive owns its own bounds and its own tests, and probing it from here
+    would assert one shared def from eighteen places.
     """
-    props = seed_schema(family)["$defs"]["row"]["properties"]
+    for _ in range(10):
+        if not isinstance(node, dict) or not node.get("$ref", "").startswith("#/$defs/"):
+            return node
+        node = schema["$defs"][node["$ref"].removeprefix("#/$defs/")]
+    raise AssertionError("$ref cycle")
+
+
+def _object_props(schema: dict, node: dict) -> dict:
+    """The properties an object-shaped node declares.
+
+    Looks inside ``anyOf`` as well: ``X or null`` is how every optional nested
+    object here is written, and the bounds inside X must stay reachable.
+    """
+    props = dict(node.get("properties") or {})
+    for branch in node.get("anyOf") or ():
+        if isinstance(branch, dict):
+            props.update(_local(schema, branch).get("properties") or {})
+    return props
+
+
+def _bound_probes(schema: dict, node, value, path: list, out: list) -> None:
+    """Collect (path, keyword, probe-value) for every bound reachable in a row.
+
+    Walks the fixture and the schema in lockstep, so a bound at any depth is
+    probed with the value it exists to reject -- and only where a fixture
+    actually reaches it, which is also what makes the probe constructible.
+    """
+    node = _local(schema, node)
+    if not isinstance(node, dict):
+        return
+    if isinstance(value, dict):
+        for field, child in _object_props(schema, node).items():
+            if field in value:
+                _bound_probes(schema, child, value[field], path + [field], out)
+    elif isinstance(value, list):
+        # Unconditional: no collection in any family accepts a byte-identical
+        # duplicate element. Reading `uniqueItems` off the node first would make
+        # the probe vanish with the keyword it exists to protect.
+        if value:
+            out.append((path, "no duplicate element", value + [copy.deepcopy(value[-1])]))
+        if "minItems" in node:
+            out.append((path, "minItems", []))
+        if node.get("items") is not None:
+            for i, item in enumerate(value):
+                _bound_probes(schema, node["items"], item, path + [i], out)
+    elif isinstance(value, str):
+        # Unconditional: no field in any family accepts an empty string. An
+        # absent value is a null on the wire (AD-6), never "".
+        out.append((path, "no empty string", ""))
+        if "pattern" in node:
+            out.append((path, "pattern", f"  {value}"))
+    elif isinstance(value, int) and not isinstance(value, bool):
+        # Unconditional: every integer field is typed, and none admits a
+        # negative. Both hold whether or not the node still declares the bound.
+        out.append((path, "integer, not a string", str(value)))
+        out.append((path, "no negative value", -1))
+        if "minimum" in node:
+            # The absolute probe is a CONSTANT, never only node["minimum"] - 1.
+            # Deriving it from the bound makes the assertion tautological:
+            # widening `minimum: 0` to `-999` would simply move the derived probe
+            # to -1000 and still pass, so the test could never observe the
+            # widening it exists to catch. No field in any family may admit a
+            # negative value, and that is asserted rather than read back.
+            assert node["minimum"] >= 0, (
+                f"{'/'.join(map(str, path))} declares minimum {node['minimum']!r}; "
+                f"no seed field may admit a negative value"
+            )
+            out.append((path, "minimum", node["minimum"] - 1))
+        if "maximum" in node:
+            out.append((path, "maximum", node["maximum"] + 1))
+            out.append((path, "maximum", 10**6))
+
+
+def _set_at(row: dict, path: list, value):
+    node = row
+    for step in path[:-1]:
+        node = node[step]
+    node[path[-1]] = value
+    return row
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_every_declared_bound_at_every_depth_is_pinned(family):
+    """Generic, so a new family and a new nesting level both inherit it.
+
+    Story 1c is the first story whose fields live below ``$defs/row`` -- in
+    ``advance``, ``skillOption``, ``trappingOption``, ``skill``, ``weapon``,
+    ``armour`` and ``entry`` -- and a sweep that read only the row's own
+    properties left every one of those bounds unpinned: dropping a `minLength`,
+    a `minimum` or a `uniqueItems` down there changed nothing observable. So the
+    walk follows the fixture, not one level of the schema.
+
+    Three probes are **unconditional**, because they are contract-wide rules and
+    not per-field bounds: no field accepts an empty string, no integer field
+    accepts a negative or its own string form, and no collection accepts a
+    byte-identical duplicate. Reading each keyword off the node before probing it
+    -- which is what the row-level sweep did -- means a *deleted* keyword deletes
+    its own probe, so the sweep can only ever catch a bound being widened, never
+    one being removed. Measured on 36 single-constraint mutations of these four
+    schemas: with the keyword-gated probes only, 24 survived.
+
+    ``pattern``, ``minItems`` and ``maximum`` stay keyword-derived -- an empty
+    array and a specific ceiling are legal in most places, so there is no
+    contract-wide constant to assert -- and each is additionally pinned by a
+    named test above. Fields whose fixture value is null are unreachable here and
+    are covered by their own named tests.
+    """
+    schema = seed_schema(family)
     probed: list[str] = []
     for row in VALID_ROWS[family]:
-        for field, node in props.items():
-            current = row.get(field)
-            if isinstance(current, str):
-                if "minLength" in node:
-                    assert rejects(family, {**row, field: ""}), f"{family}.{field} minLength"
-                    probed.append(f"{field}.minLength")
-                if "pattern" in node:
-                    assert rejects(family, {**row, field: f"  {current}"}), f"{family}.{field} pattern"
-                    probed.append(f"{field}.pattern")
-            elif isinstance(current, int) and not isinstance(current, bool):
-                assert rejects(family, {**row, field: str(current)}), f"{family}.{field} not integer"
-                probed.append(f"{field}.type")
-                if "minimum" in node:
-                    # The probe is a CONSTANT, never node["minimum"] - 1. Deriving it
-                    # from the bound makes the assertion tautological: widening
-                    # `minimum: 0` to `-999` would simply move the probe to -1000 and
-                    # still pass, so the test could never observe the widening it
-                    # exists to catch. Every count-like row field floors at 0, and
-                    # that value is asserted here rather than read back.
-                    assert node["minimum"] >= 0, (
-                        f"{family}.{field} declares minimum {node['minimum']!r}; "
-                        f"no row field may admit a negative value"
-                    )
-                    assert rejects(family, {**row, field: -1}), f"{family}.{field} negative"
-                    assert rejects(family, {**row, field: node["minimum"] - 1}), f"{family}.{field} minimum"
-                    probed.append(f"{field}.minimum")
-                if "maximum" in node:
-                    assert rejects(family, {**row, field: node["maximum"] + 1}), f"{family}.{field} maximum"
-                    assert rejects(family, {**row, field: 10**6}), f"{family}.{field} maximum absolute"
-                    probed.append(f"{field}.maximum")
+        found: list = []
+        _bound_probes(schema, schema["$defs"]["row"], row, [], found)
+        for path, keyword, probe in found:
+            where = "/".join(map(str, path))
+            broken = _set_at(copy.deepcopy(row), path, probe)
+            assert rejects(family, broken), (
+                f"{family}: {where} declares {keyword}, but {probe!r} was accepted"
+            )
+            probed.append(f"{where}.{keyword}")
     assert probed, f"{family}: no bound probed -- the pass would pass vacuously"
 
 
@@ -833,6 +1191,7 @@ def test_every_declared_bound_on_every_row_field_is_pinned(family):
         ("lore", "isNpcOnly"),
         ("weapon", "twoHanded"),
         ("critical_effect", "isPermanent"),
+        ("career", "requiresInsanity"),
     ],
 )
 def test_real_boolean_fields_are_required_and_strictly_boolean(family, field):
@@ -1049,3 +1408,597 @@ def test_a_book_code_enum_in_a_seed_schema_still_exits_non_zero(tmp_path):
     root = fixture_root(tmp_path, schemas={"weapon.seed.schema.json": doc})
     errors = errors_for(root)
     assert any("weapon.seed.schema.json" in e and "never an enum" in e for e in errors), joined(errors)
+
+
+# --- story 1c: the four families that carry child collections ---------------
+
+CAREER_LIKE = ["career", "creature_career"]
+# §1.6: the same shape, so the advancement engine treats both through one
+# interface. One list, because two byte-identical ones can drift.
+CAREER_CHILDREN = ["advances", "skillOptions", "talentOptions", "trappingOptions", "exits"]
+
+CHILD_COLLECTIONS = {
+    "career": CAREER_CHILDREN,
+    "creature_career": CAREER_CHILDREN,
+    "stat_block": ["characteristics", "skills", "talents", "weapons", "armour", "specialRules"],
+    "random_table": ["entries"],
+}
+NESTED = sorted(CHILD_COLLECTIONS)
+
+# One reachable object inside each child collection, as a path from the row.
+CHILD_OBJECTS = [
+    ("career", ["advances", 0]),
+    ("career", ["skillOptions", 0, 0]),
+    ("career", ["trappingOptions", 0, 0]),
+    ("creature_career", ["advances", 0]),
+    ("creature_career", ["skillOptions", 0, 0]),
+    ("creature_career", ["trappingOptions", 0, 0]),
+    ("stat_block", ["characteristics"]),
+    ("stat_block", ["skills", 0]),
+    ("stat_block", ["weapons", 0]),
+    ("stat_block", ["armour", 0]),
+    ("random_table", ["entries", 0]),
+]
+
+# What the parent key would be called if a child carried one, per family.
+PARENT_KEY = {
+    "career": "careerId",
+    "creature_career": "creatureCareerId",
+    "stat_block": "statBlockId",
+    "random_table": "tableId",
+}
+
+
+def with_child_field(family: str, pointer: list, field: str, value) -> dict:
+    """A copy of the family's first valid row with one field set inside a child.
+
+    The path is asserted rather than indexed blind: a fixture whose first row has
+    an empty collection at the pointer would otherwise raise IndexError, and a
+    test that dies on its own setup proves nothing about the schema.
+    """
+    row = copy.deepcopy(row_of(family))
+    node = row
+    for i, step in enumerate(pointer):
+        here = "/".join(map(str, pointer[:i] or ["(row)"]))
+        if isinstance(step, int):
+            assert isinstance(node, list) and len(node) > step, (
+                f"{family}: no element {step} at {here} -- the first fixture row must reach "
+                f"this child for the probe to be constructible"
+            )
+        else:
+            assert isinstance(node, dict) and step in node, f"{family}: no {step!r} at {here}"
+        node = node[step]
+    assert isinstance(node, dict), f"{family}: {pointer} does not name an object"
+    node[field] = value
+    return row
+
+
+@pytest.mark.parametrize("family", NESTED)
+def test_a_nested_family_declares_its_child_collections(family):
+    """The children are the point of these four: 1b took the flat families and
+    deliberately left the ones carrying collections. A child quietly dropped
+    would leave every other test here passing over a smaller row."""
+    props = seed_schema(family)["$defs"]["row"]["properties"]
+    missing = [c for c in CHILD_COLLECTIONS[family] if c not in props]
+    assert missing == [], f"{family}: {missing}"
+
+
+@pytest.mark.parametrize("family,pointer", CHILD_OBJECTS)
+def test_an_unknown_field_in_a_child_object_is_rejected_naming_it(family, pointer):
+    """additionalProperties false has to reach every depth, not just the row."""
+    row = with_child_field(family, pointer, "speciailsation", "Fire")
+    errors = list(validator(family).iter_errors(seed_file(family, [row])))
+    assert errors, f"{family} accepted an unnamed field at {pointer}"
+    assert any("speciailsation" in e.message for e in errors), [e.message for e in errors]
+
+
+@pytest.mark.parametrize("family,pointer", CHILD_OBJECTS)
+def test_a_child_may_not_carry_its_parent_key(family, pointer):
+    """Nesting already says which parent the child belongs to. Carrying the key
+    too would be two owners of one fact, and a seed row has no surrogate key to
+    carry anyway.
+
+    Parametrized over the same list as the unknown-field test rather than a
+    second hand-maintained one, which covered 6 of these 11.
+    """
+    key = PARENT_KEY[family]
+    assert rejects(family, with_child_field(family, pointer, key, 7)), f"{family}.{key}"
+
+
+# --- choice groups: arrays of arrays, not a flat list plus an index ---------
+
+GROUPS = {
+    "skillOptions": [
+        [
+            {"skillSlug": "gossip", "specialisation": None},
+            {"skillSlug": "academic-knowledge", "specialisation": "Law"},
+        ],
+        [{"skillSlug": "concealment", "specialisation": None}],
+    ],
+    "talentOptions": [["coolheaded", "street-fighting"], ["public-speaking"]],
+    "trappingOptions": [
+        [
+            {"text": "Rope", "trappingSlug": "rope", "quantity": 1},
+            {"text": "Sack", "trappingSlug": None, "quantity": 2},
+        ],
+        [{"text": "Writing kit", "trappingSlug": "writing-kit", "quantity": 1}],
+    ],
+}
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("field", sorted(GROUPS))
+def test_a_choice_group_is_an_inner_array_and_a_single_element_group_is_mandatory(family, field):
+    """`[[a, b], [c]]` -- one inner array per group, alternatives inside it, and
+    `[c]` is a mandatory pick rather than a one-way choice."""
+    doc = seed_file(family, [{**row_of(family), field: GROUPS[field]}])
+    assert validator(family).is_valid(doc), why(family, doc)
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("field", sorted(GROUPS))
+def test_an_empty_choice_group_is_rejected(family, field):
+    """A group with no options is not a choice."""
+    assert rejects(family, {**row_of(family), field: [[]]}), f"{family}.{field}"
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("field", sorted(GROUPS))
+def test_a_flat_option_list_is_rejected(family, field):
+    """The grouping is the structure. A flat list is the shape that needs a
+    groupIndex beside it, and the malformed states -- a duplicate index, a gap in
+    the sequence, an orphan claiming a group that does not exist -- are exactly
+    what the array of arrays makes unrepresentable."""
+    assert rejects(family, {**row_of(family), field: GROUPS[field][0]}), f"{family}.{field}"
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_an_option_may_not_carry_a_group_index(family):
+    """GroupIndex is the inner array's position; build-rulesdb reconstructs it.
+    Carrying it as a field would be the second owner the nesting removed."""
+    assert rejects(family, with_child_field(family, ["skillOptions", 0, 0], "groupIndex", 0))
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("field", sorted(GROUPS))
+def test_a_repeated_alternative_inside_one_group_is_rejected(family, field):
+    """The same option twice in one group is a parser artefact, not a choice."""
+    option = GROUPS[field][0][0]
+    row = {**row_of(family), field: [[option, copy.deepcopy(option)]]}
+    assert rejects(family, row), f"{family}.{field}"
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("field", sorted(GROUPS))
+def test_a_repeated_choice_group_is_rejected(family, field):
+    """The identical artefact one level up. `[[gossip], [gossip]]` would become
+    two mandatory picks of one skill, because the group index is positional and
+    has no value to compare."""
+    group = GROUPS[field][0]
+    row = {**row_of(family), field: [group, copy.deepcopy(group)]}
+    assert rejects(family, row), f"{family}.{field}"
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_career_with_no_exits_is_terminal_not_malformed(family):
+    """`**Career Exits:** None` is printed (`Creature Careers.md:74`), so the
+    empty array is a real state and every exit named in the corpus is itself a
+    career of the same family."""
+    doc = seed_file(family, [{**row_of(family), "exits": []}])
+    assert validator(family).is_valid(doc), why(family, doc)
+
+
+@pytest.mark.parametrize(
+    "family,field",
+    [
+        ("career", "exits"),
+        ("creature_career", "exits"),
+        ("stat_block", "talents"),
+        ("stat_block", "specialRules"),
+    ],
+)
+@pytest.mark.parametrize("bad", ["Zealot", "the zealot career", "zealot ", "Night Vision", 7])
+def test_a_slug_array_holds_slugs_and_never_display_names(family, field, bad):
+    """The items' `$ref` is the only thing standing between these arrays and a
+    free string, and swapping it for `{"type": "string"}` was invisible: every
+    fixture value happens to be a legal slug, so nothing failed."""
+    assert rejects(family, {**row_of(family), field: [bad]}), f"{family}.{field}={bad!r}"
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_trapping_quantity_is_nullable_and_bounded(family):
+    """Null is not 1. Defaulting an absent count would make `1 Sword` and
+    `Sword` indistinguishable -- the same loss `nullableCharacteristic` refuses
+    for a `–` characteristic."""
+    for good in (1, 12, None):
+        row = with_child_field(family, ["trappingOptions", 0, 0], "quantity", good)
+        doc = seed_file(family, [row])
+        assert validator(family).is_valid(doc), why(family, doc)
+    for bad in (0, -1, 101, 10**6, "1", 1.5, True):
+        assert rejects(family, with_child_field(
+            family, ["trappingOptions", 0, 0], "quantity", bad)), bad
+
+
+# --- career: the two extracted facts, and the verbatim note ----------------
+
+
+def test_a_race_restriction_is_race_slugs_or_null():
+    """Derived from Table 2-5, keyed by race slug -- `wood-elf`, not `elf`. An
+    array because Table 2-5 can strike out any subset of its four columns; null
+    because a career open to everyone has no restriction, and empty because a
+    career no race may enter is not a career."""
+    for good in (None, ["dwarf"], ["dwarf", "human"], ["wood-elf"]):
+        doc = seed_file("career", [{**row_of("career"), "raceRestriction": good}])
+        assert validator("career").is_valid(doc), why("career", doc)
+    for bad in ([], "dwarf", ["Dwarf"], ["dwarf", "dwarf"], ["Only Dwarfs can enter this career"]):
+        assert rejects("career", {**row_of("career"), "raceRestriction": bad}), bad
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "Only Dwarfs can enter this career.",
+        "If this is your Starting Career, you are from Norsca.",
+        "you must have at least one insanity to enter this career",
+        "**Note:** Only Dwarfs can enter this career",
+        None,
+    ],
+)
+def test_a_career_note_is_kept_verbatim(note):
+    """Stored verbatim and always displayed; only RaceRestriction and
+    RequiresInsanity are extracted, and neither from this text. Nothing here may
+    reject a line for how it is written -- so no pattern, only non-emptiness."""
+    doc = seed_file("career", [{**row_of("career"), "note": note}])
+    assert validator("career").is_valid(doc), why("career", doc)
+    assert rejects("career", {**row_of("career"), "note": ""})
+
+
+def test_the_career_note_carries_no_pattern():
+    node = seed_schema("career")["$defs"]["row"]["properties"]["note"]
+    assert "pattern" not in node, "the note is verbatim prose, never parsed"
+
+
+# --- advances: one shape, two readings -------------------------------------
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("stat", ["WS", "Fel", "A", "W", "M", "Mag"])
+def test_an_advance_names_an_advanceable_characteristic(family, stat):
+    row = with_child_field(family, ["advances", 0], "stat", stat)
+    doc = seed_file(family, [row])
+    assert validator(family).is_valid(doc), why(family, doc)
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("stat", ["IP", "FP", "SB", "TB", "ws", "Strength", "", None])
+def test_an_advance_may_not_name_a_derived_or_unbuyable_characteristic(family, stat):
+    """IP and FP are never bought -- no career prints `IP +n` or `FP +n`, and
+    Chapter IX forbids buying Fate Points with experience. SB and TB are derived
+    from S and T and are never advanced (data-model.md §2.2)."""
+    assert rejects(family, with_child_field(family, ["advances", 0], "stat", stat)), stat
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+@pytest.mark.parametrize("value", [0, -5, "5", "+5", 1.5, None, 101, 10**6])
+def test_an_advance_value_is_a_positive_bounded_integer(family, value):
+    """A `—` in the scheme is the row's absence, never a zero, and the printed
+    `+` and `%` are not part of the stored value. The ceiling is the percentile
+    scale's: Careers List Core.md's own maxima are +40% and +8, so 101 is a
+    parser that has read a characteristic column or a cost as an advance."""
+    assert rejects(family, with_child_field(family, ["advances", 0], "value", value)), value
+
+
+@pytest.mark.parametrize("shared", ["advance", "skillOption", "trappingOption"])
+def test_both_career_families_carry_the_same_child_shapes(shared):
+    """§1.6: the same shape, so the advancement engine treats both through one
+    interface. The difference is that a creature career's value is a flat +X and
+    never a percentage, which is a reading, not a field.
+
+    All three duplicated defs, not just `advance` -- silent drift between them is
+    the whole risk the deliberate duplication accepts, and only one of the three
+    was pinned.
+    """
+    shapes = {f: seed_schema(f)["$defs"][shared] for f in CAREER_LIKE}
+    left, right = shapes["career"], shapes["creature_career"]
+    assert set(left["properties"]) == set(right["properties"]), shared
+    assert sorted(left["required"]) == sorted(right["required"]), shared
+    for field in left["properties"]:
+        for keyword in ("type", "enum", "minimum", "maximum", "minLength", "$ref"):
+            assert left["properties"][field].get(keyword) == right["properties"][field].get(
+                keyword
+            ), f"{shared}.{field}: {keyword} drifted between the two families"
+
+
+def test_a_creature_career_carries_no_career_only_field():
+    """No Basic/Advanced tier, no note, no race restriction, no insanity gate:
+    §1.6 names none of them, and a field the authority does not name is an
+    unknown field, not an optional one."""
+    props = seed_schema("creature_career")["$defs"]["row"]["properties"]
+    for absent in ("type", "note", "raceRestriction", "requiresInsanity"):
+        assert absent not in props, absent
+        assert rejects("creature_career", {**row_of("creature_career"), absent: None}), absent
+
+
+# --- stat block: null is not zero ------------------------------------------
+
+
+CHARACTERISTIC_KEYS = [
+    "WS", "BS", "S", "T", "Ag", "Int", "WP", "Fel",
+    "A", "W", "SB", "TB", "M", "Mag", "IP", "FP",
+]
+
+
+def test_the_sixteen_characteristics_are_named_and_not_merely_counted():
+    """A count, a `$ref` check and `additionalProperties` all pass for `Agi`
+    instead of `Ag` or `Wp` instead of `WP`, and every consumer then breaks on a
+    key it cannot find -- the AD-6 failure that surfaces in the language that did
+    not make the mistake. So the keys are asserted literally, in order."""
+    node = seed_schema("stat_block")["$defs"]["characteristics"]
+    assert list(node["properties"]) == CHARACTERISTIC_KEYS
+    assert sorted(node["required"]) == sorted(CHARACTERISTIC_KEYS)
+
+
+def test_every_characteristic_is_nullable_and_the_profile_is_complete():
+    props = seed_schema("stat_block")["$defs"]["characteristics"]["properties"]
+    for name, node in props.items():
+        assert "$ref" in node, f"{name} is defined inline instead of by $ref"
+        assert node["$ref"].endswith("#/$defs/nullableCharacteristic"), name
+    row = copy.deepcopy(row_of("stat_block"))
+    del row["characteristics"]["Mag"]
+    assert rejects("stat_block", row), "a characteristic is a null, never an absent key"
+
+
+@pytest.mark.parametrize("field", ["race", "careerSlug"])
+def test_a_stat_block_pointer_takes_a_slug_and_never_a_display_name(field):
+    """Both are null on a creature, which is what let them be narrowed to
+    `{"type": "null"}` undetected -- making it impossible to seed any profile of
+    a playable race or any NPC naming a career. The Benchmark fixture carries
+    both for real; these are the accept and reject edges around it.
+
+    `careerSlug` deliberately holds *either* family's slug: `Creature
+    Careers.md:8` says a monster may use a career from Chapter 3, and slugs are
+    globally unique, so one field resolves against both.
+    """
+    for good in ("human", "outlaw-chief", "ndm:vampire-thrall", None):
+        doc = seed_file("stat_block", [{**row_of("stat_block"), field: good}])
+        assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+    for bad in ("Human", "Wood Elf", "outlaw chief", "NDM:vampire-thrall", 7, ""):
+        assert rejects("stat_block", {**row_of("stat_block"), field: bad}), bad
+
+
+@pytest.mark.parametrize("sentinel", ["None", "none", "None."])
+def test_no_armour_is_the_empty_collection_and_never_a_none_sentinel(sentinel):
+    """One fact, one encoding -- the way null-versus-0 is settled for a
+    characteristic. `Armour: None` with zeroed points and a profile printing no
+    armour line are the same state, and two spellings of it is the drift that
+    makes a reader ask which one the loader honoured."""
+    assert rejects("stat_block", with_child_field(
+        "stat_block", ["armour", 0], "armourText", sentinel))
+    doc = seed_file("stat_block", [{**row_of("stat_block"), "armour": []}])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+    # Anchored, so a real armour line that merely starts with those letters lives.
+    kept = with_child_field("stat_block", ["armour", 0], "armourText", "Nonesuch Plate")
+    doc = seed_file("stat_block", [kept])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+
+
+def test_a_null_characteristic_and_a_zero_one_are_both_accepted_and_stay_distinct():
+    """A Skeleton's Int is null and can never be tested; a Zombie's BS is 0, can
+    be asked to shoot, and always fails. `Mindless` depends on the difference, so
+    the parser must not default `–` to zero."""
+    skeleton = VALID_ROWS["stat_block"][1]
+    assert skeleton["characteristics"]["Int"] is None
+    assert skeleton["characteristics"]["BS"] == 0
+    doc = seed_file("stat_block", [skeleton])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+    for good in (None, 0, 45):
+        row = copy.deepcopy(skeleton)
+        row["characteristics"]["Int"] = good
+        doc = seed_file("stat_block", [row])
+        assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+    for bad in (-1, "0", "–", 1.5, True):
+        row = copy.deepcopy(skeleton)
+        row["characteristics"]["Int"] = bad
+        assert rejects("stat_block", row), bad
+
+
+def test_the_computed_slaughter_margin_is_null_in_the_seed():
+    """Baked at build time -- the artifact is read-only, so a value that lives in
+    it must be sealed in. The parser cannot know it, so a non-null here is a
+    parser inventing a computation."""
+    assert row_of("stat_block")["slaughterMarginComputed"] is None
+    for bad in ("Average", 3, 0, False):
+        assert rejects("stat_block", {**row_of("stat_block"), "slaughterMarginComputed": bad}), bad
+
+
+def test_the_printed_slaughter_margin_keeps_its_caveat():
+    """85 profiles carry one, and it is a label with an optional parenthetical --
+    not a number, and not an enumerable rung."""
+    for good in ("Average", "Challenging (Impossible without a magic weapon or spells)", None):
+        doc = seed_file("stat_block", [{**row_of("stat_block"), "slaughterMarginPrinted": good}])
+        assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+
+
+@pytest.mark.parametrize("mastery", [0, 10, 20])
+def test_a_stat_block_skill_carries_its_printed_mastery(mastery):
+    """`Intimidate +10%` is mastery 10, parsed from the suffix and never left in
+    the skill name."""
+    row = with_child_field("stat_block", ["skills", 0], "mastery", mastery)
+    doc = seed_file("stat_block", [row])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+
+
+@pytest.mark.parametrize("mastery", [5, 30, -10, "10", None])
+def test_a_malformed_stat_block_mastery_is_rejected(mastery):
+    assert rejects("stat_block", with_child_field("stat_block", ["skills", 0], "mastery", mastery))
+
+
+@pytest.mark.parametrize("field", ["apHead", "apArms", "apBody", "apLegs"])
+@pytest.mark.parametrize("bad", [-1, "3", 11, 45, 10**6])
+def test_armour_points_are_per_location_and_bounded(field, bad):
+    """The corpus's maximum on any location is 5, so 45 is a parser reading a
+    hit-location range (`Body 56`) or a characteristic where an AP column was
+    expected. Bounded at 10 rather than 5 so heavier printed armour stays a data
+    edit."""
+    assert rejects("stat_block", with_child_field("stat_block", ["armour", 0], field, bad))
+
+
+def test_a_hit_location_table_is_a_namespaced_code():
+    """A bare number is never a key, and §1.5 marks this field without the `?`
+    that CareerSlug carries -- a profile printing no table takes the standard
+    biped table rather than a null."""
+    for bad in (None, "AP-1", "1", "WFRPCore:AP", ""):
+        assert rejects("stat_block", {**row_of("stat_block"), "hitLocationTableCode": bad}), bad
+
+
+# --- the random table engine ----------------------------------------------
+
+
+def test_a_random_table_row_is_keyed_by_code_not_by_slug():
+    props = seed_schema("random_table")["$defs"]["row"]["properties"]
+    assert "slug" not in props and "code" in props
+    row = {**row_of("random_table"), "slug": "insanities"}
+    errors = list(validator("random_table").iter_errors(seed_file("random_table", [row])))
+    assert errors, "random_table accepted a slug"
+    assert any("slug" in e.message for e in errors), [e.message for e in errors]
+
+
+@pytest.mark.parametrize("field", ["code", "supersededBy"])
+@pytest.mark.parametrize("bad", ["9-1", "9", "WFRPCore", "WFRPCore:9", "wfrpcore 9-1", "", 7])
+def test_a_table_is_named_by_a_namespaced_code_and_never_a_bare_number(field, bad):
+    """One test for both fields, applying one rule: each must be a `tableCode`
+    and not a free string. Neither adds a rule the primitive does not have --
+    `owb:2-1` is legal in both places precisely because `tableCode` composes
+    `bookCode`, which is deliberately `[A-Za-z]`. Two tests disagreeing about
+    that was the contradiction this replaces.
+    """
+    assert rejects("random_table", {**row_of("random_table"), field: bad}), (field, bad)
+
+
+@pytest.mark.parametrize("field", ["code", "supersededBy"])
+def test_the_book_prefix_of_a_table_code_is_owned_by_the_primitive(field):
+    good = "owb:2-1" if field == "supersededBy" else "owb:9-1"
+    doc = seed_file("random_table", [{**row_of("random_table"), field: good}])
+    assert validator("random_table").is_valid(doc), why("random_table", doc)
+
+
+def test_a_lookup_table_carries_a_null_die_expression():
+    """`WFRPCore:9-2` is keyed by Heal difficulty and `9-5` by difficulty label:
+    both are lookups, and the null is the schema saying they are not rollable.
+    It is a legal, expected value -- not a missing field."""
+    lookup = VALID_ROWS["random_table"][1]
+    assert lookup["dieExpression"] is None
+    doc = seed_file("random_table", [lookup])
+    assert validator("random_table").is_valid(doc), why("random_table", doc)
+    assert rejects("random_table", {**lookup, "dieExpression": ""})
+
+
+def test_the_die_expression_is_stored_as_written():
+    """Unpatterned deliberately: data-model.md names no die grammar, the engine
+    owns evaluation, and a pattern invented here could reject a printed value."""
+    node = seed_schema("random_table")["$defs"]["row"]["properties"]["dieExpression"]
+    assert "pattern" not in node and "enum" not in node
+    for good in ("1d100", "1d10", "2d10", "d100"):
+        doc = seed_file("random_table", [{**row_of("random_table"), "dieExpression": good}])
+        assert validator("random_table").is_valid(doc), why("random_table", doc)
+
+
+def test_an_entry_less_stub_must_carry_a_successor():
+    """`WFRPCore:11-1` → `OWB:2-1`. A stub exists so a historical citation
+    resolves; with no entries and no redirect it can neither be rolled nor
+    followed, so it resolves to nothing and defeats the mechanism."""
+    stub = VALID_ROWS["random_table"][2]
+    assert stub["entries"] == [] and stub["supersededBy"]
+    doc = seed_file("random_table", [stub])
+    assert validator("random_table").is_valid(doc), why("random_table", doc)
+    assert rejects("random_table", {**stub, "supersededBy": None})
+
+
+def test_a_table_with_entries_needs_no_successor():
+    """The conditional is one-way: supersession is not the ordinary case."""
+    assert row_of("random_table")["supersededBy"] is None
+    doc = seed_file("random_table", [row_of("random_table")])
+    assert validator("random_table").is_valid(doc), why("random_table", doc)
+
+
+@pytest.mark.parametrize("field", ["rollMin", "rollMax"])
+@pytest.mark.parametrize("bad", [0, -1, 101, 1000, 1.5, "5", None])
+def test_a_roll_outside_one_to_a_hundred_is_rejected(field, bad):
+    """Percentile dice read 01-00: there is no 0 and no 101, and the two
+    off-by-one defects in the corpus were both exactly this."""
+    assert rejects("random_table", with_child_field("random_table", ["entries", 0], field, bad))
+
+
+@pytest.mark.parametrize("value", [1, 50, 100])
+def test_the_percentile_bounds_are_inclusive(value):
+    row = with_child_field("random_table", ["entries", 0], "rollMin", value)
+    row["entries"][0]["rollMax"] = value
+    doc = seed_file("random_table", [row])
+    assert validator("random_table").is_valid(doc), why("random_table", doc)
+
+
+@pytest.mark.parametrize("key", ["wood-elf", "Human", "+1", "+10", "Very Hard", None])
+def test_a_column_key_is_a_free_string(key):
+    """A race slug for Tables 2-1…2-5, `+1`…`+10` for Table 6-3's critical-value
+    columns, a difficulty label for the lookups, null for a single-column table.
+    Enumerating it would stop the generic engine being generic."""
+    row = with_child_field("random_table", ["entries", 0], "columnKey", key)
+    doc = seed_file("random_table", [row])
+    assert validator("random_table").is_valid(doc), why("random_table", doc)
+
+
+def test_the_column_key_is_not_enumerated():
+    node = seed_schema("random_table")["$defs"]["entry"]["properties"]["columnKey"]
+    assert "enum" not in node and "pattern" not in node
+    assert rejects("random_table", with_child_field("random_table", ["entries", 0], "columnKey", ""))
+
+
+def test_an_entry_result_is_required_and_never_empty():
+    """The payload of the whole engine: the thing a roll actually returns. It was
+    required with a minLength and nothing asserted either."""
+    assert rejects("random_table", with_child_field("random_table", ["entries", 0], "result", ""))
+    row = copy.deepcopy(row_of("random_table"))
+    del row["entries"][0]["result"]
+    errors = list(validator("random_table").iter_errors(seed_file("random_table", [row])))
+    assert errors, "an entry with no result was accepted"
+    assert any("result" in e.message for e in errors), [e.message for e in errors]
+
+
+def test_an_entry_result_may_point_at_the_row_it_names():
+    """Table 9-1's results are `insanity` rows, which is why the generic engine
+    earns its keep. null where the result is only text."""
+    for good in ("the-fear", "ndm:the-fear", None):
+        row = with_child_field("random_table", ["entries", 0], "resultRef", good)
+        doc = seed_file("random_table", [row])
+        assert validator("random_table").is_valid(doc), why("random_table", doc)
+    for bad in ("The Fear", 7, ""):
+        assert rejects("random_table", with_child_field(
+            "random_table", ["entries", 0], "resultRef", bad)), bad
+
+
+def test_the_invariants_json_schema_cannot_express_are_left_to_ingest():
+    """Behaviour, not wording.
+
+    `rollMin <= rollMax`, range contiguity over `1..N`, a mixed keyed/unkeyed
+    column set, a self- or cycle-forming `supersededBy`, and a `resultRef` that
+    resolves: 2020-12 can express none of them soundly, and an approximation
+    would read as coverage. All are ingest assertions (AD-7) belonging to story
+    2, where the rows exist -- so each of these is *accepted* here, deliberately.
+    An earlier version of this test also matched substrings in the `$comment`,
+    which tested the prose: rephrasing broke it while changing nothing.
+    """
+    reversed_range = with_child_field("random_table", ["entries", 0], "rollMin", 9)
+    reversed_range["entries"][0]["rollMax"] = 2
+
+    mixed_keys = copy.deepcopy(row_of("random_table"))
+    mixed_keys["entries"][0]["columnKey"] = "human"  # the sibling stays null
+
+    self_superseding = {**row_of("random_table"), "supersededBy": row_of("random_table")["code"]}
+
+    dangling_ref = with_child_field(
+        "random_table", ["entries", 0], "resultRef", "no-such-insanity"
+    )
+
+    for row in (reversed_range, mixed_keys, self_superseding, dangling_ref):
+        doc = seed_file("random_table", [row])
+        assert validator("random_table").is_valid(doc), why("random_table", doc)

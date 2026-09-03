@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/stat_block.seed.schema.json",
+  "title": "Stat block seed rows",
+  "description": "data-model.md §1.5. Uniform seed envelope: `{ \"family\": \"stat_block\", \"rows\": [ … ] }`. The declared family must equal the filename -- the filename is the only second opinion on which family a seed file carries. `additionalProperties` is false on every object and every named field is required: a parser typo fails the build rather than arriving as a null on the other side, and optionality is a null on the wire, never an absent key (AD-6). Primitives are $ref'd from common.schema.json and never redefined here. The six child tables of §1.5 are nested collections rather than files of their own, and each **drops its parent key** -- nesting already says which stat block a skill or a weapon belongs to. **Every characteristic is `nullableCharacteristic`**: null means the creature does not possess it and can never be tested on it, 0 means it possesses it at zero and always fails. A Skeleton's Int is null; a Zombie's BS is 0; `Mindless` depends on exactly that difference.",
+  "type": "object",
+  "required": [
+    "family",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "family": {
+      "const": "stat_block"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "characteristics": {
+      "title": "The printed profile",
+      "description": "The eight primaries and the eight secondaries, as printed. One object rather than a collection: §1.5's `StatBlockCharacteristics` is one row per stat block, so nesting it as an object keeps that one-to-one and drops the parent key with it. Every value is `nullableCharacteristic` -- the books print `–` for a characteristic the creature does not possess and `0` for one it possesses at zero, the parser must not default `–` to zero, and the difference is mechanical.",
+      "type": "object",
+      "required": [
+        "WS",
+        "BS",
+        "S",
+        "T",
+        "Ag",
+        "Int",
+        "WP",
+        "Fel",
+        "A",
+        "W",
+        "SB",
+        "TB",
+        "M",
+        "Mag",
+        "IP",
+        "FP"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "WS": {
+          "description": "Weapon Skill. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "BS": {
+          "description": "Ballistic Skill. A Zombie prints 0 here and can be asked to shoot; a Skeleton's Int prints null and can never be tested.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "S": {
+          "description": "Strength. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "T": {
+          "description": "Toughness. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "Ag": {
+          "description": "Agility. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "Int": {
+          "description": "Intelligence. null for a Skeleton -- it can never take or fail a test on it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "WP": {
+          "description": "Will Power. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "Fel": {
+          "description": "Fellowship. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "A": {
+          "description": "Attacks. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "W": {
+          "description": "Wounds. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "SB": {
+          "description": "Strength Bonus, as printed. Carried because the books print it in the profile; the rules engine derives it for user-built characters, where it is never stored.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "TB": {
+          "description": "Toughness Bonus, as printed. Carried for the same reason as SB.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "M": {
+          "description": "Movement. null where the creature does not possess it.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "Mag": {
+          "description": "Magic. 0 for a creature that casts nothing; null only where the profile prints no value at all.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "IP": {
+          "description": "Insanity Points, as printed -- the starting value, not a maximum (data-model.md §2.2).",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        },
+        "FP": {
+          "description": "Fate Points, as printed. Non-zero on some stat blocks, 0 on most.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+        }
+      }
+    },
+    "skill": {
+      "title": "One skill the stat block has",
+      "description": "Slug, specialisation and mastery. `Intimidate +10%` is mastery 10 -- parsed from the suffix and never left in the skill name.",
+      "type": "object",
+      "required": [
+        "skillSlug",
+        "specialisation",
+        "mastery"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "skillSlug": {
+          "description": "A `skill` row's slug -- book-qualified if that skill lost an AD-4 contest.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "specialisation": {
+          "description": "The specialisation as printed (`Dark Tongue`), or null for an ungrouped skill.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "mastery": {
+          "description": "0, 10 or 20, from the printed suffix.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/mastery"
+        }
+      }
+    },
+    "weapon": {
+      "title": "One weapon the stat block carries",
+      "description": "Slug plus the note the profile prints beside it -- `Horns (SB Damage)` keeps its parenthetical here rather than inventing a weapon variant row.",
+      "type": "object",
+      "required": [
+        "weaponSlug",
+        "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "weaponSlug": {
+          "description": "A `weapon` row's slug -- book-qualified if that weapon lost an AD-4 contest.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "note": {
+          "description": "The printed qualifier, verbatim, or null where the profile prints the weapon bare.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "armour": {
+      "title": "One armour line the stat block prints",
+      "description": "The `Armour:` text as written plus the `Armour Points:` figures per location. The text is not resolved to an `armour` slug: profiles print descriptive lines (`Medium Armour (Full Mail Armour)`) rather than the catalogue rows, and the armour points are what the engine actually reads.",
+      "$comment": "Armour points are bounded at 10: the corpus's own maximum on any location is 5, so a figure above that is a parser reading a hit-location range (`Body 56`) or a characteristic where it expected an AP column. Doubled rather than pinned at 5 so a sourcebook printing heavier armour stays a data edit (CAP-17).",
+      "type": "object",
+      "required": [
+        "armourText",
+        "apHead",
+        "apArms",
+        "apBody",
+        "apLegs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "armourText": {
+          "description": "The `Armour:` line as printed, whitespace-normalised. **Never a `None` sentinel** -- `Armour: None` is the absence of armour, and the absence of armour is the empty collection. One fact, one encoding, the way null-versus-0 is settled for a characteristic: two spellings of the same state is the drift that makes a reader ask which one the loader honoured.",
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "^[Nn]one\\.?$"
+          }
+        },
+        "apHead": {
+          "description": "Armour points on the head, as printed.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "apArms": {
+          "description": "Armour points on the arms, as printed.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "apBody": {
+          "description": "Armour points on the body, as printed.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "apLegs": {
+          "description": "Armour points on the legs, as printed.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "row": {
+      "title": "One seed row",
+      "description": "One row per stat block, with its six child collections nested inside it.",
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "kind",
+        "description",
+        "faction",
+        "race",
+        "careerSlug",
+        "slaughterMarginPrinted",
+        "slaughterMarginComputed",
+        "hitLocationTableCode",
+        "characteristics",
+        "skills",
+        "talents",
+        "weapons",
+        "armour",
+        "specialRules",
+        "sourceBook"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "description": "This row's own identity. Bare, or book-qualified where AD-4's precedence rule forced it -- a collision loser takes book:slug and keeps it forever.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "name": {
+          "description": "The book's term, verbatim -- what the slug was derived from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "What sort of profile this is. `Benchmark` holds Johann Schmidt, so the slaughter-margin simulator loads its opponent from this table rather than from a hard-coded literal.",
+          "enum": [
+            "Creature",
+            "NPC",
+            "Animal",
+            "Mount",
+            "Benchmark"
+          ]
+        },
+        "description": {
+          "description": "The entry's descriptive prose, or null where the profile prints none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "faction": {
+          "description": "The `Faction:` line as printed, or null where the profile prints none. Verbatim and deliberately unpatterned: the books print lists (`Beastmen, Chaos`) and names that do not begin with a capital, so nothing here may reject a line for how it is written.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "race": {
+          "description": "A `race` row's slug where the profile is of a playable race, null otherwise. The same value a character stores and every character-generation table is keyed by (data-model.md §2.2): `wood-elf`, not `elf`.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "careerSlug": {
+          "description": "The slug of the career the profile names, or null -- §1.5 marks it optional. **Either family**: `Creature Careers.md:8` says outright that a monster may use a career from Chapter 3, so this holds a `career` slug or a `creature_career` slug and the resolver tries both. One field, not two, because slugs are globally unique and bare (AD-4): a second field would be two owners of one pointer with nothing to keep them exclusive.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slaughterMarginPrinted": {
+          "description": "The `Slaughter Margin:` line, **as printed after whitespace normalisation** -- `Average`, `Hard`, `Challenging (Impossible without a magic weapon or spells)` -- or null where the profile prints none. 85 stat blocks carry one, and they are the calibration and regression set for the simulator. Not enumerated: the printed value carries its parenthetical caveat, and data-model.md does not enumerate the rungs.",
+          "$comment": "The pattern is not decoration and the normalisation is not a liberty taken. `Common Animals.md:226` prints `Very Easy` with two trailing spaces and `Mounts.md:30` prints `Average` the same way, so raw-verbatim storage would fragment one printed rung into two labels across the regression set the simulator is calibrated against. Story 2's parser strips surrounding whitespace; the pattern makes a parser that forgets fail the build rather than split a rung silently. Internal single spaces and the parenthetical are untouched.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "pattern": "^[A-Z][^\\s]*( [^\\s]+)*$"
+        },
+        "slaughterMarginComputed": {
+          "description": "**Always null in the seed.** The simulator's own figure is populated at build time, not at runtime -- the artifact is read-only, so a value that lives in it must be baked before it is sealed (data-model.md §1.5). The parser cannot know it, so the seed contract does not let it pretend to: a non-null value here is a parser inventing a computation.",
+          "type": "null"
+        },
+        "hitLocationTableCode": {
+          "description": "The `random_table` code of the hit-location table this profile uses -- `WFRPCore:AP-1` is the standard biped table Combat.md refers to. Namespaced, never a bare number.",
+          "$comment": "Not nullable: §1.5 marks CareerSlug optional with a `?` and marks this field without one, so the absence is deliberate. A profile that prints no table takes the standard biped table, which is a defaulting decision the parser makes explicitly rather than a null nothing downstream can read.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/tableCode"
+        },
+        "characteristics": {
+          "description": "The printed profile. One object, not a collection -- see #/$defs/characteristics.",
+          "$ref": "#/$defs/characteristics"
+        },
+        "skills": {
+          "description": "The `Skills:` line. A child collection with its parent key dropped: nesting says which stat block these belong to, so no `statBlockId` appears.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skill"
+          },
+          "uniqueItems": true
+        },
+        "talents": {
+          "description": "The `Talents:` line, as `talent` slugs. Traits live here too: §1.1's `IsTrait` marks them on the Talent row, so a stat block needs no second vocabulary for them.",
+          "type": "array",
+          "items": {
+            "description": "A `talent` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        },
+        "weapons": {
+          "description": "The `Weapons:` line.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weapon"
+          },
+          "uniqueItems": true
+        },
+        "armour": {
+          "description": "The `Armour:` and `Armour Points:` lines. A collection because §1.5 models it as one; a profile printing a single line carries a single element. **The empty array is the one encoding of `no armour`** -- whether the profile prints `Armour: None` with zeroed points or prints no line at all -- and `armourText` therefore rejects the `None` sentinel, so the same state cannot arrive spelled two ways.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/armour"
+          },
+          "uniqueItems": true
+        },
+        "specialRules": {
+          "description": "The `Special Rules:` line, as `special_rule` slugs. The rule text lives on the deduplicated `special_rule` row, resolved at ingest: a cross-reference (`See Blood Dragon Vampire for rules.`) is never stored as text, and an unresolved one fails the build.",
+          "type": "array",
+          "items": {
+            "description": "A `special_rule` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        },
+        "sourceBook": {
+          "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    }
+  }
+}
