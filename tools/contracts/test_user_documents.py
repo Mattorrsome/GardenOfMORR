@@ -19,6 +19,7 @@ from functools import lru_cache
 import pytest
 from conftest import (
     SCHEMA_SRC,
+    USER_DOCUMENTS,
     bound_probes,
     families,
     fixture_root,
@@ -801,7 +802,10 @@ def test_the_partition_is_exhaustive_over_the_committed_directory():
             orphans.add(name)
     assert orphans == set(), f"checked by neither sweep: {sorted(orphans)}"
     assert control == set(CONTROL_SCHEMAS), sorted(control)
-    assert user == {DOC_NAME}, sorted(user)
+    # The roster lives in conftest.py, so a third document is one line there
+    # rather than one line in every module that sweeps the directory.
+    assert user == set(USER_DOCUMENTS), sorted(user)
+    assert DOC_NAME in USER_DOCUMENTS, USER_DOCUMENTS
     assert seed == {f"{f}{SEED_SUFFIX}" for f in families()}, sorted(seed)
 
 
