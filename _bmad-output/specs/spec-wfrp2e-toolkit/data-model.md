@@ -76,7 +76,7 @@ Trapping(Id, Slug, Name, Category, Cost, Encumbrance, Availability, SourceBookId
 
 A schema or parser accepting only the `SB…` shape rejects the entire missile weapons table. A flat integer is **not** a pre-computed value to be refused — it is what the book prints.
 
-Craftsmanship (Best / Good / Common / Poor) is a modifier applied at the character link, not a duplicated row.
+Craftsmanship (`Best` / `Good` / `Common` / `Poor`) is a modifier applied at the character link, not a duplicated row. **The stored value is Title case**, as printed: `common.schema.json` owns the enum, and every enum whose values the **book prints** takes the book's casing (`Light|Medium|Heavy`, `Basic|Advanced`, `Creature|NPC|Animal`). Enums naming something the book does *not* print — a document `kind`, a `sex` — are lower-kebab, like a slug. The rule is the source of the value, not a house style. §2.1's example said `"common"` until 2026-09-03; that was the example being informal, not a second spelling.
 
 **`WeaponQuality` deliberately records no polarity and no applicability. Closed, do not re-raise.** It is true that Fast and Impact are advantages while Slow, Tiring and Undamaging are penalties, and that some qualities read as melee-only and others as missile-only — but that is a limit of the game's own rules, not a gap in this model. The toolkit never authors a new weapon: every weapon it serves is printed in a book with its qualities already listed, so nothing ever needs to reason about a quality in isolation. Melee-versus-missile applies to **the weapon as a whole** and is already carried by `Weapon.Class`. A `IsFlaw` boolean or an `AppliesTo` column would be two owners of a fact the printed row already settles, and the first sourcebook to print a quality that is a boon on one weapon and a bane on another would break it.
 
@@ -227,8 +227,8 @@ Stores **slugs and deltas only** — never denormalised rule text, never a copie
   "talents": [ { "talentSlug": "rover", "times": 1, "source": "career:outlaw" } ],
 
   "equipment": {
-    "weapons":   [ { "weaponSlug": "hand-weapon", "craftsmanship": "common", "equipped": true } ],
-    "armour":    [ { "armourSlug": "leather-jack", "craftsmanship": "common" } ],
+    "weapons":   [ { "weaponSlug": "hand-weapon", "craftsmanship": "Common", "equipped": true } ],
+    "armour":    [ { "armourSlug": "leather-jack", "craftsmanship": "Common" } ],
     "trappings": [ { "trappingSlug": "rope", "quantity": 1 } ],
     "money":     { "gc": 3, "s": 12, "p": 4 }
   },
@@ -248,7 +248,7 @@ Insanities are tracked as `insanities: [{ insanitySlug, gainedFrom }]` alongside
 
 `baseCharacteristics` and `advances` are stored separately and **never merged on write**. The current value is always `base + advance`, computed, never persisted. `careerHistory[].advancesTaken` records **which career** each advance was bought under. This is **provenance and history, not a validation input**: advances are measured against the Starting Profile and career schemes do not stack, so legality depends only on the total `advance` already stored and the **current** career's scheme value for that characteristic. See `rules-engine.md` §3.
 
-Derived values — SB, TB, encumbrance, armour points per location, wounds maximum — are **never** stored. They are computed by the rules engine from the document plus the rules DB.
+Derived values — SB, TB, encumbrance, armour points per location, wounds maximum — are **never** stored **on the character document**. They are computed by the rules engine from the document plus the rules DB. The one exception in the system is on the *other* document: an encounter combatant persists `wounds.max` (§2.4), because a deleted character must still leave a renderable wounds bar and that maximum cannot be recomputed once the character is gone.
 
 **`baseCharacteristics` + `advances` is the profile — what the character *is*. `state` is what is currently true in play.** It is *not* a uniform max/current split; that holds only for Wounds. Reading it as one pair for all three is the mistake the shape invites:
 

@@ -10,15 +10,30 @@ Three passes, in this order:
 1. Metaschema -- every ``data/schema/**/*.schema.json`` is valid JSON Schema
    2020-12, declares 2020-12, and carries one unique ``$id`` whose basename is
    its filename. Runs first: content checks against a broken schema are
-   meaningless.
+   meaningless. The ``$id``-basename rule is what stops a versioned user
+   document from carrying another version's ``$id``, so no later pass repeats it.
 2. Instance -- ``data/slugs/registry.json`` and ``data/manifest/manifest.json``
    validate against their schemas, and each must declare the schema it is in
    fact validated against.
 3. Cross-file -- the assertions no single schema can express: unique ranks,
    slug uniqueness, no reassignment, every tombstone owned by an assignment,
    redirects that resolve transitively to a live slug, real dates, manifest
-   counts reconciled against the registry, every ``$ref`` resolving, the uniform
-   seed envelope, and the book-code ``enum`` trap (AD-7).
+   counts reconciled against the registry, every ``$ref`` resolving, and the
+   book-code ``enum`` trap (AD-7).
+
+Pass 3 also holds the two structural sweeps and the partition that keeps them
+exhaustive, because a schema no sweep claims is checked by nothing:
+
+- ``_check_seed_schemas`` -- the uniform ``{family, rows[]}`` envelope, one file
+  per family, and a filename naming a real family. Keyed on ``SEED_SUFFIX``.
+- ``_check_user_documents`` -- a ``*.vN.schema.json`` is one frozen user
+  document and stays one: no seed envelope at any depth, a ``schemaVersion``
+  const equal to the filename's version, one file per version, and no gap in
+  the ``v(n) -> v(n+1)`` chain. Keyed on ``USER_DOC``.
+- ``_check_schema_partition`` -- every schema is a named control file or is
+  claimed by exactly one of those two sweeps. Without it a file matching
+  neither -- ``encounter.schema.json``, missing its ``.vN.`` -- passes every
+  check by being seen by none of them.
 
 Retirement keeps the assignment row (AD-5: nothing is ever deleted) and adds a
 tombstone. A slug is therefore *expected* in both lists; a tombstone whose slug
@@ -56,6 +71,21 @@ COMMON_ID = SCHEMA_BASE + "common.schema.json"
 
 SCHEMA_DIR = Path("data/schema")
 SEED_SUFFIX = ".seed.schema.json"
+# A versioned user document -- character.v1.schema.json, encounter.v1.schema.json.
+# NOT a seed family: no {family, rows[]} envelope, no sourceBook, and `character`
+# is not a value of common.schema.json's family enum. The seed sweep is keyed on
+# SEED_SUFFIX and therefore already passes over these; _check_user_documents
+# asserts the other direction, so neither sweep can quietly claim the other's files.
+# The version group refuses a leading zero: v01 and v1 would otherwise both claim
+# version 1, giving one link in the v(n) -> v(n+1) chain two owners.
+USER_DOC = re.compile(r"^(?P<doc>[a-z_]+)\.v(?P<version>[1-9][0-9]*)\.schema\.json$")
+# The schemas that describe neither a seed family nor a user document. Named,
+# because the partition check must be exhaustive to mean anything.
+CONTROL_SCHEMAS = frozenset(
+    {"common.schema.json", "manifest.schema.json", "slug-registry.schema.json"}
+)
+# The seed envelope's three keys. A user document must carry none of them.
+SEED_KEYS = ("family", "rows", "sourceBook")
 REGISTRY_FILE = Path("data/slugs/registry.json")
 MANIFEST_FILE = Path("data/manifest/manifest.json")
 R = REGISTRY_FILE.as_posix()
@@ -522,6 +552,188 @@ def _check_seed_schemas(docs: dict[str, dict], common: dict | None) -> list[str]
     return errors
 
 
+# --- pass 3: the versioned user documents -----------------------------------
+
+
+def _iter_objects(node, path: tuple = ("(root)",)):
+    """Yield (pointer, subschema) for every subschema describing an object.
+
+    Three shapes count, and the third is why this is not a ``type`` test: a
+    subschema saying ``type: object``; one whose ``type`` is a union including
+    it, as a nullable block is; and one that names ``properties`` without
+    declaring a type at all, which is the shape that slips past a check keyed on
+    ``type`` alone while still describing an object.
+    """
+    # ponytail: a `const` or `enum` whose VALUE is an object carrying a
+    # "properties" key would be misread as a subschema. No such value exists in
+    # any committed schema, and one would fail loudly here rather than silently.
+    if isinstance(node, dict):
+        declared = node.get("type")
+        types = [declared] if isinstance(declared, str) else list(declared or ())
+        if "object" in types or (not types and isinstance(node.get("properties"), dict)):
+            yield "/".join(path), node
+        for key, value in node.items():
+            yield from _iter_objects(value, path + (str(key),))
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from _iter_objects(value, path + (str(i),))
+
+
+def _check_user_documents(docs: dict[str, dict], common: dict | None) -> list[str]:
+    """A ``*.vN.schema.json`` is a single frozen user document, and stays one.
+
+    The mirror of the seed envelope check. Seed JSON regenerates on every ingest;
+    a saved character never does, so this file is frozen and a v2 is a new file
+    rather than an edit to it (AD-6, data-model.md §2.3). Four things make that
+    enforceable rather than merely written down: the filename's version is the
+    version the schema declares, so a file cannot come to describe a document it
+    is not named for; one file owns each version; the chain has no gap, so
+    ``v(n) -> v(n+1)`` always has both ends; and the seed shape stays out at
+    every depth, so the envelope habit cannot leak across from the eighteen
+    files next door one level down where a root-only check would miss it.
+
+    A user document is deliberately absent from ``data/manifest/manifest.json``
+    and ``data/slugs/registry.json``. It is asserted rather than left implied:
+    the document's name must not be a value of the family ``enum``, and since
+    both control files are keyed by family, a name that is not a family cannot
+    have a manifest row or an issued slug. It is not content, so AD-7 does not
+    reach it and nothing attributes it to a book.
+
+    ``$id``-versus-filename is *not* repeated here. Pass 1 asserts it for every
+    schema in the directory, so a ``character.v1.schema.json`` carrying a v2
+    ``$id`` already fails there, and DW-5's ``encounter.v1`` inherits it.
+    """
+    errors: list[str] = []
+    families, _ = _family_list(common)
+    claimed: dict[tuple[str, int], str] = {}
+    versions: dict[str, set[int]] = defaultdict(set)
+
+    for rel, doc in sorted(docs.items()):
+        match = USER_DOC.match(Path(rel).name)
+        if match is None:
+            continue
+        name, want = match["doc"], int(match["version"])
+
+        prior = claimed.setdefault((name, want), rel)
+        if prior != rel:
+            errors.append(
+                f"{rel}: version {want} of the {name!r} document is already claimed by {prior} "
+                f"-- one file per document per version, or two files disagree about a version's "
+                f"shape with nothing to break the tie"
+            )
+        versions[name].add(want)
+
+        if families is not None and name in families:
+            errors.append(
+                f"{rel}: {name!r} is a value of common.schema.json's family enum -- a user "
+                f"document is not a seed family, and a name that is both would need a manifest "
+                f"row and an issued slug for a document that is neither content nor attributable "
+                f"to a book (AD-7)"
+            )
+
+        props = doc.get("properties") if isinstance(doc.get("properties"), dict) else {}
+        version = props.get("schemaVersion")
+        declared = version.get("const") if isinstance(version, dict) else None
+        # True == 1 in Python, so a bool must be refused before the comparison.
+        if isinstance(declared, bool) or declared != want:
+            errors.append(
+                f"{rel}: properties/schemaVersion must be const {want} -- the filename says v{want} "
+                f"and this got {declared!r}; the migration chain's v(n) shapes are the schema files "
+                f"themselves, so a file describing a version it is not named for has no owner"
+            )
+
+        required = doc.get("required")
+        if not isinstance(required, list):
+            errors.append(
+                f"{rel}: required must be a list, got {type(required).__name__} -- a string is "
+                f"read character by character by JSON Schema and requires nothing at all"
+            )
+        elif "schemaVersion" not in required:
+            errors.append(
+                f"{rel}: schemaVersion must be required -- it is mandatory on both user documents "
+                f"(data-model.md §2.3) and migration is dispatched on it"
+            )
+
+        errors += _check_user_document_objects(rel, doc)
+
+    for name in sorted(versions):
+        seen = versions[name]
+        gaps = sorted(set(range(1, max(seen) + 1)) - seen)
+        if gaps:
+            errors.append(
+                f"{SCHEMA_DIR.as_posix()}/: the {name!r} document has "
+                f"version(s) {sorted(seen)} but no v{gaps[0]} -- migration is a chain of "
+                f"v(n) -> v(n+1) applied on read, and a missing link cannot be written"
+            )
+    return errors
+
+
+def _check_user_document_objects(rel: str, doc: dict) -> list[str]:
+    """Every object in a user document, at every depth.
+
+    Root-only versions of these two checks are the ones that read as done and
+    are not: an open object or a leaked seed key one level down passes a check
+    that only ever looked at the top.
+    """
+    errors: list[str] = []
+    for pointer, node in _iter_objects(doc):
+        if node.get("type") != "object" and "object" not in (node.get("type") or ()):
+            errors.append(
+                f"{rel}: {pointer} names properties but declares no type -- an untyped object "
+                f"escapes every check keyed on `type`, so it must say what it is"
+            )
+        if node.get("additionalProperties") is not False:
+            errors.append(
+                f"{rel}: {pointer} must set additionalProperties false -- an unnamed key must "
+                f"fail before it is persisted, not arrive as a null on the other side (AD-6), "
+                f"and on a saved character that null is unrecoverable"
+            )
+
+        props = node.get("properties") if isinstance(node.get("properties"), dict) else {}
+        required = node.get("required") if isinstance(node.get("required"), list) else []
+        for key in SEED_KEYS:
+            if key in props or key in required:
+                errors.append(
+                    f"{rel}: {pointer} must not carry {key!r} -- the seed "
+                    f"{{family, rows[]}} envelope is not a user document's shape, and a "
+                    f"sourceBook attributes content to a book, which a user document is not"
+                )
+        unsatisfiable = sorted(set(required) - set(props))
+        if unsatisfiable and node.get("additionalProperties") is False:
+            errors.append(
+                f"{rel}: {pointer} requires {unsatisfiable} but names no such propert(y/ies) "
+                f"while forbidding extras -- the two together reject every document, so nothing "
+                f"could ever be persisted"
+            )
+    return errors
+
+
+# --- pass 3: the partition that keeps the two sweeps exhaustive -------------
+
+
+def _check_schema_partition(docs: dict[str, dict]) -> list[str]:
+    """Every schema is a control file, a seed family, or a versioned user document.
+
+    Computed, not narrated. Both structural sweeps are keyed on a filename
+    pattern, so a file matching neither is checked by neither -- and the sweep
+    count only counts, so it passes too. ``encounter.schema.json`` with its
+    ``.vN.`` missing was the proven case: seed envelope, open objects, no
+    ``schemaVersion``, exit 0.
+    """
+    errors: list[str] = []
+    for rel in sorted(docs):
+        name = Path(rel).name
+        if name in CONTROL_SCHEMAS or name.endswith(SEED_SUFFIX) or USER_DOC.match(name):
+            continue
+        errors.append(
+            f"{rel}: matches no sweep -- a schema here is one of the control files "
+            f"({', '.join(sorted(CONTROL_SCHEMAS))}), a seed family named *{SEED_SUFFIX}, or a "
+            f"versioned user document named *.vN.schema.json. This file is structurally checked "
+            f"by nothing, which is how an unversioned user document ships unguarded"
+        )
+    return errors
+
+
 # --- pass 3: the AD-7 book-code enum trap -----------------------------------
 
 
@@ -707,6 +919,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors += _check_manifest(manifest, registry, good.get(COMMON_ID), live, retired)
     errors += _check_refs(id_of, docs, resources)
     errors += _check_seed_schemas(docs, good.get(COMMON_ID))
+    errors += _check_user_documents(docs, good.get(COMMON_ID))
+    errors += _check_schema_partition(docs)
     errors += _check_no_book_enums(docs, registry)
     return checked, errors
 

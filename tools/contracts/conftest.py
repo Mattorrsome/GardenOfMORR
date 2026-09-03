@@ -1,14 +1,22 @@
 """Shared fixture construction for the contract tests.
 
-Both test modules build the same thing: a repo root under ``tmp_path`` holding
+Every test module builds the same thing: a repo root under ``tmp_path`` holding
 the real committed schemas plus baseline control files, so a test never depends
 on content story 2 will add. It lives here rather than in one test module the
-other reaches into, and putting it in ``conftest.py`` also puts this directory
+others reach into, and putting it in ``conftest.py`` also puts this directory
 on ``sys.path``, so the modules can import ``validate_contracts`` directly.
+
+The generic bound sweep lives here for the same reason. Story 1c built it for
+the seed rows; story 1d's user document has the same problem -- bounds nested
+several levels down that a per-field test never reaches, and no way to notice a
+bound being *deleted* -- so it is shared rather than copied. The seed and
+user-document callers differ only in their fixtures and in a short exemption
+set, which each module owns.
 """
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import shutil
@@ -117,3 +125,101 @@ def joined(errors: list[str]) -> str:
 
 def errors_for(root: Path) -> list[str]:
     return check(root)[1]
+
+
+# --- the generic bound sweep (story 1c, shared with 1d) ---------------------
+
+
+def local_ref(schema: dict, node):
+    """Follow a local ``$ref``.
+
+    A ``common.schema.json`` reference is deliberately left unfollowed: the
+    primitive owns its own bounds and its own tests, and probing it from here
+    would assert one shared def from twenty places.
+    """
+    for _ in range(10):
+        if not isinstance(node, dict) or not node.get("$ref", "").startswith("#/$defs/"):
+            return node
+        node = schema["$defs"][node["$ref"].removeprefix("#/$defs/")]
+    raise AssertionError("$ref cycle")
+
+
+def object_props(schema: dict, node: dict) -> dict:
+    """The properties an object-shaped node declares.
+
+    Looks inside ``anyOf`` as well: ``X or null`` is how every optional nested
+    object here is written, and the bounds inside X must stay reachable.
+    """
+    props = dict(node.get("properties") or {})
+    for branch in node.get("anyOf") or ():
+        if isinstance(branch, dict):
+            props.update(local_ref(schema, branch).get("properties") or {})
+    return props
+
+
+def bound_probes(schema: dict, node, value, path: list, out: list) -> None:
+    """Collect (path, keyword, probe-value) for every bound reachable in a fixture.
+
+    Walks the fixture and the schema in lockstep, so a bound at any depth is
+    probed with the value it exists to reject -- and only where a fixture
+    actually reaches it, which is also what makes the probe constructible.
+
+    Three probes are **unconditional**, because they are contract-wide rules and
+    not per-field bounds: no field accepts an empty string, no integer field
+    accepts a negative or its own string form, and no collection accepts a
+    byte-identical duplicate. Reading each keyword off the node before probing it
+    means a *deleted* keyword deletes its own probe, so the sweep could only ever
+    catch a bound being widened, never one being removed. A caller with a
+    legitimate exception -- ``notes: ""`` on a character, two identical injuries
+    where laterality is not carried -- exempts that one path by name.
+    """
+    node = local_ref(schema, node)
+    if not isinstance(node, dict):
+        return
+    if isinstance(value, dict):
+        for field, child in object_props(schema, node).items():
+            if field in value:
+                bound_probes(schema, child, value[field], path + [field], out)
+    elif isinstance(value, list):
+        if value:
+            out.append((path, "no duplicate element", value + [copy.deepcopy(value[-1])]))
+        if "minItems" in node:
+            out.append((path, "minItems", []))
+        if node.get("items") is not None:
+            for i, item in enumerate(value):
+                bound_probes(schema, node["items"], item, path + [i], out)
+    elif isinstance(value, str):
+        out.append((path, "no empty string", ""))
+        if "pattern" in node:
+            out.append((path, "pattern", f"  {value}"))
+        if "maxLength" in node:
+            # A cap can only be added before a document shape freezes, so a cap
+            # once declared must stay observable: widening or deleting it is
+            # invisible to every fixture, which all sit far below it.
+            out.append((path, "maxLength", "x" * (node["maxLength"] + 1)))
+    elif isinstance(value, int) and not isinstance(value, bool):
+        out.append((path, "integer, not a string", str(value)))
+        out.append((path, "no negative value", -1))
+        if "minimum" in node:
+            # The absolute probe is a CONSTANT, never only node["minimum"] - 1.
+            # Deriving it from the bound makes the assertion tautological:
+            # widening `minimum: 0` to `-999` would simply move the derived probe
+            # to -1000 and still pass, so the test could never observe the
+            # widening it exists to catch. No field may admit a negative value,
+            # and that is asserted rather than read back.
+            assert node["minimum"] >= 0, (
+                f"{'/'.join(map(str, path))} declares minimum {node['minimum']!r}; "
+                f"no field may admit a negative value"
+            )
+            out.append((path, "minimum", node["minimum"] - 1))
+        if "maximum" in node:
+            out.append((path, "maximum", node["maximum"] + 1))
+            out.append((path, "maximum", 10**6))
+
+
+def set_at(row: dict, path: list, value):
+    node = row
+    for step in path[:-1]:
+        node = node[step]
+    node[path[-1]] = value
+    return row
