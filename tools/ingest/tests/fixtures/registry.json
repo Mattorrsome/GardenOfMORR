@@ -1,0 +1,10 @@
+{
+  "$schema": "../schema/slug-registry.schema.json",
+  "precedence": {
+    "WFRPCore": 0,
+    "OWB": 10,
+    "NDM": 20
+  },
+  "assignments": [],
+  "tombstones": []
+}

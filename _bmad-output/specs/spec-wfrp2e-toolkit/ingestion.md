@@ -101,7 +101,7 @@ The parser detects the `**NPC / Monster only.**` marker and sets `Lore.IsNpcOnly
 
 **2.10 — Hit-location table assignment.** Assign each creature a `HitLocationTableCode` from `OWB:AP-1…AP-6` based on its form (biped / winged biped / quadruped / winged quadruped / …). Not present in the source data per creature; requires a small **hand-maintained mapping file** — ~50 entries, checked in, reviewed once.
 
-**2.11 — `Table 9-1: Insanities` off-by-one. ✅ Fixed, regressed, fixed again — see §2.16.** The original `Insanity.md:32` read `91-95 | Venomous Thoughts` and `95-100 | Wheel of Dread and Pleasure` — **both claimed 95**, and there is no `100`. Corrected to `96-00`. The contiguity assertion from §2.5 would have caught this automatically, which is the point of having written it — and is exactly what happened when a later source file reintroduced the identical defect.
+**2.11 — `Table 9-1: Insanities` off-by-one. ✅ Fixed, regressed, fixed again — see §2.16.** The original `Insanity.md:32` (now `Fear, Terror and Insanity.md:89`, since §2.16 deleted `Insanity.md` and ported its content across) read `91-95 | Venomous Thoughts` and `95-100 | Wheel of Dread and Pleasure` — **both claimed 95**, and there is no `100`. Corrected to `96-00`. The contiguity assertion from §2.5 would have caught this automatically, which is the point of having written it — and is exactly what happened when a later source file reintroduced the identical defect.
 
 The table is laid out in **paired columns** — `% Roll | Insanity | % Roll | Insanity` — so the parser reads two entries per row, not one. 20 disorders total.
 

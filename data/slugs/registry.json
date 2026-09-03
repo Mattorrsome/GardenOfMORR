@@ -5,6 +5,28 @@
     "OWB": 10,
     "NDM": 20
   },
-  "assignments": [],
+  "assignments": [
+    {
+      "slug": "wfrp-core",
+      "family": "source_book",
+      "name": "WFRP Core book",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "nights-dark-masters",
+      "family": "source_book",
+      "name": "Night's Dark Masters",
+      "book": "NDM",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "old-world-bestiary",
+      "family": "source_book",
+      "name": "Old World Bestiary",
+      "book": "OWB",
+      "issued": "2026-09-03"
+    }
+  ],
   "tombstones": []
 }

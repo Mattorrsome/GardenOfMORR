@@ -1,0 +1,23 @@
+{
+  "family": "source_book",
+  "rows": [
+    {
+      "slug": "wfrp-core",
+      "code": "WFRPCore",
+      "title": "WFRP Core book",
+      "description": null
+    },
+    {
+      "slug": "nights-dark-masters",
+      "code": "NDM",
+      "title": "Night's Dark Masters",
+      "description": null
+    },
+    {
+      "slug": "old-world-bestiary",
+      "code": "OWB",
+      "title": "Old World Bestiary",
+      "description": null
+    }
+  ]
+}
