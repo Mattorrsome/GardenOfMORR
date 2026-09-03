@@ -105,11 +105,22 @@ def test_main_defaults_to_the_repo_root(capsys):
 # --- the directory sweep (finding 2) ----------------------------------------
 
 
-def test_a_valid_future_schema_is_swept_and_passes(tmp_path):
-    root = fixture_root(tmp_path, schemas={"future-seed.schema.json": schema_doc("future-seed.schema.json", type="object")})
+def test_a_future_schema_is_swept_and_must_declare_which_kind_it_is(tmp_path):
+    """The sweep is by directory, so a file landing later is checked the day it
+    lands -- and story 1d added the other half: it must also be classifiable.
+
+    A valid schema named for nothing used to pass with no errors, which is how
+    an unversioned user document would have shipped structurally unchecked. It
+    is now swept AND faulted, and the only fault is the classification one.
+    """
+    root = fixture_root(
+        tmp_path,
+        schemas={"future-seed.schema.json": schema_doc("future-seed.schema.json", type="object")},
+    )
     checked, errors = check(root)
     assert any("future-seed.schema.json" in line for line in checked)
-    assert errors == [], joined(errors)
+    assert [e for e in errors if "matches no sweep" not in e] == [], joined(errors)
+    assert any("future-seed.schema.json" in e and "matches no sweep" in e for e in errors)
 
 
 def test_a_broken_future_schema_is_swept_and_rejected(tmp_path):
@@ -630,7 +641,7 @@ def test_enum_of_known_book_codes_names_the_file(tmp_path):
     )
     hit = [e for e in errors_for(root) if "trap.schema.json" in e]
     assert hit, "no AD-7 error"
-    assert "never an enum" in hit[0] and "WFRPCore" in hit[0]
+    assert any("never an enum" in e and "WFRPCore" in e for e in hit), joined(hit)
 
 
 def test_const_of_a_known_book_code_names_the_file(tmp_path):
@@ -684,13 +695,20 @@ def test_the_committed_schemas_own_enums_are_left_alone(tmp_path):
     "values", [["Basic", "Advanced"], ["Light", "Medium", "Heavy"], ["Melee", "Missile"], [1, 2, 3]]
 )
 def test_ordinary_enums_do_not_trip_the_guard(tmp_path, values):
+    """Scoped to the AD-7 guard, which is this test's subject.
+
+    ``ok.schema.json`` is deliberately named for nothing, so story 1d's
+    completeness partition faults it for matching no sweep -- correctly, and
+    beside the point here.
+    """
     root = fixture_root(
         tmp_path,
         schemas={
             "ok.schema.json": schema_doc("ok.schema.json", properties={"kind": {"enum": values}})
         },
     )
-    assert errors_for(root) == []
+    hit = [e for e in errors_for(root) if "ok.schema.json" in e and "matches no sweep" not in e]
+    assert hit == [], joined(hit)
 
 
 # --- the primitives themselves (finding 25) ---------------------------------

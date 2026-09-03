@@ -16,7 +16,16 @@ import json
 from functools import lru_cache
 
 import pytest
-from conftest import SCHEMA_SRC, errors_for, families, fixture_root, joined, schema_doc
+from conftest import (
+    SCHEMA_SRC,
+    bound_probes,
+    errors_for,
+    families,
+    fixture_root,
+    joined,
+    schema_doc,
+    set_at,
+)
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
@@ -1050,92 +1059,9 @@ def test_labels_reject_the_casings_and_spacings_that_fragment_a_grouping(family,
 # --- every declared bound is pinned by something ---------------------------
 
 
-def _local(schema: dict, node):
-    """Follow a local ``$ref``.
-
-    A ``common.schema.json`` reference is deliberately left unfollowed: the
-    primitive owns its own bounds and its own tests, and probing it from here
-    would assert one shared def from eighteen places.
-    """
-    for _ in range(10):
-        if not isinstance(node, dict) or not node.get("$ref", "").startswith("#/$defs/"):
-            return node
-        node = schema["$defs"][node["$ref"].removeprefix("#/$defs/")]
-    raise AssertionError("$ref cycle")
-
-
-def _object_props(schema: dict, node: dict) -> dict:
-    """The properties an object-shaped node declares.
-
-    Looks inside ``anyOf`` as well: ``X or null`` is how every optional nested
-    object here is written, and the bounds inside X must stay reachable.
-    """
-    props = dict(node.get("properties") or {})
-    for branch in node.get("anyOf") or ():
-        if isinstance(branch, dict):
-            props.update(_local(schema, branch).get("properties") or {})
-    return props
-
-
-def _bound_probes(schema: dict, node, value, path: list, out: list) -> None:
-    """Collect (path, keyword, probe-value) for every bound reachable in a row.
-
-    Walks the fixture and the schema in lockstep, so a bound at any depth is
-    probed with the value it exists to reject -- and only where a fixture
-    actually reaches it, which is also what makes the probe constructible.
-    """
-    node = _local(schema, node)
-    if not isinstance(node, dict):
-        return
-    if isinstance(value, dict):
-        for field, child in _object_props(schema, node).items():
-            if field in value:
-                _bound_probes(schema, child, value[field], path + [field], out)
-    elif isinstance(value, list):
-        # Unconditional: no collection in any family accepts a byte-identical
-        # duplicate element. Reading `uniqueItems` off the node first would make
-        # the probe vanish with the keyword it exists to protect.
-        if value:
-            out.append((path, "no duplicate element", value + [copy.deepcopy(value[-1])]))
-        if "minItems" in node:
-            out.append((path, "minItems", []))
-        if node.get("items") is not None:
-            for i, item in enumerate(value):
-                _bound_probes(schema, node["items"], item, path + [i], out)
-    elif isinstance(value, str):
-        # Unconditional: no field in any family accepts an empty string. An
-        # absent value is a null on the wire (AD-6), never "".
-        out.append((path, "no empty string", ""))
-        if "pattern" in node:
-            out.append((path, "pattern", f"  {value}"))
-    elif isinstance(value, int) and not isinstance(value, bool):
-        # Unconditional: every integer field is typed, and none admits a
-        # negative. Both hold whether or not the node still declares the bound.
-        out.append((path, "integer, not a string", str(value)))
-        out.append((path, "no negative value", -1))
-        if "minimum" in node:
-            # The absolute probe is a CONSTANT, never only node["minimum"] - 1.
-            # Deriving it from the bound makes the assertion tautological:
-            # widening `minimum: 0` to `-999` would simply move the derived probe
-            # to -1000 and still pass, so the test could never observe the
-            # widening it exists to catch. No field in any family may admit a
-            # negative value, and that is asserted rather than read back.
-            assert node["minimum"] >= 0, (
-                f"{'/'.join(map(str, path))} declares minimum {node['minimum']!r}; "
-                f"no seed field may admit a negative value"
-            )
-            out.append((path, "minimum", node["minimum"] - 1))
-        if "maximum" in node:
-            out.append((path, "maximum", node["maximum"] + 1))
-            out.append((path, "maximum", 10**6))
-
-
-def _set_at(row: dict, path: list, value):
-    node = row
-    for step in path[:-1]:
-        node = node[step]
-    node[path[-1]] = value
-    return row
+# The four helpers this sweep is built on moved to conftest.py when story 1d
+# needed the same walk for character.v1: one owner, so a fix to the walk reaches
+# both callers. Only the fixtures and the exemption set differ per module.
 
 
 @pytest.mark.parametrize("family", FAMILIES)
@@ -1168,10 +1094,10 @@ def test_every_declared_bound_at_every_depth_is_pinned(family):
     probed: list[str] = []
     for row in VALID_ROWS[family]:
         found: list = []
-        _bound_probes(schema, schema["$defs"]["row"], row, [], found)
+        bound_probes(schema, schema["$defs"]["row"], row, [], found)
         for path, keyword, probe in found:
             where = "/".join(map(str, path))
-            broken = _set_at(copy.deepcopy(row), path, probe)
+            broken = set_at(copy.deepcopy(row), path, probe)
             assert rejects(family, broken), (
                 f"{family}: {where} declares {keyword}, but {probe!r} was accepted"
             )
