@@ -1,0 +1,25 @@
+{
+  "family": "race",
+  "rows": [
+    {
+      "slug": "dwarf",
+      "name": "Dwarf",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wood-elf",
+      "name": "Wood Elf",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "halfling",
+      "name": "Halfling",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "human",
+      "name": "Human",
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

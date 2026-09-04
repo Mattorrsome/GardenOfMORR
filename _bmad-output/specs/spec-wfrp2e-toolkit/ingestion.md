@@ -133,7 +133,7 @@ This does not remove the need for §2.4 namespacing: the lookup key must still b
 | `Combat.md` | WFRPCore (Ch. VI) → `WFRPCore:6-x` | Header |
 | `Fear, Terror and Insanity.md` | WFRPCore (Ch. IX) → `WFRPCore:9-x` | Header (added — §2.16) |
 | `Magic.md` | WFRPCore (Ch. VII–VIII), with NDM and OWB regions marked inline | Header |
-| `Creature Careers.md` | WFRPCore | In-body, line 10 |
+| `Creature Careers.md` | **Mixed** — WFRPCore, *then* OWB, *then* NDM, each an inline section | In-body, line 10 default + two inline `**Source:**` markers (story 4) |
 | `Equipment.md` | **Mixed** — WFRPCore (Ch. V), *except* `Chaos Armour` = OWB and `Silvered and Blessed Weapons` = NDM | Header + two inline `**Source:**` markers |
 | `Vampire Rules.md` | **NDM, entire file** → `NDM:7-x` | Header |
 | `Monster Optional Hit Location Tables.md` | **OWB** (Appendix III) → `OWB:AP-x` | Header |

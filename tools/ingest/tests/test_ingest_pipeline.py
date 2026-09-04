@@ -66,9 +66,17 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     assert source_book_slugs == {"wfrp-core", "nights-dark-masters", "old-world-bestiary"}
     insanity_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "insanity"}
     assert len(insanity_slugs) == 20  # story 3: the 20 disorders, real registry assignments
-    # An exact total, not just the two per-family subsets above -- an
-    # assignment landing under an unexpected family would otherwise pass.
-    assert len(registry["assignments"]) == len(source_book_slugs) + len(insanity_slugs) == 23
+    race_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "race"}
+    assert race_slugs == {"dwarf", "wood-elf", "halfling", "human"}  # story 4
+    career_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "career"}
+    assert len(career_slugs) == 113  # story 4: 60 Basic + 53 Advanced
+    creature_career_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "creature_career"}
+    assert len(creature_career_slugs) == 9  # story 4
+    # An exact total, not just the per-family subsets above -- an assignment
+    # landing under an unexpected family would otherwise pass.
+    assert len(registry["assignments"]) == (
+        len(source_book_slugs) + len(insanity_slugs) + len(race_slugs) + len(career_slugs) + len(creature_career_slugs)
+    ) == 149
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):

@@ -1118,7 +1118,7 @@ Main: WS +20%, BS +20%, S +10%, T +20%, Ag +15%, Int +15%, WP +20% | Secondary: 
 **Skills:** Academic Knowledge (History or Necromancy), Common Knowledge (the Empire), Concealment, Dodge Blow, Follow Trail, Perception, Scale Sheer Surface, Shadowing, Search, Silent Move, Speak Language (Classical)
 **Talents:** Mighty Shot or Rapid Reload, Specialist Weapon Group (Crossbow), Stout-hearted, Strike Mighty Blow, Strike to Injure, Tunnel Rat
 **Trappings:** Repeater Crossbow with 10 Bolts, Medium Armour (Full Mail Armour), Blessed Water, 4 Stakes
-**Career Entries:** Bounty Hunter, Field Warden, Ghost Strider, Knight, Scout, Tomb Robber
+**Career Entries:** Bounty Hunter, Fieldwarden, Ghost Strider, Knight, Scout, Tomb Robber
 **Career Exits:** Demagogue, Initiate, Knight, Targeteer, Witch Hunter
 
 ### VETERAN
