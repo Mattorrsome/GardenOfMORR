@@ -308,6 +308,71 @@ Once a mortal is transformed, he **adds Vampire Thrall to his career exits**. A 
 > - **Counts:** bodies deform into a bestial state. **Their claws gain the Impact Quality**, but they take **-10% to Weapon Skill when not using their Natural Weapons** and **the same penalty when using any skill requiring fine manipulation**.
 > - **Lords:** so deformed they **can no longer wear armour**. They acquire **Armoured Skin** on entering the career, giving **3 Armour Points to all locations**.
 
+#### Thrall (Advanced, Special Requirement)
+
+**Special Requirement: You must be a Vampire to enter this career.**
+
+| WS | BS | S | T | Ag | Int | WP | Fel |
+|---|---|---|---|---|---|---|---|
+| +10% | — | +20% | +15% | +20% | +10% | +10% | +10% |
+
+| A | W | SB | TB | M | Mag | IP | FP |
+|---|---|---|---|---|---|---|---|
+| — | +5 | — | — | — | — | — | — |
+
+- **Skills:** Command, Common Knowledge (any two), Dodge Blow, Magical Sense, Perception, Search, Speak Language (any two), Torture — **plus by bloodline:**
+  - **Blood Dragon:** Academic Knowledge (Genealogy/Heraldry, History, Strategy/Tactics), Charm, Evaluate, Gossip, Intimidate, Ride, Scale Sheer Surface
+  - **Lahmian:** Academic Knowledge (the Arts, Genealogy/Heraldry, History, Necromancy, Philosophy), Channelling, Charm, Concealment, Disguise, Evaluate, Gossip, Haggle, Intimidate, Performer (any two), Prepare Poison, Read/Write, Ride, Scale Sheer Surface, Shadowing, Silent Move, Speak Arcane Language (Magick)
+  - **Necrarch:** Academic Knowledge (Astronomy, Genealogy/Heraldry, History, Magic, Necromancy), Channelling, Charm, Concealment, Evaluate, Gossip, Intimidate, Prepare Poison, Read/Write, Ride, Shadowing, Silent Move, Sleight of Hand, Speak Arcane Language (Magick)
+  - **Strigoi:** Concealment
+  - **Von Carstein:** Academic Knowledge (Genealogy/Heraldry, History, Necromancy), Channelling, Charm, Evaluate, Gossip, Intimidate, Ride, Scale Sheer Surface, Shadowing, Speak Arcane Language (Magick)
+  - **Independent:** Charm, Concealment, Disguise, Evaluate, Gossip, Intimidate, Scale Sheer Surface, Shadowing, Silent Move
+- **Talents:** By bloodline. **Independent Vampires gain no talents from the Thrall career.**
+  - **Blood Dragon:** Disarm, Lightning Parry, Specialist Weapon Group (Cavalry, Two-handed), Strike Mighty Blow, Strike to Injure, Strike to Stun
+  - **Lahmian:** Dark Magic, Etiquette, Petty Magic (Arcane), Public Speaking, Quick Draw, Schemer, Specialist Weapon Group (Parrying)
+  - **Necrarch:** Aethyric Attunement, Dark Lore (Necromancy), Dark Magic, Fast Hands, Lesser Magic (any two), Meditation, Petty Magic (Arcane)
+  - **Strigoi:** Frenzy, Rover, Strike Mighty Blow
+  - **Von Carstein:** Dark Magic, Disarm, Master Orator, Petty Magic (Arcane), Public Speaking, Schemer, Specialist Weapon Group (Fencing, Parrying)
+- **Trappings:** None
+- **Career Entries:** Any
+- **Career Exits:** Vampire Count\*
+
+\* *Vampires retain the career exits of their last non-Vampire career.*
+
+#### Vampire Count
+
+| WS | BS | S | T | Ag | Int | WP | Fel |
+|---|---|---|---|---|---|---|---|
+| +20% | +10% | +25% | +20% | +20% | +15% | +20% | +15% |
+
+| A | W | SB | TB | M | Mag | IP | FP |
+|---|---|---|---|---|---|---|---|
+| +2 | +7 | — | — | — | +2 | — | — |
+
+- **Skills:** Academic Knowledge (any two), Common Knowledge (any one), Charm, Command, Concealment, Dodge Blow, Evaluate, Follow Trail *or* Shadowing, Gossip, Heal, Intimidate, Perception, Read/Write, Ride, Scale Sheer Surface, Search, Secret Language (any), Silent Move, Speak Language (any three), Torture
+- **Talents:** Aethyric Attunement *or* Sixth Sense, Dark Lore (any) *or* Strike Mighty Blow, Dark Magic, Menacing, Petty Magic (Arcane) *or* Specialist Weapon Group (any), Public Speaking, Quick Draw *or* Swashbuckler, Schemer, Seasoned Traveller *or* Tunnel Rat
+- **Trappings:** Evil Laugh, 1 Magical Item, 1d10 Trusted Followers, 1,000 gc worth of Jewellery, Sizeable Lair (Keep, Manor House, Large Crypt, Citadel, Spire or similar), Rampant Megalomania, 1,000 gc
+- **Career Entries:** Thrall
+- **Career Exits:** Vampire Lord\*
+
+\* *Vampires retain the career exits of their last non-Vampire career.*
+
+#### Vampire Lord
+
+| WS | BS | S | T | Ag | Int | WP | Fel |
+|---|---|---|---|---|---|---|---|
+| +35% | +20% | +30% | +30% | +30% | +30% | +35% | +30% |
+
+| A | W | SB | TB | M | Mag | IP | FP |
+|---|---|---|---|---|---|---|---|
+| +3 | +11 | — | — | — | +3 | — | — |
+
+- **Skills:** Academic Knowledge (any four), Charm, Command, Common Knowledge (any four), Concealment, Evaluate, Follow Trail, Intimidate, Navigation, Perception, Prepare Poison, Ride, Scale Sheer Surface, Search, Secret Language (any one), Secret Signs (any one), Shadowing, Silent Move, Sleight of Hand, Speak Language (any four)
+- **Talents:** Alley Cat *or* Rover, Arcane Lore (any one) *or* Strike to Injure, Armoured Casting *or* Sturdy, Contortionist, Disarm, Etiquette, Fast Hands *or* Lightning Parry, Fearless, Lesser Magic (any four), Master Orator, Meditation *or* Specialist Weapon Group (any one), Resistance to Magic, Resistance to Poison, Strike to Stun, Unsettling
+- **Trappings:** Army of Undead, Ambition beyond Possibility, Control over the Fate of Kings and Empires, 2d10 Fanatical Devotees, Enormous Lair (Palace, Castle, Labyrinth, Stronghold, Tower, etc.), 3 Magical Items, Pride beyond Hubris, Wealth beyond Avarice
+- **Career Entries:** Vampire Count
+- **Career Exits:** *Infamy Across The Ages*
+
 ---
 
 ### The Vampire Un-Life

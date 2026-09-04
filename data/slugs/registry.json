@@ -166,6 +166,888 @@
       "name": "Wheel of Dread and Pleasure",
       "book": "WFRPCore",
       "issued": "2026-09-03"
+    },
+    {
+      "slug": "dwarf",
+      "family": "race",
+      "name": "Dwarf",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wood-elf",
+      "family": "race",
+      "name": "Wood Elf",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "halfling",
+      "family": "race",
+      "name": "Halfling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "human",
+      "family": "race",
+      "name": "Human",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "agitator",
+      "family": "career",
+      "name": "Agitator",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "apprentice-wizard",
+      "family": "career",
+      "name": "Apprentice Wizard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bailiff",
+      "family": "career",
+      "name": "Bailiff",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "barber-surgeon",
+      "family": "career",
+      "name": "Barber-Surgeon",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "boatman",
+      "family": "career",
+      "name": "Boatman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bodyguard",
+      "family": "career",
+      "name": "Bodyguard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bone-picker",
+      "family": "career",
+      "name": "Bone Picker",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bounty-hunter",
+      "family": "career",
+      "name": "Bounty Hunter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "burgher",
+      "family": "career",
+      "name": "Burgher",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "camp-follower",
+      "family": "career",
+      "name": "Camp Follower",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "charcoal-burner",
+      "family": "career",
+      "name": "Charcoal-Burner",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "coachman",
+      "family": "career",
+      "name": "Coachman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "entertainer",
+      "family": "career",
+      "name": "Entertainer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "envoy",
+      "family": "career",
+      "name": "Envoy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "estalian-diestro",
+      "family": "career",
+      "name": "Estalian Diestro",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ferryman",
+      "family": "career",
+      "name": "Ferryman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fieldwarden",
+      "family": "career",
+      "name": "Fieldwarden",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fisherman",
+      "family": "career",
+      "name": "Fisherman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "grave-robber",
+      "family": "career",
+      "name": "Grave Robber",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hedge-wizard",
+      "family": "career",
+      "name": "Hedge Wizard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hunter",
+      "family": "career",
+      "name": "Hunter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "initiate",
+      "family": "career",
+      "name": "Initiate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "jailer",
+      "family": "career",
+      "name": "Jailer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "kislevite-kossar",
+      "family": "career",
+      "name": "Kislevite Kossar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "kithband-warrior",
+      "family": "career",
+      "name": "Kithband Warrior",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "marine",
+      "family": "career",
+      "name": "Marine",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mercenary",
+      "family": "career",
+      "name": "Mercenary",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "messenger",
+      "family": "career",
+      "name": "Messenger",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "militiaman",
+      "family": "career",
+      "name": "Militiaman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "miner",
+      "family": "career",
+      "name": "Miner",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "noble",
+      "family": "career",
+      "name": "Noble",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "norse-berserker",
+      "family": "career",
+      "name": "Norse Berserker",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "outlaw",
+      "family": "career",
+      "name": "Outlaw",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "outrider",
+      "family": "career",
+      "name": "Outrider",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "peasant",
+      "family": "career",
+      "name": "Peasant",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pit-fighter",
+      "family": "career",
+      "name": "Pit Fighter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "protagonist",
+      "family": "career",
+      "name": "Protagonist",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rat-catcher",
+      "family": "career",
+      "name": "Rat Catcher",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "roadwarden",
+      "family": "career",
+      "name": "Roadwarden",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rogue",
+      "family": "career",
+      "name": "Rogue",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "runebearer",
+      "family": "career",
+      "name": "Runebearer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "scribe",
+      "family": "career",
+      "name": "Scribe",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "seaman",
+      "family": "career",
+      "name": "Seaman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "servant",
+      "family": "career",
+      "name": "Servant",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shieldbreaker",
+      "family": "career",
+      "name": "Shieldbreaker",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "smuggler",
+      "family": "career",
+      "name": "Smuggler",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "soldier",
+      "family": "career",
+      "name": "Soldier",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "squire",
+      "family": "career",
+      "name": "Squire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "student",
+      "family": "career",
+      "name": "Student",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "thief",
+      "family": "career",
+      "name": "Thief",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "thug",
+      "family": "career",
+      "name": "Thug",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "toll-keeper",
+      "family": "career",
+      "name": "Toll Keeper",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tomb-robber",
+      "family": "career",
+      "name": "Tomb Robber",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tradesman",
+      "family": "career",
+      "name": "Tradesman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "troll-slayer",
+      "family": "career",
+      "name": "Troll Slayer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "vagabond",
+      "family": "career",
+      "name": "Vagabond",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "valet",
+      "family": "career",
+      "name": "Valet",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "watchman",
+      "family": "career",
+      "name": "Watchman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "woodsman",
+      "family": "career",
+      "name": "Woodsman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "zealot",
+      "family": "career",
+      "name": "Zealot",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "anointed-priest",
+      "family": "career",
+      "name": "Anointed Priest",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "artisan",
+      "family": "career",
+      "name": "Artisan",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "assassin",
+      "family": "career",
+      "name": "Assassin",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "captain",
+      "family": "career",
+      "name": "Captain",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cat-burglar",
+      "family": "career",
+      "name": "Cat Burglar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "champion",
+      "family": "career",
+      "name": "Champion",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "charlatan",
+      "family": "career",
+      "name": "Charlatan",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "courtier",
+      "family": "career",
+      "name": "Courtier",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "crime-lord",
+      "family": "career",
+      "name": "Crime Lord",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "daemon-slayer",
+      "family": "career",
+      "name": "Daemon Slayer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "demagogue",
+      "family": "career",
+      "name": "Demagogue",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "duellist",
+      "family": "career",
+      "name": "Duellist",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "engineer",
+      "family": "career",
+      "name": "Engineer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "explorer",
+      "family": "career",
+      "name": "Explorer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fence",
+      "family": "career",
+      "name": "Fence",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flagellant",
+      "family": "career",
+      "name": "Flagellant",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "friar",
+      "family": "career",
+      "name": "Friar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ghost-strider",
+      "family": "career",
+      "name": "Ghost Strider",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "giant-slayer",
+      "family": "career",
+      "name": "Giant Slayer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "guild-master",
+      "family": "career",
+      "name": "Guild Master",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "herald",
+      "family": "career",
+      "name": "Herald",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "high-priest",
+      "family": "career",
+      "name": "High Priest",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "highwayman",
+      "family": "career",
+      "name": "Highwayman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "innkeeper",
+      "family": "career",
+      "name": "Innkeeper",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "interrogator",
+      "family": "career",
+      "name": "Interrogator",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "journeyman-wizard",
+      "family": "career",
+      "name": "Journeyman Wizard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "judicial-champion",
+      "family": "career",
+      "name": "Judicial Champion",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "knight",
+      "family": "career",
+      "name": "Knight",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "knight-of-the-inner-circle",
+      "family": "career",
+      "name": "Knight of the Inner Circle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "master-thief",
+      "family": "career",
+      "name": "Master Thief",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "master-wizard",
+      "family": "career",
+      "name": "Master Wizard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mate",
+      "family": "career",
+      "name": "Mate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "merchant",
+      "family": "career",
+      "name": "Merchant",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "minstrel",
+      "family": "career",
+      "name": "Minstrel",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "navigator",
+      "family": "career",
+      "name": "Navigator",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "noble-lord",
+      "family": "career",
+      "name": "Noble Lord",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "outlaw-chief",
+      "family": "career",
+      "name": "Outlaw Chief",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "physician",
+      "family": "career",
+      "name": "Physician",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pistolier",
+      "family": "career",
+      "name": "Pistolier",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "politician",
+      "family": "career",
+      "name": "Politician",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "priest",
+      "family": "career",
+      "name": "Priest",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "racketeer",
+      "family": "career",
+      "name": "Racketeer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "scholar",
+      "family": "career",
+      "name": "Scholar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "scout",
+      "family": "career",
+      "name": "Scout",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sea-captain",
+      "family": "career",
+      "name": "Sea Captain",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sergeant",
+      "family": "career",
+      "name": "Sergeant",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spy",
+      "family": "career",
+      "name": "Spy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "steward",
+      "family": "career",
+      "name": "Steward",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "targeteer",
+      "family": "career",
+      "name": "Targeteer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "vampire-hunter",
+      "family": "career",
+      "name": "Vampire Hunter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "veteran",
+      "family": "career",
+      "name": "Veteran",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "witch-hunter",
+      "family": "career",
+      "name": "Witch Hunter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wizard-lord",
+      "family": "career",
+      "name": "Wizard Lord",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "brute",
+      "family": "creature_career",
+      "name": "Brute",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sneak",
+      "family": "creature_career",
+      "name": "Sneak",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "chief",
+      "family": "creature_career",
+      "name": "Chief",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "apprentice-shaman",
+      "family": "creature_career",
+      "name": "Apprentice Shaman",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shaman",
+      "family": "creature_career",
+      "name": "Shaman",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shaman-lord",
+      "family": "creature_career",
+      "name": "Shaman Lord",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "thrall",
+      "family": "creature_career",
+      "name": "Thrall",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "vampire-count",
+      "family": "creature_career",
+      "name": "Vampire Count",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "vampire-lord",
+      "family": "creature_career",
+      "name": "Vampire Lord",
+      "book": "NDM",
+      "issued": "2026-09-04"
     }
   ],
   "tombstones": []

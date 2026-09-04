@@ -1,0 +1,371 @@
+"""``Careers List Core.md`` parser (story 4, data-model.md §1.2).
+
+113 careers -- 60 Basic before the `## Advanced Careers` heading, 53
+Advanced after, both counts asserted here (a heading regression must fail
+loudly rather than silently emit zero Advanced careers) before
+``ingest.py``'s manifest-count loop asserts them again against
+``data/manifest/manifest.json``.
+
+Also builds ``race.seed.json`` and the per-career ``RaceRestriction`` map
+from Table 2-5 (`Character Rules Summary.md`) -- the same table names the
+four races in their final corpus-consistent form and is the only place
+either fact comes from. Table 2-5 only ever lists the 60 Basic careers (a
+character's *starting* career), so ``RaceRestriction`` is null for every
+Advanced career -- never derived from a Note's prose, which the corpus
+prints for 17 careers of either type but which is stored verbatim and
+never parsed.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from assertions import slugify
+from choice_groups import split_choice_groups, split_top_level
+from errors import IngestError
+from pipe_tables import extract_pipe_table
+from registry import Ask, SlugRegistry
+
+FAMILY = "career"
+SOURCE_FILE = "Careers List Core.md"
+RACE_SOURCE_FILE = "Character Rules Summary.md"
+
+EXPECTED_BASIC_COUNT = 60
+EXPECTED_ADVANCED_COUNT = 53
+
+# The one career with a real mechanical entry gate (Careers List Core.md:778)
+# -- no requirement DSL for the other 16 Note strings, per the spec.
+REQUIRES_INSANITY = "Flagellant"
+
+_ADVANCED_HEADING = "## Advanced Careers"
+_HEADING = re.compile(r"^### (.+)$")
+_FIELD = re.compile(r"^\*\*([A-Za-z ]+):\*\*\s*(.*)$")
+_ADVANCE_LINE = re.compile(r"^Main:\s*(.*?)\s*\|\s*Secondary:\s*(.*)$")
+_ADVANCE_TERM = re.compile(r"^([A-Za-z]+)\s*\+(\d+)%?$")
+_PAREN = re.compile(r"^(.*?)\((.*)\)\s*$")
+_LEADING_INT = re.compile(r"^(\d[\d,]*)\s+(.*)$")
+
+_RACE_TABLE_HEADING = "### Table 2-5: Starting Career"
+# Table 2-5's own four column headers, already in the corpus-consistent
+# final form (ingestion.md §2.5) -- nothing later re-derives these names.
+RACE_NAMES = ["Dwarf", "Wood Elf", "Halfling", "Human"]
+
+_MINOR_WORDS = {"of", "the", "a", "an", "and", "or", "in"}
+_MISSING = "—"  # em dash: "no restriction" / "not advanced" / "not a career"
+
+
+def read_lines(path: Path) -> list[str]:
+    try:
+        return path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise IngestError(f"{path}: could not read source file: {exc}") from exc
+
+
+def _display_name(all_caps: str) -> str:
+    """``Careers List Core.md`` prints every heading in full capitals
+    (`KNIGHT OF THE INNER CIRCLE`), but every other reference to a career in
+    the same document -- Table 2-5, Career Entries/Exits -- uses ordinary
+    title case with minor words (`of`, `the`, ...) lowercase unless they
+    open or close the name (`Knight of the Inner Circle`). Verified against
+    every one of the 113 headings: converting this way and then matching
+    case-insensitively against the document's own Career Entries/Exits
+    text produces zero mismatches, so this is the name the slug and the
+    cross-reference checks both key on."""
+    words = all_caps.split(" ")
+    out_words = []
+    for i, word in enumerate(words):
+        parts = word.split("-")
+        cased = []
+        for j, part in enumerate(parts):
+            lower = part.lower()
+            is_edge = (i == 0 and j == 0) or (i == len(words) - 1 and j == len(parts) - 1)
+            cased.append(lower.capitalize() if (is_edge or lower not in _MINOR_WORDS) else lower)
+        out_words.append("-".join(cased))
+    return " ".join(out_words)
+
+
+# --- skill / talent / trapping option builders (shared with creature_career.py) --
+
+
+def build_skill_option(option: str) -> dict:
+    """`Name (Spec)` -> one skill option, the parenthetical preserved whole
+    as the specialisation -- `Speak Language (Breton or Tilean)` stays one
+    skill, `specialisation: "Breton or Tilean"` verbatim, because
+    `skillOption` has a dedicated field to hold it (Boundaries)."""
+    m = _PAREN.match(option)
+    if m:
+        return {"skillSlug": slugify(m.group(1).rstrip()), "specialisation": m.group(2).strip()}
+    return {"skillSlug": slugify(option), "specialisation": None}
+
+
+def _expand_talent_option(option: str) -> list[str]:
+    """A talent's parenthetical top-level `or` expands into multiple full
+    talent names -- `Specialist Weapon Group (Flail or Two-handed Weapon)`
+    becomes two names, because `talentOptions` items are bare slugs with no
+    specialisation field to hold a choice the way a skill option can
+    (Boundaries, Design Notes: the load-bearing subtlety of this story)."""
+    m = _PAREN.match(option)
+    if not m:
+        return [option]
+    prefix, inner = m.group(1).rstrip(), m.group(2)
+    variants = split_top_level(inner, " or ")
+    if len(variants) == 1:
+        return [option]
+    return [f"{prefix} ({variant.strip()})" for variant in variants]
+
+
+def build_talent_group(raw_options: list[str]) -> list[str]:
+    """One talent choice group's bare slugs, expanding any parenthetical
+    `or` in any option into multiple full-name slugs (flattened into this
+    same group -- the printed choice is still "pick exactly one")."""
+    slugs: list[str] = []
+    for option in raw_options:
+        for name in _expand_talent_option(option):
+            slugs.append(slugify(name))
+    return slugs
+
+
+def build_trapping_option(text: str) -> dict:
+    """`text` verbatim; `quantity` only from a leading literal digit
+    immediately followed by whitespace -- `3 Torches` -> 3, `One set of
+    Good Craftsmanship Clothes` -> null (spelled out, no leading digit),
+    `2d10 leaflets` -> null (the digit is not followed by whitespace, so
+    the dice notation never matches). Never defaulted to 1 (Boundaries).
+
+    Three trappings print a leading count outside the schema's own 1-100
+    quantity bound -- `1,000 gc in coin and trade goods` (Explorer,
+    Merchant) and `500 gc` (Noble Lord), all currency sums, not physical
+    item counts. The schema is frozen (Ask First), so an out-of-range
+    printed count is treated the same as a spelled-out one: `text` still
+    carries it verbatim, `quantity` stays null rather than failing schema
+    validation or inventing a wider bound."""
+    text = text.strip()
+    m = _LEADING_INT.match(text)
+    quantity = None
+    if m:
+        value = int(m.group(1).replace(",", ""))
+        if 1 <= value <= 100:
+            quantity = value
+    return {"text": text, "trappingSlug": None, "quantity": quantity}
+
+
+# --- Table 2-5: the four races plus the per-career restriction map ----------
+
+
+RACE_FAMILY = "race"
+
+
+def build_race_rows(book: str, registry: SlugRegistry, issued: str) -> tuple[list[dict], dict[str, str]]:
+    """The four `race` rows, Table 2-5's own column order (data-model.md
+    §2.2), through the registry exactly like `insanity`'s rows were (Code
+    Map's Reuse note) -- not a bare `slugify` shortcut, so a future
+    collision still resolves through AD-4's precedence rule rather than
+    silently taking the bare candidate. Also returns the name -> slug map
+    `build_race_restrictions`'s names are resolved through."""
+    asks = [Ask(family=RACE_FAMILY, book=book, name=name, candidate_slug=slugify(name)) for name in RACE_NAMES]
+    slugs = registry.assign_all(asks, issued)
+    rows = [{"slug": slug, "name": name, "sourceBook": book} for name, slug in zip(RACE_NAMES, slugs)]
+    name_to_slug = dict(zip(RACE_NAMES, slugs))
+    return rows, name_to_slug
+
+
+def build_race_restrictions(lines: list[str]) -> dict[str, list[str] | None]:
+    """Career (display) name -> the race *names* Table 2-5 allows (resolved
+    to slugs by the caller, once `build_race_rows` has actually assigned
+    them), or None where every column carries a value (no restriction). A
+    career absent from this map (every Advanced career -- Table 2-5 only
+    ever lists a *starting* career) is not the same as an explicit None;
+    the caller treats a missing key the same as an unrestricted career."""
+    start = None
+    for i, line in enumerate(lines):
+        if line.strip() == _RACE_TABLE_HEADING:
+            start = i
+            break
+    if start is None:
+        raise IngestError(f"heading {_RACE_TABLE_HEADING!r} not found in {RACE_SOURCE_FILE}")
+
+    idx = start
+    while idx < len(lines) and not lines[idx].strip().startswith("|"):
+        idx += 1
+    rows = extract_pipe_table(lines, idx)
+    header = rows[0]
+    if header[1:] != RACE_NAMES:
+        raise IngestError(
+            f"Table 2-5 header {header!r} does not match the expected race columns {RACE_NAMES!r}"
+        )
+
+    restrictions: dict[str, list[str] | None] = {}
+    for row in rows[1:]:
+        name = row[0]
+        allowed = [RACE_NAMES[i] for i, cell in enumerate(row[1:]) if cell.strip() != _MISSING]
+        if not allowed:
+            raise IngestError(f"Table 2-5: {name!r} has no race column with a value at all")
+        restrictions[name] = allowed if len(allowed) < len(RACE_NAMES) else None
+    return restrictions
+
+
+# --- Careers List Core.md extraction ----------------------------------------
+
+
+def _resolved_names(raw: str, known: dict[str, str]) -> list[str]:
+    """Comma-separated career names -> the ones that actually resolve
+    against ``known`` (case-insensitive). A handful of real printed
+    entries are deliberately not a career list at all -- `None (Starting
+    Career Only)`, `(Wide range of basic warrior careers)`, Daemon
+    Slayer's flavour exit `Glorious death` -- and are silently dropped
+    rather than forced through the symmetry check or stored as a bogus
+    career-graph edge; anything else that fails to resolve is a genuine
+    corpus defect, fixed at the source (Boundaries), not special-cased
+    here."""
+    names = []
+    for token in raw.split(","):
+        token = token.strip()
+        if not token:
+            continue
+        real = known.get(token.lower())
+        if real is not None:
+            names.append(real)
+    return names
+
+
+def _parse_advance_line(line: str, name: str) -> list[dict]:
+    m = _ADVANCE_LINE.match(line.strip())
+    if not m:
+        raise IngestError(f"{name}: Advance Scheme line does not match 'Main: ... | Secondary: ...': {line!r}")
+    advances = []
+    for half in (m.group(1), m.group(2)):
+        if not half.strip():
+            continue
+        for term in split_top_level(half, ","):
+            term = term.strip()
+            tm = _ADVANCE_TERM.match(term)
+            if not tm:
+                raise IngestError(f"{name}: advance term {term!r} does not match 'STAT +N[%]'")
+            advances.append({"stat": tm.group(1), "value": int(tm.group(2))})
+    return advances
+
+
+def extract_careers(lines: list[str]) -> list[dict]:
+    """One dict per career, in source order, with the Basic/Advanced split
+    asserted here against a literal 60/53 -- a heading regression must
+    fail the ingest rather than silently emit zero Advanced careers."""
+    split_idx = None
+    for i, line in enumerate(lines):
+        if line.strip() == _ADVANCED_HEADING:
+            split_idx = i
+            break
+    if split_idx is None:
+        raise IngestError(f"heading {_ADVANCED_HEADING!r} not found")
+
+    heading_idx = [i for i, line in enumerate(lines) if _HEADING.match(line)]
+    heading_idx.append(len(lines))
+
+    careers = []
+    for k in range(len(heading_idx) - 1):
+        start, end = heading_idx[k], heading_idx[k + 1]
+        block = lines[start:end]
+        name = _display_name(block[0][4:].strip())
+        career_type = "Basic" if start < split_idx else "Advanced"
+
+        fields: dict[str, str] = {}
+        advance_line = None
+        for line in block[1:]:
+            if line.startswith("Main:"):
+                advance_line = line
+                continue
+            m = _FIELD.match(line)
+            if m:
+                fields[m.group(1)] = m.group(2).strip()
+
+        if "Description" not in fields:
+            raise IngestError(f"{name}: no **Description:** line")
+        if advance_line is None:
+            raise IngestError(f"{name}: no Advance Scheme line")
+
+        careers.append(
+            {
+                "name": name,
+                "type": career_type,
+                "description": fields["Description"],
+                "note": fields.get("Note"),
+                "advances": _parse_advance_line(advance_line, name),
+                "skills_raw": fields.get("Skills", ""),
+                "talents_raw": fields.get("Talents", ""),
+                "trappings_raw": fields.get("Trappings", ""),
+                "entries_raw": fields.get("Career Entries", ""),
+                "exits_raw": fields.get("Career Exits", ""),
+            }
+        )
+
+    basic_count = sum(1 for c in careers if c["type"] == "Basic")
+    advanced_count = sum(1 for c in careers if c["type"] == "Advanced")
+    if basic_count != EXPECTED_BASIC_COUNT or advanced_count != EXPECTED_ADVANCED_COUNT:
+        raise IngestError(
+            f"expected {EXPECTED_BASIC_COUNT} Basic and {EXPECTED_ADVANCED_COUNT} Advanced careers, "
+            f"got {basic_count} Basic and {advanced_count} Advanced -- the {_ADVANCED_HEADING!r} "
+            "heading split point may have moved"
+        )
+    return careers
+
+
+def assert_entries_exits_symmetry(raw_careers: list[dict], known: dict[str, str]) -> None:
+    """For every career A whose text lists `Career Entries: B`, B's `Career
+    Exits` must include A (Boundaries) -- checked here on the resolved
+    career-name lists only; informal entries/exits text that never names a
+    real career (see `_resolved_names`) carries nothing to check."""
+    exits_by_name = {c["name"]: set(_resolved_names(c["exits_raw"], known)) for c in raw_careers}
+    for c in raw_careers:
+        for entry_name in _resolved_names(c["entries_raw"], known):
+            if c["name"] not in exits_by_name.get(entry_name, set()):
+                raise IngestError(
+                    f"{c['name']}: Career Entries names {entry_name!r}, but {entry_name}'s "
+                    f"Career Exits does not include {c['name']!r}"
+                )
+
+
+def build(
+    career_lines: list[str], race_lines: list[str], book: str, registry: SlugRegistry, issued: str
+) -> tuple[list[dict], list[dict]]:
+    raw_careers = extract_careers(career_lines)
+    known = {c["name"].lower(): c["name"] for c in raw_careers}
+    assert_entries_exits_symmetry(raw_careers, known)
+
+    race_rows, race_name_to_slug = build_race_rows(book, registry, issued)
+    restriction_names = build_race_restrictions(race_lines)
+
+    asks = [Ask(family=FAMILY, book=book, name=c["name"], candidate_slug=slugify(c["name"])) for c in raw_careers]
+    slugs = registry.assign_all(asks, issued)
+    career_name_to_slug = {c["name"]: slug for c, slug in zip(raw_careers, slugs)}
+
+    rows = []
+    for c, slug in zip(raw_careers, slugs):
+        allowed_names = restriction_names.get(c["name"]) if c["type"] == "Basic" else None
+        race_restriction = [race_name_to_slug[n] for n in allowed_names] if allowed_names is not None else None
+        skill_options = [
+            [build_skill_option(option) for option in group] for group in split_choice_groups(c["skills_raw"])
+        ]
+        talent_options = [build_talent_group(group) for group in split_choice_groups(c["talents_raw"])]
+        trapping_options = [
+            [build_trapping_option(option) for option in group]
+            for group in split_choice_groups(c["trappings_raw"])
+        ]
+        exits = [career_name_to_slug[name] for name in _resolved_names(c["exits_raw"], known)]
+        rows.append(
+            {
+                "slug": slug,
+                "name": c["name"],
+                "type": c["type"],
+                "description": c["description"],
+                "note": c["note"],
+                "raceRestriction": race_restriction,
+                "requiresInsanity": c["name"] == REQUIRES_INSANITY,
+                "advances": c["advances"],
+                "skillOptions": skill_options,
+                "talentOptions": talent_options,
+                "trappingOptions": trapping_options,
+                "exits": exits,
+                "sourceBook": book,
+            }
+        )
+    return rows, race_rows

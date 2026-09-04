@@ -1,0 +1,1460 @@
+{
+  "family": "creature_career",
+  "rows": [
+    {
+      "slug": "brute",
+      "name": "Brute",
+      "description": "Brutes are lethally tough monsters. They have proved themselves in battle and defeated many rivals. Some are born leaders, while others are just dumb muscle. Brutes tend to stand out from the crowd. They are large, often scarred, and heavily armed. Many carry grisly trophies from previous victories.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 20
+        },
+        {
+          "stat": "BS",
+          "value": 10
+        },
+        {
+          "stat": "S",
+          "value": 15
+        },
+        {
+          "stat": "T",
+          "value": 15
+        },
+        {
+          "stat": "Ag",
+          "value": 15
+        },
+        {
+          "stat": "WP",
+          "value": 15
+        },
+        {
+          "stat": "Fel",
+          "value": 10
+        },
+        {
+          "stat": "A",
+          "value": 1
+        },
+        {
+          "stat": "W",
+          "value": 6
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "consume-alcohol",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "command",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "evaluate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "dodge-blow",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "intimidate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "search",
+            "specialisation": null
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "street-fighting"
+        ],
+        [
+          "strike-mighty-blow"
+        ],
+        [
+          "strike-to-injure"
+        ],
+        [
+          "specialist-weapon-group-flail",
+          "specialist-weapon-group-two-handed"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Medium Armour (Mail Shirt and Leather Jack)",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Flail",
+            "trappingSlug": null,
+            "quantity": null
+          },
+          {
+            "text": "Two-handed Weapon",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [
+        "chief"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sneak",
+      "name": "Sneak",
+      "description": "Sneaks are scouts and skirmishers, the eyes and ears of their tribes. They use stealth to reconnoitre and gather information. Sneaks prefer guerrilla tactics, excelling at hit and run attacks. They are sometimes used as assassins and many are skilled poisoners.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 10
+        },
+        {
+          "stat": "BS",
+          "value": 20
+        },
+        {
+          "stat": "S",
+          "value": 10
+        },
+        {
+          "stat": "T",
+          "value": 10
+        },
+        {
+          "stat": "Ag",
+          "value": 20
+        },
+        {
+          "stat": "Int",
+          "value": 10
+        },
+        {
+          "stat": "WP",
+          "value": 15
+        },
+        {
+          "stat": "A",
+          "value": 1
+        },
+        {
+          "stat": "W",
+          "value": 4
+        }
+      ],
+      "skillOptions": [],
+      "talentOptions": [],
+      "trappingOptions": [],
+      "exits": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "chief",
+      "name": "Chief",
+      "description": "Chiefs are powerful monsters and leaders of their kind. They command warbands ranging in size from a dozen to several hundred. While they retain their positions through strength and ruthlessness, the best chiefs are also canny.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 30
+        },
+        {
+          "stat": "BS",
+          "value": 20
+        },
+        {
+          "stat": "S",
+          "value": 20
+        },
+        {
+          "stat": "T",
+          "value": 20
+        },
+        {
+          "stat": "Ag",
+          "value": 35
+        },
+        {
+          "stat": "Int",
+          "value": 15
+        },
+        {
+          "stat": "WP",
+          "value": 20
+        },
+        {
+          "stat": "Fel",
+          "value": 20
+        },
+        {
+          "stat": "A",
+          "value": 2
+        },
+        {
+          "stat": "W",
+          "value": 8
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Strategy/Tactics"
+          }
+        ],
+        [
+          {
+            "skillSlug": "command",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "dodge-blow",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "evaluate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "intimidate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "outdoor-survival",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "scale-sheer-surface",
+            "specialisation": null
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "disarm",
+          "quick-draw"
+        ],
+        [
+          "lightning-parry"
+        ],
+        [
+          "menacing"
+        ],
+        [
+          "sixth-sense",
+          "very-resilient"
+        ],
+        [
+          "specialist-weapon-group-any-two"
+        ],
+        [
+          "strike-mighty-blow"
+        ],
+        [
+          "strike-to-stun"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Medium Armour (Full Mail Armour)",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Shield",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Warband",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "apprentice-shaman",
+      "name": "Apprentice Shaman",
+      "description": "The touch of magic is rarely a welcome one amongst the monstrous tribes. Those with magical aptitude are often driven mad by unsettling dreams and their strange behaviour can lead to their deaths at the hands of superstitious tribesman. A few learn to cast minor spells in a manner akin to the hedge wizards of the Empire. The best of these candidates are taken as apprentices by tribal shamans. While this does safeguard them against murder, they become virtual slaves of their shamans and must endure years of pain and humiliation before finishing their apprenticeships. If they survive the experience, they have taken the first step on a path to power among their tribe.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 5
+        },
+        {
+          "stat": "BS",
+          "value": 5
+        },
+        {
+          "stat": "T",
+          "value": 5
+        },
+        {
+          "stat": "Ag",
+          "value": 5
+        },
+        {
+          "stat": "Int",
+          "value": 10
+        },
+        {
+          "stat": "WP",
+          "value": 10
+        },
+        {
+          "stat": "Fel",
+          "value": 10
+        },
+        {
+          "stat": "W",
+          "value": 2
+        },
+        {
+          "stat": "Mag",
+          "value": 1
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Theology"
+          }
+        ],
+        [
+          {
+            "skillSlug": "channelling",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "charm",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "any one"
+          }
+        ],
+        [
+          {
+            "skillSlug": "gossip",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "heal",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "magical-sense",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "performer",
+            "specialisation": "Dancer, Singer"
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-arcane-language",
+            "specialisation": "Magick or Daemonic"
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "any one"
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "aethyric-attunement",
+          "meditation"
+        ],
+        [
+          "fast-hands"
+        ],
+        [
+          "divine-lore-spirits"
+        ],
+        [
+          "master-orator"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Mirror",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [
+        "shaman",
+        "sneak"
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "shaman",
+      "name": "Shaman",
+      "description": "Shamans are the key religious figures of the monstrous tribes. It is their job to act as intermediaries between the mortal realm and the spirit realm. They must drive off evil spirits, while placating benevolent ones. They have a special relationship with their tribe's tutelary spirits. Frequently ancestors, these spirits watch over the tribe and protect it, as long as the shamans show proper respect and make frequent sacrifices.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 10
+        },
+        {
+          "stat": "BS",
+          "value": 10
+        },
+        {
+          "stat": "S",
+          "value": 5
+        },
+        {
+          "stat": "T",
+          "value": 10
+        },
+        {
+          "stat": "Ag",
+          "value": 10
+        },
+        {
+          "stat": "Int",
+          "value": 15
+        },
+        {
+          "stat": "WP",
+          "value": 20
+        },
+        {
+          "stat": "Fel",
+          "value": 15
+        },
+        {
+          "stat": "W",
+          "value": 4
+        },
+        {
+          "stat": "Mag",
+          "value": 2
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "any one"
+          }
+        ],
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Theology"
+          }
+        ],
+        [
+          {
+            "skillSlug": "channelling",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "charm",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "any two"
+          }
+        ],
+        [
+          {
+            "skillSlug": "gossip",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "heal",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "intimidate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "magical-sense",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "performer",
+            "specialisation": "Dancer, Singer, Storyteller"
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-arcane-language",
+            "specialisation": "Daemonic or Magick"
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "any one"
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "petty-magic-hedge"
+        ],
+        [
+          "public-speaking"
+        ],
+        [
+          "strike-to-injure",
+          "strike-to-stun"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Kettle",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Instrument",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [
+        "brute",
+        "shaman-lord",
+        "sneak"
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "shaman-lord",
+      "name": "Shaman Lord",
+      "description": "The most powerful shamans are the shaman lords. They have mastered spirit magic and kept their tribes strong. Tribal chiefs look to them for advice on nearly everything and they treated with something approaching awe. In some tribes, shaman lords become chiefs themselves. A few become powerful enough that they dominate several tribes and have many lesser shamans in their service. Like all powerful figures in the monstrous tribes, however, shaman lords must keep an eye on ambitious subordinates and make examples of those who dare to challenge them.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 15
+        },
+        {
+          "stat": "BS",
+          "value": 15
+        },
+        {
+          "stat": "S",
+          "value": 10
+        },
+        {
+          "stat": "T",
+          "value": 15
+        },
+        {
+          "stat": "Ag",
+          "value": 15
+        },
+        {
+          "stat": "Int",
+          "value": 20
+        },
+        {
+          "stat": "WP",
+          "value": 25
+        },
+        {
+          "stat": "Fel",
+          "value": 20
+        },
+        {
+          "stat": "A",
+          "value": 1
+        },
+        {
+          "stat": "W",
+          "value": 6
+        },
+        {
+          "stat": "Mag",
+          "value": 3
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "any two"
+          }
+        ],
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Theology"
+          }
+        ],
+        [
+          {
+            "skillSlug": "channelling",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "charm",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "any two"
+          }
+        ],
+        [
+          {
+            "skillSlug": "gossip",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "heal",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "intimidate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "magical-sense",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "performer",
+            "specialisation": "Dancer, Singer, Storyteller"
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-arcane-language",
+            "specialisation": "Daemonic or Magick"
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "any two"
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "aethyric-attunement",
+          "meditation"
+        ],
+        [
+          "fearless"
+        ],
+        [
+          "lesser-magic-any-two"
+        ],
+        [
+          "mighty-missile"
+        ],
+        [
+          "strong-minded"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Magic item",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [
+        "chief"
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "thrall",
+      "name": "Thrall",
+      "description": "Vampire thralls are Vampires who have sought out a mentor, usually the Vampire who created him, to learn some measure of self-control and to understand his limitations and powers as a creature of the night. Thralls rarely drift far from their advisors, since these more powerful Vampires protect them from Vampire hunters and other enemies of Undead.\n\nYou must be a Vampire to enter this career.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 10
+        },
+        {
+          "stat": "S",
+          "value": 20
+        },
+        {
+          "stat": "T",
+          "value": 15
+        },
+        {
+          "stat": "Ag",
+          "value": 20
+        },
+        {
+          "stat": "Int",
+          "value": 10
+        },
+        {
+          "stat": "WP",
+          "value": 10
+        },
+        {
+          "stat": "Fel",
+          "value": 10
+        },
+        {
+          "stat": "W",
+          "value": 5
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "command",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "any two"
+          }
+        ],
+        [
+          {
+            "skillSlug": "dodge-blow",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "magical-sense",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "search",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "any two"
+          }
+        ],
+        [
+          {
+            "skillSlug": "torture",
+            "specialisation": null
+          }
+        ]
+      ],
+      "talentOptions": [],
+      "trappingOptions": [],
+      "exits": [
+        "vampire-count"
+      ],
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "vampire-count",
+      "name": "Vampire Count",
+      "description": "The Vampire count is nothing like the wild, bestial creature he started out as; instead, he is a patient and meticulous hunter of men. He is also a man with a plan and the means to carry it out, and he fears no rag-tag group of adventurers who think they can stop him.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 20
+        },
+        {
+          "stat": "BS",
+          "value": 10
+        },
+        {
+          "stat": "S",
+          "value": 25
+        },
+        {
+          "stat": "T",
+          "value": 20
+        },
+        {
+          "stat": "Ag",
+          "value": 20
+        },
+        {
+          "stat": "Int",
+          "value": 15
+        },
+        {
+          "stat": "WP",
+          "value": 20
+        },
+        {
+          "stat": "Fel",
+          "value": 15
+        },
+        {
+          "stat": "A",
+          "value": 2
+        },
+        {
+          "stat": "W",
+          "value": 7
+        },
+        {
+          "stat": "Mag",
+          "value": 2
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "any two"
+          }
+        ],
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "any one"
+          }
+        ],
+        [
+          {
+            "skillSlug": "charm",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "command",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "concealment",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "dodge-blow",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "evaluate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "follow-trail",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "shadowing",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "gossip",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "heal",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "intimidate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "read-write",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "scale-sheer-surface",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "search",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "secret-language",
+            "specialisation": "any"
+          }
+        ],
+        [
+          {
+            "skillSlug": "silent-move",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "any three"
+          }
+        ],
+        [
+          {
+            "skillSlug": "torture",
+            "specialisation": null
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "aethyric-attunement",
+          "sixth-sense"
+        ],
+        [
+          "dark-lore-any",
+          "strike-mighty-blow"
+        ],
+        [
+          "dark-magic"
+        ],
+        [
+          "menacing"
+        ],
+        [
+          "petty-magic-arcane",
+          "specialist-weapon-group-any"
+        ],
+        [
+          "public-speaking"
+        ],
+        [
+          "quick-draw",
+          "swashbuckler"
+        ],
+        [
+          "schemer"
+        ],
+        [
+          "seasoned-traveller",
+          "tunnel-rat"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Evil Laugh",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "1 Magical Item",
+            "trappingSlug": null,
+            "quantity": 1
+          }
+        ],
+        [
+          {
+            "text": "1d10 Trusted Followers",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "1,000 gc worth of Jewellery",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Sizeable Lair (Keep, Manor House, Large Crypt, Citadel, Spire or similar)",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Rampant Megalomania",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "1,000 gc",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [
+        "vampire-lord"
+      ],
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "vampire-lord",
+      "name": "Vampire Lord",
+      "description": "Vampire Lords are ancient by Human reckoning and have powers far beyond those of their Thralls.",
+      "advances": [
+        {
+          "stat": "WS",
+          "value": 35
+        },
+        {
+          "stat": "BS",
+          "value": 20
+        },
+        {
+          "stat": "S",
+          "value": 30
+        },
+        {
+          "stat": "T",
+          "value": 30
+        },
+        {
+          "stat": "Ag",
+          "value": 30
+        },
+        {
+          "stat": "Int",
+          "value": 30
+        },
+        {
+          "stat": "WP",
+          "value": 35
+        },
+        {
+          "stat": "Fel",
+          "value": 30
+        },
+        {
+          "stat": "A",
+          "value": 3
+        },
+        {
+          "stat": "W",
+          "value": 11
+        },
+        {
+          "stat": "Mag",
+          "value": 3
+        }
+      ],
+      "skillOptions": [
+        [
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "any four"
+          }
+        ],
+        [
+          {
+            "skillSlug": "charm",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "command",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "any four"
+          }
+        ],
+        [
+          {
+            "skillSlug": "concealment",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "evaluate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "follow-trail",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "intimidate",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "navigation",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "prepare-poison",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "scale-sheer-surface",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "search",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "secret-language",
+            "specialisation": "any one"
+          }
+        ],
+        [
+          {
+            "skillSlug": "secret-signs",
+            "specialisation": "any one"
+          }
+        ],
+        [
+          {
+            "skillSlug": "shadowing",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "silent-move",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "sleight-of-hand",
+            "specialisation": null
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "any four"
+          }
+        ]
+      ],
+      "talentOptions": [
+        [
+          "alley-cat",
+          "rover"
+        ],
+        [
+          "arcane-lore-any-one",
+          "strike-to-injure"
+        ],
+        [
+          "armoured-casting",
+          "sturdy"
+        ],
+        [
+          "contortionist"
+        ],
+        [
+          "disarm"
+        ],
+        [
+          "etiquette"
+        ],
+        [
+          "fast-hands",
+          "lightning-parry"
+        ],
+        [
+          "fearless"
+        ],
+        [
+          "lesser-magic-any-four"
+        ],
+        [
+          "master-orator"
+        ],
+        [
+          "meditation",
+          "specialist-weapon-group-any-one"
+        ],
+        [
+          "resistance-to-magic"
+        ],
+        [
+          "resistance-to-poison"
+        ],
+        [
+          "strike-to-stun"
+        ],
+        [
+          "unsettling"
+        ]
+      ],
+      "trappingOptions": [
+        [
+          {
+            "text": "Army of Undead",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Ambition beyond Possibility",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Control over the Fate of Kings and Empires",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "2d10 Fanatical Devotees",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Enormous Lair (Palace, Castle, Labyrinth, Stronghold, Tower, etc.)",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "3 Magical Items",
+            "trappingSlug": null,
+            "quantity": 3
+          }
+        ],
+        [
+          {
+            "text": "Pride beyond Hubris",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ],
+        [
+          {
+            "text": "Wealth beyond Avarice",
+            "trappingSlug": null,
+            "quantity": null
+          }
+        ]
+      ],
+      "exits": [],
+      "sourceBook": "NDM"
+    }
+  ]
+}

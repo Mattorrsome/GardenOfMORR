@@ -73,6 +73,8 @@ All these careers are from the WFRP Core book (WFRPCore):
 
 **Career Exits:** None
 
+**Source:** OWB
+
 These Careers are from the old world bestiary (OWB):
 
 ### Apprentice Shaman (Basic)
@@ -151,25 +153,15 @@ These Careers are from the old world bestiary (OWB):
 
 **Career Exits:** Chief
 
+**Source:** NDM
+
 These Careers are from Night’s Dark Masters (NDM):
 
 ### Thrall (Advanced)
 
 > "Vampire thralls are Vampires who have sought out a mentor, usually the Vampire who created him, to learn some measure of self-control and to understand his limitations and powers as a creature of the night. Thralls rarely drift far from their advisors, since these more powerful Vampires protect them from Vampire hunters and other enemies of Undead."
 
-**Special Requirement:** You must be a Vampire to enter this career.
-
-**— Thrall Advance Scheme —**
-
-| WS | BS | S | T | Ag | Int | WP | Fel |
-|:---|:---|:---|:---|:---|:---|:---|:---|
-| +15% | — | +15% | +15% | +15% | +10% | +10% | +10% |
-
-| A | W | SB | TB | M | Mag | IP | FP |
-|:---|:---|:---|:---|:---|:---|:---|:---|
-| +1 | +4 | — | — | — | +1 | — | — |
-
-**Note:** Available skills and talents for Thralls vary by bloodline (e.g., Blood Dragon, Lahmian, Necrarch, or Von Carstein).
+**Full career rules (advance scheme, skills, talents, trappings, entries, exits): see "Vampire Careers" in `Vampire Rules.md`.** This entry's own advance scheme and skill/talent lists were an incomplete early extraction and have been superseded there.
 
 ---
 
@@ -177,17 +169,7 @@ These Careers are from Night’s Dark Masters (NDM):
 
 > "The Vampire count is nothing like the wild, bestial creature he started out as; instead, he is a patient and meticulous hunter of men. He is also a man with a plan and the means to carry it out, and he fears no rag-tag group of adventurers who think they can stop him."
 
-**— Vampire Count Advance Scheme —**
-
-| WS | BS | S | T | Ag | Int | WP | Fel |
-|:---|:---|:---|:---|:---|:---|:---|:---|
-| +20% | +10% | +25% | +20% | +20% | +15% | +20% | +15% |
-
-| A | W | SB | TB | M | Mag | IP | FP |
-|:---|:---|:---|:---|:---|:---|:---|:---|
-| +2 | +7 | — | — | — | +2 | — | — |
-
-**Skills:** Academic Knowledge (any two), Common Knowledge (any one), Charm, Command, Concealment, Dodge Blow, Evaluate, Follow Trail or Shadowing, Gossip, Heal, Intimidate, Perception, Read/Write, Ride, Scale Sheer Surface, Search, Secret Language (any), Silent Move, Speak Language (any three), Torture
+**Full career rules: see "Vampire Careers" in `Vampire Rules.md`.**
 
 ---
 
@@ -195,15 +177,7 @@ These Careers are from Night’s Dark Masters (NDM):
 
 > "Vampire Lords are ancient by Human reckoning and have powers far beyond those of their Thralls."
 
-**— Vampire Lord Advance Scheme —**
-
-| WS | BS | S | T | Ag | Int | WP | Fel |
-|:---|:---|:---|:---|:---|:---|:---|:---|
-| +35% | +20% | +30% | +30% | +30% | +30% | +35% | +30% |
-
-| A | W | SB | TB | M | Mag | IP | FP |
-|:---|:---|:---|:---|:---|:---|:---|:---|
-| +3 | +11 | — | — | — | +3 | — | — |
+**Full career rules: see "Vampire Careers" in `Vampire Rules.md`.**
 
 **Skills:** Academic Knowledge (any four), Charm, Command, Common Knowledge (any four), Concealment, Evaluate, Follow Trail, Intimidate, Navigation, Perception, Prepare Poison, Ride, Scale Sheer Surface, Search, Secret Language (any one), Secret Signs (any one), Shadowing, Silent Move, Sleight of Hand, Speak Language (any four)
 

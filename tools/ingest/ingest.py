@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["jsonschema>=4.26", "referencing>=0.36"]
 # ///
-"""The ingest entrypoint (CAP-1, story 2 and 3).
+"""The ingest entrypoint (CAP-1, story 2, 3 and 4).
 
 Resolves slugs through the registry, asserts record counts against the
 manifest, validates each seed envelope against its schema, and writes
@@ -15,6 +15,12 @@ Story 3 adds the second and third parsers: ``insanity`` (whose rows
 ``random_table``'s ``WFRPCore:9-1`` points at, so it must build first) and
 ``random_table`` itself, plus the per-column contiguity and resultRef
 assertions that only make sense once entries exist.
+
+Story 4 adds ``race``, ``career`` and ``creature_career``. ``race`` builds
+before ``career`` since a career's ``raceRestriction`` needs real race
+slugs (Table 2-5); the Career Entries/Exits symmetry check and the 60/53
+heading-split count both live inside ``parsers.career.build`` itself
+(asserted before this module ever sees the rows), not here.
 
 Usage:
     uv run --with jsonschema --with referencing tools/ingest/ingest.py [--check]
@@ -39,7 +45,7 @@ from assertions import (  # noqa: E402
     assert_unique_table_codes,
     validate_seed,
 )
-from parsers import insanity, random_table, source_book  # noqa: E402
+from parsers import career, creature_career, insanity, random_table, source_book  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -110,10 +116,23 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
 
     random_table_rows = random_table.build_rows(sources_dir, corpus_books, name_to_slug)
 
+    career_lines = career.read_lines(sources_dir / career.SOURCE_FILE)
+    race_lines = career.read_lines(sources_dir / career.RACE_SOURCE_FILE)
+    career_rows, race_rows = career.build(career_lines, race_lines, "WFRPCore", registry, today)
+
+    creature_career_lines = creature_career.read_lines(sources_dir / creature_career.SOURCE_FILE)
+    vampire_rules_lines = creature_career.read_lines(sources_dir / creature_career.VAMPIRE_RULES_SOURCE_FILE)
+    creature_career_rows = creature_career.build(
+        creature_career_lines, corpus_books, registry, today, vampire_rules_lines=vampire_rules_lines
+    )
+
     docs = {
         source_book.FAMILY: {"family": source_book.FAMILY, "rows": source_book_rows},
         insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
         random_table.FAMILY: {"family": random_table.FAMILY, "rows": random_table_rows},
+        career.RACE_FAMILY: {"family": career.RACE_FAMILY, "rows": race_rows},
+        career.FAMILY: {"family": career.FAMILY, "rows": career_rows},
+        creature_career.FAMILY: {"family": creature_career.FAMILY, "rows": creature_career_rows},
     }
     for family, doc in docs.items():
         validate_seed(doc, schema_dir / f"{family}.seed.schema.json", schema_dir)
@@ -130,11 +149,23 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     random_table_counts: dict[str, int] = {}
     for row in random_table_rows:
         random_table_counts[row["sourceBook"]] = random_table_counts.get(row["sourceBook"], 0) + 1
+    race_counts: dict[str, int] = {}
+    for row in race_rows:
+        race_counts[row["sourceBook"]] = race_counts.get(row["sourceBook"], 0) + 1
+    career_counts: dict[str, int] = {}
+    for row in career_rows:
+        career_counts[row["sourceBook"]] = career_counts.get(row["sourceBook"], 0) + 1
+    creature_career_counts: dict[str, int] = {}
+    for row in creature_career_rows:
+        creature_career_counts[row["sourceBook"]] = creature_career_counts.get(row["sourceBook"], 0) + 1
 
     for book in registry.precedence:
         assert_counts(manifest, book, source_book.FAMILY, live=source_book_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, insanity.FAMILY, live=insanity_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, random_table.FAMILY, live=random_table_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, career.RACE_FAMILY, live=race_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, career.FAMILY, live=career_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, creature_career.FAMILY, live=creature_career_counts.get(book, 0), retired=0)
 
     seed_paths = {family: seed_dir / f"{family}.seed.json" for family in docs}
     new_seed_texts = {family: _seed_json(doc) for family, doc in docs.items()}

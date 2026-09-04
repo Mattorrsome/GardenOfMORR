@@ -15,7 +15,7 @@
         "retired": 0
       },
       "career": {
-        "live": 0,
+        "live": 113,
         "retired": 0
       },
       "weapon": {
@@ -51,7 +51,7 @@
         "retired": 0
       },
       "creature_career": {
-        "live": 0,
+        "live": 3,
         "retired": 0
       },
       "random_table": {
@@ -71,7 +71,7 @@
         "retired": 0
       },
       "race": {
-        "live": 0,
+        "live": 4,
         "retired": 0
       }
     },
@@ -125,7 +125,7 @@
         "retired": 0
       },
       "creature_career": {
-        "live": 0,
+        "live": 3,
         "retired": 0
       },
       "random_table": {
@@ -199,7 +199,7 @@
         "retired": 0
       },
       "creature_career": {
-        "live": 0,
+        "live": 3,
         "retired": 0
       },
       "random_table": {

@@ -4,17 +4,26 @@
     "WFRPCore": {
       "source_book": { "live": 1, "retired": 0 },
       "insanity": { "live": 20, "retired": 0 },
-      "random_table": { "live": 8, "retired": 0 }
+      "random_table": { "live": 8, "retired": 0 },
+      "race": { "live": 4, "retired": 0 },
+      "career": { "live": 113, "retired": 0 },
+      "creature_career": { "live": 3, "retired": 0 }
     },
     "OWB": {
       "source_book": { "live": 1, "retired": 0 },
       "insanity": { "live": 0, "retired": 0 },
-      "random_table": { "live": 1, "retired": 0 }
+      "random_table": { "live": 1, "retired": 0 },
+      "race": { "live": 0, "retired": 0 },
+      "career": { "live": 0, "retired": 0 },
+      "creature_career": { "live": 3, "retired": 0 }
     },
     "NDM": {
       "source_book": { "live": 1, "retired": 0 },
       "insanity": { "live": 0, "retired": 0 },
-      "random_table": { "live": 0, "retired": 0 }
+      "random_table": { "live": 0, "retired": 0 },
+      "race": { "live": 0, "retired": 0 },
+      "career": { "live": 0, "retired": 0 },
+      "creature_career": { "live": 3, "retired": 0 }
     }
   }
 }
