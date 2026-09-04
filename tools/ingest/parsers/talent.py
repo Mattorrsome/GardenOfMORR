@@ -54,12 +54,23 @@ MULTI_VARIANT: dict[str, list[str]] = {
     ],
     "Lesser Magic": [
         "Aethyric Armour", "Blessed Weapon", "Dispel", "Magic Alarm", "Magic Lock", "Move", "Silence", "Skywalk",
+        "Shadowblood",  # story 6: Magic.md's NDM tail (`### New Lesser Spell: Shadowblood`) proves a real 9th
+        # variant story 5's own Character Rules Summary.md-only list couldn't have found (Design Notes).
     ],
     "Petty Magic": ["Arcane", "Divine", "Hedge"],
     "Specialist Weapon Group": [
         "Cavalry", "Crossbow", "Engineer", "Entangling", "Fencing", "Flail",
         "Gunpowder", "Longbow", "Parrying", "Sling", "Throwing", "Two-handed",
     ],
+}
+
+# A multi-variant entry's variants all default to the catalog entry's own
+# book (WFRPCore for every entry in this batch) -- except Shadowblood, whose
+# OWN book is NDM (Magic.md's NDM tail), even though it shares the WFRPCore
+# "Lesser Magic" catalog entry's description like every other variant (story
+# 6's one addition to this dict; see MULTI_VARIANT above).
+MULTI_VARIANT_SOURCE_OVERRIDE: dict[tuple[str, str], str] = {
+    ("Lesser Magic", "Shadowblood"): "NDM",
 }
 
 # The five OWB new talents -- "all new talents introduced in Old World
@@ -151,11 +162,12 @@ def extract_talents(lines: list[str]) -> list[dict]:
             rows.append({"name": name, "description": description, "sourceBook": "WFRPCore", "isTrait": False})
         else:
             for variant in variants:
+                source = MULTI_VARIANT_SOURCE_OVERRIDE.get((base, variant), "WFRPCore")
                 rows.append(
                     {
                         "name": f"{base} ({variant})",
                         "description": description,
-                        "sourceBook": "WFRPCore",
+                        "sourceBook": source,
                         "isTrait": False,
                     }
                 )

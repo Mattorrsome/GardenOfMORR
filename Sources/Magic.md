@@ -990,6 +990,8 @@ Goddess of Learning and Justice. Those who call upon Verena judge themselves ver
 
 ---
 
+**Source:** OWB
+
 From Old World Bestiary (OWB):
 
 ## The Lore of Spirits
@@ -1228,6 +1230,8 @@ Devout worshippers — and especially Initiates, Priests, and Templars — of ea
 The following material from Chapter VIII was intentionally omitted as pure flavor, lore, or narrative content with no independent game-mechanical effect: the chapter-opening quote and fiction ("The Honourable Thing"); descriptions of temple/shrine architecture and history; detailed Holy Orders history, hierarchy politics, and Prominent Figures for each cult; the Holy Days/festival calendar (Table 8-3) and associated customs; rites-of-passage flavor text (Birth, Birthday, Dooming, Marriage, Healer's Blessing, Mornlimb, Death); "The Gods in Everyday Sayings"; and the lore-only sections on Non-Human Gods (Elven, Dwarf, and Halfling pantheons), Forbidden Worship (cult archetypes), and the Gods of Chaos (Khorne, Tzeentch, Nurgle, Slaanesh) — none of these carry stated rules, tables, or mechanical effects beyond what is already captured above.
 
 ---
+
+**Source:** NDM
 
 The Following is from Night's Dark Masters (NDM)
 

@@ -107,6 +107,18 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
     One mechanical rule (`equipment.py`'s module docstring) implements all of the above uniformly -- no per-name allowlist -- rather than the ~50 individual entries a literal DW-per-row accounting would require. `tools/ingest/tests/test_equipment.py` asserts the spec's named cases plus a representative sample of the newly found ones.
   trigger: A human review of whether the newly-found rows (particularly `Ship` and the Mounts/Livestock pattern) should get a schema change in a later story (an `encumbrance`-null carve-out, or a separate "creature/vehicle" shape that doesn't force a carried-item's `Enc` column onto a live animal or a boat) rather than staying permanently uningested.
 
+- id: DW-18
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/6-magic-parser.md`
+  summary: `Magic Items` (`Magic.md`'s WFRPCore pair -- `Spear of the Hierophant`, `Ring of St. Horst` -- plus NDM's own list of nine, `Algrund's Orrery` through `The Wailing Blade`) has no schema family at all. `common.schema.json`'s `family` enum has no `magic_item` entry, and none of `Weapon`/`Trapping`/`SpecialRule` fits: a magic item's `Powers` text is closer to a talent's free-text rules block than to any equipment row, but it is not a talent either. Not ingested.
+  evidence: Direct read of both `Magic Item Format` sections (`Magic.md:1087`, WFRPCore; `Magic.md:1377`, NDM). Every entry follows the same three-field shape (`Academic Knowledge` identification test, `Powers`, optional `History`) -- a real, consistent grammar, just one with no committed schema to land in. This is a new-content-type gap, not a story-6 decision to make alone (`ingestion.md` §4's own closing line: "a book introducing... a new kind of... record does require schema work... that is the boundary of the claim").
+  trigger: A human decision on whether `magic_item` becomes its own family (most likely: `slug`, `name`, `academicKnowledge`, `academicKnowledgeDifficulty`, `powers`, `history`, `sourceBook`) in a later story, followed by a small parser reusing this story's own heading-walk technique (`#### <Item Name>` under each `### Magic Item Format` section).
+
+- id: DW-19
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/6-magic-parser.md`
+  summary: `Controlling Summoned Undead` (`Magic.md:1311`, a Magic-characteristic-tiered rules table with no roll dimension) and `Magic Sidebars`' two Horror-of-Tzeentch-only spells (`Tzeentch's Fire`, `Uncontrollable Mutation`, `Magic.md:1436`) are out of scope. Not ingested.
+  evidence: `Controlling Summoned Undead` is a two-row lookup (Caster's Magic tier -> command requirements), not a `RandomTable` (no `DieExpression`, same posture as DW-11's no-roll reference grids) and not any other family's shape either. The two Horror spells print in a third, one-off inline grammar (`*Name* · **Casting Number N** · Casting Time · Ingredient`, distinct from both the plain 4-column table and the ritual bullet grammar) and name no owning `Lore` heading at all -- inventing a "Lore of Horrors" row to hold two creature-exclusive spells would be building schema-shaped scaffolding for a corner the corpus itself never structures as a lore (Boundaries).
+  trigger: Whichever story owns creature-exclusive spellcasting (likely story 7's `stat_block` work, since Horrors of Tzeentch are themselves a stat block) -- it already needs a place for creature-only mechanics and is the natural fit for both, rather than inventing one here for two spells and one lookup table.
+
 ## Defects found
 
 - id: DEF-2
