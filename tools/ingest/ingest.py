@@ -45,7 +45,17 @@ from assertions import (  # noqa: E402
     assert_unique_table_codes,
     validate_seed,
 )
-from parsers import career, creature_career, equipment, insanity, random_table, skill, source_book, talent  # noqa: E402
+from parsers import (  # noqa: E402
+    career,
+    creature_career,
+    equipment,
+    insanity,
+    magic,
+    random_table,
+    skill,
+    source_book,
+    talent,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,6 +72,19 @@ def _assert_no_unextracted_rules(rows: list[dict]) -> None:
     flagged = sorted(row["name"] for row in rows if row["hasUnextractedRules"])
     if flagged:
         raise IngestError(f"talent(s) with unresolved unextracted-rules flag (expected none): {flagged}")
+
+
+_EXPECTED_NPC_ONLY_LORES = {"The Lore of Chaos", "The Lore of Necromancy", "The Lore of Spirits", "The Lore of Nagash"}
+
+
+def _assert_npc_only_lores_resolved(rows: list[dict]) -> None:
+    """Story 6 Boundaries: losing the ``> **NPC / Monster only.**`` marker
+    for any of these four rows is a real ingest-failing regression, not a
+    soft check -- named explicitly rather than merely "at least N true"."""
+    resolved_true = {row["name"] for row in rows if row["isNpcOnly"]}
+    missing = _EXPECTED_NPC_ONLY_LORES - resolved_true
+    if missing:
+        raise IngestError(f"lore(s) expected to resolve isNpcOnly=true did not: {sorted(missing)}")
 
 
 def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
@@ -152,6 +175,10 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     armour_rows = equipment.build_armour(equipment_lines, "WFRPCore", registry, today)
     trapping_rows = equipment.build_trappings(equipment_lines, "WFRPCore", registry, today)
 
+    magic_lines = magic.read_lines(sources_dir / magic.SOURCE_FILE)
+    magic_vampire_rules_lines = magic.read_lines(sources_dir / magic.VAMPIRE_RULES_SOURCE_FILE)
+    lore_rows, spell_rows, magic_dedup_count = magic.build(magic_lines, magic_vampire_rules_lines, registry, today)
+
     docs = {
         source_book.FAMILY: {"family": source_book.FAMILY, "rows": source_book_rows},
         insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
@@ -165,12 +192,15 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         equipment.WEAPON_FAMILY: {"family": equipment.WEAPON_FAMILY, "rows": weapon_rows},
         equipment.ARMOUR_FAMILY: {"family": equipment.ARMOUR_FAMILY, "rows": armour_rows},
         equipment.TRAPPING_FAMILY: {"family": equipment.TRAPPING_FAMILY, "rows": trapping_rows},
+        magic.LORE_FAMILY: {"family": magic.LORE_FAMILY, "rows": lore_rows},
+        magic.SPELL_FAMILY: {"family": magic.SPELL_FAMILY, "rows": spell_rows},
     }
     for family, doc in docs.items():
         validate_seed(doc, schema_dir / f"{family}.seed.schema.json", schema_dir)
 
     insanity_slugs = {row["slug"] for row in insanity_rows}
     _validate_random_table_rows(random_table_rows, insanity_slugs)
+    _assert_npc_only_lores_resolved(lore_rows)
 
     source_book_counts: dict[str, int] = {}
     for row in source_book_rows:
@@ -208,6 +238,12 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     trapping_counts: dict[str, int] = {}
     for row in trapping_rows:
         trapping_counts[row["sourceBook"]] = trapping_counts.get(row["sourceBook"], 0) + 1
+    lore_counts: dict[str, int] = {}
+    for row in lore_rows:
+        lore_counts[row["sourceBook"]] = lore_counts.get(row["sourceBook"], 0) + 1
+    spell_counts: dict[str, int] = {}
+    for row in spell_rows:
+        spell_counts[row["sourceBook"]] = spell_counts.get(row["sourceBook"], 0) + 1
 
     for book in registry.precedence:
         assert_counts(manifest, book, source_book.FAMILY, live=source_book_counts.get(book, 0), retired=0)
@@ -224,6 +260,8 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         assert_counts(manifest, book, equipment.WEAPON_FAMILY, live=weapon_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, equipment.ARMOUR_FAMILY, live=armour_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, equipment.TRAPPING_FAMILY, live=trapping_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, magic.LORE_FAMILY, live=lore_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, magic.SPELL_FAMILY, live=spell_counts.get(book, 0), retired=0)
 
     seed_paths = {family: seed_dir / f"{family}.seed.json" for family in docs}
     new_seed_texts = {family: _seed_json(doc) for family, doc in docs.items()}
@@ -253,6 +291,10 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         registry.write(registry_file)
     for family, path in seed_paths.items():
         print(f"wrote {path.relative_to(root).as_posix()}: {len(docs[family]['rows'])} row(s)")
+    print(
+        f"magic: collapsed {magic_dedup_count} duplicate line(s) shared between "
+        f"{magic.SOURCE_FILE} and {magic.VAMPIRE_RULES_SOURCE_FILE} (watched metric, story 6 Boundaries)"
+    )
     return 0
 
 

@@ -132,7 +132,7 @@ This does not remove the need for §2.4 namespacing: the lookup key must still b
 | `Character Rules Summary.md` | WFRPCore, with NDM/OWB talent additions marked inline | Header |
 | `Combat.md` | WFRPCore (Ch. VI) → `WFRPCore:6-x` | Header |
 | `Fear, Terror and Insanity.md` | WFRPCore (Ch. IX) → `WFRPCore:9-x` | Header (added — §2.16) |
-| `Magic.md` | WFRPCore (Ch. VII–VIII), with NDM and OWB regions marked inline | Header |
+| `Magic.md` | WFRPCore (Ch. VII–VIII), with NDM and OWB regions marked inline | Header + two inline `**Source:**` markers (story 6 — the OWB/NDM regions originally carried only plain prose, "From Old World Bestiary (OWB):" and "The Following is from Night's Dark Masters (NDM)", the same gap `Creature Careers.md` had in story 4) |
 | `Creature Careers.md` | **Mixed** — WFRPCore, *then* OWB, *then* NDM, each an inline section | In-body, line 10 default + two inline `**Source:**` markers (story 4) |
 | `Equipment.md` | **Mixed** — WFRPCore (Ch. V), *except* `Chaos Armour` = OWB and `Silvered and Blessed Weapons` = NDM | Header + two inline `**Source:**` markers |
 | `Vampire Rules.md` | **NDM, entire file** → `NDM:7-x` | Header |

@@ -35,11 +35,11 @@
         "retired": 0
       },
       "lore": {
-        "live": 0,
+        "live": 24,
         "retired": 0
       },
       "spell": {
-        "live": 0,
+        "live": 182,
         "retired": 0
       },
       "stat_block": {
@@ -109,11 +109,11 @@
         "retired": 0
       },
       "lore": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "spell": {
-        "live": 0,
+        "live": 6,
         "retired": 0
       },
       "stat_block": {
@@ -159,7 +159,7 @@
         "retired": 0
       },
       "talent": {
-        "live": 1,
+        "live": 2,
         "retired": 0
       },
       "career": {
@@ -183,11 +183,11 @@
         "retired": 0
       },
       "lore": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "spell": {
-        "live": 0,
+        "live": 16,
         "retired": 0
       },
       "stat_block": {

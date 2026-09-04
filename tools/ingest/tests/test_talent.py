@@ -95,13 +95,27 @@ def test_a_still_open_chapter_would_flag_the_talent():
 # --- real corpus --------------------------------------------------------
 
 
-def test_the_real_corpus_yields_125_talent_rows_across_the_three_books():
+def test_the_real_corpus_yields_126_talent_rows_across_the_three_books():
+    """Story 6: NDM gains a second row -- `Focussed Strike` (story 5) plus
+    `Lesser Magic (Shadowblood)`, the ninth Lesser Magic variant `Magic.md`'s
+    NDM tail proves (Boundaries)."""
     lines = talent.read_lines(REPO_ROOT / "Sources" / talent.SOURCE_FILE)
     rows = talent.extract_talents(lines)
     from collections import Counter
 
     counts = Counter(r["sourceBook"] for r in rows)
-    assert counts == {"WFRPCore": 119, "NDM": 1, "OWB": 5}
+    assert counts == {"WFRPCore": 119, "NDM": 2, "OWB": 5}
+
+
+def test_shadowblood_is_the_ninth_lesser_magic_variant_and_is_ndm_sourced():
+    lines = talent.read_lines(REPO_ROOT / "Sources" / talent.SOURCE_FILE)
+    rows = talent.extract_talents(lines)
+    shadowblood = next(r for r in rows if r["name"] == "Lesser Magic (Shadowblood)")
+    assert shadowblood["sourceBook"] == "NDM"
+    assert shadowblood["isTrait"] is False
+    # Shares the catalog entry's description verbatim, same as every other variant.
+    other_variant = next(r for r in rows if r["name"] == "Lesser Magic (Move)")
+    assert shadowblood["description"] == other_variant["description"]
 
 
 def test_the_six_multi_variant_entries_expand_to_the_spec_verified_counts():
@@ -111,7 +125,7 @@ def test_the_six_multi_variant_entries_expand_to_the_spec_verified_counts():
         "Arcane Lore": 8,
         "Dark Lore": 2,
         "Divine Lore": 9,
-        "Lesser Magic": 8,
+        "Lesser Magic": 9,  # story 6: Shadowblood added
         "Petty Magic": 3,
         "Specialist Weapon Group": 12,
     }

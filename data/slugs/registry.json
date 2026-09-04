@@ -3442,6 +3442,1623 @@
       "name": "Snare",
       "book": "WFRPCore",
       "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-shadowblood",
+      "family": "talent",
+      "name": "Lesser Magic (Shadowblood)",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wfrpcore:petty-magic-arcane",
+      "family": "lore",
+      "name": "Petty Magic (Arcane)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wfrpcore:petty-magic-divine",
+      "family": "lore",
+      "name": "Petty Magic (Divine)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wfrpcore:petty-magic-hedge",
+      "family": "lore",
+      "name": "Petty Magic (Hedge)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic",
+      "family": "lore",
+      "name": "Lesser Magic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-beasts",
+      "family": "lore",
+      "name": "The Lore of Beasts",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-death",
+      "family": "lore",
+      "name": "The Lore of Death",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-fire",
+      "family": "lore",
+      "name": "The Lore of Fire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-the-heavens",
+      "family": "lore",
+      "name": "The Lore of the Heavens",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-life",
+      "family": "lore",
+      "name": "The Lore of Life",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-light",
+      "family": "lore",
+      "name": "The Lore of Light",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-metal",
+      "family": "lore",
+      "name": "The Lore of Metal",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-shadow",
+      "family": "lore",
+      "name": "The Lore of Shadow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-chaos",
+      "family": "lore",
+      "name": "The Lore of Chaos",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-necromancy",
+      "family": "lore",
+      "name": "The Lore of Necromancy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-manann",
+      "family": "lore",
+      "name": "The Lore of Manann",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-morr",
+      "family": "lore",
+      "name": "The Lore of Morr",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-myrmidia",
+      "family": "lore",
+      "name": "The Lore of Myrmidia",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-ranald",
+      "family": "lore",
+      "name": "The Lore of Ranald",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-shallya",
+      "family": "lore",
+      "name": "The Lore of Shallya",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-sigmar",
+      "family": "lore",
+      "name": "The Lore of Sigmar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-taal-and-rhya",
+      "family": "lore",
+      "name": "The Lore of Taal and Rhya",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-ulric",
+      "family": "lore",
+      "name": "The Lore of Ulric",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-verena",
+      "family": "lore",
+      "name": "The Lore of Verena",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-spirits",
+      "family": "lore",
+      "name": "The Lore of Spirits",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ritual-magic",
+      "family": "lore",
+      "name": "Ritual Magic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-lore-of-nagash",
+      "family": "lore",
+      "name": "The Lore of Nagash",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "glowing-light",
+      "family": "spell",
+      "name": "Glowing Light",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sounds",
+      "family": "spell",
+      "name": "Sounds",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "drop",
+      "family": "spell",
+      "name": "Drop",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "marsh-lights",
+      "family": "spell",
+      "name": "Marsh Lights",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "magic-dart",
+      "family": "spell",
+      "name": "Magic Dart",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sleep",
+      "family": "spell",
+      "name": "Sleep",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessing-of-courage",
+      "family": "spell",
+      "name": "Blessing of Courage",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessing-of-speed",
+      "family": "spell",
+      "name": "Blessing of Speed",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessing-of-fortitude",
+      "family": "spell",
+      "name": "Blessing of Fortitude",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessing-of-healing",
+      "family": "spell",
+      "name": "Blessing of Healing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessing-of-might",
+      "family": "spell",
+      "name": "Blessing of Might",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessing-of-protection",
+      "family": "spell",
+      "name": "Blessing of Protection",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "protection-from-rain",
+      "family": "spell",
+      "name": "Protection from Rain",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "magic-flame",
+      "family": "spell",
+      "name": "Magic Flame",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gust",
+      "family": "spell",
+      "name": "Gust",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ghost-step",
+      "family": "spell",
+      "name": "Ghost Step",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ill-fortune",
+      "family": "spell",
+      "name": "Ill Fortune",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shock",
+      "family": "spell",
+      "name": "Shock",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "move",
+      "family": "spell",
+      "name": "Move",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "aethyric-armour",
+      "family": "spell",
+      "name": "Aethyric Armour",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessed-weapon",
+      "family": "spell",
+      "name": "Blessed Weapon",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "magic-lock",
+      "family": "spell",
+      "name": "Magic Lock",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "magic-alarm",
+      "family": "spell",
+      "name": "Magic Alarm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "silence",
+      "family": "spell",
+      "name": "Silence",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "skywalk",
+      "family": "spell",
+      "name": "Skywalk",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dispel",
+      "family": "spell",
+      "name": "Dispel",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shadowblood",
+      "family": "spell",
+      "name": "Shadowblood",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "calm-the-wild-beast",
+      "family": "spell",
+      "name": "Calm the Wild Beast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "form-of-the-soaring-raven",
+      "family": "spell",
+      "name": "Form of the Soaring Raven",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "claws-of-fury",
+      "family": "spell",
+      "name": "Claws of Fury",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-talking-beast",
+      "family": "spell",
+      "name": "The Talking Beast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "master-s-voice",
+      "family": "spell",
+      "name": "Master's Voice",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "form-of-the-ravening-wolf",
+      "family": "spell",
+      "name": "Form of the Ravening Wolf",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "crow-s-feast",
+      "family": "spell",
+      "name": "Crow's Feast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-beast-unleashed",
+      "family": "spell",
+      "name": "The Beast Unleashed",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "form-of-the-raging-bear",
+      "family": "spell",
+      "name": "Form of the Raging Bear",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wings-of-the-falcon",
+      "family": "spell",
+      "name": "Wings of the Falcon",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "deathsight",
+      "family": "spell",
+      "name": "Deathsight",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "swift-passing",
+      "family": "spell",
+      "name": "Swift Passing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "reaping-scythe",
+      "family": "spell",
+      "name": "Reaping Scythe",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tide-of-years",
+      "family": "spell",
+      "name": "Tide of Years",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "acceptance-of-fate",
+      "family": "spell",
+      "name": "Acceptance of Fate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "steal-life",
+      "family": "spell",
+      "name": "Steal Life",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "final-words",
+      "family": "spell",
+      "name": "Final Words",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "death-s-door",
+      "family": "spell",
+      "name": "Death's Door",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "youth-s-bane",
+      "family": "spell",
+      "name": "Youth's Bane",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wind-of-death",
+      "family": "spell",
+      "name": "Wind of Death",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cauterize",
+      "family": "spell",
+      "name": "Cauterize",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fires-of-u-zhul",
+      "family": "spell",
+      "name": "Fires of U'Zhul",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "crown-of-fire",
+      "family": "spell",
+      "name": "Crown of Fire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fire-ball",
+      "family": "spell",
+      "name": "Fire Ball",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shield-of-aqshy",
+      "family": "spell",
+      "name": "Shield of Aqshy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flaming-sword-of-rhuin",
+      "family": "spell",
+      "name": "Flaming Sword of Rhuin",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hearts-of-fire",
+      "family": "spell",
+      "name": "Hearts of Fire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fiery-blast",
+      "family": "spell",
+      "name": "Fiery Blast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "breathe-fire",
+      "family": "spell",
+      "name": "Breathe Fire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "conflagration-of-doom",
+      "family": "spell",
+      "name": "Conflagration of Doom",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "omen",
+      "family": "spell",
+      "name": "Omen",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "first-portent-of-amul",
+      "family": "spell",
+      "name": "First Portent of Amul",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lightning-bolt",
+      "family": "spell",
+      "name": "Lightning Bolt",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "second-portent-of-amul",
+      "family": "spell",
+      "name": "Second Portent of Amul",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wind-blast",
+      "family": "spell",
+      "name": "Wind Blast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "curse",
+      "family": "spell",
+      "name": "Curse",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wings-of-heaven",
+      "family": "spell",
+      "name": "Wings of Heaven",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "starshine",
+      "family": "spell",
+      "name": "Starshine",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lightning-storm",
+      "family": "spell",
+      "name": "Lightning Storm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fate-of-doom",
+      "family": "spell",
+      "name": "Fate of Doom",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "curse-of-thorns",
+      "family": "spell",
+      "name": "Curse of Thorns",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fat-of-the-land",
+      "family": "spell",
+      "name": "Fat of the Land",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "earth-blood",
+      "family": "spell",
+      "name": "Earth Blood",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "summer-heat",
+      "family": "spell",
+      "name": "Summer Heat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "earth-gate",
+      "family": "spell",
+      "name": "Earth Gate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "river-s-whisper",
+      "family": "spell",
+      "name": "River's Whisper",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spring-bloom",
+      "family": "spell",
+      "name": "Spring Bloom",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "geyser",
+      "family": "spell",
+      "name": "Geyser",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "winter-frost",
+      "family": "spell",
+      "name": "Winter Frost",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cure-blight",
+      "family": "spell",
+      "name": "Cure Blight",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dazzling-brightness",
+      "family": "spell",
+      "name": "Dazzling Brightness",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "radiant-gaze",
+      "family": "spell",
+      "name": "Radiant Gaze",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shimmering-cloak",
+      "family": "spell",
+      "name": "Shimmering Cloak",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "healing-of-hysh",
+      "family": "spell",
+      "name": "Healing of Hysh",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "banish",
+      "family": "spell",
+      "name": "Banish",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "inspiration",
+      "family": "spell",
+      "name": "Inspiration",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "eyes-of-truth",
+      "family": "spell",
+      "name": "Eyes of Truth",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blinding-light",
+      "family": "spell",
+      "name": "Blinding Light",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "daemonbane",
+      "family": "spell",
+      "name": "Daemonbane",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pillar-of-radiance",
+      "family": "spell",
+      "name": "Pillar of Radiance",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "guard-of-steel",
+      "family": "spell",
+      "name": "Guard of Steel",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "law-of-logic",
+      "family": "spell",
+      "name": "Law of Logic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "curse-of-rust",
+      "family": "spell",
+      "name": "Curse of Rust",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "silver-arrows-of-arha",
+      "family": "spell",
+      "name": "Silver Arrows of Arha",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "armour-of-lead",
+      "family": "spell",
+      "name": "Armour of Lead",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "trial-and-error",
+      "family": "spell",
+      "name": "Trial and Error",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "transformation-of-metal",
+      "family": "spell",
+      "name": "Transformation of Metal",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "enchant-item",
+      "family": "spell",
+      "name": "Enchant Item",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "transmutation-of-the-unstable-mind",
+      "family": "spell",
+      "name": "Transmutation of the Unstable Mind",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "law-of-gold",
+      "family": "spell",
+      "name": "Law of Gold",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shadowcloak",
+      "family": "spell",
+      "name": "Shadowcloak",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "doppelganger",
+      "family": "spell",
+      "name": "Doppelganger",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bewilder",
+      "family": "spell",
+      "name": "Bewilder",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cloak-activity",
+      "family": "spell",
+      "name": "Cloak Activity",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pall-of-darkness",
+      "family": "spell",
+      "name": "Pall of Darkness",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shroud-of-invisibility",
+      "family": "spell",
+      "name": "Shroud of Invisibility",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dread-aspect",
+      "family": "spell",
+      "name": "Dread Aspect",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shadow-knives",
+      "family": "spell",
+      "name": "Shadow Knives",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "illusion",
+      "family": "spell",
+      "name": "Illusion",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "universal-confusion",
+      "family": "spell",
+      "name": "Universal Confusion",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "vision-of-torment",
+      "family": "spell",
+      "name": "Vision of Torment",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "boon-of-chaos",
+      "family": "spell",
+      "name": "Boon of Chaos",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "summon-lesser-daemon",
+      "family": "spell",
+      "name": "Summon Lesser Daemon",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "burning-blood",
+      "family": "spell",
+      "name": "Burning Blood",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lure-of-chaos",
+      "family": "spell",
+      "name": "Lure of Chaos",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dark-hand-of-destruction",
+      "family": "spell",
+      "name": "Dark Hand of Destruction",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "touch-of-chaos",
+      "family": "spell",
+      "name": "Touch of Chaos",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "veil-of-corruption",
+      "family": "spell",
+      "name": "Veil of Corruption",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "summon-daemon-pack",
+      "family": "spell",
+      "name": "Summon Daemon Pack",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "word-of-pain",
+      "family": "spell",
+      "name": "Word of Pain",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "face-of-death",
+      "family": "spell",
+      "name": "Face of Death",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "re-animate",
+      "family": "spell",
+      "name": "Re-animate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "invigorating-vitae",
+      "family": "spell",
+      "name": "Invigorating Vitae",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hand-of-dust",
+      "family": "spell",
+      "name": "Hand of Dust",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "call-of-vanhel",
+      "family": "spell",
+      "name": "Call of Vanhel",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "control-undead",
+      "family": "spell",
+      "name": "Control Undead",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "corpse-flesh",
+      "family": "spell",
+      "name": "Corpse Flesh",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "raise-the-dead",
+      "family": "spell",
+      "name": "Raise the Dead",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spell-of-awakening",
+      "family": "spell",
+      "name": "Spell of Awakening",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "banish-undead",
+      "family": "spell",
+      "name": "Banish Undead",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blessed-voyage",
+      "family": "spell",
+      "name": "Blessed Voyage",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "breathe-water",
+      "family": "spell",
+      "name": "Breathe Water",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "water-blast",
+      "family": "spell",
+      "name": "Water Blast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "waterwalk",
+      "family": "spell",
+      "name": "Waterwalk",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "becalm",
+      "family": "spell",
+      "name": "Becalm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "curse-of-the-albatross",
+      "family": "spell",
+      "name": "Curse of the Albatross",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "preserve-corpse",
+      "family": "spell",
+      "name": "Preserve Corpse",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sign-of-the-raven",
+      "family": "spell",
+      "name": "Sign of the Raven",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dream-message",
+      "family": "spell",
+      "name": "Dream Message",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "destroy-undead",
+      "family": "spell",
+      "name": "Destroy Undead",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "vision-of-morr",
+      "family": "spell",
+      "name": "Vision of Morr",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sleep-of-death",
+      "family": "spell",
+      "name": "Sleep of Death",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spear-of-myrmidia",
+      "family": "spell",
+      "name": "Spear of Myrmidia",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "inspired-leadership",
+      "family": "spell",
+      "name": "Inspired Leadership",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "skill-of-combat",
+      "family": "spell",
+      "name": "Skill of Combat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "quick-strike",
+      "family": "spell",
+      "name": "Quick Strike",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dismay-foe",
+      "family": "spell",
+      "name": "Dismay Foe",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shield-of-myrmidia",
+      "family": "spell",
+      "name": "Shield of Myrmidia",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "stealth-of-ranald",
+      "family": "spell",
+      "name": "Stealth of Ranald",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "good-fortune",
+      "family": "spell",
+      "name": "Good Fortune",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "open",
+      "family": "spell",
+      "name": "Open",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bamboozle",
+      "family": "spell",
+      "name": "Bamboozle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "trapsense",
+      "family": "spell",
+      "name": "Trapsense",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bountiful-fortune",
+      "family": "spell",
+      "name": "Bountiful Fortune",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cure-poison",
+      "family": "spell",
+      "name": "Cure Poison",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cure-wounds",
+      "family": "spell",
+      "name": "Cure Wounds",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cure-disease",
+      "family": "spell",
+      "name": "Cure Disease",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "martyr",
+      "family": "spell",
+      "name": "Martyr",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "purify",
+      "family": "spell",
+      "name": "Purify",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cure-insanity",
+      "family": "spell",
+      "name": "Cure Insanity",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hammer-of-sigmar",
+      "family": "spell",
+      "name": "Hammer of Sigmar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "armour-of-righteousness",
+      "family": "spell",
+      "name": "Armour of Righteousness",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "healing-hand",
+      "family": "spell",
+      "name": "Healing Hand",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "beacon-of-courage",
+      "family": "spell",
+      "name": "Beacon of Courage",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "comet-of-sigmar",
+      "family": "spell",
+      "name": "Comet of Sigmar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "soulfire",
+      "family": "spell",
+      "name": "Soulfire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "beastfriend",
+      "family": "spell",
+      "name": "Beastfriend",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "stag-s-leap",
+      "family": "spell",
+      "name": "Stag's Leap",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tanglefoot",
+      "family": "spell",
+      "name": "Tanglefoot",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "thunderclap",
+      "family": "spell",
+      "name": "Thunderclap",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bear-s-paw",
+      "family": "spell",
+      "name": "Bear's Paw",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rhya-s-comfort",
+      "family": "spell",
+      "name": "Rhya's Comfort",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "winter-s-chill",
+      "family": "spell",
+      "name": "Winter's Chill",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "battle-fury",
+      "family": "spell",
+      "name": "Battle Fury",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "howl-of-the-wolf",
+      "family": "spell",
+      "name": "Howl of the Wolf",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ulric-s-gift",
+      "family": "spell",
+      "name": "Ulric's Gift",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "heart-of-the-wolf",
+      "family": "spell",
+      "name": "Heart of the Wolf",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ice-storm",
+      "family": "spell",
+      "name": "Ice Storm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shackles-of-verena",
+      "family": "spell",
+      "name": "Shackles of Verena",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-past-revealed",
+      "family": "spell",
+      "name": "The Past Revealed",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sword-of-justice",
+      "family": "spell",
+      "name": "Sword of Justice",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "words-of-truth",
+      "family": "spell",
+      "name": "Words of Truth",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "eavesdrop",
+      "family": "spell",
+      "name": "Eavesdrop",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "trial-by-fire",
+      "family": "spell",
+      "name": "Trial by Fire",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spirit-staff",
+      "family": "spell",
+      "name": "Spirit Staff",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fire-of-vengeance",
+      "family": "spell",
+      "name": "Fire of Vengeance",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spirits-voice",
+      "family": "spell",
+      "name": "Spirits' Voice",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "defeat-disease-spirit",
+      "family": "spell",
+      "name": "Defeat Disease Spirit",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "message-of-doom",
+      "family": "spell",
+      "name": "Message of Doom",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spirit-shield",
+      "family": "spell",
+      "name": "Spirit Shield",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-beastly-transmogrification-of-the-omnipotent-tchar",
+      "family": "spell",
+      "name": "The Beastly Transmogrification of the Omnipotent Tchar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "the-awakening-of-the-slumbering-earth-dragon",
+      "family": "spell",
+      "name": "The Awakening of the Slumbering Earth Dragon",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "father-w-soran-s-architect",
+      "family": "spell",
+      "name": "Father W'soran's Architect",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "legion-of-the-dead",
+      "family": "spell",
+      "name": "Legion of the Dead",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rain-of-blood",
+      "family": "spell",
+      "name": "Rain of Blood",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rebirth-in-blood",
+      "family": "spell",
+      "name": "Rebirth in Blood",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "summoning-the-ship-of-the-damned",
+      "family": "spell",
+      "name": "Summoning the Ship of the Damned",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fountains-of-blood",
+      "family": "spell",
+      "name": "Fountains of Blood",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ndm:re-animate",
+      "family": "spell",
+      "name": "Re-Animate",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ride-through-the-night",
+      "family": "spell",
+      "name": "Ride Through the Night",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gaze-of-nagash",
+      "family": "spell",
+      "name": "Gaze of Nagash",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hellish-vigour",
+      "family": "spell",
+      "name": "Hellish Vigour",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ndm:control-undead",
+      "family": "spell",
+      "name": "Control Undead",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "withering-wave",
+      "family": "spell",
+      "name": "Withering Wave",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ndm:raise-the-dead",
+      "family": "spell",
+      "name": "Raise the Dead",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ndm:spell-of-awakening",
+      "family": "spell",
+      "name": "Spell of Awakening",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blight",
+      "family": "spell",
+      "name": "Blight",
+      "book": "NDM",
+      "issued": "2026-09-04"
     }
   ],
   "tombstones": []

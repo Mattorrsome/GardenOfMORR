@@ -479,6 +479,15 @@
       "sourceBook": "WFRPCore"
     },
     {
+      "slug": "lesser-magic-shadowblood",
+      "name": "Lesser Magic (Shadowblood)",
+      "description": "You know a spell common to all types of magic. Lesser Magic is unusual in that it is not one talent, but many, and each must be acquired individually. Each Lesser Magic talent is a separate spell, with the spell name noted in parenthesis. For example, Lesser Magic (Dispel) is a different talent than Lesser Magic (Skywalk). The most common Lesser Magic spells are Aethyric Armour, Blessed Weapon, Dispel, Magic Alarm, Magic Lock, Move, Silence, and Skywalk. See Chapter 7: Magic for more information on Lesser Magic and descriptions of the various spells. You must have a Petty Magic talent before you can learn a Lesser Magic talent.",
+      "maxTimes": null,
+      "isTrait": false,
+      "hasUnextractedRules": false,
+      "sourceBook": "NDM"
+    },
+    {
       "slug": "lightning-parry",
       "name": "Lightning Parry",
       "description": "When you make a swift attack (see Chapter 6: Combat, Damage, and Movement), you can forego one of your attacks to gain a free parry. If you had Attacks 3, for example, you could make two attacks and gain one parry with your swift attack action. The limit of one parry per round remains in effect.",

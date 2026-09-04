@@ -1,0 +1,246 @@
+{
+  "family": "lore",
+  "rows": [
+    {
+      "slug": "wfrpcore:petty-magic-arcane",
+      "name": "Petty Magic (Arcane)",
+      "type": "Petty",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wfrpcore:petty-magic-divine",
+      "name": "Petty Magic (Divine)",
+      "type": "Petty",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wfrpcore:petty-magic-hedge",
+      "name": "Petty Magic (Hedge)",
+      "type": "Petty",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lesser-magic",
+      "name": "Lesser Magic",
+      "type": "Lesser",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-beasts",
+      "name": "The Lore of Beasts",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "charm-animal",
+        "specialisation": null
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-death",
+      "name": "The Lore of Death",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "intimidate",
+        "specialisation": null
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-fire",
+      "name": "The Lore of Fire",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "command",
+        "specialisation": null
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-the-heavens",
+      "name": "The Lore of the Heavens",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "academic-knowledge",
+        "specialisation": "Astronomy"
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-life",
+      "name": "The Lore of Life",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "outdoor-survival",
+        "specialisation": null
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-light",
+      "name": "The Lore of Light",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "heal",
+        "specialisation": null
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-metal",
+      "name": "The Lore of Metal",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "academic-knowledge",
+        "specialisation": "Science"
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-shadow",
+      "name": "The Lore of Shadow",
+      "type": "Arcane",
+      "loreSkill": {
+        "skillSlug": "concealment",
+        "specialisation": null
+      },
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-chaos",
+      "name": "The Lore of Chaos",
+      "type": "Dark",
+      "loreSkill": {
+        "skillSlug": "speak-arcane-language",
+        "specialisation": "Daemonic"
+      },
+      "isNpcOnly": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-necromancy",
+      "name": "The Lore of Necromancy",
+      "type": "Dark",
+      "loreSkill": {
+        "skillSlug": "academic-knowledge",
+        "specialisation": "Necromancy"
+      },
+      "isNpcOnly": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-manann",
+      "name": "The Lore of Manann",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-morr",
+      "name": "The Lore of Morr",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-myrmidia",
+      "name": "The Lore of Myrmidia",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-ranald",
+      "name": "The Lore of Ranald",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-shallya",
+      "name": "The Lore of Shallya",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-sigmar",
+      "name": "The Lore of Sigmar",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-taal-and-rhya",
+      "name": "The Lore of Taal and Rhya",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-ulric",
+      "name": "The Lore of Ulric",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-verena",
+      "name": "The Lore of Verena",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-spirits",
+      "name": "The Lore of Spirits",
+      "type": "Divine",
+      "loreSkill": null,
+      "isNpcOnly": true,
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "ritual-magic",
+      "name": "Ritual Magic",
+      "type": "Ritual",
+      "loreSkill": null,
+      "isNpcOnly": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "the-lore-of-nagash",
+      "name": "The Lore of Nagash",
+      "type": "Dark",
+      "loreSkill": {
+        "skillSlug": "speak-arcane-language",
+        "specialisation": "High Nehekharan"
+      },
+      "isNpcOnly": true,
+      "sourceBook": "NDM"
+    }
+  ]
+}

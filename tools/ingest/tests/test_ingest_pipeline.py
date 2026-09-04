@@ -75,7 +75,7 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     skill_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "skill"}
     assert len(skill_slugs) == 48  # story 5: 20 Basic + 28 Advanced
     talent_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "talent"}
-    assert len(talent_slugs) == 125  # story 5: 119 WFRPCore + 1 NDM + 5 OWB
+    assert len(talent_slugs) == 126  # story 5: 119 WFRPCore + 5 OWB; story 6 adds NDM's 2nd (Shadowblood)
     weapon_quality_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "weapon_quality"}
     assert len(weapon_quality_slugs) == 14  # story 5
     weapon_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "weapon"}
@@ -84,13 +84,17 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     assert len(armour_slugs) == 17  # story 5
     trapping_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "trapping"}
     assert len(trapping_slugs) == 100  # story 5
+    lore_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "lore"}
+    assert len(lore_slugs) == 26  # story 6: 3 Petty + 1 Lesser + 8 Arcane + 2 Dark + 9 Divine + Spirits + Ritual + Nagash
+    spell_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "spell"}
+    assert len(spell_slugs) == 204  # story 6
     # An exact total, not just the per-family subsets above -- an assignment
     # landing under an unexpected family would otherwise pass.
     assert len(registry["assignments"]) == (
         len(source_book_slugs) + len(insanity_slugs) + len(race_slugs) + len(career_slugs)
         + len(creature_career_slugs) + len(skill_slugs) + len(talent_slugs) + len(weapon_quality_slugs)
-        + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs)
-    ) == 491
+        + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs) + len(lore_slugs) + len(spell_slugs)
+    ) == 722
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):
