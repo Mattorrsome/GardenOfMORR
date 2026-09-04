@@ -72,11 +72,25 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     assert len(career_slugs) == 113  # story 4: 60 Basic + 53 Advanced
     creature_career_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "creature_career"}
     assert len(creature_career_slugs) == 9  # story 4
+    skill_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "skill"}
+    assert len(skill_slugs) == 48  # story 5: 20 Basic + 28 Advanced
+    talent_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "talent"}
+    assert len(talent_slugs) == 125  # story 5: 119 WFRPCore + 1 NDM + 5 OWB
+    weapon_quality_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "weapon_quality"}
+    assert len(weapon_quality_slugs) == 14  # story 5
+    weapon_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "weapon"}
+    assert len(weapon_slugs) == 38  # story 5: 43 printed rows, 5 deferred
+    armour_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "armour"}
+    assert len(armour_slugs) == 17  # story 5
+    trapping_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "trapping"}
+    assert len(trapping_slugs) == 100  # story 5
     # An exact total, not just the per-family subsets above -- an assignment
     # landing under an unexpected family would otherwise pass.
     assert len(registry["assignments"]) == (
-        len(source_book_slugs) + len(insanity_slugs) + len(race_slugs) + len(career_slugs) + len(creature_career_slugs)
-    ) == 149
+        len(source_book_slugs) + len(insanity_slugs) + len(race_slugs) + len(career_slugs)
+        + len(creature_career_slugs) + len(skill_slugs) + len(talent_slugs) + len(weapon_quality_slugs)
+        + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs)
+    ) == 491
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):

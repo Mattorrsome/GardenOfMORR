@@ -124,7 +124,21 @@ class SlugRegistry:
                 )
             holder = self._bare_owner.get(ask.candidate_slug)
             if holder is not None:
-                results[i] = f"{ask.book.lower()}:{ask.candidate_slug}"
+                # A brand-new identity whose candidate slug collides bare
+                # with a DIFFERENT identity already registered (story 5:
+                # weapon_quality's "Snare" vs. trapping's "Snare", first
+                # real cross-family collision the corpus produces) still
+                # needs its own persisted assignment row, exactly like a
+                # same-batch collision loser gets below -- otherwise this
+                # identity is resolved consistently on every rerun (the
+                # collision is deterministic) but never actually recorded,
+                # which desyncs the registry's assignment count from the
+                # seed row count AD-7's manifest reconciliation checks.
+                qualified = f"{ask.book.lower()}:{ask.candidate_slug}"
+                results[i] = qualified
+                row = {"slug": qualified, "family": ask.family, "name": ask.name, "book": ask.book, "issued": issued}
+                self.assignments.append(row)
+                self._by_ident[(ask.family, ask.name, ask.book)] = row
                 continue
             pending.append(i)
 

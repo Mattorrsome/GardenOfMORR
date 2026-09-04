@@ -1,0 +1,240 @@
+{
+  "family": "armour",
+  "rows": [
+    {
+      "slug": "leather-skullcap",
+      "name": "Leather Skullcap",
+      "type": "Light",
+      "cost": "3 gc",
+      "encumbrance": 10,
+      "locationsCovered": [
+        "Head"
+      ],
+      "armourPoints": 1,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "leather-jerkin",
+      "name": "Leather Jerkin",
+      "type": "Light",
+      "cost": "6 gc",
+      "encumbrance": 40,
+      "locationsCovered": [
+        "Body"
+      ],
+      "armourPoints": 1,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "leather-jack",
+      "name": "Leather Jack",
+      "type": "Light",
+      "cost": "12 gc",
+      "encumbrance": 50,
+      "locationsCovered": [
+        "Body",
+        "Arms"
+      ],
+      "armourPoints": 1,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "leather-leggings",
+      "name": "Leather Leggings",
+      "type": "Light",
+      "cost": "10 gc",
+      "encumbrance": 20,
+      "locationsCovered": [
+        "Legs"
+      ],
+      "armourPoints": 1,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "full-leather-armour",
+      "name": "Full Leather Armour",
+      "type": "Light",
+      "cost": "25 gc",
+      "encumbrance": 80,
+      "locationsCovered": [
+        "Head",
+        "Arms",
+        "Body",
+        "Legs"
+      ],
+      "armourPoints": 1,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "mail-coif",
+      "name": "Mail Coif",
+      "type": "Medium",
+      "cost": "20 gc",
+      "encumbrance": 30,
+      "locationsCovered": [
+        "Head"
+      ],
+      "armourPoints": 2,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "mail-shirt",
+      "name": "Mail Shirt",
+      "type": "Medium",
+      "cost": "60 gc",
+      "encumbrance": 60,
+      "locationsCovered": [
+        "Body"
+      ],
+      "armourPoints": 2,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sleeved-mail-shirt",
+      "name": "Sleeved Mail Shirt",
+      "type": "Medium",
+      "cost": "95 gc",
+      "encumbrance": 80,
+      "locationsCovered": [
+        "Body",
+        "Arms"
+      ],
+      "armourPoints": 2,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "mail-coat",
+      "name": "Mail Coat",
+      "type": "Medium",
+      "cost": "75 gc",
+      "encumbrance": 80,
+      "locationsCovered": [
+        "Body",
+        "Legs"
+      ],
+      "armourPoints": 2,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sleeved-mail-coat",
+      "name": "Sleeved Mail Coat",
+      "type": "Medium",
+      "cost": "130 gc",
+      "encumbrance": 100,
+      "locationsCovered": [
+        "Body",
+        "Arms",
+        "Legs"
+      ],
+      "armourPoints": 2,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "mail-leggings",
+      "name": "Mail Leggings",
+      "type": "Medium",
+      "cost": "20 gc",
+      "encumbrance": 40,
+      "locationsCovered": [
+        "Legs"
+      ],
+      "armourPoints": 2,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "full-mail-armour",
+      "name": "Full Mail Armour",
+      "type": "Medium",
+      "cost": "170 gc",
+      "encumbrance": 210,
+      "locationsCovered": [
+        "Head",
+        "Arms",
+        "Body",
+        "Legs"
+      ],
+      "armourPoints": 3,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "helmet",
+      "name": "Helmet",
+      "type": "Heavy",
+      "cost": "30 gc",
+      "encumbrance": 40,
+      "locationsCovered": [
+        "Head"
+      ],
+      "armourPoints": 2,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "breastplate",
+      "name": "Breastplate",
+      "type": "Heavy",
+      "cost": "70 gc",
+      "encumbrance": 75,
+      "locationsCovered": [
+        "Body"
+      ],
+      "armourPoints": 2,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "plate-bracers",
+      "name": "Plate Bracers",
+      "type": "Heavy",
+      "cost": "60 gc",
+      "encumbrance": 30,
+      "locationsCovered": [
+        "Arms"
+      ],
+      "armourPoints": 2,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "plate-leggings",
+      "name": "Plate Leggings",
+      "type": "Heavy",
+      "cost": "70 gc",
+      "encumbrance": 40,
+      "locationsCovered": [
+        "Legs"
+      ],
+      "armourPoints": 2,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "full-plate-armour",
+      "name": "Full Plate Armour",
+      "type": "Heavy",
+      "cost": "400 gc",
+      "encumbrance": 395,
+      "locationsCovered": [
+        "Head",
+        "Arms",
+        "Body",
+        "Legs"
+      ],
+      "armourPoints": 5,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

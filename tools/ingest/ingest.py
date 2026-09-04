@@ -45,13 +45,23 @@ from assertions import (  # noqa: E402
     assert_unique_table_codes,
     validate_seed,
 )
-from parsers import career, creature_career, insanity, random_table, source_book  # noqa: E402
+from parsers import career, creature_career, equipment, insanity, random_table, skill, source_book, talent  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _seed_json(doc: dict) -> str:
     return json.dumps(doc, indent=2) + "\n"
+
+
+def _assert_no_unextracted_rules(rows: list[dict]) -> None:
+    """Story 5: `HasUnextractedRules` must resolve to the empty set --
+    `Fear, Terror and Insanity.md` (story 3) closed the one Chapter IX gap
+    the phrase match can find. A non-empty result here is a real
+    regression, not a thing to allowlist (Boundaries)."""
+    flagged = sorted(row["name"] for row in rows if row["hasUnextractedRules"])
+    if flagged:
+        raise IngestError(f"talent(s) with unresolved unextracted-rules flag (expected none): {flagged}")
 
 
 def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
@@ -126,6 +136,22 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         creature_career_lines, corpus_books, registry, today, vampire_rules_lines=vampire_rules_lines
     )
 
+    skill_lines = skill.read_lines(sources_dir / skill.SOURCE_FILE)
+    grouped_skill_slugs = skill.compute_grouped_slugs(career_rows, creature_career_rows)
+    skill_rows = skill.build(skill_lines, "WFRPCore", registry, today, grouped_skill_slugs)
+
+    talent_lines = talent.read_lines(sources_dir / talent.SOURCE_FILE)
+    talent_rows = talent.build(talent_lines, registry, today)
+    _assert_no_unextracted_rules(talent_rows)
+
+    equipment_lines = equipment.read_lines(sources_dir / equipment.SOURCE_FILE)
+    weapon_quality_rows, quality_name_to_slug = equipment.build_weapon_qualities(
+        equipment_lines, "WFRPCore", registry, today
+    )
+    weapon_rows = equipment.build_weapons(equipment_lines, "WFRPCore", registry, today, quality_name_to_slug)
+    armour_rows = equipment.build_armour(equipment_lines, "WFRPCore", registry, today)
+    trapping_rows = equipment.build_trappings(equipment_lines, "WFRPCore", registry, today)
+
     docs = {
         source_book.FAMILY: {"family": source_book.FAMILY, "rows": source_book_rows},
         insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
@@ -133,6 +159,12 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         career.RACE_FAMILY: {"family": career.RACE_FAMILY, "rows": race_rows},
         career.FAMILY: {"family": career.FAMILY, "rows": career_rows},
         creature_career.FAMILY: {"family": creature_career.FAMILY, "rows": creature_career_rows},
+        skill.FAMILY: {"family": skill.FAMILY, "rows": skill_rows},
+        talent.FAMILY: {"family": talent.FAMILY, "rows": talent_rows},
+        equipment.WEAPON_QUALITY_FAMILY: {"family": equipment.WEAPON_QUALITY_FAMILY, "rows": weapon_quality_rows},
+        equipment.WEAPON_FAMILY: {"family": equipment.WEAPON_FAMILY, "rows": weapon_rows},
+        equipment.ARMOUR_FAMILY: {"family": equipment.ARMOUR_FAMILY, "rows": armour_rows},
+        equipment.TRAPPING_FAMILY: {"family": equipment.TRAPPING_FAMILY, "rows": trapping_rows},
     }
     for family, doc in docs.items():
         validate_seed(doc, schema_dir / f"{family}.seed.schema.json", schema_dir)
@@ -158,6 +190,24 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     creature_career_counts: dict[str, int] = {}
     for row in creature_career_rows:
         creature_career_counts[row["sourceBook"]] = creature_career_counts.get(row["sourceBook"], 0) + 1
+    skill_counts: dict[str, int] = {}
+    for row in skill_rows:
+        skill_counts[row["sourceBook"]] = skill_counts.get(row["sourceBook"], 0) + 1
+    talent_counts: dict[str, int] = {}
+    for row in talent_rows:
+        talent_counts[row["sourceBook"]] = talent_counts.get(row["sourceBook"], 0) + 1
+    weapon_quality_counts: dict[str, int] = {}
+    for row in weapon_quality_rows:
+        weapon_quality_counts[row["sourceBook"]] = weapon_quality_counts.get(row["sourceBook"], 0) + 1
+    weapon_counts: dict[str, int] = {}
+    for row in weapon_rows:
+        weapon_counts[row["sourceBook"]] = weapon_counts.get(row["sourceBook"], 0) + 1
+    armour_counts: dict[str, int] = {}
+    for row in armour_rows:
+        armour_counts[row["sourceBook"]] = armour_counts.get(row["sourceBook"], 0) + 1
+    trapping_counts: dict[str, int] = {}
+    for row in trapping_rows:
+        trapping_counts[row["sourceBook"]] = trapping_counts.get(row["sourceBook"], 0) + 1
 
     for book in registry.precedence:
         assert_counts(manifest, book, source_book.FAMILY, live=source_book_counts.get(book, 0), retired=0)
@@ -166,6 +216,14 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         assert_counts(manifest, book, career.RACE_FAMILY, live=race_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, career.FAMILY, live=career_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, creature_career.FAMILY, live=creature_career_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, skill.FAMILY, live=skill_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, talent.FAMILY, live=talent_counts.get(book, 0), retired=0)
+        assert_counts(
+            manifest, book, equipment.WEAPON_QUALITY_FAMILY, live=weapon_quality_counts.get(book, 0), retired=0
+        )
+        assert_counts(manifest, book, equipment.WEAPON_FAMILY, live=weapon_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, equipment.ARMOUR_FAMILY, live=armour_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, equipment.TRAPPING_FAMILY, live=trapping_counts.get(book, 0), retired=0)
 
     seed_paths = {family: seed_dir / f"{family}.seed.json" for family in docs}
     new_seed_texts = {family: _seed_json(doc) for family, doc in docs.items()}

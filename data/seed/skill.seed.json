@@ -1,0 +1,437 @@
+{
+  "family": "skill",
+  "rows": [
+    {
+      "slug": "animal-care",
+      "name": "Animal Care",
+      "characteristic": "Int",
+      "type": "Basic",
+      "description": "Used to care for farm and domestic animals (horses, pigs, etc.). Routine feeding requires no test, but tests are made to spot illness or perform special grooming.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "charm",
+      "name": "Charm",
+      "characteristic": "Fel",
+      "type": "Basic",
+      "description": "Used to manipulate individuals or small groups, lie convincingly, bluff, or beg. It includes innuendo and seduction. Targets may resist with a Will Power Test if the request is against their nature.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "command",
+      "name": "Command",
+      "characteristic": "Fel",
+      "type": "Basic",
+      "description": "Used to make subordinates follow orders. Success means they execute instructions; failure means they may misinterpret or do nothing.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "concealment",
+      "name": "Concealment",
+      "characteristic": "Ag",
+      "type": "Basic",
+      "description": "Used to hide from unfriendly eyes. Terrain or cover is required. It is often an Opposed Test against a foe's Perception.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "consume-alcohol",
+      "name": "Consume Alcohol",
+      "characteristic": "T",
+      "type": "Basic",
+      "description": "Used to resist the effects of alcohol. A test is required after each drink consumed.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "disguise",
+      "name": "Disguise",
+      "characteristic": "Fel",
+      "type": "Basic",
+      "description": "Used to mask your true appearance using clothing, props, and make-up. It is often an Opposed Test against a foe's Perception.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "drive",
+      "name": "Drive",
+      "characteristic": "S",
+      "type": "Basic",
+      "description": "Used to control carts, wagons, and chariots. Tests are required for treacherous terrain, high speed, or dangerous manoeuvres.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "evaluate",
+      "name": "Evaluate",
+      "characteristic": "Int",
+      "type": "Basic",
+      "description": "Used to determine the market price of everyday objects and valuables like jewellery or art.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "gamble",
+      "name": "Gamble",
+      "characteristic": "Int",
+      "type": "Basic",
+      "description": "Used for games of chance. Participants make an Opposed Test; the winner takes the pot.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "gossip",
+      "name": "Gossip",
+      "characteristic": "Fel",
+      "type": "Basic",
+      "description": "Used to gather information, pick up rumours, find news, and engage in informal conversation.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "haggle",
+      "name": "Haggle",
+      "characteristic": "Fel",
+      "type": "Basic",
+      "description": "Used to negotiate prices and deals. Significant deals may require an Opposed Test.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "intimidate",
+      "name": "Intimidate",
+      "characteristic": "S",
+      "type": "Basic",
+      "description": "Used to coerce or frighten others. Victims may resist with a Will Power Test.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "outdoor-survival",
+      "name": "Outdoor Survival",
+      "characteristic": "Int",
+      "type": "Basic",
+      "description": "Used to subsist in the wild, including fishing, hunting, making fires, finding food, and building shelters.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "perception",
+      "name": "Perception",
+      "characteristic": "Int",
+      "type": "Basic",
+      "description": "Used to notice details across all senses, including spotting traps and physical dangers. Frequently used in Opposed Tests against stealth skills.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "ride",
+      "name": "Ride",
+      "characteristic": "Ag",
+      "type": "Basic",
+      "description": "Used to ride horses and other mounts. Tests are called for when galloping, racing, or navigating treacherous terrain.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "row",
+      "name": "Row",
+      "characteristic": "S",
+      "type": "Basic",
+      "description": "Used to propel rowboats, dinghies, and barges. Tests are required for bad weather or rough waters.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "scale-sheer-surface",
+      "name": "Scale Sheer Surface",
+      "characteristic": "S",
+      "type": "Basic",
+      "description": "Used to climb vertical obstacles as a full action. Success allows you to climb a distance equal to half your Movement.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "search",
+      "name": "Search",
+      "characteristic": "Int",
+      "type": "Basic",
+      "description": "Used to check a specific room or small area for clues, treasure, and hidden items (including traps).",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "silent-move",
+      "name": "Silent Move",
+      "characteristic": "Ag",
+      "type": "Basic",
+      "description": "Used to move quietly. It is often an Opposed Test against a foe's Perception.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "swim",
+      "name": "Swim",
+      "characteristic": "S",
+      "type": "Basic",
+      "description": "Used to swim and dive. Movement is halved while swimming. Tests are required for rough waters or long durations.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "academic-knowledge",
+      "name": "Academic Knowledge",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Represents deep learning in a specific field. Common fields include The Arts, Astronomy, Daemonology, Engineering, Genealogy/Heraldry, History, Law, Magic, Necromancy, Philosophy, Runes, Science, Strategy/Tactics, and Theology.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "animal-training",
+      "name": "Animal Training",
+      "characteristic": "Fel",
+      "type": "Advanced",
+      "description": "Used to train animals (dogs, hawks, etc.) to perform tricks and obey commands over several weeks of training.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "blather",
+      "name": "Blather",
+      "characteristic": "Fel",
+      "type": "Advanced",
+      "description": "Used to stall for time by running off at the mouth to confuse victims. Success forces a target to do nothing for one round unless they pass a Will Power Test.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "channelling",
+      "name": "Channelling",
+      "characteristic": "WP",
+      "type": "Advanced",
+      "description": "Used to control and manipulate the Winds of Magic when casting spells.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "charm-animal",
+      "name": "Charm Animal",
+      "characteristic": "Fel",
+      "type": "Advanced",
+      "description": "Used to befriend domestic animals or calm hostile/wild beasts. It does not work on monsters.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "common-knowledge",
+      "name": "Common Knowledge",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Represents the basic habits, traditions, and figures of a specific nation or race. Areas include the Empire, Dwarfs, Elves, Halflings, Kislev, Norsca, Chaos Wastes, and Skaven.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "dodge-blow",
+      "name": "Dodge Blow",
+      "characteristic": "Ag",
+      "type": "Advanced",
+      "description": "Used once per round to avoid melee attacks.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "follow-trail",
+      "name": "Follow Trail",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to track animals or people, deducing distance, numbers, and types.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "heal",
+      "name": "Heal",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to provide medical attention. Success restores 1d10 Wounds to a lightly wounded character or 1 Wound to a heavily wounded one.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "hypnotism",
+      "name": "Hypnotism",
+      "characteristic": "WP",
+      "type": "Advanced",
+      "description": "Used to put a subject into a trance to ask them questions that they must answer truthfully according to their knowledge.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lip-reading",
+      "name": "Lip Reading",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to \"listen\" to conversations out of earshot by watching the speaker's lower face. Requires understanding the language.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "magical-sense",
+      "name": "Magical Sense",
+      "characteristic": "WP",
+      "type": "Advanced",
+      "description": "Known as \"Witchsight,\" used to detect magic in items, areas, or people, and to see the Winds of Magic.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "navigation",
+      "name": "Navigation",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to find one's way on land or water using stars, maps, and sense of direction.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "performer",
+      "name": "Performer",
+      "characteristic": "Fel",
+      "type": "Advanced",
+      "description": "Used to entertain crowds. Specialties include Acrobat, Actor, Clown, Dancer, Musician, Singer, and Storyteller.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "pick-lock",
+      "name": "Pick Lock",
+      "characteristic": "Ag",
+      "type": "Advanced",
+      "description": "Used to open locks or disarm mechanical traps.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "prepare-poison",
+      "name": "Prepare Poison",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to ready animal venoms, natural, or chemical poisons.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "read-write",
+      "name": "Read/Write",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to read or write any language the character can speak.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sail",
+      "name": "Sail",
+      "characteristic": "Ag",
+      "type": "Advanced",
+      "description": "Used to crew sailing vessels and handle ship-borne operations.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "secret-language",
+      "name": "Secret Language",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Codes used within specific professions. Types include Battle Tongue, Guild Tongue, Thieves' Tongue, and Ranger Tongue.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "secret-signs",
+      "name": "Secret Signs",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Coded visual messages warning of danger or marking targets. Groups include Scout, Templar, Thief, and Ranger.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "set-trap",
+      "name": "Set Trap",
+      "characteristic": "Ag",
+      "type": "Advanced",
+      "description": "Used to prepare and bait animal traps.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "shadowing",
+      "name": "Shadowing",
+      "characteristic": "Ag",
+      "type": "Advanced",
+      "description": "Used to follow others without being seen. Often an Opposed Test against Perception.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sleight-of-hand",
+      "name": "Sleight of Hand",
+      "characteristic": "Ag",
+      "type": "Advanced",
+      "description": "Used to palm objects, pick pockets, or perform tricks. Often an Opposed Test against Perception.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "speak-arcane-language",
+      "name": "Speak Arcane Language",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Required for spellcasting and reading scrolls. Languages include Magick (Lingua Praestantia), Daemonic, Arcane Elf, and High Nehekharan.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "speak-language",
+      "name": "Speak Language",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used for common communication. Languages include Reikspiel, Breton, Eltharin, Khazalid, Classical, Dark Tongue, Goblin Tongue, Grumbarth, Malla-room-ba-larin, and Queekish.",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "torture",
+      "name": "Torture",
+      "characteristic": "Fel",
+      "type": "Advanced",
+      "description": "Used to extract information through physical or mental means. Victims may resist with a Will Power Test.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "trade",
+      "name": "Trade",
+      "characteristic": "Int",
+      "type": "Advanced",
+      "description": "Used to practice a craft or trade. Common trades include Apothecary (Int), Armourer (S), Artist (Ag), Cook (Int), Gunsmith (Ag), Smith (S), and Weaponsmith (S).",
+      "isGrouped": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "ventriloquism",
+      "name": "Ventriloquism",
+      "characteristic": "Fel",
+      "type": "Advanced",
+      "description": "Used to talk without moving lips and throw one's voice.",
+      "isGrouped": false,
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

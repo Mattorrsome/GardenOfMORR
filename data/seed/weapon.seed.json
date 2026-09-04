@@ -1,0 +1,647 @@
+{
+  "family": "weapon",
+  "rows": [
+    {
+      "slug": "buckler",
+      "name": "Buckler",
+      "class": "Melee",
+      "cost": "2 gc",
+      "encumbrance": 10,
+      "groupName": "Parrying",
+      "damageFormula": "SB-4",
+      "range": null,
+      "reload": null,
+      "availability": "Average",
+      "twoHanded": false,
+      "qualities": [
+        "balanced",
+        "defensive",
+        "pummelling"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "dagger",
+      "name": "Dagger",
+      "class": "Melee",
+      "cost": "1 gc",
+      "encumbrance": 10,
+      "groupName": "Ordinary",
+      "damageFormula": "SB-3",
+      "range": null,
+      "reload": null,
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "demilance-cavalry-spear",
+      "name": "Demilance (Cavalry Spear)",
+      "class": "Melee",
+      "cost": "20 gc",
+      "encumbrance": 75,
+      "groupName": "Cavalry",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "fast",
+        "impact",
+        "tiring"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "flail",
+      "name": "Flail",
+      "class": "Melee",
+      "cost": "15 gc",
+      "encumbrance": 95,
+      "groupName": "Flail",
+      "damageFormula": "SB+1",
+      "range": null,
+      "reload": null,
+      "availability": "Scarce",
+      "twoHanded": true,
+      "qualities": [
+        "impact",
+        "tiring"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "foil",
+      "name": "Foil",
+      "class": "Melee",
+      "cost": "18 gc",
+      "encumbrance": 40,
+      "groupName": "Fencing",
+      "damageFormula": "SB-2",
+      "range": null,
+      "reload": null,
+      "availability": "Rare",
+      "twoHanded": false,
+      "qualities": [
+        "fast",
+        "precise"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "gauntlet-knuckle-duster",
+      "name": "Gauntlet/Knuckle-duster",
+      "class": "Melee",
+      "cost": "1 gc",
+      "encumbrance": 1,
+      "groupName": "Ordinary",
+      "damageFormula": "SB-3",
+      "range": null,
+      "reload": null,
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [
+        "pummelling"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "great-weapon",
+      "name": "Great Weapon",
+      "class": "Melee",
+      "cost": "20 gc",
+      "encumbrance": 200,
+      "groupName": "Two-handed",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": "Average",
+      "twoHanded": true,
+      "qualities": [
+        "impact",
+        "slow"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "halberd",
+      "name": "Halberd",
+      "class": "Melee",
+      "cost": "15 gc",
+      "encumbrance": 175,
+      "groupName": "Two-handed",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": "Common",
+      "twoHanded": true,
+      "qualities": [
+        "special"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "hand-weapon-sword-etc",
+      "name": "Hand Weapon (sword etc.)",
+      "class": "Melee",
+      "cost": "10 gc",
+      "encumbrance": 50,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lance",
+      "name": "Lance",
+      "class": "Melee",
+      "cost": "15 gc",
+      "encumbrance": 100,
+      "groupName": "Cavalry",
+      "damageFormula": "SB+1",
+      "range": null,
+      "reload": null,
+      "availability": "Rare",
+      "twoHanded": false,
+      "qualities": [
+        "fast",
+        "impact",
+        "tiring"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "main-gauche",
+      "name": "Main Gauche",
+      "class": "Melee",
+      "cost": "4 gc",
+      "encumbrance": 15,
+      "groupName": "Parrying",
+      "damageFormula": "SB-3",
+      "range": null,
+      "reload": null,
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "balanced",
+        "defensive"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "morning-star",
+      "name": "Morning Star",
+      "class": "Melee",
+      "cost": "15 gc",
+      "encumbrance": 60,
+      "groupName": "Flail",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "impact",
+        "tiring"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "quarter-staff",
+      "name": "Quarter Staff",
+      "class": "Melee",
+      "cost": "3 s",
+      "encumbrance": 50,
+      "groupName": "Ordinary",
+      "damageFormula": "SB-2",
+      "range": null,
+      "reload": null,
+      "availability": "Plentiful",
+      "twoHanded": true,
+      "qualities": [
+        "defensive",
+        "pummelling"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "rapier",
+      "name": "Rapier",
+      "class": "Melee",
+      "cost": "18 gc",
+      "encumbrance": 40,
+      "groupName": "Fencing",
+      "damageFormula": "SB-1",
+      "range": null,
+      "reload": null,
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "fast"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "shield",
+      "name": "Shield",
+      "class": "Melee",
+      "cost": "10 gc",
+      "encumbrance": 50,
+      "groupName": "Ordinary",
+      "damageFormula": "SB-2",
+      "range": null,
+      "reload": null,
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [
+        "defensive",
+        "special"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "spear-melee",
+      "name": "Spear",
+      "class": "Melee",
+      "cost": "10 gc",
+      "encumbrance": 50,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [
+        "fast"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sword-breaker",
+      "name": "Sword-breaker",
+      "class": "Melee",
+      "cost": "5 gc",
+      "encumbrance": 40,
+      "groupName": "Parrying",
+      "damageFormula": "SB-3",
+      "range": null,
+      "reload": null,
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "balanced",
+        "special"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "blunderbuss",
+      "name": "Blunderbuss",
+      "class": "Missile",
+      "cost": "70 gc",
+      "encumbrance": 50,
+      "groupName": "Gunpowder",
+      "damageFormula": "3",
+      "range": "32/\u2014",
+      "reload": "3 Full / 6 Full",
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "shrapnel",
+        "unreliable"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "bola",
+      "name": "Bola",
+      "class": "Missile",
+      "cost": "7 s",
+      "encumbrance": 20,
+      "groupName": "Entangling",
+      "damageFormula": "1",
+      "range": "8/16",
+      "reload": "Half",
+      "availability": "Scarce",
+      "twoHanded": false,
+      "qualities": [
+        "snare"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "bow",
+      "name": "Bow",
+      "class": "Missile",
+      "cost": "10 gc",
+      "encumbrance": 80,
+      "groupName": "Ordinary",
+      "damageFormula": "3",
+      "range": "24/48",
+      "reload": "Half",
+      "availability": "Common",
+      "twoHanded": true,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "crossbow",
+      "name": "Crossbow",
+      "class": "Missile",
+      "cost": "25 gc",
+      "encumbrance": 120,
+      "groupName": "Ordinary",
+      "damageFormula": "4",
+      "range": "30/60",
+      "reload": "Full",
+      "availability": "Average",
+      "twoHanded": true,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "crossbow-pistol",
+      "name": "Crossbow Pistol",
+      "class": "Missile",
+      "cost": "35 gc",
+      "encumbrance": 25,
+      "groupName": "Crossbow",
+      "damageFormula": "2",
+      "range": "8/16",
+      "reload": "Full",
+      "availability": "Rare",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "elfbow",
+      "name": "Elfbow",
+      "class": "Missile",
+      "cost": "70 gc",
+      "encumbrance": 75,
+      "groupName": "Longbow",
+      "damageFormula": "3",
+      "range": "36/72",
+      "reload": "Half",
+      "availability": "Very Rare",
+      "twoHanded": true,
+      "qualities": [
+        "armour-piercing"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "firearm",
+      "name": "Firearm",
+      "class": "Missile",
+      "cost": "300 gc",
+      "encumbrance": 30,
+      "groupName": "Gunpowder",
+      "damageFormula": "4",
+      "range": "24/48",
+      "reload": "2 Full",
+      "availability": "Very Rare",
+      "twoHanded": true,
+      "qualities": [
+        "impact",
+        "unreliable"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "hochland-long-rifle",
+      "name": "Hochland Long Rifle",
+      "class": "Missile",
+      "cost": "450 gc",
+      "encumbrance": 70,
+      "groupName": "Engineer",
+      "damageFormula": "4",
+      "range": "48/96",
+      "reload": "2 Full",
+      "availability": "Very Rare",
+      "twoHanded": false,
+      "qualities": [
+        "impact",
+        "unreliable"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "javelin",
+      "name": "Javelin",
+      "class": "Missile",
+      "cost": "25 s",
+      "encumbrance": 30,
+      "groupName": "Ordinary",
+      "damageFormula": "SB-1",
+      "range": "8/16",
+      "reload": "Half",
+      "availability": "Average",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "longbow",
+      "name": "Longbow",
+      "class": "Missile",
+      "cost": "15 gc",
+      "encumbrance": 90,
+      "groupName": "Longbow",
+      "damageFormula": "3",
+      "range": "30/60",
+      "reload": "Half",
+      "availability": "Average",
+      "twoHanded": true,
+      "qualities": [
+        "armour-piercing"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "pistol",
+      "name": "Pistol",
+      "class": "Missile",
+      "cost": "200 gc",
+      "encumbrance": 25,
+      "groupName": "Gunpowder",
+      "damageFormula": "4",
+      "range": "8/16",
+      "reload": "2 Full",
+      "availability": "Very Rare",
+      "twoHanded": false,
+      "qualities": [
+        "impact",
+        "unreliable"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "repeater-crossbow",
+      "name": "Repeater Crossbow",
+      "class": "Missile",
+      "cost": "100 gc",
+      "encumbrance": 150,
+      "groupName": "Crossbow",
+      "damageFormula": "2",
+      "range": "16/32",
+      "reload": "Free",
+      "availability": "Very Rare",
+      "twoHanded": true,
+      "qualities": [
+        "special"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "repeater-firearm",
+      "name": "Repeater Firearm",
+      "class": "Missile",
+      "cost": "600 gc",
+      "encumbrance": 30,
+      "groupName": "Engineer",
+      "damageFormula": "4",
+      "range": "24/48",
+      "reload": "Free",
+      "availability": "Very Rare",
+      "twoHanded": true,
+      "qualities": [
+        "experimental",
+        "special"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "repeater-pistol",
+      "name": "Repeater Pistol",
+      "class": "Missile",
+      "cost": "400 gc",
+      "encumbrance": 25,
+      "groupName": "Engineer",
+      "damageFormula": "4",
+      "range": "8/16",
+      "reload": "Free",
+      "availability": "Very Rare",
+      "twoHanded": false,
+      "qualities": [
+        "experimental",
+        "special"
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "shortbow",
+      "name": "Shortbow",
+      "class": "Missile",
+      "cost": "7 gc",
+      "encumbrance": 75,
+      "groupName": "Ordinary",
+      "damageFormula": "3",
+      "range": "16/32",
+      "reload": "Half",
+      "availability": "Common",
+      "twoHanded": true,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sling",
+      "name": "Sling",
+      "class": "Missile",
+      "cost": "4 gc",
+      "encumbrance": 10,
+      "groupName": "Sling",
+      "damageFormula": "3",
+      "range": "16/32",
+      "reload": "Half",
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "spear-missile",
+      "name": "Spear",
+      "class": "Missile",
+      "cost": "10 gc",
+      "encumbrance": 50,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": "8/\u2014",
+      "reload": "Half",
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "staff-sling",
+      "name": "Staff Sling",
+      "class": "Missile",
+      "cost": "6 gc",
+      "encumbrance": 50,
+      "groupName": "Sling",
+      "damageFormula": "4",
+      "range": "24/48",
+      "reload": "Full",
+      "availability": "Rare",
+      "twoHanded": true,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "throwing-axe-hammer",
+      "name": "Throwing Axe/Hammer",
+      "class": "Missile",
+      "cost": "5 gc",
+      "encumbrance": 40,
+      "groupName": "Throwing",
+      "damageFormula": "SB-2",
+      "range": "8/\u2014",
+      "reload": "Half",
+      "availability": "Average",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "throwing-dagger-star",
+      "name": "Throwing Dagger/Star",
+      "class": "Missile",
+      "cost": "3 gc",
+      "encumbrance": 10,
+      "groupName": "Throwing",
+      "damageFormula": "SB-3",
+      "range": "6/12",
+      "reload": "Half",
+      "availability": "Common",
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "whip",
+      "name": "Whip",
+      "class": "Missile",
+      "cost": "2 gc",
+      "encumbrance": 15,
+      "groupName": "Entangling",
+      "damageFormula": "SB-4",
+      "range": "6/\u2014",
+      "reload": "Half",
+      "availability": "Average",
+      "twoHanded": false,
+      "qualities": [
+        "snare"
+      ],
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

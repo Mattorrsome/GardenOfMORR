@@ -1,0 +1,89 @@
+{
+  "family": "weapon_quality",
+  "rows": [
+    {
+      "slug": "armour-piercing",
+      "name": "Armour Piercing",
+      "description": "Attacks **ignore 1 Armour Point**. No effect if the target has no armour. Stacks with the Sure Shot talent.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "balanced",
+      "name": "Balanced",
+      "description": "Designed for the secondary hand (usually with a rapier or foil). **No -20% WS penalty** when wielded in the secondary hand.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "defensive",
+      "name": "Defensive",
+      "description": "**+10% bonus on parry attempts** while wielding it.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "experimental",
+      "name": "Experimental",
+      "description": "On an attack roll of **96-98** the weapon **jams** and cannot be fired again until a successful **Trade (Gunsmith)** Test. On **99-00** the weapon **explodes**, inflicting a **Damage 8** hit on the wielder and destroying itself.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "fast",
+      "name": "Fast",
+      "description": "Enemies suffer **-10%** when trying to parry or dodge it.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "impact",
+      "name": "Impact",
+      "description": "On a hit, **roll two d10 for damage and pick the higher result**.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "precise",
+      "name": "Precise",
+      "description": "**The Critical Value of any Critical Hits is increased by 1.** Stacks with the Strike to Injure talent.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "pummelling",
+      "name": "Pummelling",
+      "description": "**+10% bonus to Strength** when using the Strike to Stun talent.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "shrapnel",
+      "name": "Shrapnel",
+      "description": "**No Ballistic Skill Test required to fire.** Measure a line as long as the weapon's maximum range (32 yards / 16 squares for a blunderbuss) and 2 yards (1 square) wide. Everyone caught in that area must make a successful **Agility Test** or suffer the weapon's damage.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "slow",
+      "name": "Slow",
+      "description": "Enemies gain **+10%** when trying to parry or dodge it.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "snare",
+      "name": "Snare",
+      "description": "On a successful hit the target is trapped unless they succeed on an **Agility Test**. While entangled the target is restricted to free actions or one of two escape actions, both **Full Actions**: break the bonds with a **Strength Test**, or wriggle free with an **Agility Test**. If another character assists (also a Full Action) the difficulty improves to **Routine (+10%)**. While entangled, **attacks against the target gain +20% to WS or BS** as appropriate.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "special",
+      "name": "Special",
+      "description": "See the weapon description for additional rules.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "tiring",
+      "name": "Tiring",
+      "description": "Its **Impact quality only applies during the first round of melee**.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "unreliable",
+      "name": "Unreliable",
+      "description": "On an attack roll of **96-99** the weapon **jams** and cannot be fired again until a successful **Trade (Gunsmith)** Test. On **00** the weapon **explodes**, inflicting its normal damage on the wielder and destroying itself.",
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

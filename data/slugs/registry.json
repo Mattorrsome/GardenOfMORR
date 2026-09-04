@@ -1048,6 +1048,2400 @@
       "name": "Vampire Lord",
       "book": "NDM",
       "issued": "2026-09-04"
+    },
+    {
+      "slug": "animal-care",
+      "family": "skill",
+      "name": "Animal Care",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "charm",
+      "family": "skill",
+      "name": "Charm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "command",
+      "family": "skill",
+      "name": "Command",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "concealment",
+      "family": "skill",
+      "name": "Concealment",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "consume-alcohol",
+      "family": "skill",
+      "name": "Consume Alcohol",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "disguise",
+      "family": "skill",
+      "name": "Disguise",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "drive",
+      "family": "skill",
+      "name": "Drive",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "evaluate",
+      "family": "skill",
+      "name": "Evaluate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gamble",
+      "family": "skill",
+      "name": "Gamble",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gossip",
+      "family": "skill",
+      "name": "Gossip",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "haggle",
+      "family": "skill",
+      "name": "Haggle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "intimidate",
+      "family": "skill",
+      "name": "Intimidate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "outdoor-survival",
+      "family": "skill",
+      "name": "Outdoor Survival",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "perception",
+      "family": "skill",
+      "name": "Perception",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ride",
+      "family": "skill",
+      "name": "Ride",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "row",
+      "family": "skill",
+      "name": "Row",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "scale-sheer-surface",
+      "family": "skill",
+      "name": "Scale Sheer Surface",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "search",
+      "family": "skill",
+      "name": "Search",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "silent-move",
+      "family": "skill",
+      "name": "Silent Move",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "swim",
+      "family": "skill",
+      "name": "Swim",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "academic-knowledge",
+      "family": "skill",
+      "name": "Academic Knowledge",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "animal-training",
+      "family": "skill",
+      "name": "Animal Training",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blather",
+      "family": "skill",
+      "name": "Blather",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "channelling",
+      "family": "skill",
+      "name": "Channelling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "charm-animal",
+      "family": "skill",
+      "name": "Charm Animal",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "common-knowledge",
+      "family": "skill",
+      "name": "Common Knowledge",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dodge-blow",
+      "family": "skill",
+      "name": "Dodge Blow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "follow-trail",
+      "family": "skill",
+      "name": "Follow Trail",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "heal",
+      "family": "skill",
+      "name": "Heal",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hypnotism",
+      "family": "skill",
+      "name": "Hypnotism",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lip-reading",
+      "family": "skill",
+      "name": "Lip Reading",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "magical-sense",
+      "family": "skill",
+      "name": "Magical Sense",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "navigation",
+      "family": "skill",
+      "name": "Navigation",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "performer",
+      "family": "skill",
+      "name": "Performer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pick-lock",
+      "family": "skill",
+      "name": "Pick Lock",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "prepare-poison",
+      "family": "skill",
+      "name": "Prepare Poison",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "read-write",
+      "family": "skill",
+      "name": "Read/Write",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sail",
+      "family": "skill",
+      "name": "Sail",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "secret-language",
+      "family": "skill",
+      "name": "Secret Language",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "secret-signs",
+      "family": "skill",
+      "name": "Secret Signs",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "set-trap",
+      "family": "skill",
+      "name": "Set Trap",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shadowing",
+      "family": "skill",
+      "name": "Shadowing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sleight-of-hand",
+      "family": "skill",
+      "name": "Sleight of Hand",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "speak-arcane-language",
+      "family": "skill",
+      "name": "Speak Arcane Language",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "speak-language",
+      "family": "skill",
+      "name": "Speak Language",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "torture",
+      "family": "skill",
+      "name": "Torture",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "trade",
+      "family": "skill",
+      "name": "Trade",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ventriloquism",
+      "family": "skill",
+      "name": "Ventriloquism",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "acute-hearing",
+      "family": "talent",
+      "name": "Acute Hearing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "aethyric-attunement",
+      "family": "talent",
+      "name": "Aethyric Attunement",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "alley-cat",
+      "family": "talent",
+      "name": "Alley Cat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ambidextrous",
+      "family": "talent",
+      "name": "Ambidextrous",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-beasts",
+      "family": "talent",
+      "name": "Arcane Lore (Beasts)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-death",
+      "family": "talent",
+      "name": "Arcane Lore (Death)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-fire",
+      "family": "talent",
+      "name": "Arcane Lore (Fire)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-the-heavens",
+      "family": "talent",
+      "name": "Arcane Lore (the Heavens)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-life",
+      "family": "talent",
+      "name": "Arcane Lore (Life)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-light",
+      "family": "talent",
+      "name": "Arcane Lore (Light)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-metal",
+      "family": "talent",
+      "name": "Arcane Lore (Metal)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "arcane-lore-shadow",
+      "family": "talent",
+      "name": "Arcane Lore (Shadow)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "armoured-casting",
+      "family": "talent",
+      "name": "Armoured Casting",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "artistic",
+      "family": "talent",
+      "name": "Artistic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "contortionist",
+      "family": "talent",
+      "name": "Contortionist",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "coolheaded",
+      "family": "talent",
+      "name": "Coolheaded",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dark-lore-chaos",
+      "family": "talent",
+      "name": "Dark Lore (Chaos)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dark-lore-necromancy",
+      "family": "talent",
+      "name": "Dark Lore (Necromancy)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dark-magic",
+      "family": "talent",
+      "name": "Dark Magic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dealmaker",
+      "family": "talent",
+      "name": "Dealmaker",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "disarm",
+      "family": "talent",
+      "name": "Disarm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-manann",
+      "family": "talent",
+      "name": "Divine Lore (Manann)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-morr",
+      "family": "talent",
+      "name": "Divine Lore (Morr)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-myrmidia",
+      "family": "talent",
+      "name": "Divine Lore (Myrmidia)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-ranald",
+      "family": "talent",
+      "name": "Divine Lore (Ranald)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-sigmar",
+      "family": "talent",
+      "name": "Divine Lore (Sigmar)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-shallya",
+      "family": "talent",
+      "name": "Divine Lore (Shallya)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-taal-rhya",
+      "family": "talent",
+      "name": "Divine Lore (Taal/Rhya)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-ulric",
+      "family": "talent",
+      "name": "Divine Lore (Ulric)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "divine-lore-verena",
+      "family": "talent",
+      "name": "Divine Lore (Verena)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dwarfcraft",
+      "family": "talent",
+      "name": "Dwarfcraft",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "etiquette",
+      "family": "talent",
+      "name": "Etiquette",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "excellent-vision",
+      "family": "talent",
+      "name": "Excellent Vision",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fast-hands",
+      "family": "talent",
+      "name": "Fast Hands",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fearless",
+      "family": "talent",
+      "name": "Fearless",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flee",
+      "family": "talent",
+      "name": "Flee!",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fleet-footed",
+      "family": "talent",
+      "name": "Fleet Footed",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flier",
+      "family": "talent",
+      "name": "Flier",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "frenzy",
+      "family": "talent",
+      "name": "Frenzy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "frightening",
+      "family": "talent",
+      "name": "Frightening",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "grudge-born-fury",
+      "family": "talent",
+      "name": "Grudge-born Fury",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hardy",
+      "family": "talent",
+      "name": "Hardy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hedge-magic",
+      "family": "talent",
+      "name": "Hedge Magic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hoverer",
+      "family": "talent",
+      "name": "Hoverer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "keen-senses",
+      "family": "talent",
+      "name": "Keen Senses",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-aethyric-armour",
+      "family": "talent",
+      "name": "Lesser Magic (Aethyric Armour)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-blessed-weapon",
+      "family": "talent",
+      "name": "Lesser Magic (Blessed Weapon)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-dispel",
+      "family": "talent",
+      "name": "Lesser Magic (Dispel)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-magic-alarm",
+      "family": "talent",
+      "name": "Lesser Magic (Magic Alarm)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-magic-lock",
+      "family": "talent",
+      "name": "Lesser Magic (Magic Lock)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-move",
+      "family": "talent",
+      "name": "Lesser Magic (Move)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-silence",
+      "family": "talent",
+      "name": "Lesser Magic (Silence)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lesser-magic-skywalk",
+      "family": "talent",
+      "name": "Lesser Magic (Skywalk)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lightning-parry",
+      "family": "talent",
+      "name": "Lightning Parry",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lightning-reflexes",
+      "family": "talent",
+      "name": "Lightning Reflexes",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "linguistics",
+      "family": "talent",
+      "name": "Linguistics",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "luck",
+      "family": "talent",
+      "name": "Luck",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "marksman",
+      "family": "talent",
+      "name": "Marksman",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "master-gunner",
+      "family": "talent",
+      "name": "Master Gunner",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "master-orator",
+      "family": "talent",
+      "name": "Master Orator",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "meditation",
+      "family": "talent",
+      "name": "Meditation",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "menacing",
+      "family": "talent",
+      "name": "Menacing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mighty-missile",
+      "family": "talent",
+      "name": "Mighty Missile",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mighty-shot",
+      "family": "talent",
+      "name": "Mighty Shot",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mimic",
+      "family": "talent",
+      "name": "Mimic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "natural-weapons",
+      "family": "talent",
+      "name": "Natural Weapons",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "night-vision",
+      "family": "talent",
+      "name": "Night Vision",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "orientation",
+      "family": "talent",
+      "name": "Orientation",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "petty-magic-arcane",
+      "family": "talent",
+      "name": "Petty Magic (Arcane)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "petty-magic-divine",
+      "family": "talent",
+      "name": "Petty Magic (Divine)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "petty-magic-hedge",
+      "family": "talent",
+      "name": "Petty Magic (Hedge)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "public-speaking",
+      "family": "talent",
+      "name": "Public Speaking",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "quick-draw",
+      "family": "talent",
+      "name": "Quick Draw",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rapid-reload",
+      "family": "talent",
+      "name": "Rapid Reload",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "resistance-to-chaos",
+      "family": "talent",
+      "name": "Resistance to Chaos",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "resistance-to-disease",
+      "family": "talent",
+      "name": "Resistance to Disease",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "resistance-to-magic",
+      "family": "talent",
+      "name": "Resistance to Magic",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "resistance-to-poison",
+      "family": "talent",
+      "name": "Resistance to Poison",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rover",
+      "family": "talent",
+      "name": "Rover",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "savvy",
+      "family": "talent",
+      "name": "Savvy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "schemer",
+      "family": "talent",
+      "name": "Schemer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "seasoned-traveller",
+      "family": "talent",
+      "name": "Seasoned Traveller",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sharpshooter",
+      "family": "talent",
+      "name": "Sharpshooter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sixth-sense",
+      "family": "talent",
+      "name": "Sixth Sense",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-cavalry",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Cavalry)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-crossbow",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Crossbow)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-engineer",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Engineer)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-entangling",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Entangling)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-fencing",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Fencing)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-flail",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Flail)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-gunpowder",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Gunpowder)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-longbow",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Longbow)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-parrying",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Parrying)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-sling",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Sling)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-throwing",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Throwing)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "specialist-weapon-group-two-handed",
+      "family": "talent",
+      "name": "Specialist Weapon Group (Two-handed)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "stout-hearted",
+      "family": "talent",
+      "name": "Stout-hearted",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "street-fighting",
+      "family": "talent",
+      "name": "Street Fighting",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "streetwise",
+      "family": "talent",
+      "name": "Streetwise",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "strike-mighty-blow",
+      "family": "talent",
+      "name": "Strike Mighty Blow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "strike-to-injure",
+      "family": "talent",
+      "name": "Strike to Injure",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "strike-to-stun",
+      "family": "talent",
+      "name": "Strike to Stun",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "strong-minded",
+      "family": "talent",
+      "name": "Strong-minded",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sturdy",
+      "family": "talent",
+      "name": "Sturdy",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "suave",
+      "family": "talent",
+      "name": "Suave",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sure-shot",
+      "family": "talent",
+      "name": "Sure Shot",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "surgery",
+      "family": "talent",
+      "name": "Surgery",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "super-numerate",
+      "family": "talent",
+      "name": "Super Numerate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "swashbuckler",
+      "family": "talent",
+      "name": "Swashbuckler",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "terrifying",
+      "family": "talent",
+      "name": "Terrifying",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "trapfinder",
+      "family": "talent",
+      "name": "Trapfinder",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "trick-riding",
+      "family": "talent",
+      "name": "Trick Riding",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tunnel-rat",
+      "family": "talent",
+      "name": "Tunnel Rat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "undead",
+      "family": "talent",
+      "name": "Undead",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "unsettling",
+      "family": "talent",
+      "name": "Unsettling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "very-resilient",
+      "family": "talent",
+      "name": "Very Resilient",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "very-strong",
+      "family": "talent",
+      "name": "Very Strong",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "warrior-born",
+      "family": "talent",
+      "name": "Warrior Born",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wrestling",
+      "family": "talent",
+      "name": "Wrestling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "focussed-strike",
+      "family": "talent",
+      "name": "Focussed Strike",
+      "book": "NDM",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "daemonic-aura",
+      "family": "talent",
+      "name": "Daemonic Aura",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ethereal",
+      "family": "talent",
+      "name": "Ethereal",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "scales",
+      "family": "talent",
+      "name": "Scales",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "unstoppable-blows",
+      "family": "talent",
+      "name": "Unstoppable Blows",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "will-of-iron",
+      "family": "talent",
+      "name": "Will of Iron",
+      "book": "OWB",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "armour-piercing",
+      "family": "weapon_quality",
+      "name": "Armour Piercing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "balanced",
+      "family": "weapon_quality",
+      "name": "Balanced",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "defensive",
+      "family": "weapon_quality",
+      "name": "Defensive",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "experimental",
+      "family": "weapon_quality",
+      "name": "Experimental",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fast",
+      "family": "weapon_quality",
+      "name": "Fast",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "impact",
+      "family": "weapon_quality",
+      "name": "Impact",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "precise",
+      "family": "weapon_quality",
+      "name": "Precise",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pummelling",
+      "family": "weapon_quality",
+      "name": "Pummelling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shrapnel",
+      "family": "weapon_quality",
+      "name": "Shrapnel",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "slow",
+      "family": "weapon_quality",
+      "name": "Slow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "snare",
+      "family": "weapon_quality",
+      "name": "Snare",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "special",
+      "family": "weapon_quality",
+      "name": "Special",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tiring",
+      "family": "weapon_quality",
+      "name": "Tiring",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "unreliable",
+      "family": "weapon_quality",
+      "name": "Unreliable",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "buckler",
+      "family": "weapon",
+      "name": "Buckler",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "dagger",
+      "family": "weapon",
+      "name": "Dagger",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "demilance-cavalry-spear",
+      "family": "weapon",
+      "name": "Demilance (Cavalry Spear)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flail",
+      "family": "weapon",
+      "name": "Flail",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "foil",
+      "family": "weapon",
+      "name": "Foil",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gauntlet-knuckle-duster",
+      "family": "weapon",
+      "name": "Gauntlet/Knuckle-duster",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "great-weapon",
+      "family": "weapon",
+      "name": "Great Weapon",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "halberd",
+      "family": "weapon",
+      "name": "Halberd",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hand-weapon-sword-etc",
+      "family": "weapon",
+      "name": "Hand Weapon (sword etc.)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lance",
+      "family": "weapon",
+      "name": "Lance",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "main-gauche",
+      "family": "weapon",
+      "name": "Main Gauche",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "morning-star",
+      "family": "weapon",
+      "name": "Morning Star",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "quarter-staff",
+      "family": "weapon",
+      "name": "Quarter Staff",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rapier",
+      "family": "weapon",
+      "name": "Rapier",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shield",
+      "family": "weapon",
+      "name": "Shield",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spear-melee",
+      "family": "weapon",
+      "name": "Spear (Melee)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sword-breaker",
+      "family": "weapon",
+      "name": "Sword-breaker",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blunderbuss",
+      "family": "weapon",
+      "name": "Blunderbuss",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bola",
+      "family": "weapon",
+      "name": "Bola",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bow",
+      "family": "weapon",
+      "name": "Bow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "crossbow",
+      "family": "weapon",
+      "name": "Crossbow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "crossbow-pistol",
+      "family": "weapon",
+      "name": "Crossbow Pistol",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "elfbow",
+      "family": "weapon",
+      "name": "Elfbow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "firearm",
+      "family": "weapon",
+      "name": "Firearm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hochland-long-rifle",
+      "family": "weapon",
+      "name": "Hochland Long Rifle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "javelin",
+      "family": "weapon",
+      "name": "Javelin",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "longbow",
+      "family": "weapon",
+      "name": "Longbow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pistol",
+      "family": "weapon",
+      "name": "Pistol",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "repeater-crossbow",
+      "family": "weapon",
+      "name": "Repeater Crossbow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "repeater-firearm",
+      "family": "weapon",
+      "name": "Repeater Firearm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "repeater-pistol",
+      "family": "weapon",
+      "name": "Repeater Pistol",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "shortbow",
+      "family": "weapon",
+      "name": "Shortbow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sling",
+      "family": "weapon",
+      "name": "Sling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spear-missile",
+      "family": "weapon",
+      "name": "Spear (Missile)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "staff-sling",
+      "family": "weapon",
+      "name": "Staff Sling",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "throwing-axe-hammer",
+      "family": "weapon",
+      "name": "Throwing Axe/Hammer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "throwing-dagger-star",
+      "family": "weapon",
+      "name": "Throwing Dagger/Star",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "whip",
+      "family": "weapon",
+      "name": "Whip",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "leather-skullcap",
+      "family": "armour",
+      "name": "Leather Skullcap",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "leather-jerkin",
+      "family": "armour",
+      "name": "Leather Jerkin",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "leather-jack",
+      "family": "armour",
+      "name": "Leather Jack",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "leather-leggings",
+      "family": "armour",
+      "name": "Leather Leggings",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "full-leather-armour",
+      "family": "armour",
+      "name": "Full Leather Armour",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mail-coif",
+      "family": "armour",
+      "name": "Mail Coif",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mail-shirt",
+      "family": "armour",
+      "name": "Mail Shirt",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sleeved-mail-shirt",
+      "family": "armour",
+      "name": "Sleeved Mail Shirt",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mail-coat",
+      "family": "armour",
+      "name": "Mail Coat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sleeved-mail-coat",
+      "family": "armour",
+      "name": "Sleeved Mail Coat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mail-leggings",
+      "family": "armour",
+      "name": "Mail Leggings",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "full-mail-armour",
+      "family": "armour",
+      "name": "Full Mail Armour",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "helmet",
+      "family": "armour",
+      "name": "Helmet",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "breastplate",
+      "family": "armour",
+      "name": "Breastplate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "plate-bracers",
+      "family": "armour",
+      "name": "Plate Bracers",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "plate-leggings",
+      "family": "armour",
+      "name": "Plate Leggings",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "full-plate-armour",
+      "family": "armour",
+      "name": "Full Plate Armour",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rags",
+      "family": "trapping",
+      "name": "Rags",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "poor",
+      "family": "trapping",
+      "name": "Poor",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "common",
+      "family": "trapping",
+      "name": "Common",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "good",
+      "family": "trapping",
+      "name": "Good",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "best",
+      "family": "trapping",
+      "name": "Best",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "robes",
+      "family": "trapping",
+      "name": "Robes",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "costume-entertainer",
+      "family": "trapping",
+      "name": "Costume/Entertainer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "uniform",
+      "family": "trapping",
+      "name": "Uniform",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "noble-s-garb",
+      "family": "trapping",
+      "name": "Noble's Garb",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "royal-garb",
+      "family": "trapping",
+      "name": "Royal Garb",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cloak",
+      "family": "trapping",
+      "name": "Cloak",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "overcoat",
+      "family": "trapping",
+      "name": "Overcoat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hat-simple",
+      "family": "trapping",
+      "name": "Hat, simple",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hat-wide-brimmed",
+      "family": "trapping",
+      "name": "Hat, wide-brimmed",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "hood-or-mask",
+      "family": "trapping",
+      "name": "Hood or Mask",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ale",
+      "family": "trapping",
+      "name": "Ale",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "beer",
+      "family": "trapping",
+      "name": "Beer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "keg-of-ale-or-beer",
+      "family": "trapping",
+      "name": "Keg of Ale or Beer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fodder-per-day",
+      "family": "trapping",
+      "name": "Fodder per Day",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "food-per-day-poor",
+      "family": "trapping",
+      "name": "Food per Day (Poor)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "food-per-day-average",
+      "family": "trapping",
+      "name": "Food per Day (Average)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "food-per-day-good",
+      "family": "trapping",
+      "name": "Food per Day (Good)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rations-per-week",
+      "family": "trapping",
+      "name": "Rations (per Week)",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cheap-pie",
+      "family": "trapping",
+      "name": "Cheap Pie",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "loaf-of-bread",
+      "family": "trapping",
+      "name": "Loaf of Bread",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "side-of-meat",
+      "family": "trapping",
+      "name": "Side of Meat",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spirits-bottle",
+      "family": "trapping",
+      "name": "Spirits, Bottle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wine-common",
+      "family": "trapping",
+      "name": "Wine, Common",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wine-quality",
+      "family": "trapping",
+      "name": "Wine, Quality",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "backpack",
+      "family": "trapping",
+      "name": "Backpack",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "case-map-or-scroll",
+      "family": "trapping",
+      "name": "Case, map or scroll",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "chest",
+      "family": "trapping",
+      "name": "Chest",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flask-leather",
+      "family": "trapping",
+      "name": "Flask, leather",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "flask-metal",
+      "family": "trapping",
+      "name": "Flask, metal",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "jug",
+      "family": "trapping",
+      "name": "Jug",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pouch",
+      "family": "trapping",
+      "name": "Pouch",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "purse",
+      "family": "trapping",
+      "name": "Purse",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sack",
+      "family": "trapping",
+      "name": "Sack",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "saddlebag",
+      "family": "trapping",
+      "name": "Saddlebag",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "slingbag",
+      "family": "trapping",
+      "name": "Slingbag",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "candle-tallow",
+      "family": "trapping",
+      "name": "Candle, tallow",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "candle-wax",
+      "family": "trapping",
+      "name": "Candle, wax",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "firewood",
+      "family": "trapping",
+      "name": "Firewood",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "oil-lamp",
+      "family": "trapping",
+      "name": "Oil, lamp",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lamp",
+      "family": "trapping",
+      "name": "Lamp",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lantern",
+      "family": "trapping",
+      "name": "Lantern",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lantern-storm",
+      "family": "trapping",
+      "name": "Lantern, Storm",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "torch",
+      "family": "trapping",
+      "name": "Torch",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "blanket",
+      "family": "trapping",
+      "name": "Blanket",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cooking-pot",
+      "family": "trapping",
+      "name": "Cooking Pot",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cutlery-wooden",
+      "family": "trapping",
+      "name": "Cutlery, wooden",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cutlery-metal",
+      "family": "trapping",
+      "name": "Cutlery, metal",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "cutlery-silver",
+      "family": "trapping",
+      "name": "Cutlery, silver",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "deck-of-cards",
+      "family": "trapping",
+      "name": "Deck of cards",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "instrument",
+      "family": "trapping",
+      "name": "Instrument",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "kettle",
+      "family": "trapping",
+      "name": "Kettle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "ladder",
+      "family": "trapping",
+      "name": "Ladder",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lock-average",
+      "family": "trapping",
+      "name": "Lock, average",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lock-quality",
+      "family": "trapping",
+      "name": "Lock, quality",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "mirror",
+      "family": "trapping",
+      "name": "Mirror",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "religious-symbol",
+      "family": "trapping",
+      "name": "Religious Symbol",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "rope-20-yards",
+      "family": "trapping",
+      "name": "Rope, 20 yards",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tankard-pewter",
+      "family": "trapping",
+      "name": "Tankard, pewter",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tankard-wooden",
+      "family": "trapping",
+      "name": "Tankard, wooden",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "telescope",
+      "family": "trapping",
+      "name": "Telescope",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tent",
+      "family": "trapping",
+      "name": "Tent",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tinderbox",
+      "family": "trapping",
+      "name": "Tinderbox",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "abacus",
+      "family": "trapping",
+      "name": "Abacus",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gin-trap",
+      "family": "trapping",
+      "name": "Gin Trap",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "book-illuminated",
+      "family": "trapping",
+      "name": "Book, Illuminated",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "book-printed",
+      "family": "trapping",
+      "name": "Book, Printed",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "chain-per-yard",
+      "family": "trapping",
+      "name": "Chain, per yard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "crowbar",
+      "family": "trapping",
+      "name": "Crowbar",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "disguise-kit",
+      "family": "trapping",
+      "name": "Disguise Kit",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "fish-hook-and-line",
+      "family": "trapping",
+      "name": "Fish Hook and Line",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "grappling-hook",
+      "family": "trapping",
+      "name": "Grappling Hook",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "lock-picks",
+      "family": "trapping",
+      "name": "Lock Picks",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "manacles",
+      "family": "trapping",
+      "name": "Manacles",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "metal-ingot-base",
+      "family": "trapping",
+      "name": "Metal Ingot, Base",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pick",
+      "family": "trapping",
+      "name": "Pick",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "pole-yard",
+      "family": "trapping",
+      "name": "Pole, Yard",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "sledge-hammer",
+      "family": "trapping",
+      "name": "Sledge Hammer",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spade",
+      "family": "trapping",
+      "name": "Spade",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "spike",
+      "family": "trapping",
+      "name": "Spike",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wooden-wedge",
+      "family": "trapping",
+      "name": "Wooden Wedge",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "writing-kit",
+      "family": "trapping",
+      "name": "Writing Kit",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "boat-rowing",
+      "family": "trapping",
+      "name": "Boat, Rowing",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "saddle",
+      "family": "trapping",
+      "name": "Saddle",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "harness",
+      "family": "trapping",
+      "name": "Harness",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "bugman-s-ale",
+      "family": "trapping",
+      "name": "Bugman's Ale",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "earring",
+      "family": "trapping",
+      "name": "Earring",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "eye-patch",
+      "family": "trapping",
+      "name": "Eye Patch",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "false-eye",
+      "family": "trapping",
+      "name": "False Eye",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "false-leg",
+      "family": "trapping",
+      "name": "False Leg",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "gilded-nose",
+      "family": "trapping",
+      "name": "Gilded Nose",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "skull-plate",
+      "family": "trapping",
+      "name": "Skull Plate",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "tattoo",
+      "family": "trapping",
+      "name": "Tattoo",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "veteran-s-hand",
+      "family": "trapping",
+      "name": "Veteran's Hand",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wooden-teeth",
+      "family": "trapping",
+      "name": "Wooden Teeth",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
+    },
+    {
+      "slug": "wfrpcore:snare",
+      "family": "trapping",
+      "name": "Snare",
+      "book": "WFRPCore",
+      "issued": "2026-09-04"
     }
   ],
   "tombstones": []

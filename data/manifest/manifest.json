@@ -7,11 +7,11 @@
         "retired": 0
       },
       "skill": {
-        "live": 0,
+        "live": 48,
         "retired": 0
       },
       "talent": {
-        "live": 0,
+        "live": 119,
         "retired": 0
       },
       "career": {
@@ -19,19 +19,19 @@
         "retired": 0
       },
       "weapon": {
-        "live": 0,
+        "live": 38,
         "retired": 0
       },
       "weapon_quality": {
-        "live": 0,
+        "live": 14,
         "retired": 0
       },
       "armour": {
-        "live": 0,
+        "live": 17,
         "retired": 0
       },
       "trapping": {
-        "live": 0,
+        "live": 100,
         "retired": 0
       },
       "lore": {
@@ -85,7 +85,7 @@
         "retired": 0
       },
       "talent": {
-        "live": 0,
+        "live": 5,
         "retired": 0
       },
       "career": {
@@ -159,7 +159,7 @@
         "retired": 0
       },
       "talent": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "career": {

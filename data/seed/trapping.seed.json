@@ -1,0 +1,905 @@
+{
+  "family": "trapping",
+  "rows": [
+    {
+      "slug": "rags",
+      "name": "Rags",
+      "category": "Clothing",
+      "cost": "1 p",
+      "encumbrance": 5,
+      "availability": "Abundant",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "poor",
+      "name": "Poor",
+      "category": "Clothing",
+      "cost": "10 s",
+      "encumbrance": 10,
+      "availability": "Abundant",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "common",
+      "name": "Common",
+      "category": "Clothing",
+      "cost": "1 gc",
+      "encumbrance": 15,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "good",
+      "name": "Good",
+      "category": "Clothing",
+      "cost": "3 gc",
+      "encumbrance": 15,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "best",
+      "name": "Best",
+      "category": "Clothing",
+      "cost": "10 gc",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "robes",
+      "name": "Robes",
+      "category": "Clothing",
+      "cost": "15 gc",
+      "encumbrance": 25,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "costume-entertainer",
+      "name": "Costume/Entertainer",
+      "category": "Clothing",
+      "cost": "5 gc",
+      "encumbrance": 10,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "uniform",
+      "name": "Uniform",
+      "category": "Clothing",
+      "cost": "15 gc",
+      "encumbrance": 15,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "noble-s-garb",
+      "name": "Noble's Garb",
+      "category": "Clothing",
+      "cost": "50 gc",
+      "encumbrance": 30,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "royal-garb",
+      "name": "Royal Garb",
+      "category": "Clothing",
+      "cost": "100 gc",
+      "encumbrance": 50,
+      "availability": "Very Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "cloak",
+      "name": "Cloak",
+      "category": "Clothing",
+      "cost": "5 gc",
+      "encumbrance": 10,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "overcoat",
+      "name": "Overcoat",
+      "category": "Clothing",
+      "cost": "10 gc",
+      "encumbrance": 15,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "hat-simple",
+      "name": "Hat, simple",
+      "category": "Clothing",
+      "cost": "10 s",
+      "encumbrance": 1,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "hat-wide-brimmed",
+      "name": "Hat, wide-brimmed",
+      "category": "Clothing",
+      "cost": "1 gc",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "hood-or-mask",
+      "name": "Hood or Mask",
+      "category": "Clothing",
+      "cost": "10+ s",
+      "encumbrance": 2,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "ale",
+      "name": "Ale",
+      "category": "Food & Drink",
+      "cost": "2 p",
+      "encumbrance": 2,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "beer",
+      "name": "Beer",
+      "category": "Food & Drink",
+      "cost": "1 p",
+      "encumbrance": 2,
+      "availability": "Abundant",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "keg-of-ale-or-beer",
+      "name": "Keg of Ale or Beer",
+      "category": "Food & Drink",
+      "cost": "18 p / 3 s",
+      "encumbrance": 30,
+      "availability": "Abundant",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "fodder-per-day",
+      "name": "Fodder per Day",
+      "category": "Food & Drink",
+      "cost": "5 p",
+      "encumbrance": 50,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "food-per-day-poor",
+      "name": "Food per Day (Poor)",
+      "category": "Food & Drink",
+      "cost": "5+ p",
+      "encumbrance": 10,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "food-per-day-average",
+      "name": "Food per Day (Average)",
+      "category": "Food & Drink",
+      "cost": "10+ p",
+      "encumbrance": 10,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "food-per-day-good",
+      "name": "Food per Day (Good)",
+      "category": "Food & Drink",
+      "cost": "18+ p",
+      "encumbrance": 10,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "rations-per-week",
+      "name": "Rations (per Week)",
+      "category": "Food & Drink",
+      "cost": "6+ s",
+      "encumbrance": 50,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "cheap-pie",
+      "name": "Cheap Pie",
+      "category": "Food & Drink",
+      "cost": "1-3 p",
+      "encumbrance": 2,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "loaf-of-bread",
+      "name": "Loaf of Bread",
+      "category": "Food & Drink",
+      "cost": "2 p",
+      "encumbrance": 2,
+      "availability": "Abundant",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "side-of-meat",
+      "name": "Side of Meat",
+      "category": "Food & Drink",
+      "cost": "1 s",
+      "encumbrance": 10,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "spirits-bottle",
+      "name": "Spirits, Bottle",
+      "category": "Food & Drink",
+      "cost": "1 s",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wine-common",
+      "name": "Wine, Common",
+      "category": "Food & Drink",
+      "cost": "1 s",
+      "encumbrance": 5,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wine-quality",
+      "name": "Wine, Quality",
+      "category": "Food & Drink",
+      "cost": "10 s",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "backpack",
+      "name": "Backpack",
+      "category": "Carrying Equipment",
+      "cost": "30 s",
+      "encumbrance": 20,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "case-map-or-scroll",
+      "name": "Case, map or scroll",
+      "category": "Carrying Equipment",
+      "cost": "1 gc",
+      "encumbrance": 2,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "chest",
+      "name": "Chest",
+      "category": "Carrying Equipment",
+      "cost": "5 gc",
+      "encumbrance": 40,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "flask-leather",
+      "name": "Flask, leather",
+      "category": "Carrying Equipment",
+      "cost": "15 s",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "flask-metal",
+      "name": "Flask, metal",
+      "category": "Carrying Equipment",
+      "cost": "2 gc",
+      "encumbrance": 15,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "jug",
+      "name": "Jug",
+      "category": "Carrying Equipment",
+      "cost": "4 s",
+      "encumbrance": 10,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "pouch",
+      "name": "Pouch",
+      "category": "Carrying Equipment",
+      "cost": "5 s",
+      "encumbrance": 1,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "purse",
+      "name": "Purse",
+      "category": "Carrying Equipment",
+      "cost": "2 s",
+      "encumbrance": 1,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sack",
+      "name": "Sack",
+      "category": "Carrying Equipment",
+      "cost": "5 s",
+      "encumbrance": 7,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "saddlebag",
+      "name": "Saddlebag",
+      "category": "Carrying Equipment",
+      "cost": "2 gc",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "slingbag",
+      "name": "Slingbag",
+      "category": "Carrying Equipment",
+      "cost": "2 gc",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "candle-tallow",
+      "name": "Candle, tallow",
+      "category": "Lighting",
+      "cost": "3 s",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "candle-wax",
+      "name": "Candle, wax",
+      "category": "Lighting",
+      "cost": "6 s",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "firewood",
+      "name": "Firewood",
+      "category": "Lighting",
+      "cost": "2 s",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "oil-lamp",
+      "name": "Oil, lamp",
+      "category": "Lighting",
+      "cost": "5 s",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lamp",
+      "name": "Lamp",
+      "category": "Lighting",
+      "cost": "5 s",
+      "encumbrance": 20,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lantern",
+      "name": "Lantern",
+      "category": "Lighting",
+      "cost": "5 gc",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lantern-storm",
+      "name": "Lantern, Storm",
+      "category": "Lighting",
+      "cost": "12 gc",
+      "encumbrance": 30,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "torch",
+      "name": "Torch",
+      "category": "Lighting",
+      "cost": "5 p",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "blanket",
+      "name": "Blanket",
+      "category": "Miscellanea",
+      "cost": "25 s",
+      "encumbrance": 10,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "cooking-pot",
+      "name": "Cooking Pot",
+      "category": "Miscellanea",
+      "cost": "1 gc",
+      "encumbrance": 20,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "cutlery-wooden",
+      "name": "Cutlery, wooden",
+      "category": "Miscellanea",
+      "cost": "5 s",
+      "encumbrance": 2,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "cutlery-metal",
+      "name": "Cutlery, metal",
+      "category": "Miscellanea",
+      "cost": "3 gc",
+      "encumbrance": 4,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "cutlery-silver",
+      "name": "Cutlery, silver",
+      "category": "Miscellanea",
+      "cost": "15 gc",
+      "encumbrance": 3,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "deck-of-cards",
+      "name": "Deck of cards",
+      "category": "Miscellanea",
+      "cost": "1 gc",
+      "encumbrance": 1,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "instrument",
+      "name": "Instrument",
+      "category": "Miscellanea",
+      "cost": "5 gc",
+      "encumbrance": 5,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "kettle",
+      "name": "Kettle",
+      "category": "Miscellanea",
+      "cost": "30 s",
+      "encumbrance": 10,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "ladder",
+      "name": "Ladder",
+      "category": "Miscellanea",
+      "cost": "10 s",
+      "encumbrance": 50,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lock-average",
+      "name": "Lock, average",
+      "category": "Miscellanea",
+      "cost": "1 gc",
+      "encumbrance": 5,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lock-quality",
+      "name": "Lock, quality",
+      "category": "Miscellanea",
+      "cost": "10 gc",
+      "encumbrance": 5,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "mirror",
+      "name": "Mirror",
+      "category": "Miscellanea",
+      "cost": "10 gc",
+      "encumbrance": 5,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "religious-symbol",
+      "name": "Religious Symbol",
+      "category": "Miscellanea",
+      "cost": "1 gc",
+      "encumbrance": 5,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "rope-20-yards",
+      "name": "Rope, 20 yards",
+      "category": "Miscellanea",
+      "cost": "1 gc",
+      "encumbrance": 50,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "tankard-pewter",
+      "name": "Tankard, pewter",
+      "category": "Miscellanea",
+      "cost": "1 gc",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "tankard-wooden",
+      "name": "Tankard, wooden",
+      "category": "Miscellanea",
+      "cost": "10 s",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "telescope",
+      "name": "Telescope",
+      "category": "Miscellanea",
+      "cost": "100 gc",
+      "encumbrance": 5,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "tent",
+      "name": "Tent",
+      "category": "Miscellanea",
+      "cost": "15 s",
+      "encumbrance": 20,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "tinderbox",
+      "name": "Tinderbox",
+      "category": "Miscellanea",
+      "cost": "30 s",
+      "encumbrance": 5,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "abacus",
+      "name": "Abacus",
+      "category": "Tools",
+      "cost": "10 gc",
+      "encumbrance": 5,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "gin-trap",
+      "name": "Gin Trap",
+      "category": "Tools",
+      "cost": "2 gc",
+      "encumbrance": 20,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wfrpcore:snare",
+      "name": "Snare",
+      "category": "Tools",
+      "cost": "1 s",
+      "encumbrance": 2,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "book-illuminated",
+      "name": "Book, Illuminated",
+      "category": "Tools",
+      "cost": "350 gc",
+      "encumbrance": 50,
+      "availability": "Very Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "book-printed",
+      "name": "Book, Printed",
+      "category": "Tools",
+      "cost": "100 gc",
+      "encumbrance": 35,
+      "availability": "Very Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "chain-per-yard",
+      "name": "Chain, per yard",
+      "category": "Tools",
+      "cost": "30 s",
+      "encumbrance": 5,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "crowbar",
+      "name": "Crowbar",
+      "category": "Tools",
+      "cost": "10 s",
+      "encumbrance": 10,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "disguise-kit",
+      "name": "Disguise Kit",
+      "category": "Tools",
+      "cost": "5 gc",
+      "encumbrance": 10,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "fish-hook-and-line",
+      "name": "Fish Hook and Line",
+      "category": "Tools",
+      "cost": "3 s",
+      "encumbrance": 2,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "grappling-hook",
+      "name": "Grappling Hook",
+      "category": "Tools",
+      "cost": "4 gc",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lock-picks",
+      "name": "Lock Picks",
+      "category": "Tools",
+      "cost": "10 gc",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "manacles",
+      "name": "Manacles",
+      "category": "Tools",
+      "cost": "5 gc",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "metal-ingot-base",
+      "name": "Metal Ingot, Base",
+      "category": "Tools",
+      "cost": "25 s",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "pick",
+      "name": "Pick",
+      "category": "Tools",
+      "cost": "25 s",
+      "encumbrance": 20,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "pole-yard",
+      "name": "Pole, Yard",
+      "category": "Tools",
+      "cost": "1 s",
+      "encumbrance": 10,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "sledge-hammer",
+      "name": "Sledge Hammer",
+      "category": "Tools",
+      "cost": "20 s",
+      "encumbrance": 40,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "spade",
+      "name": "Spade",
+      "category": "Tools",
+      "cost": "25 s",
+      "encumbrance": 20,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "spike",
+      "name": "Spike",
+      "category": "Tools",
+      "cost": "5 s",
+      "encumbrance": 5,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wooden-wedge",
+      "name": "Wooden Wedge",
+      "category": "Tools",
+      "cost": "8 p",
+      "encumbrance": 2,
+      "availability": "Plentiful",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "writing-kit",
+      "name": "Writing Kit",
+      "category": "Tools",
+      "cost": "10 gc",
+      "encumbrance": 5,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "boat-rowing",
+      "name": "Boat, Rowing",
+      "category": "Vehicles",
+      "cost": "90 gc",
+      "encumbrance": 900,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "saddle",
+      "name": "Saddle",
+      "category": "Mounts",
+      "cost": "5 gc",
+      "encumbrance": 50,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "harness",
+      "name": "Harness",
+      "category": "Mounts",
+      "cost": "1 gc",
+      "encumbrance": 20,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "bugman-s-ale",
+      "name": "Bugman's Ale",
+      "category": "Special Equipment",
+      "cost": "50 gc",
+      "encumbrance": 5,
+      "availability": "Very Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "earring",
+      "name": "Earring",
+      "category": "Special Equipment",
+      "cost": "1+ s",
+      "encumbrance": 0,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "eye-patch",
+      "name": "Eye Patch",
+      "category": "Special Equipment",
+      "cost": "6+ p",
+      "encumbrance": 0,
+      "availability": "Common",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "false-eye",
+      "name": "False Eye",
+      "category": "Special Equipment",
+      "cost": "1+ s",
+      "encumbrance": 0,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "false-leg",
+      "name": "False Leg",
+      "category": "Special Equipment",
+      "cost": "6+ s",
+      "encumbrance": 0,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "gilded-nose",
+      "name": "Gilded Nose",
+      "category": "Special Equipment",
+      "cost": "6+ s",
+      "encumbrance": 0,
+      "availability": "Scarce",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "skull-plate",
+      "name": "Skull Plate",
+      "category": "Special Equipment",
+      "cost": "1+ s",
+      "encumbrance": 0,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "tattoo",
+      "name": "Tattoo",
+      "category": "Special Equipment",
+      "cost": "3+ s",
+      "encumbrance": 0,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "veteran-s-hand",
+      "name": "Veteran's Hand",
+      "category": "Special Equipment",
+      "cost": "60+ gc",
+      "encumbrance": 0,
+      "availability": "Rare",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "wooden-teeth",
+      "name": "Wooden Teeth",
+      "category": "Special Equipment",
+      "cost": "3+ s",
+      "encumbrance": 0,
+      "availability": "Average",
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}
