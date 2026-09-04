@@ -8,6 +8,7 @@ from conftest import SCHEMA_DIR
 
 from assertions import (
     assert_contiguous,
+    assert_result_refs_resolve,
     assert_special_rule_references_resolve,
     assert_table_references_resolve,
     assert_unique_table_codes,
@@ -67,6 +68,25 @@ def test_an_unresolvable_table_reference_is_rejected_naming_file_and_citation():
             {"WFRPCore:9-1"},
             source="synthetic.md:1",
         )
+
+
+# --- resultRef resolution (story 3) -----------------------------------------
+
+
+def test_a_null_result_ref_is_accepted():
+    entries = [{"result": "Wings", "resultRef": None}]
+    assert_result_refs_resolve(entries, set())  # does not raise
+
+
+def test_a_resolvable_result_ref_is_accepted():
+    entries = [{"result": "The Beast Within", "resultRef": "the-beast-within"}]
+    assert_result_refs_resolve(entries, {"the-beast-within"})  # does not raise
+
+
+def test_a_dangling_result_ref_is_rejected_naming_the_entry_and_the_slug():
+    entries = [{"result": "The Beast Within", "resultRef": "the-beast-wthin"}]
+    with pytest.raises(IngestError, match="the-beast-wthin"):
+        assert_result_refs_resolve(entries, {"the-beast-within"}, source="WFRPCore:9-1")
 
 
 # --- special-rule cross-reference resolution ------------------------------

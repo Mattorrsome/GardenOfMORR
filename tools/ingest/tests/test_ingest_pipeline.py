@@ -36,6 +36,11 @@ def test_the_real_committed_artifacts_are_self_consistent():
 
 def make_root(tmp_path: Path, *, mapping=None, registry=None, manifest=None) -> Path:
     shutil.copytree(SCHEMA_DIR, tmp_path / "data" / "schema")
+    # random_table and insanity read the real corpus -- there is no synthetic
+    # substitute for "the smallest real batch that exercises every shape"
+    # (this story's own intent), so the isolated pipeline tests share it
+    # read-only, same as they already share the real committed schemas.
+    shutil.copytree(REPO_ROOT / "Sources", tmp_path / "Sources")
     mapping_doc = mapping if mapping is not None else json.loads((FIXTURES / "source_books.json").read_text("utf-8"))
     registry_doc = registry if registry is not None else json.loads((FIXTURES / "registry.json").read_text("utf-8"))
     manifest_doc = manifest if manifest is not None else json.loads((FIXTURES / "manifest.json").read_text("utf-8"))
@@ -57,10 +62,13 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     assert written == EXPECTED_SEED
 
     registry = json.loads((root / "data" / "slugs" / "registry.json").read_text("utf-8"))
-    assert len(registry["assignments"]) == 3
-    assert {a["slug"] for a in registry["assignments"]} == {
-        "wfrp-core", "nights-dark-masters", "old-world-bestiary"
-    }
+    source_book_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "source_book"}
+    assert source_book_slugs == {"wfrp-core", "nights-dark-masters", "old-world-bestiary"}
+    insanity_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "insanity"}
+    assert len(insanity_slugs) == 20  # story 3: the 20 disorders, real registry assignments
+    # An exact total, not just the two per-family subsets above -- an
+    # assignment landing under an unexpected family would otherwise pass.
+    assert len(registry["assignments"]) == len(source_book_slugs) + len(insanity_slugs) == 23
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):
@@ -163,6 +171,101 @@ def test_a_mapping_row_missing_a_required_key_fails_naming_it(tmp_path):
     root = make_root(tmp_path, mapping=mapping)
     with pytest.raises(IngestError, match="title"):
         ingest.run(check=False, root=root)
+
+
+# --- story 3: per-column contiguity, duplicate codes, dangling resultRef --
+
+
+def _grid_row(code: str, columns: dict[str | None, list[tuple[int, int, str]]]) -> dict:
+    entries = [
+        {"columnKey": col, "rollMin": lo, "rollMax": hi, "result": label, "resultRef": None}
+        for col, ranges in columns.items()
+        for (lo, hi, label) in ranges
+    ]
+    return {"code": code, "name": "Synthetic", "dieExpression": "1d100", "supersededBy": None,
+            "entries": entries, "sourceBook": "WFRPCore"}
+
+
+def test_a_gap_in_one_grid_column_is_rejected_naming_the_column():
+    row = _grid_row("WFRPCore:6-3", {
+        "+1": [(1, 100, "ok")],
+        "+7": [(1, 40, "a"), (51, 100, "b")],  # 41-50 missing, per the story's own edge case
+    })
+    with pytest.raises(IngestError, match=r"\+7"):
+        ingest._validate_random_table_rows([row], set())
+
+
+def test_two_tables_sharing_a_code_are_rejected_naming_both():
+    row_a = _grid_row("WFRPCore:9-9", {None: [(1, 100, "a")]})
+    row_b = _grid_row("WFRPCore:9-9", {None: [(1, 100, "b")]})
+    with pytest.raises(IngestError, match="WFRPCore:9-9"):
+        ingest._validate_random_table_rows([row_a, row_b], set())
+
+
+def test_a_dangling_result_ref_on_9_1_is_rejected():
+    row = {
+        "code": "WFRPCore:9-1", "name": "Insanities", "dieExpression": "1d100", "supersededBy": None,
+        "entries": [{"columnKey": None, "rollMin": 1, "rollMax": 100, "result": "Ghost Slug",
+                     "resultRef": "ghost-slug"}],
+        "sourceBook": "WFRPCore",
+    }
+    with pytest.raises(IngestError, match="ghost-slug"):
+        ingest._validate_random_table_rows([row], {"the-beast-within"})
+
+
+def test_a_dangling_result_ref_on_any_table_is_rejected_not_just_9_1():
+    """The check is generic, not hardcoded to WFRPCore:9-1 -- any table that
+    ever carries a resultRef must have it resolve."""
+    row = {
+        "code": "WFRPCore:9-9", "name": "Made Up", "dieExpression": "1d100", "supersededBy": None,
+        "entries": [{"columnKey": None, "rollMin": 1, "rollMax": 100, "result": "Ghost Slug",
+                     "resultRef": "ghost-slug"}],
+        "sourceBook": "WFRPCore",
+    }
+    with pytest.raises(IngestError, match="ghost-slug"):
+        ingest._validate_random_table_rows([row], {"the-beast-within"})
+
+
+def test_a_9_1_entry_with_no_result_ref_is_rejected():
+    """A null resultRef on 9-1 means the printed disorder name and the
+    extracted insanity name disagree -- a real defect, not a legitimate
+    'no reference intended' state the way it is for every other table."""
+    row = {
+        "code": "WFRPCore:9-1", "name": "Insanities", "dieExpression": "1d100", "supersededBy": None,
+        "entries": [{"columnKey": None, "rollMin": 1, "rollMax": 100, "result": "Mystery Disorder",
+                     "resultRef": None}],
+        "sourceBook": "WFRPCore",
+    }
+    with pytest.raises(IngestError, match="Mystery Disorder"):
+        ingest._validate_random_table_rows([row], set())
+
+
+def test_a_lookup_tables_ordinal_ranges_are_not_contiguity_checked():
+    """WFRPCore:9-2's ranges are ordinal positions (1, 2, 3, ...), not roll
+    coverage over 1..100 -- a lookup table must not be run through the same
+    check a rollable table is."""
+    row = {
+        "code": "WFRPCore:9-2", "name": "Insanity Surgery", "dieExpression": None, "supersededBy": None,
+        "entries": [{"columnKey": "Challenging", "rollMin": 1, "rollMax": 1, "result": "x", "resultRef": None}],
+        "sourceBook": "WFRPCore",
+    }
+    ingest._validate_random_table_rows([row], set())  # does not raise
+
+
+# --- story 3: a stub with no successor fails schema validation -------------
+
+
+def test_a_stub_with_no_successor_fails_seed_validation():
+    doc = {
+        "family": "random_table",
+        "rows": [{
+            "code": "WFRPCore:11-1", "name": "Chaos Mutations", "dieExpression": "1d100",
+            "supersededBy": None, "entries": [], "sourceBook": "WFRPCore",
+        }],
+    }
+    from assertions import validate_seed
+    with pytest.raises(IngestError):
+        validate_seed(doc, SCHEMA_DIR / "random_table.seed.schema.json", SCHEMA_DIR)
 
 
 def test_a_corpus_missing_a_registered_book_fails_outright(tmp_path):

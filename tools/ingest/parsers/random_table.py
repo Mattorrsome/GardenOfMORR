@@ -1,0 +1,257 @@
+"""The generic random-table engine's parser side (story 3, data-model.md
+§1.7-§1.8). One small builder per confirmed shape, plus the anchor finder
+and the one hardcoded stub row.
+
+``RandomTable`` rows are keyed by ``code``, not by slug -- the schema's own
+``$comment`` says so -- so this module never touches the slug registry.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import provenance
+from errors import IngestError
+from pipe_tables import extract_pipe_table
+
+FAMILY = "random_table"
+
+FEAR_FILE = "Fear, Terror and Insanity.md"
+COMBAT_FILE = "Combat.md"
+BESTIARY_FILE = "Bestiary Creature Descriptions.md"
+
+_HEADING_LEVEL = re.compile(r"^#{1,6}\s")
+
+
+# --- locating a table in the source text ------------------------------------
+
+
+def find_heading_less_table(lines: list[str], anchor_text: str) -> int:
+    """Find the first pipe-table row following the line containing
+    ``anchor_text``. Serves both a genuinely heading-less table (Host of
+    Fiends, anchored on its own intro sentence) and a headed one (anchor on
+    the heading text itself) -- the operation is identical either way: scan
+    forward from a fixed piece of prose to the table it introduces.
+    """
+    for i, line in enumerate(lines):
+        if anchor_text in line:
+            for j in range(i, len(lines)):
+                if lines[j].strip().startswith("|"):
+                    return j
+            raise IngestError(f"anchor {anchor_text!r} (line {i + 1}) has no pipe table after it")
+    raise IngestError(f"anchor text {anchor_text!r} not found")
+
+
+# --- roll-range parsing -------------------------------------------------
+
+
+def _parse_roll(cell: str) -> tuple[int, int]:
+    """Percentile dice read 01-00, so '00' means 100 and there is no 0 and
+    no 101 (ingestion.md §2.5, §2.11, §2.16)."""
+    raw = cell.strip()
+    lo_s, _, hi_s = raw.partition("-")
+    if not hi_s:
+        hi_s = lo_s
+    try:
+        lo = 100 if lo_s == "00" else int(lo_s)
+        hi = 100 if hi_s == "00" else int(hi_s)
+    except ValueError as exc:
+        raise IngestError(f"{raw!r} is not a valid roll range") from exc
+    return lo, hi
+
+
+def _entry(column_key: str | None, roll_min: int, roll_max: int, result: str, result_ref: str | None) -> dict:
+    return {
+        "columnKey": column_key,
+        "rollMin": roll_min,
+        "rollMax": roll_max,
+        "result": result,
+        "resultRef": result_ref,
+    }
+
+
+# --- one builder per confirmed shape -------------------------------------
+
+
+def build_percentile(rows: list[list[str]], book: str, code: str) -> list[dict]:
+    """`|Roll|Result|` (WFRPCore:9-3, 9-4, Host of Fiends) or
+    `|Roll|Mutation|Effect|` (OWB:2-1) -- single implicit column. Extra
+    result columns join with an em dash, the book's own "Name — effect"
+    convention, rather than dropping the second column on the floor."""
+    entries = []
+    for row in rows[1:]:
+        lo, hi = _parse_roll(row[0])
+        result = row[1] if len(row) == 2 else " — ".join(c for c in row[1:] if c)
+        entries.append(_entry(None, lo, hi, result, None))
+    return entries
+
+
+def build_paired_percentile(
+    rows: list[list[str]], book: str, code: str, *, name_to_slug: dict[str, str] | None = None
+) -> list[dict]:
+    """`| % Roll | Insanity | % Roll | Insanity |` (WFRPCore:9-1) -- two
+    entries per source row, one implicit column shared by both halves.
+    ``name_to_slug`` resolves each result to its ``insanity`` row; omitted
+    (or a miss) leaves ``resultRef`` null, which is correct for every other
+    paired-column table the corpus might ever print."""
+    name_to_slug = name_to_slug or {}
+    entries = []
+    for row in rows[1:]:
+        for i in (0, 2):
+            lo, hi = _parse_roll(row[i])
+            name = row[i + 1]
+            entries.append(_entry(None, lo, hi, name, name_to_slug.get(name)))
+    return entries
+
+
+def build_grid(rows: list[list[str]], book: str, code: str) -> list[dict]:
+    """`|D100 Roll|+1|+2|...|+10|` (WFRPCore:6-3) -- ``columnKey`` is the
+    literal header text of each non-roll column."""
+    columns = rows[0][1:]
+    entries = []
+    for row in rows[1:]:
+        lo, hi = _parse_roll(row[0])
+        for col_key, cell in zip(columns, row[1:]):
+            entries.append(_entry(col_key, lo, hi, cell, None))
+    return entries
+
+
+def build_label_lookup(rows: list[list[str]], book: str, code: str) -> list[dict]:
+    """A label-keyed lookup, no die (WFRPCore:9-2 by Heal difficulty, 9-5 by
+    difficulty label). ``dieExpression`` is null for these at the row level;
+    the range here is the entry's ordinal position, per the schema's own
+    description of ``rollMin``/``rollMax`` on a lookup table."""
+    entries = []
+    for i, row in enumerate(rows[1:], start=1):
+        label, result = row[0], row[1]
+        entries.append(_entry(label, i, i, result, None))
+    return entries
+
+
+def stub_row(code: str, name: str, die_expression: str, superseded_by: str, book: str) -> dict:
+    """The one hardcoded row in the corpus: an entry-less stub exists only
+    so a historical citation resolves (ingestion.md §2.12). Not a builder
+    call -- there is no source table to read entries from."""
+    return {
+        "code": code,
+        "name": name,
+        "dieExpression": die_expression,
+        "supersededBy": superseded_by,
+        "entries": [],
+        "sourceBook": book,
+    }
+
+
+def table_row(
+    code: str, name: str, die_expression: str | None, entries: list[dict], book: str, superseded_by: str | None = None
+) -> dict:
+    return {
+        "code": code,
+        "name": name,
+        "dieExpression": die_expression,
+        "supersededBy": superseded_by,
+        "entries": entries,
+        "sourceBook": book,
+    }
+
+
+# --- orchestration: every table in this story's batch, across three files ---
+
+
+def _read_lines(path: Path) -> list[str]:
+    try:
+        return path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise IngestError(f"{path}: could not read source file: {exc}") from exc
+
+
+def _resolve_book(lines: list[str], line_no: int, known_codes, source_label: str) -> str:
+    result = provenance.resolve_book(lines, line_no, known_codes)
+    if isinstance(result, provenance.ResolutionFailure):
+        raise IngestError(f"{source_label}: {result}")
+    return result
+
+
+def _table_at(lines: list[str], anchor: str, known_codes, file_label: str) -> tuple[list[list[str]], str]:
+    """Locate a table by anchor text and resolve its book in one step --
+    every table in this batch needs both, in the same place."""
+    idx = find_heading_less_table(lines, anchor)
+    book = _resolve_book(lines, idx + 1, known_codes, file_label)
+    return extract_pipe_table(lines, idx), book
+
+
+def build_rows(sources_dir: Path, known_codes, name_to_slug: dict[str, str]) -> list[dict]:
+    """Every ``random_table`` row in this story's batch (story 3's Confirmed
+    table shapes list), across the three source files that carry one."""
+    rows: list[dict] = []
+
+    fear_lines = _read_lines(sources_dir / FEAR_FILE)
+
+    table, book = _table_at(fear_lines, "#### Table 9-1: Insanities", known_codes, FEAR_FILE)
+    rows.append(table_row(
+        "WFRPCore:9-1", "Insanities", "1d100",
+        build_paired_percentile(table, book, "WFRPCore:9-1", name_to_slug=name_to_slug), book,
+    ))
+
+    table, book = _table_at(fear_lines, "#### Table 9-2: Insanity Surgery", known_codes, FEAR_FILE)
+    rows.append(table_row(
+        "WFRPCore:9-2", "Insanity Surgery", None,
+        build_label_lookup(table, book, "WFRPCore:9-2"), book,
+    ))
+
+    table, book = _table_at(fear_lines, "#### Table 9-3: Botched Surgery", known_codes, FEAR_FILE)
+    rows.append(table_row(
+        "WFRPCore:9-3", "Botched Surgery", "1d100",
+        build_percentile(table, book, "WFRPCore:9-3"), book,
+    ))
+
+    table, book = _table_at(fear_lines, "#### Table 9-4: Quack Medicine", known_codes, FEAR_FILE)
+    rows.append(table_row(
+        "WFRPCore:9-4", "Quack Medicine", "1d100",
+        build_percentile(table, book, "WFRPCore:9-4"), book,
+    ))
+
+    table, book = _table_at(fear_lines, "#### Table 9-5: Encounter Difficulty", known_codes, FEAR_FILE)
+    rows.append(table_row(
+        "WFRPCore:9-5", "Encounter Difficulty", None,
+        build_label_lookup(table, book, "WFRPCore:9-5"), book,
+    ))
+
+    # "9-6" is invented, not printed -- the book never numbers this table
+    # (data-model.md §1.8 calls it "unnumbered"). It is schema-safe rather
+    # than arbitrary: tableCode's pattern (common.schema.json) admits only
+    # `N-M` or `AP-N`, both all-digit, so an alphabetic suffix like "9-HoF"
+    # would not even validate. Continuing Chapter IX's own numbering is the
+    # only legal shape available without editing the schema (Ask First).
+    # Collision risk is low: WFRPCore's Chapter IX is fully extracted here,
+    # so a real "Table 9-6" would require re-editing an already-closed file.
+    table, book = _table_at(fear_lines, "roll percentile on the table below", known_codes, FEAR_FILE)
+    rows.append(table_row(
+        "WFRPCore:9-6", "Host of Fiends Daemon Aspect", "1d100",
+        build_percentile(table, book, "WFRPCore:9-6"), book,
+    ))
+
+    combat_lines = _read_lines(sources_dir / COMBAT_FILE)
+    table, book = _table_at(combat_lines, "#### Table 6-3: Critical Hits", known_codes, COMBAT_FILE)
+    rows.append(table_row(
+        "WFRPCore:6-3", "Critical Hits", "1d100",
+        build_grid(table, book, "WFRPCore:6-3"), book,
+    ))
+
+    bestiary_lines = _read_lines(sources_dir / BESTIARY_FILE)
+    table, book = _table_at(
+        bestiary_lines, "## Table 2-1: Expanded Chaos Mutations", known_codes, BESTIARY_FILE
+    )
+    rows.append(table_row(
+        "OWB:2-1", "Expanded Chaos Mutations", "1d100",
+        build_percentile(table, book, "OWB:2-1"), book,
+    ))
+
+    # ingestion.md §2.12: the stub names the book the *original* table
+    # belonged to (WFRPCore), not the file its redirect explanation sits in
+    # (OWB) -- a hardcoded fact, deliberately not run through the resolver
+    # above, which would (correctly, for OWB:2-1 itself) answer OWB here.
+    rows.append(stub_row("WFRPCore:11-1", "Chaos Mutations", "1d100", "OWB:2-1", "WFRPCore"))
+
+    return rows
