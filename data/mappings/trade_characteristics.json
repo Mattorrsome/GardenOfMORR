@@ -1,0 +1,9 @@
+{
+  "Apothecary": "Int",
+  "Armourer": "S",
+  "Artist": "Ag",
+  "Cook": "Int",
+  "Gunsmith": "Ag",
+  "Smith": "S",
+  "Weaponsmith": "S"
+}

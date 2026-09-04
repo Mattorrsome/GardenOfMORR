@@ -7,7 +7,13 @@
       "random_table": { "live": 8, "retired": 0 },
       "race": { "live": 4, "retired": 0 },
       "career": { "live": 113, "retired": 0 },
-      "creature_career": { "live": 3, "retired": 0 }
+      "creature_career": { "live": 3, "retired": 0 },
+      "skill": { "live": 48, "retired": 0 },
+      "talent": { "live": 119, "retired": 0 },
+      "weapon_quality": { "live": 14, "retired": 0 },
+      "weapon": { "live": 38, "retired": 0 },
+      "armour": { "live": 17, "retired": 0 },
+      "trapping": { "live": 100, "retired": 0 }
     },
     "OWB": {
       "source_book": { "live": 1, "retired": 0 },
@@ -15,7 +21,13 @@
       "random_table": { "live": 1, "retired": 0 },
       "race": { "live": 0, "retired": 0 },
       "career": { "live": 0, "retired": 0 },
-      "creature_career": { "live": 3, "retired": 0 }
+      "creature_career": { "live": 3, "retired": 0 },
+      "skill": { "live": 0, "retired": 0 },
+      "talent": { "live": 5, "retired": 0 },
+      "weapon_quality": { "live": 0, "retired": 0 },
+      "weapon": { "live": 0, "retired": 0 },
+      "armour": { "live": 0, "retired": 0 },
+      "trapping": { "live": 0, "retired": 0 }
     },
     "NDM": {
       "source_book": { "live": 1, "retired": 0 },
@@ -23,7 +35,13 @@
       "random_table": { "live": 0, "retired": 0 },
       "race": { "live": 0, "retired": 0 },
       "career": { "live": 0, "retired": 0 },
-      "creature_career": { "live": 3, "retired": 0 }
+      "creature_career": { "live": 3, "retired": 0 },
+      "skill": { "live": 0, "retired": 0 },
+      "talent": { "live": 1, "retired": 0 },
+      "weapon_quality": { "live": 0, "retired": 0 },
+      "weapon": { "live": 0, "retired": 0 },
+      "armour": { "live": 0, "retired": 0 },
+      "trapping": { "live": 0, "retired": 0 }
     }
   }
 }
