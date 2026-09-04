@@ -1,0 +1,1352 @@
+{
+  "family": "random_table",
+  "rows": [
+    {
+      "code": "WFRPCore:9-1",
+      "name": "Insanities",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "The Beast Within",
+          "resultRef": "the-beast-within"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Heart of Despair",
+          "resultRef": "heart-of-despair"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Blasphemous Rage",
+          "resultRef": "blasphemous-rage"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Host of Fiends",
+          "resultRef": "host-of-fiends"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Blasted Brain",
+          "resultRef": "blasted-brain"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Knives of Memory",
+          "resultRef": "knives-of-memory"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Body of Rot",
+          "resultRef": "body-of-rot"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Lost Heart",
+          "resultRef": "lost-heart"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Delirious Saviour",
+          "resultRef": "delirious-saviour"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Mandrake Man",
+          "resultRef": "mandrake-man"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Desperate and Doomed",
+          "resultRef": "desperate-and-doomed"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Profane Persecutions",
+          "resultRef": "profane-persecutions"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "The Fear",
+          "resultRef": "the-fear"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Restless Fingers",
+          "resultRef": "restless-fingers"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Firebug",
+          "resultRef": "firebug"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Terrible Thirstings",
+          "resultRef": "terrible-thirstings"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Fortune's Thrall",
+          "resultRef": "fortune-s-thrall"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Venomous Thoughts",
+          "resultRef": "venomous-thoughts"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "The Glorious Corruption",
+          "resultRef": "the-glorious-corruption"
+        },
+        {
+          "columnKey": null,
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Wheel of Dread and Pleasure",
+          "resultRef": "wheel-of-dread-and-pleasure"
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:9-2",
+      "name": "Insanity Surgery",
+      "dieExpression": null,
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "Challenging",
+          "rollMin": 1,
+          "rollMax": 1,
+          "result": "Patient loses 1 Insanity Point",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Hard",
+          "rollMin": 2,
+          "rollMax": 2,
+          "result": "Patient loses 1d10 Insanity Points",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Very Hard",
+          "rollMin": 3,
+          "rollMax": 3,
+          "result": "Patient is cured of 1 insanity (disorder)",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:9-3",
+      "name": "Botched Surgery",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 20,
+          "result": "**A Surgical Triumph**: the surgery was ineffective but caused no harm.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 21,
+          "rollMax": 40,
+          "result": "**You Won't Feel a Thing**: the patient gains 1d10 Insanity Points.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 41,
+          "rollMax": 60,
+          "result": "**Whoops!**: the patient permanently loses 1d10 Intelligence.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 80,
+          "result": "**I Hate It When They Thrash**: the patient must make a Toughness Test or die under the knife; even if he survives he permanently loses 1d10 Intelligence and gains 1d10 Insanity Points.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 100,
+          "result": "**We've Got a Bleeder!**: the patient dies on the table from trauma and blood loss.",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:9-4",
+      "name": "Quack Medicine",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 20,
+          "result": "**Sure-Fire Cure**: the drug is useless.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 21,
+          "rollMax": 40,
+          "result": "**Whim and Tonic**: the drug is useless but counts as an alcoholic drink.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 41,
+          "rollMax": 60,
+          "result": "**May Cause Drowsiness**: the drug knocks the imbiber out for 1d10 hours.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 80,
+          "result": "**Tincture of Mercury**: the drug causes the imbiber to gain 1 Insanity Point.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 100,
+          "result": "**Medicinal Purge**: the drug is poison \u2014 the imbiber must make a successful Toughness Test or lose 1d10 Wounds, regardless of Toughness Bonus.",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:9-5",
+      "name": "Encounter Difficulty",
+      "dieExpression": null,
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "Very Easy",
+          "rollMin": 1,
+          "rollMax": 1,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Easy",
+          "rollMin": 2,
+          "rollMax": 2,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Routine",
+          "rollMin": 3,
+          "rollMax": 3,
+          "result": "15",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Average",
+          "rollMin": 4,
+          "rollMax": 4,
+          "result": "20",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Challenging",
+          "rollMin": 5,
+          "rollMax": 5,
+          "result": "30",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Hard",
+          "rollMin": 6,
+          "rollMax": 6,
+          "result": "40",
+          "resultRef": null
+        },
+        {
+          "columnKey": "Very Hard",
+          "rollMin": 7,
+          "rollMax": 7,
+          "result": "50",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:9-6",
+      "name": "Host of Fiends Daemon Aspect",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 25,
+          "result": "**Aspect of Khorne** \u2014 irritable, violent, bloodthirsty, cruel. \u201310% Fellowship.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 26,
+          "rollMax": 50,
+          "result": "**Aspect of Slaanesh** \u2014 narcissistic, hedonistic, drinks/lies/gambles/steals. \u201310% Will Power.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 51,
+          "rollMax": 75,
+          "result": "**Aspect of Nurgle** \u2014 refuses to wash, eats rotten food, wallows in filth. \u201320% Fellowship.",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 76,
+          "rollMax": 100,
+          "result": "**Aspect of Tzeentch** \u2014 abandons former life, seeks to violently upend the status quo; may act as a scheming double life (GM may run as NPC during possession).",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:6-3",
+      "name": "Critical Hits",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "+1",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "4",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "4",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 31,
+          "rollMax": 40,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 41,
+          "rollMax": 50,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "4",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 51,
+          "rollMax": 60,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "4",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "1",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+1",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "1",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+2",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+3",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "4",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+4",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "5",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+5",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+6",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "6",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+7",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+8",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "7",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+9",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "+10",
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "8",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "OWB:2-1",
+      "name": "Expanded Chaos Mutations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 3,
+          "result": "Animalistic Legs \u2014 +1 to Movement Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 4,
+          "rollMax": 5,
+          "result": "Beak \u2014 Can be used to make attacks; SB-1 Damage",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 6,
+          "rollMax": 7,
+          "result": "Bestial Appearance \u2014 -2d10% to Fellowship Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 8,
+          "rollMax": 9,
+          "result": "Blood Lust \u2014 Creature gains Frenzy Talent",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 10,
+          "rollMax": 11,
+          "result": "Bizarre Coloration \u2014 Cosmetic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 12,
+          "rollMax": 14,
+          "result": "Emaciated Appearance \u2014 -1d10% to Strength Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 15,
+          "rollMax": 16,
+          "result": "Claws \u2014 Creature gains Natural Weapons Talent",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 17,
+          "rollMax": 19,
+          "result": "Cyclops \u2014 Ballistic Skill is permanently halved (rounded down)",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 20,
+          "rollMax": 22,
+          "result": "Eye Stalks \u2014 +1d10 on Initiative rolls",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 23,
+          "rollMax": 24,
+          "result": "Fangs \u2014 Can be used to make attacks; SB-2 Damage; Precise Quality",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 25,
+          "rollMax": 27,
+          "result": "Foul Stench \u2014 -2d10% to Fellowship Characteristic; opponents with a sense of smell suffer a \u20135% WS penalty when within 2 yards",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 28,
+          "rollMax": 30,
+          "result": "Grossly Fat \u2014 -1d10% to Strength Characteristic; +1 to Wounds Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 31,
+          "rollMax": 33,
+          "result": "Frog-like Eyes \u2014 -1d10% to Fellowship Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 34,
+          "rollMax": 36,
+          "result": "Fur \u2014 Cosmetic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 37,
+          "rollMax": 38,
+          "result": "Head Crest \u2014 Cosmetic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 39,
+          "rollMax": 42,
+          "result": "Horns* \u2014 Can be used to make attacks, SB-1 Damage",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 43,
+          "rollMax": 45,
+          "result": "Horrific Appearance \u2014 Creature gains Frightening Talent (or Terrifying if already Frightening)",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 46,
+          "rollMax": 47,
+          "result": "Hulking \u2014 +1d10% to Strength Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 48,
+          "rollMax": 50,
+          "result": "Large Ears \u2014 Creature gains Acute Hearing Talent",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 51,
+          "rollMax": 53,
+          "result": "Leathery Skin \u2014 +10% to Toughness Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 54,
+          "rollMax": 55,
+          "result": "Metallic Skin \u2014 Creature gains 2 Armour Points on all locations",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 56,
+          "rollMax": 58,
+          "result": "Pincer Hand** \u2014 Creature gains the Natural Weapons Talent; pincer has Precise Quality",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 59,
+          "rollMax": 61,
+          "result": "Prehensile Tail \u2014 +1d10% to Agility Characteristic; can wield a weapon with tail",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 62,
+          "rollMax": 63,
+          "result": "Regeneration \u2014 Creature can make a Toughness Test at the start of its turn each round; if successful, it regains 1 lost Wound; does not work if dead already",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 64,
+          "rollMax": 66,
+          "result": "Running Sores \u2014 -2d10% to Fellowship Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 67,
+          "rollMax": 69,
+          "result": "Scaly Skin*** \u2014 Creature gains the Scales (1) Talent",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 70,
+          "rollMax": 72,
+          "result": "Short Legs \u2014 -1 to Movement Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 73,
+          "rollMax": 75,
+          "result": "Snout \u2014 Creature gains Follow Trail skill",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 76,
+          "rollMax": 78,
+          "result": "Spiked Tail \u2014 Can be used to make attacks; SB Damage; Pummelling Quality",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 79,
+          "rollMax": 81,
+          "result": "Suckers \u2014 Creature gains +20% on Scale Sheer Surface Tests",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 82,
+          "rollMax": 84,
+          "result": "Tail \u2014 +1d10% to Agility Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 85,
+          "rollMax": 87,
+          "result": "Tentacle-like Arm** \u2014 +10% bonus on all grappling-related tests",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 88,
+          "rollMax": 90,
+          "result": "Thick Fur \u2014 Creature gains 1 Armour Point on all locations",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 93,
+          "result": "Three Eyes \u2014 +5% bonus to vision-based Perception Tests",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 94,
+          "rollMax": 96,
+          "result": "Warped Mind \u2014 -2d10% to Intelligence Characteristic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 97,
+          "rollMax": 99,
+          "result": "Wings \u2014 Creature gains the Flier Talent and a Flying Speed of 6",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 100,
+          "rollMax": 100,
+          "result": "Chaos Spawn \u2014 -2d10% to Intelligence and Fellowship Characteristics; creature immediately gains 1d10/2 new mutations (rounded up); ignore any further Chaos Spawn results",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "code": "WFRPCore:11-1",
+      "name": "Chaos Mutations",
+      "dieExpression": "1d100",
+      "supersededBy": "OWB:2-1",
+      "entries": [],
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

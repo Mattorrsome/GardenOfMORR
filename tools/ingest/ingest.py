@@ -3,18 +3,18 @@
 # requires-python = ">=3.12"
 # dependencies = ["jsonschema>=4.26", "referencing>=0.36"]
 # ///
-"""The ingest entrypoint (CAP-1, story 2).
+"""The ingest entrypoint (CAP-1, story 2 and 3).
 
 Resolves slugs through the registry, asserts record counts against the
-manifest, validates the seed envelope against its schema, and writes
+manifest, validates each seed envelope against its schema, and writes
 ``data/seed/<family>.seed.json`` -- unless ``--check``, which runs the full
 pipeline and reports whether a write would have changed anything, without
 touching the working tree.
 
-Calls the one parser this story ships, ``source_book``, directly. Story 3
-designs the real multi-parser loop once there is a second parser to
-generalize from; a one-item list here would be decoration, not an extension
-point.
+Story 3 adds the second and third parsers: ``insanity`` (whose rows
+``random_table``'s ``WFRPCore:9-1`` points at, so it must build first) and
+``random_table`` itself, plus the per-column contiguity and resultRef
+assertions that only make sense once entries exist.
 
 Usage:
     uv run --with jsonschema --with referencing tools/ingest/ingest.py [--check]
@@ -25,6 +25,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,8 +33,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from errors import IngestError  # noqa: E402
 from manifest import assert_counts, load as load_manifest  # noqa: E402
 from registry import SlugRegistry  # noqa: E402
-from assertions import validate_seed  # noqa: E402
-from parsers import source_book  # noqa: E402
+from assertions import (  # noqa: E402
+    assert_contiguous,
+    assert_result_refs_resolve,
+    assert_unique_table_codes,
+    validate_seed,
+)
+from parsers import insanity, random_table, source_book  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,11 +48,49 @@ def _seed_json(doc: dict) -> str:
     return json.dumps(doc, indent=2) + "\n"
 
 
+def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
+    assert_unique_table_codes(row["code"] for row in rows)
+
+    by_column: dict[tuple[str, str | None], list[tuple[int, int]]] = defaultdict(list)
+    for row in rows:
+        if row["dieExpression"] is None:
+            continue  # a lookup's ranges are ordinal positions, not roll coverage
+        for entry in row["entries"]:
+            by_column[(row["code"], entry["columnKey"])].append((entry["rollMin"], entry["rollMax"]))
+    for (code, column), ranges in by_column.items():
+        try:
+            assert_contiguous(ranges, 100)
+        except IngestError as exc:
+            column_label = f"column {column!r}" if column is not None else "its single column"
+            raise IngestError(f"{code}: {column_label}: {exc}") from exc
+
+    # Generic, not 9-1-specific: every row's entries may carry a resultRef,
+    # and any non-null one must resolve. Every other table in this batch
+    # carries resultRef: null uniformly, so this is a no-op for them.
+    for row in rows:
+        assert_result_refs_resolve(row["entries"], insanity_slugs, source=row["code"])
+
+    # 9-1-specific, because only 9-1 has a known 1:1 correspondence with
+    # insanity content: a null resultRef here means the printed disorder name
+    # and the extracted insanity name disagree, which is a real defect
+    # (a typo in one extraction or the other) that must not pass silently as
+    # "no reference intended" the way it legitimately does for every other table.
+    nine_one = next((row for row in rows if row["code"] == "WFRPCore:9-1"), None)
+    if nine_one is not None:
+        unmapped = [e["result"] for e in nine_one["entries"] if e["resultRef"] is None]
+        if unmapped:
+            raise IngestError(
+                f"WFRPCore:9-1: {len(unmapped)} entry(ies) have no resultRef -- the printed "
+                f"name and the extracted insanity name disagree: {unmapped}"
+            )
+
+
 def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     schema_dir = root / "data" / "schema"
     registry_file = root / "data" / "slugs" / "registry.json"
     manifest_file = root / "data" / "manifest" / "manifest.json"
     mapping_file = root / "data" / "mappings" / "source_books.json"
+    sources_dir = root / "Sources"
     seed_dir = root / "data" / "seed"
 
     today = dt.datetime.now(dt.UTC).date().isoformat()
@@ -59,25 +103,52 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     corpus_books = {row["code"] for row in mapping}
     registry.require_books_present(corpus_books)
 
-    rows = source_book.build_rows(mapping, registry, today)
-    doc = {"family": source_book.FAMILY, "rows": rows}
+    source_book_rows = source_book.build_rows(mapping, registry, today)
 
-    validate_seed(doc, schema_dir / f"{source_book.FAMILY}.seed.schema.json", schema_dir)
+    insanity_lines = insanity.read_lines(sources_dir / insanity.SOURCE_FILE)
+    insanity_rows, name_to_slug = insanity.build(insanity_lines, "WFRPCore", registry, today)
 
-    counts: dict[str, int] = {}
-    for row in rows:
-        counts[row["code"]] = counts.get(row["code"], 0) + 1
+    random_table_rows = random_table.build_rows(sources_dir, corpus_books, name_to_slug)
+
+    docs = {
+        source_book.FAMILY: {"family": source_book.FAMILY, "rows": source_book_rows},
+        insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
+        random_table.FAMILY: {"family": random_table.FAMILY, "rows": random_table_rows},
+    }
+    for family, doc in docs.items():
+        validate_seed(doc, schema_dir / f"{family}.seed.schema.json", schema_dir)
+
+    insanity_slugs = {row["slug"] for row in insanity_rows}
+    _validate_random_table_rows(random_table_rows, insanity_slugs)
+
+    source_book_counts: dict[str, int] = {}
+    for row in source_book_rows:
+        source_book_counts[row["code"]] = source_book_counts.get(row["code"], 0) + 1
+    insanity_counts: dict[str, int] = {}
+    for row in insanity_rows:
+        insanity_counts[row["sourceBook"]] = insanity_counts.get(row["sourceBook"], 0) + 1
+    random_table_counts: dict[str, int] = {}
+    for row in random_table_rows:
+        random_table_counts[row["sourceBook"]] = random_table_counts.get(row["sourceBook"], 0) + 1
+
     for book in registry.precedence:
-        assert_counts(manifest, book, source_book.FAMILY, live=counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, source_book.FAMILY, live=source_book_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, insanity.FAMILY, live=insanity_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, random_table.FAMILY, live=random_table_counts.get(book, 0), retired=0)
 
-    seed_path = seed_dir / f"{source_book.FAMILY}.seed.json"
-    new_seed_text = _seed_json(doc)
-    old_seed_text = seed_path.read_text(encoding="utf-8") if seed_path.is_file() else None
+    seed_paths = {family: seed_dir / f"{family}.seed.json" for family in docs}
+    new_seed_texts = {family: _seed_json(doc) for family, doc in docs.items()}
+    old_seed_texts = {
+        family: (path.read_text(encoding="utf-8") if path.is_file() else None)
+        for family, path in seed_paths.items()
+    }
 
     new_registry_text = registry.dumps()
     old_registry_text = registry_file.read_text(encoding="utf-8")
 
-    would_change = new_seed_text != old_seed_text or new_registry_text != old_registry_text
+    would_change = new_registry_text != old_registry_text or any(
+        new_seed_texts[family] != old_seed_texts[family] for family in docs
+    )
 
     if check:
         if would_change:
@@ -86,11 +157,13 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         print("--check: no diff")
         return 0
 
-    seed_path.parent.mkdir(parents=True, exist_ok=True)
-    seed_path.write_text(new_seed_text, encoding="utf-8")
+    seed_dir.mkdir(parents=True, exist_ok=True)
+    for family, path in seed_paths.items():
+        path.write_text(new_seed_texts[family], encoding="utf-8")
     if new_registry_text != old_registry_text:
         registry.write(registry_file)
-    print(f"wrote {seed_path.relative_to(root).as_posix()}: {len(rows)} row(s)")
+    for family, path in seed_paths.items():
+        print(f"wrote {path.relative_to(root).as_posix()}: {len(docs[family]['rows'])} row(s)")
     return 0
 
 

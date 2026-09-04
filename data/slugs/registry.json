@@ -26,6 +26,146 @@
       "name": "Old World Bestiary",
       "book": "OWB",
       "issued": "2026-09-03"
+    },
+    {
+      "slug": "the-beast-within",
+      "family": "insanity",
+      "name": "The Beast Within",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "blasphemous-rage",
+      "family": "insanity",
+      "name": "Blasphemous Rage",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "blasted-brain",
+      "family": "insanity",
+      "name": "Blasted Brain",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "body-of-rot",
+      "family": "insanity",
+      "name": "Body of Rot",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "delirious-saviour",
+      "family": "insanity",
+      "name": "Delirious Saviour",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "desperate-and-doomed",
+      "family": "insanity",
+      "name": "Desperate and Doomed",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "the-fear",
+      "family": "insanity",
+      "name": "The Fear",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "firebug",
+      "family": "insanity",
+      "name": "Firebug",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "fortune-s-thrall",
+      "family": "insanity",
+      "name": "Fortune's Thrall",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "the-glorious-corruption",
+      "family": "insanity",
+      "name": "The Glorious Corruption",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "heart-of-despair",
+      "family": "insanity",
+      "name": "Heart of Despair",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "host-of-fiends",
+      "family": "insanity",
+      "name": "Host of Fiends",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "knives-of-memory",
+      "family": "insanity",
+      "name": "Knives of Memory",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "lost-heart",
+      "family": "insanity",
+      "name": "Lost Heart",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "mandrake-man",
+      "family": "insanity",
+      "name": "Mandrake Man",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "profane-persecutions",
+      "family": "insanity",
+      "name": "Profane Persecutions",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "restless-fingers",
+      "family": "insanity",
+      "name": "Restless Fingers",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "terrible-thirstings",
+      "family": "insanity",
+      "name": "Terrible Thirstings",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "venomous-thoughts",
+      "family": "insanity",
+      "name": "Venomous Thoughts",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
+    },
+    {
+      "slug": "wheel-of-dread-and-pleasure",
+      "family": "insanity",
+      "name": "Wheel of Dread and Pleasure",
+      "book": "WFRPCore",
+      "issued": "2026-09-03"
     }
   ],
   "tombstones": []

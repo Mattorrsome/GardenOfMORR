@@ -25,7 +25,12 @@ _SLUG_WORD = re.compile(r"[^a-z0-9]+")
 
 
 def assert_contiguous(ranges: list[tuple[int, int]], n: int) -> None:
-    """Ranges must be non-overlapping and cover exactly ``1..n``."""
+    """Ranges must be non-overlapping and cover exactly ``1..n``.
+
+    Takes one ``(ranges, n)`` pair. A table with columns (``columnKey``) --
+    Table 6-3's ten ``+1``..``+10`` columns, each its own ``1..100`` -- has
+    no single flat range list; the caller must group entries by
+    ``columnKey`` first and call this once per group (story 3)."""
     ordered = sorted(ranges)
     expected = 1
     for lo, hi in ordered:
@@ -74,6 +79,19 @@ def assert_special_rule_references_resolve(text: str, known_slugs, source: str =
         slug = slugify(name)
         if slug not in known:
             raise IngestError(f"{source}: unresolved special-rule cross-reference {name!r}")
+
+
+def assert_result_refs_resolve(entries, known_slugs, source: str = "<table>") -> None:
+    """Every entry's ``resultRef`` is either null or a slug already in
+    ``known_slugs`` (data-model.md §1.7-§1.8) -- a thin set-membership check,
+    mirroring ``assert_table_references_resolve``'s shape."""
+    known = set(known_slugs)
+    for entry in entries:
+        ref = entry.get("resultRef")
+        if ref is not None and ref not in known:
+            raise IngestError(
+                f"{source}: entry {entry.get('result')!r} has a dangling resultRef {ref!r}"
+            )
 
 
 def slugify(name: str) -> str:

@@ -1,0 +1,171 @@
+"""Golden-file tests, one per confirmed table shape (story 3's Code Map: six
+shapes -- paired-column, label-lookup, plain-percentile, grid, heading-less,
+stub -- not one per table), plus the roll/redirect semantics the Boundaries
+block requires exercised against a *built row*.
+
+Each golden case reads a fixed excerpt under ``fixtures/random_table/`` and
+compares the builder's output against a checked-in expected JSON file --
+the same convention ``test_ingest_pipeline.py`` uses for the whole pipeline.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from conftest import FIXTURES
+
+from errors import IngestError
+from pipe_tables import extract_pipe_table
+from parsers.random_table import (
+    build_grid,
+    build_label_lookup,
+    build_paired_percentile,
+    build_percentile,
+    find_heading_less_table,
+    stub_row,
+)
+
+RT_FIXTURES = FIXTURES / "random_table"
+
+
+def _lines(name: str) -> list[str]:
+    return (RT_FIXTURES / name).read_text("utf-8").splitlines()
+
+
+def _expected(name: str):
+    return json.loads((RT_FIXTURES / name).read_text("utf-8"))
+
+
+# --- shape 1: paired-column -------------------------------------------------
+
+
+def test_paired_percentile_golden_file():
+    lines = _lines("paired_percentile.md")
+    idx = find_heading_less_table(lines, "#### Table 9-1: Insanities")
+    table = extract_pipe_table(lines, idx)
+    name_to_slug = {
+        "The Beast Within": "the-beast-within",
+        "Heart of Despair": "heart-of-despair",
+        "Blasphemous Rage": "blasphemous-rage",
+        "Host of Fiends": "host-of-fiends",
+    }
+    entries = build_paired_percentile(table, "WFRPCore", "WFRPCore:9-1", name_to_slug=name_to_slug)
+    assert entries == _expected("paired_percentile.expected.json")
+
+
+def test_paired_percentile_without_a_slug_map_leaves_resultref_null():
+    lines = _lines("paired_percentile.md")
+    idx = find_heading_less_table(lines, "#### Table 9-1: Insanities")
+    table = extract_pipe_table(lines, idx)
+    entries = build_paired_percentile(table, "WFRPCore", "WFRPCore:9-1")
+    assert all(e["resultRef"] is None for e in entries)
+
+
+# --- shape 2: label lookup ---------------------------------------------------
+
+
+def test_label_lookup_golden_file():
+    lines = _lines("label_lookup.md")
+    idx = find_heading_less_table(lines, "#### Table 9-2: Insanity Surgery")
+    table = extract_pipe_table(lines, idx)
+    entries = build_label_lookup(table, "WFRPCore", "WFRPCore:9-2")
+    assert entries == _expected("label_lookup.expected.json")
+
+
+# --- shape 3: plain percentile ----------------------------------------------
+
+
+def test_plain_percentile_golden_file():
+    lines = _lines("plain_percentile.md")
+    idx = find_heading_less_table(lines, "#### Table 9-3: Botched Surgery")
+    table = extract_pipe_table(lines, idx)
+    entries = build_percentile(table, "WFRPCore", "WFRPCore:9-3")
+    assert entries == _expected("plain_percentile.expected.json")
+
+
+def test_plain_percentile_joins_extra_result_columns_with_an_em_dash():
+    """OWB:2-1's shape: |Roll|Mutation|Effect| -- three columns, one result."""
+    lines = ["| Roll | Mutation | Effect |", "|---|---|---|", "| 01-100 | Wings | Flier Talent |"]
+    table = extract_pipe_table(lines, 0)
+    entries = build_percentile(table, "OWB", "OWB:2-1")
+    assert entries == [
+        {"columnKey": None, "rollMin": 1, "rollMax": 100, "result": "Wings — Flier Talent", "resultRef": None}
+    ]
+
+
+# --- shape 4: grid -----------------------------------------------------------
+
+
+def test_grid_golden_file():
+    lines = _lines("grid.md")
+    idx = find_heading_less_table(lines, "#### Table X-1: Mini Critical Hits")
+    table = extract_pipe_table(lines, idx)
+    entries = build_grid(table, "WFRPCore", "WFRPCore:X-1")
+    assert entries == _expected("grid.expected.json")
+
+
+# --- shape 5: heading-less ---------------------------------------------------
+
+
+def test_heading_less_golden_file():
+    lines = _lines("heading_less.md")
+    idx = find_heading_less_table(lines, "roll percentile on the table below")
+    table = extract_pipe_table(lines, idx)
+    entries = build_percentile(table, "WFRPCore", "WFRPCore:9-6")
+    assert entries == _expected("heading_less.expected.json")
+
+
+def test_find_heading_less_table_raises_when_the_anchor_is_absent():
+    with pytest.raises(IngestError, match="not found"):
+        find_heading_less_table(["no anchor here"], "roll percentile on the table below")
+
+
+def test_find_heading_less_table_raises_when_no_table_follows_the_anchor():
+    lines = ["roll percentile on the table below", "no table follows"]
+    with pytest.raises(IngestError, match="no pipe table"):
+        find_heading_less_table(lines, "roll percentile on the table below")
+
+
+# --- shape 6: the entry-less stub -------------------------------------------
+
+
+def test_stub_row_golden_file():
+    row = stub_row("WFRPCore:11-1", "Chaos Mutations", "1d100", "OWB:2-1", "WFRPCore")
+    assert row == _expected("stub.expected.json")
+
+
+# --- roll semantics from the Boundaries block (data-model.md §1.8) ---------
+#
+# There is no roll *engine* in this repository yet -- WFRP.Rules is a future
+# story, and story 9 owns the runtime endpoint. What this story guarantees is
+# that the *built row* carries everything such an engine needs to refuse a
+# lookup roll and to follow a stub's redirect. These two tiny helpers exist
+# only to prove that against a real built row -- they are not production code.
+
+
+def _attempt_roll(row: dict, table_by_code: dict[str, dict]) -> tuple[str, ...]:
+    if not row["entries"] and row["supersededBy"] is not None:
+        return (row["code"], row["supersededBy"])
+    if row["dieExpression"] is None:
+        raise IngestError(f"{row['code']} is a lookup table, not rollable")
+    return (row["code"],)
+
+
+def test_a_roll_against_a_lookup_table_is_refused_naming_the_code():
+    row = {"code": "WFRPCore:9-2", "dieExpression": None, "supersededBy": None, "entries": [{}]}
+    with pytest.raises(IngestError, match="WFRPCore:9-2"):
+        _attempt_roll(row, {})
+
+
+def test_a_roll_against_the_stub_follows_the_redirect_and_returns_both_codes():
+    row = stub_row("WFRPCore:11-1", "Chaos Mutations", "1d100", "OWB:2-1", "WFRPCore")
+    assert _attempt_roll(row, {}) == ("WFRPCore:11-1", "OWB:2-1")
+
+
+# --- malformed input --------------------------------------------------------
+
+
+def test_a_malformed_roll_cell_is_rejected_naming_the_cell():
+    with pytest.raises(IngestError, match="not a valid roll range"):
+        build_percentile([["Roll", "Result"], ["oops", "Something"]], "WFRPCore", "WFRPCore:9-3")

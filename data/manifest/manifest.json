@@ -55,11 +55,11 @@
         "retired": 0
       },
       "random_table": {
-        "live": 0,
+        "live": 8,
         "retired": 0
       },
       "insanity": {
-        "live": 0,
+        "live": 20,
         "retired": 0
       },
       "critical_effect": {
@@ -129,7 +129,7 @@
         "retired": 0
       },
       "random_table": {
-        "live": 0,
+        "live": 1,
         "retired": 0
       },
       "insanity": {

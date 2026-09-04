@@ -1,0 +1,8 @@
+{
+  "code": "WFRPCore:11-1",
+  "name": "Chaos Mutations",
+  "dieExpression": "1d100",
+  "supersededBy": "OWB:2-1",
+  "entries": [],
+  "sourceBook": "WFRPCore"
+}

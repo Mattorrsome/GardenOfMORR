@@ -353,6 +353,13 @@ def _family_list(common: dict | None) -> tuple[list | None, str]:
     return enum, ""
 
 
+# random_table is the one family the registry never assigns a slug for
+# (data-model.md §1.7: a table is keyed by its book-namespaced `code`), so its
+# manifest counts cannot be reconciled against registry assignments the way
+# every slug-addressed family's can.
+_UNSLUGGED_FAMILIES = {"random_table"}
+
+
 def _check_manifest(
     manifest: dict, registry: dict, common: dict | None, live: Counter, retired: Counter
 ) -> list[str]:
@@ -386,6 +393,14 @@ def _check_manifest(
         for family in sorted(row):
             counts = row[family]
             if not isinstance(counts, dict):
+                continue
+            if family in _UNSLUGGED_FAMILIES:
+                # random_table.seed.schema.json's own $comment: a table row is
+                # keyed by its book-namespaced `code`, not by slug, so it never
+                # touches the registry `assign_all` counts here reconcile
+                # against. Its manifest count is still an assertion -- ingest.py
+                # checks it against the seed's own row count -- just not one
+                # this registry-based reconciliation can see.
                 continue
             for label, actual in (("live", live[(code, family)]), ("retired", retired[(code, family)])):
                 declared = counts.get(label)
