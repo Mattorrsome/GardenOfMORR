@@ -1,0 +1,215 @@
+"""Golden-file and edge-case tests for ``build.py``'s pipeline, against the
+shared synthetic corpus (``conftest.py``) -- never the real committed seed
+data, whose current, expected-to-fail state is exercised once, directly, by
+running ``build.py`` against ``data/seed/`` (story 8's own Verification
+section), not by a unit test here."""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+from conftest import REPO_ROOT, SCHEMA_DIR, deep_copy_corpus, write_seed_dir
+
+import build
+from errors import IngestError
+
+SCHEMA_DIR_ARG = REPO_ROOT / "data" / "schema"
+assert SCHEMA_DIR_ARG == SCHEMA_DIR  # both names in play across the two conftest styles; keep them in sync
+
+
+def _table_count(conn: sqlite3.Connection, table: str) -> int:
+    return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+
+
+def test_the_synthetic_corpus_builds_and_every_row_count_matches(tmp_path):
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    assert out_path.is_file()
+    conn = sqlite3.connect(str(out_path))
+    try:
+        expected = {
+            "SourceBook": 1, "Race": 1, "Skill": 2, "Talent": 2, "WeaponQuality": 1,
+            "Insanity": 1, "Lore": 1, "Weapon": 1, "Armour": 1, "Trapping": 1,
+            "Career": 2, "CreatureCareer": 2, "Spell": 1, "RandomTable": 2,
+            "SpecialRule": 1, "StatBlock": 2,
+            # unclaimed families (DW-12): tables exist, zero rows, not an error
+            "CriticalEffect": 0, "PermanentInjury": 0,
+        }
+        for table, count in expected.items():
+            assert _table_count(conn, table) == count, f"{table}: expected {count} row(s)"
+
+        # The two-pass career exit edge and the either-family careerSlug
+        # resolution both actually happened, not just "didn't error."
+        assert _table_count(conn, "CareerExit") == 1
+        assert _table_count(conn, "CreatureCareerExit") == 1
+        stat_blocks = conn.execute("SELECT Slug, CareerSlug FROM StatBlock ORDER BY Slug").fetchall()
+        by_slug = {row[0]: row[1] for row in stat_blocks}
+        assert by_slug["johann-schmidt"] == "outlaw"  # resolved against career
+        assert by_slug["bandit-chief-stat"] == "bandit-chief"  # resolved against creature_career
+
+        # random_table's resultRef and its own supersededBy self-reference.
+        entries = conn.execute("SELECT ResultRef FROM RandomTableEntry WHERE ResultRef IS NOT NULL").fetchall()
+        assert len(entries) == 1
+        old_table = conn.execute("SELECT SupersededBy FROM RandomTable WHERE Code = 'WFRPCore:9-8'").fetchone()
+        assert old_table[0] is not None
+    finally:
+        conn.close()
+
+
+def test_an_unresolved_reference_fails_naming_family_row_field_and_slug(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["career"]["rows"][0]["skillOptions"] = [[{"skillSlug": "no-such-skill", "specialisation": None}]]
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    with pytest.raises(IngestError) as exc_info:
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    message = str(exc_info.value)
+    assert "career" in message
+    assert "outlaw" in message
+    assert "skillOptions" in message
+    assert "no-such-skill" in message
+    assert not out_path.exists()
+
+
+def test_a_skipped_row_surfaces_as_a_row_count_mismatch_too(tmp_path):
+    """A race naming an unregistered source book is dropped (its own
+    required, non-nullable reference failed) -- the resolution failure AND
+    the resulting count mismatch must both surface, independently."""
+    corpus = deep_copy_corpus()
+    corpus["race"]["rows"][0]["sourceBook"] = "NoSuchBook"
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    with pytest.raises(IngestError) as exc_info:
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    message = str(exc_info.value)
+    assert "unresolved source_book code 'NoSuchBook'" in message
+    assert "row count mismatch" in message
+    assert "table Race has 0 row(s), seed file declares 1" in message
+    assert not out_path.exists()
+
+
+def test_a_seed_file_violating_its_own_schema_fails_before_any_table_is_touched(tmp_path):
+    corpus = deep_copy_corpus()
+    del corpus["skill"]["rows"][0]["characteristic"]  # required field, per skill.seed.schema.json
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    with pytest.raises(IngestError):
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    assert not out_path.exists()
+    # No stray temp file left behind either -- the mkstemp target itself,
+    # not just the final name, must be cleaned up on this early a failure.
+    leftovers = list(tmp_path.glob(".rules-*"))
+    assert leftovers == []
+
+
+def test_a_missing_required_seed_file_fails_cleanly(tmp_path):
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    (seed_dir / "career.seed.json").unlink()
+    out_path = tmp_path / "rules.sqlite"
+
+    with pytest.raises(IngestError, match="career"):
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    assert not out_path.exists()
+
+
+def test_optional_families_with_no_seed_file_load_as_empty_not_as_an_error(tmp_path):
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    assert not (seed_dir / "critical_effect.seed.json").exists()
+    assert not (seed_dir / "permanent_injury.seed.json").exists()
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)  # does not raise
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        assert _table_count(conn, "CriticalEffect") == 0
+        assert _table_count(conn, "PermanentInjury") == 0
+    finally:
+        conn.close()
+
+
+def test_slaughter_margin_computed_is_always_null(tmp_path):
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        values = [row[0] for row in conn.execute("SELECT SlaughterMarginComputed FROM StatBlock").fetchall()]
+        assert values == [None, None]
+        printed = conn.execute(
+            "SELECT SlaughterMarginPrinted FROM StatBlock WHERE Slug = 'bandit-chief-stat'"
+        ).fetchone()[0]
+        assert printed == "Average"  # the printed value still loads; only Computed stays null
+    finally:
+        conn.close()
+
+
+def test_a_null_vs_zero_characteristic_stays_distinct(tmp_path):
+    """bandit-chief-stat's Int/Fel are printed null (a dash) in the fixture;
+    its BS is a real 30. A loader that ever defaults null to 0 -- or writes
+    a sentinel like -1 -- fails this the same way the real Skeleton/Zombie
+    distinction (data-model.md §1.5) would."""
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        row = conn.execute(
+            "SELECT Int, Fel, BS FROM StatBlockCharacteristics sbc "
+            "JOIN StatBlock sb ON sb.Id = sbc.StatBlockId WHERE sb.Slug = 'bandit-chief-stat'"
+        ).fetchone()
+        assert row == (None, None, 30)
+    finally:
+        conn.close()
+
+
+def test_foreign_keys_are_enforced_at_the_database_level(tmp_path):
+    """The database-level FK constraints (Boundaries: "a second line of
+    defense") reject a direct insert violating referential integrity, not
+    just the application-level resolve() calls."""
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO Race (Slug, Name, SourceBookId) VALUES (?, ?, ?)",
+                ("orc", "Orc", 999999),
+            )
+    finally:
+        conn.close()
+
+
+def test_slug_is_unique_per_table(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["race"]["rows"].append(dict(corpus["race"]["rows"][0]))  # byte-identical duplicate slug
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    with pytest.raises((IngestError, sqlite3.IntegrityError)):
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    assert not out_path.exists()

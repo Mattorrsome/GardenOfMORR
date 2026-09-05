@@ -1,0 +1,380 @@
+"""The rules-store DDL (data-model.md §1), one ``CREATE TABLE`` per entity.
+
+Every table gets an ``INTEGER PRIMARY KEY`` internal id (a bare ``rowid``
+alias -- never exposed, never asserted stable across runs, per the story's
+Boundaries). Every table that carries a real ``Slug`` column gets a
+``UNIQUE`` index on it; the two families keyed differently
+(``RandomTable`` by ``Code``, ``CriticalEffect`` by ``(Location,
+EffectNumber)``) get the unique index appropriate to their own key instead
+-- the spec's "every table's Slug column" is read as "every table that has
+one".
+
+A polymorphic pointer -- ``StatBlock.CareerSlug`` (may name a ``Career`` or
+a ``CreatureCareer`` row) and ``RandomTableEntry.ResultRef`` (may name a row
+in any content family) -- has no single FK target and is stored as a plain
+``TEXT`` slug, resolved and validated by the loader at build time rather
+than by a database constraint. Every other cross-reference that resolves to
+exactly one target family is a real ``INTEGER`` FK.
+
+``PRAGMA foreign_keys = ON`` is set by the caller (``build.py``) on every
+connection before this DDL runs -- a pragma is a per-connection setting, not
+part of the schema text.
+"""
+
+from __future__ import annotations
+
+DDL = """
+CREATE TABLE SourceBook (
+    Id INTEGER PRIMARY KEY,
+    Code TEXT NOT NULL,
+    Title TEXT NOT NULL,
+    Description TEXT
+);
+CREATE UNIQUE INDEX UX_SourceBook_Code ON SourceBook(Code);
+
+CREATE TABLE Race (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Race_Slug ON Race(Slug);
+
+CREATE TABLE Skill (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Characteristic TEXT NOT NULL,
+    Type TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    IsGrouped INTEGER NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Skill_Slug ON Skill(Slug);
+
+CREATE TABLE Talent (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    MaxTimes INTEGER,
+    IsTrait INTEGER NOT NULL,
+    HasUnextractedRules INTEGER NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Talent_Slug ON Talent(Slug);
+
+CREATE TABLE WeaponQuality (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_WeaponQuality_Slug ON WeaponQuality(Slug);
+
+CREATE TABLE Weapon (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Class TEXT NOT NULL,
+    Cost TEXT,
+    Encumbrance INTEGER NOT NULL,
+    GroupName TEXT NOT NULL,
+    DamageFormula TEXT NOT NULL,
+    Range TEXT,
+    Reload TEXT,
+    Availability TEXT NOT NULL,
+    TwoHanded INTEGER NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Weapon_Slug ON Weapon(Slug);
+
+CREATE TABLE WeaponQualityLink (
+    Id INTEGER PRIMARY KEY,
+    WeaponId INTEGER NOT NULL REFERENCES Weapon(Id),
+    QualityId INTEGER NOT NULL REFERENCES WeaponQuality(Id)
+);
+
+CREATE TABLE Armour (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Type TEXT NOT NULL,
+    Cost TEXT,
+    Encumbrance INTEGER NOT NULL,
+    LocationsCovered TEXT NOT NULL,
+    ArmourPoints INTEGER NOT NULL,
+    Availability TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Armour_Slug ON Armour(Slug);
+
+CREATE TABLE Trapping (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Category TEXT NOT NULL,
+    Cost TEXT,
+    Encumbrance INTEGER NOT NULL,
+    Availability TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Trapping_Slug ON Trapping(Slug);
+
+CREATE TABLE Lore (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Type TEXT NOT NULL,
+    LoreSkillId INTEGER REFERENCES Skill(Id),
+    LoreSkillSpecialisation TEXT,
+    IsNpcOnly INTEGER NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Lore_Slug ON Lore(Slug);
+
+CREATE TABLE Spell (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    LoreId INTEGER NOT NULL REFERENCES Lore(Id),
+    Name TEXT NOT NULL,
+    CastingNumber INTEGER NOT NULL,
+    CastingTime TEXT NOT NULL,
+    Range TEXT,
+    Target TEXT,
+    Duration TEXT,
+    Ingredient TEXT,
+    IngredientBonus INTEGER,
+    Description TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Spell_Slug ON Spell(Slug);
+
+CREATE TABLE Career (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Type TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    Note TEXT,
+    RaceRestriction TEXT,
+    RequiresInsanity INTEGER NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Career_Slug ON Career(Slug);
+
+CREATE TABLE CareerAdvance (
+    Id INTEGER PRIMARY KEY,
+    CareerId INTEGER NOT NULL REFERENCES Career(Id),
+    Stat TEXT NOT NULL,
+    Value INTEGER NOT NULL
+);
+
+CREATE TABLE CareerSkillOption (
+    Id INTEGER PRIMARY KEY,
+    CareerId INTEGER NOT NULL REFERENCES Career(Id),
+    GroupIndex INTEGER NOT NULL,
+    SkillId INTEGER NOT NULL REFERENCES Skill(Id),
+    Specialisation TEXT
+);
+
+CREATE TABLE CareerTalentOption (
+    Id INTEGER PRIMARY KEY,
+    CareerId INTEGER NOT NULL REFERENCES Career(Id),
+    GroupIndex INTEGER NOT NULL,
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
+);
+
+CREATE TABLE CareerTrappingOption (
+    Id INTEGER PRIMARY KEY,
+    CareerId INTEGER NOT NULL REFERENCES Career(Id),
+    GroupIndex INTEGER NOT NULL,
+    Text TEXT NOT NULL,
+    TrappingId INTEGER REFERENCES Trapping(Id),
+    Quantity INTEGER
+);
+
+CREATE TABLE CareerExit (
+    Id INTEGER PRIMARY KEY,
+    FromCareerId INTEGER NOT NULL REFERENCES Career(Id),
+    ToCareerId INTEGER NOT NULL REFERENCES Career(Id)
+);
+
+CREATE TABLE CreatureCareer (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_CreatureCareer_Slug ON CreatureCareer(Slug);
+
+CREATE TABLE CreatureCareerAdvance (
+    Id INTEGER PRIMARY KEY,
+    CreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
+    Stat TEXT NOT NULL,
+    Value INTEGER NOT NULL
+);
+
+CREATE TABLE CreatureCareerSkillOption (
+    Id INTEGER PRIMARY KEY,
+    CreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
+    GroupIndex INTEGER NOT NULL,
+    SkillId INTEGER NOT NULL REFERENCES Skill(Id),
+    Specialisation TEXT
+);
+
+CREATE TABLE CreatureCareerTalentOption (
+    Id INTEGER PRIMARY KEY,
+    CreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
+    GroupIndex INTEGER NOT NULL,
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
+);
+
+CREATE TABLE CreatureCareerTrappingOption (
+    Id INTEGER PRIMARY KEY,
+    CreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
+    GroupIndex INTEGER NOT NULL,
+    Text TEXT NOT NULL,
+    TrappingId INTEGER REFERENCES Trapping(Id),
+    Quantity INTEGER
+);
+
+CREATE TABLE CreatureCareerExit (
+    Id INTEGER PRIMARY KEY,
+    FromCreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
+    ToCreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id)
+);
+
+CREATE TABLE RandomTable (
+    Id INTEGER PRIMARY KEY,
+    Code TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    DieExpression TEXT,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id),
+    SupersededBy INTEGER REFERENCES RandomTable(Id)
+);
+CREATE UNIQUE INDEX UX_RandomTable_Code ON RandomTable(Code);
+
+CREATE TABLE RandomTableEntry (
+    Id INTEGER PRIMARY KEY,
+    TableId INTEGER NOT NULL REFERENCES RandomTable(Id),
+    ColumnKey TEXT,
+    RollMin INTEGER NOT NULL,
+    RollMax INTEGER NOT NULL,
+    Result TEXT NOT NULL,
+    ResultRef TEXT
+);
+
+CREATE TABLE Insanity (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_Insanity_Slug ON Insanity(Slug);
+
+CREATE TABLE CriticalEffect (
+    Id INTEGER PRIMARY KEY,
+    Location TEXT NOT NULL,
+    EffectNumber INTEGER NOT NULL,
+    Text TEXT NOT NULL,
+    IsPermanent INTEGER NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_CriticalEffect_Location_EffectNumber ON CriticalEffect(Location, EffectNumber);
+
+CREATE TABLE PermanentInjury (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Description TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_PermanentInjury_Slug ON PermanentInjury(Slug);
+
+CREATE TABLE SpecialRule (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Text TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_SpecialRule_Slug ON SpecialRule(Slug);
+
+CREATE TABLE StatBlock (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Kind TEXT NOT NULL,
+    Description TEXT,
+    Faction TEXT,
+    RaceId INTEGER REFERENCES Race(Id),
+    CareerSlug TEXT,
+    SlaughterMarginPrinted TEXT,
+    SlaughterMarginComputed REAL,
+    HitLocationTableCode TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_StatBlock_Slug ON StatBlock(Slug);
+
+CREATE TABLE StatBlockCharacteristics (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    WS INTEGER, BS INTEGER, S INTEGER, T INTEGER,
+    Ag INTEGER, Int INTEGER, WP INTEGER, Fel INTEGER,
+    A INTEGER, W INTEGER, SB INTEGER, TB INTEGER,
+    M INTEGER, Mag INTEGER, IP INTEGER, FP INTEGER
+);
+
+CREATE TABLE StatBlockSkill (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    SkillId INTEGER NOT NULL REFERENCES Skill(Id),
+    Specialisation TEXT,
+    Mastery INTEGER NOT NULL
+);
+
+CREATE TABLE StatBlockTalent (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
+);
+
+CREATE TABLE StatBlockWeapon (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    WeaponId INTEGER NOT NULL REFERENCES Weapon(Id),
+    Note TEXT
+);
+
+CREATE TABLE StatBlockArmour (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    ArmourText TEXT NOT NULL,
+    APHead INTEGER NOT NULL,
+    APArms INTEGER NOT NULL,
+    APBody INTEGER NOT NULL,
+    APLegs INTEGER NOT NULL
+);
+
+CREATE TABLE StatBlockTrapping (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    Text TEXT NOT NULL,
+    TrappingId INTEGER REFERENCES Trapping(Id),
+    Quantity INTEGER
+);
+
+CREATE TABLE StatBlockSpecialRule (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    SpecialRuleId INTEGER NOT NULL REFERENCES SpecialRule(Id)
+);
+"""
+
+
+def create_schema(conn) -> None:
+    conn.executescript(DDL)
