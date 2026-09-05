@@ -93,15 +93,20 @@ def test_a_dangling_result_ref_is_rejected_naming_the_entry_and_the_slug():
 
 
 def test_a_resolvable_special_rule_pointer_passes():
+    # Real corpus shape (Bestiary Creature Descriptions.md:130): the
+    # bullet's OWN name ("Silent as the Beasts of the Woods") is what must
+    # resolve, never the "See X" target ("Bestigors", a creature, not a
+    # special_rule identity).
     assert_special_rule_references_resolve(
-        "*Rule:* See Blood Drain for rules.", {"blood-drain"}
+        "*Silent as the Beasts of the Woods:* See Bestigors for rules.",
+        {"silent-as-the-beasts-of-the-woods"},
     )
 
 
 def test_an_unresolvable_special_rule_pointer_is_rejected_naming_the_pointer():
-    with pytest.raises(IngestError, match="Blood Drain"):
+    with pytest.raises(IngestError, match="Silent as the Beasts of the Woods"):
         assert_special_rule_references_resolve(
-            "*Rule:* See Blood Drain for rules.", set(), source="synthetic.md:9"
+            "*Silent as the Beasts of the Woods:* See Bestigors for rules.", set(), source="synthetic.md:9"
         )
 
 

@@ -370,6 +370,7 @@ VALID_ROWS: dict[str, list[dict]] = {
                     "apHead": 3, "apArms": 3, "apBody": 3, "apLegs": 3,
                 }
             ],
+            "trappings": [],
             "specialRules": ["chaos-mutations"],
             "sourceBook": BOOK,
         },
@@ -398,6 +399,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             # The one encoding of no armour. `Armour: None` with zeroed points is
             # the same state and arrives here, not as an armourText sentinel.
             "armour": [],
+            "trappings": [],
             "specialRules": [],
             "sourceBook": BOOK,
         },
@@ -430,6 +432,7 @@ VALID_ROWS: dict[str, list[dict]] = {
                     "apHead": 0, "apArms": 0, "apBody": 1, "apLegs": 0,
                 }
             ],
+            "trappings": [],
             "specialRules": [],
             "sourceBook": BOOK,
         },
@@ -453,6 +456,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             "talents": ["menacing"],
             "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
             "armour": [],
+            "trappings": [],
             "specialRules": [],
             "sourceBook": BOOK,
         },
@@ -1346,7 +1350,7 @@ CAREER_CHILDREN = ["advances", "skillOptions", "talentOptions", "trappingOptions
 CHILD_COLLECTIONS = {
     "career": CAREER_CHILDREN,
     "creature_career": CAREER_CHILDREN,
-    "stat_block": ["characteristics", "skills", "talents", "weapons", "armour", "specialRules"],
+    "stat_block": ["characteristics", "skills", "talents", "weapons", "armour", "trappings", "specialRules"],
     "random_table": ["entries"],
 }
 NESTED = sorted(CHILD_COLLECTIONS)

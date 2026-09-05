@@ -5059,6 +5059,1511 @@
       "name": "Blight",
       "book": "NDM",
       "issued": "2026-09-04"
+    },
+    {
+      "slug": "banshee",
+      "family": "stat_block",
+      "name": "Banshee",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bestigor",
+      "family": "stat_block",
+      "name": "Bestigor",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "centigor",
+      "family": "stat_block",
+      "name": "Centigor",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "gor",
+      "family": "stat_block",
+      "name": "Gor",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ungor-and-bray",
+      "family": "stat_block",
+      "name": "Ungor and Bray",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-dwarf",
+      "family": "stat_block",
+      "name": "Chaos Dwarf",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bull-centaur",
+      "family": "stat_block",
+      "name": "Bull Centaur",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-marauder",
+      "family": "stat_block",
+      "name": "Chaos Marauder",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-warrior",
+      "family": "stat_block",
+      "name": "Chaos Warrior",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bloodletter-of-khorne",
+      "family": "stat_block",
+      "name": "Bloodletter of Khorne",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-fury",
+      "family": "stat_block",
+      "name": "Chaos Fury",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "daemonettes-of-slaanesh",
+      "family": "stat_block",
+      "name": "Daemonettes of Slaanesh",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "horrors-of-tzeentch",
+      "family": "stat_block",
+      "name": "Horrors of Tzeentch",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "plaguebearer-of-nurgle",
+      "family": "stat_block",
+      "name": "Plaguebearer of Nurgle",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "dire-wolf",
+      "family": "stat_block",
+      "name": "Dire Wolf",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "dragon",
+      "family": "stat_block",
+      "name": "Dragon",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "dragon-ogre",
+      "family": "stat_block",
+      "name": "Dragon Ogre",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "dryad",
+      "family": "stat_block",
+      "name": "Dryad",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "elven-corsairs",
+      "family": "stat_block",
+      "name": "Elven Corsairs",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "fenbeast",
+      "family": "stat_block",
+      "name": "Fenbeast",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ghoul",
+      "family": "stat_block",
+      "name": "Ghoul",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "giant",
+      "family": "stat_block",
+      "name": "Giant",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "giant-rat",
+      "family": "stat_block",
+      "name": "Giant Rat",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "giant-spider",
+      "family": "stat_block",
+      "name": "Giant Spider",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "giant-wolf",
+      "family": "stat_block",
+      "name": "Giant Wolf",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "goblin-and-night-goblin",
+      "family": "stat_block",
+      "name": "Goblin and Night Goblin",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "great-eagle",
+      "family": "stat_block",
+      "name": "Great Eagle",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "griffon",
+      "family": "stat_block",
+      "name": "Griffon",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "harpy",
+      "family": "stat_block",
+      "name": "Harpy",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "hippogriff",
+      "family": "stat_block",
+      "name": "Hippogriff",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "hobgoblin",
+      "family": "stat_block",
+      "name": "Hobgoblin",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "hydra",
+      "family": "stat_block",
+      "name": "Hydra",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "manticore",
+      "family": "stat_block",
+      "name": "Manticore",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "minotaur",
+      "family": "stat_block",
+      "name": "Minotaur",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mummy",
+      "family": "stat_block",
+      "name": "Mummy",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mutant",
+      "family": "stat_block",
+      "name": "Mutant",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ogre",
+      "family": "stat_block",
+      "name": "Ogre",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "black-orc",
+      "family": "stat_block",
+      "name": "Black Orc",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "common-orc",
+      "family": "stat_block",
+      "name": "Common Orc",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "savage-orc",
+      "family": "stat_block",
+      "name": "Savage Orc",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "pegasi",
+      "family": "stat_block",
+      "name": "Pegasi",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "rat-ogre",
+      "family": "stat_block",
+      "name": "Rat Ogre",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "clanrat",
+      "family": "stat_block",
+      "name": "Clanrat",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "clan-eshin-night-runner",
+      "family": "stat_block",
+      "name": "Clan Eshin Night Runner",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "clan-moulder-packmaster",
+      "family": "stat_block",
+      "name": "Clan Moulder Packmaster",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "clan-pestilens-plague-monk",
+      "family": "stat_block",
+      "name": "Clan Pestilens Plague Monk",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "clan-skryre-skirmisher",
+      "family": "stat_block",
+      "name": "Clan Skryre Skirmisher",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "skeleton",
+      "family": "stat_block",
+      "name": "Skeleton",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "squig",
+      "family": "stat_block",
+      "name": "Squig",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "snotling",
+      "family": "stat_block",
+      "name": "Snotling",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ghost",
+      "family": "stat_block",
+      "name": "Ghost",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "poltergeist",
+      "family": "stat_block",
+      "name": "Poltergeist",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "spectre",
+      "family": "stat_block",
+      "name": "Spectre",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "treemen",
+      "family": "stat_block",
+      "name": "Treemen",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "common-troll",
+      "family": "stat_block",
+      "name": "Common Troll",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-troll",
+      "family": "stat_block",
+      "name": "Chaos Troll",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "river-troll",
+      "family": "stat_block",
+      "name": "River Troll",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "stone-troll",
+      "family": "stat_block",
+      "name": "Stone Troll",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "unicorn",
+      "family": "stat_block",
+      "name": "Unicorn",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "vampire-bat",
+      "family": "stat_block",
+      "name": "Vampire Bat",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "blood-dragon",
+      "family": "stat_block",
+      "name": "Blood Dragon",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "carstein",
+      "family": "stat_block",
+      "name": "Carstein",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "lahmian",
+      "family": "stat_block",
+      "name": "Lahmian",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "necrarch",
+      "family": "stat_block",
+      "name": "Necrarch",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "strigoi",
+      "family": "stat_block",
+      "name": "Strigoi",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "warhawk",
+      "family": "stat_block",
+      "name": "Warhawk",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "child-of-ulric",
+      "family": "stat_block",
+      "name": "Child of Ulric",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wight",
+      "family": "stat_block",
+      "name": "Wight",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wild-boar",
+      "family": "stat_block",
+      "name": "Wild Boar",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wraith",
+      "family": "stat_block",
+      "name": "Wraith",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wyvern",
+      "family": "stat_block",
+      "name": "Wyvern",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "zombie",
+      "family": "stat_block",
+      "name": "Zombie",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "johann-schmidt-well-trained-imperial-soldier",
+      "family": "stat_block",
+      "name": "Johann Schmidt, Well-Trained Imperial Soldier",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bandit",
+      "family": "stat_block",
+      "name": "Bandit",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "beggar",
+      "family": "stat_block",
+      "name": "Beggar",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "blacksmith",
+      "family": "stat_block",
+      "name": "Blacksmith",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "footpad",
+      "family": "stat_block",
+      "name": "Footpad",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "gambler",
+      "family": "stat_block",
+      "name": "Gambler",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "pickpocket",
+      "family": "stat_block",
+      "name": "Pickpocket",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "proprietor",
+      "family": "stat_block",
+      "name": "Proprietor",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "rake",
+      "family": "stat_block",
+      "name": "Rake",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "sell-sword",
+      "family": "stat_block",
+      "name": "Sell-sword",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "town-guard",
+      "family": "stat_block",
+      "name": "Town Guard",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wrecker",
+      "family": "stat_block",
+      "name": "Wrecker",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bear",
+      "family": "stat_block",
+      "name": "Bear",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "destrier",
+      "family": "stat_block",
+      "name": "Destrier",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "dog",
+      "family": "stat_block",
+      "name": "Dog",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "light-warhorse",
+      "family": "stat_block",
+      "name": "Light Warhorse",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "pony",
+      "family": "stat_block",
+      "name": "Pony",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "raven",
+      "family": "stat_block",
+      "name": "Raven",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "riding-horse",
+      "family": "stat_block",
+      "name": "Riding Horse",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "war-dog",
+      "family": "stat_block",
+      "name": "War Dog",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wolf",
+      "family": "stat_block",
+      "name": "Wolf",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "small-prey-animal",
+      "family": "stat_block",
+      "name": "Small Prey Animal",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "large-prey-animal",
+      "family": "stat_block",
+      "name": "Large Prey Animal",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "small-raptors",
+      "family": "stat_block",
+      "name": "Small Raptors",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "snakes",
+      "family": "stat_block",
+      "name": "Snakes",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-steeds",
+      "family": "stat_block",
+      "name": "Chaos Steeds",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "daemonic-mounts",
+      "family": "stat_block",
+      "name": "Daemonic Mounts",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "destriers",
+      "family": "stat_block",
+      "name": "Destriers",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "elven-steeds",
+      "family": "stat_block",
+      "name": "Elven Steeds",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "light-warhorses",
+      "family": "stat_block",
+      "name": "Light Warhorses",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "nightmares",
+      "family": "stat_block",
+      "name": "Nightmares",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ponies",
+      "family": "stat_block",
+      "name": "Ponies",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "riding-horses",
+      "family": "stat_block",
+      "name": "Riding Horses",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ghostly-howl",
+      "family": "special_rule",
+      "name": "Ghostly Howl",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-bestigors",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Bestigors)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "silent-as-the-beasts-of-the-woods",
+      "family": "special_rule",
+      "name": "Silent as the Beasts of the Woods",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "armoured-torso-centigors",
+      "family": "special_rule",
+      "name": "Armoured Torso (Centigors)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-centigors",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Centigors)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-gors",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Gors)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-ungors-and-brays",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Ungors and Brays)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "sorcery",
+      "family": "special_rule",
+      "name": "Sorcery",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutation-chaos-dwarfs",
+      "family": "special_rule",
+      "name": "Chaos Mutation (Chaos Dwarfs)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "armoured-torso-bull-centaurs",
+      "family": "special_rule",
+      "name": "Armoured Torso (Bull Centaurs)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutation-chaos-marauders",
+      "family": "special_rule",
+      "name": "Chaos Mutation (Chaos Marauders)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-chaos-warriors",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Chaos Warriors)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chosen-of-chaos",
+      "family": "special_rule",
+      "name": "Chosen of Chaos",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-bloodletters-of-khorne",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Bloodletters of Khorne)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "instability-bloodletters-of-khorne",
+      "family": "special_rule",
+      "name": "Instability (Bloodletters of Khorne)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-chaos-furies",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Chaos Furies)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "instability-chaos-furies",
+      "family": "special_rule",
+      "name": "Instability (Chaos Furies)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "aura-of-slaanesh",
+      "family": "special_rule",
+      "name": "Aura of Slaanesh",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-daemonettes-of-slaanesh",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Daemonettes of Slaanesh)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "instability-daemonettes-of-slaanesh",
+      "family": "special_rule",
+      "name": "Instability (Daemonettes of Slaanesh)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-horrors-of-tzeentch",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Horrors of Tzeentch)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "living-magic",
+      "family": "special_rule",
+      "name": "Living Magic",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "instability-horrors-of-tzeentch",
+      "family": "special_rule",
+      "name": "Instability (Horrors of Tzeentch)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-plaguebearers-of-nurgle",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Plaguebearers of Nurgle)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "cloud-of-flies",
+      "family": "special_rule",
+      "name": "Cloud of Flies",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "instability-plaguebearers-of-nurgle",
+      "family": "special_rule",
+      "name": "Instability (Plaguebearers of Nurgle)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "plague",
+      "family": "special_rule",
+      "name": "Plague",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "stream-of-corruption",
+      "family": "special_rule",
+      "name": "Stream of Corruption",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mindless-dire-wolves",
+      "family": "special_rule",
+      "name": "Mindless (Dire Wolves)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "savage-charge",
+      "family": "special_rule",
+      "name": "Savage Charge",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "shambling-dire-wolves",
+      "family": "special_rule",
+      "name": "Shambling (Dire Wolves)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "rending-attacks",
+      "family": "special_rule",
+      "name": "Rending Attacks",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "breathe-fire-dragons",
+      "family": "special_rule",
+      "name": "Breathe Fire (Dragons)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "speed-of-attack-dragons",
+      "family": "special_rule",
+      "name": "Speed of Attack (Dragons)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "storm-rage",
+      "family": "special_rule",
+      "name": "Storm Rage",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "of-shifting-aspect",
+      "family": "special_rule",
+      "name": "Of Shifting Aspect",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "war-form",
+      "family": "special_rule",
+      "name": "War Form",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "sea-dragon-cloaks",
+      "family": "special_rule",
+      "name": "Sea Dragon Cloaks",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mindless-fenbeasts",
+      "family": "special_rule",
+      "name": "Mindless (Fenbeasts)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "sorcerous-construct",
+      "family": "special_rule",
+      "name": "Sorcerous Construct",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "swamp-power",
+      "family": "special_rule",
+      "name": "Swamp Power",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "poisoned-attacks-ghouls",
+      "family": "special_rule",
+      "name": "Poisoned Attacks (Ghouls)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-chaos-giants-only",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Chaos Giants only)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "hideous-strength",
+      "family": "special_rule",
+      "name": "Hideous Strength",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "tipsy",
+      "family": "special_rule",
+      "name": "Tipsy",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "armoured-skin",
+      "family": "special_rule",
+      "name": "Armoured Skin",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "poisonous-bite",
+      "family": "special_rule",
+      "name": "Poisonous Bite",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wall-climbing",
+      "family": "special_rule",
+      "name": "Wall Climbing",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "animosity-goblins-and-night-goblins",
+      "family": "special_rule",
+      "name": "Animosity (Goblins and Night Goblins)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "elveses-is-scary",
+      "family": "special_rule",
+      "name": "Elveses is Scary",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "night-goblins",
+      "family": "special_rule",
+      "name": "Night Goblins",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "night-goblin-fanatics",
+      "family": "special_rule",
+      "name": "Night Goblin Fanatics",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "animosity-hobgoblins",
+      "family": "special_rule",
+      "name": "Animosity (Hobgoblins)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "poisoned-attacks-hobgoblins",
+      "family": "special_rule",
+      "name": "Poisoned Attacks (Hobgoblins)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "powerful-bite",
+      "family": "special_rule",
+      "name": "Powerful Bite",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "breathe-fire-hydras",
+      "family": "special_rule",
+      "name": "Breathe Fire (Hydras)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "speed-of-attack-hydras",
+      "family": "special_rule",
+      "name": "Speed of Attack (Hydras)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-manticores",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Manticores)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bloodgreed",
+      "family": "special_rule",
+      "name": "Bloodgreed",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "ancient-will",
+      "family": "special_rule",
+      "name": "Ancient Will",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "flammable-mummies",
+      "family": "special_rule",
+      "name": "Flammable (Mummies)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-mutants",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Mutants)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "quell-animosity",
+      "family": "special_rule",
+      "name": "Quell Animosity",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "animosity-common-orcs",
+      "family": "special_rule",
+      "name": "Animosity (Common Orcs)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "choppas",
+      "family": "special_rule",
+      "name": "Choppas",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "warpaint",
+      "family": "special_rule",
+      "name": "Warpaint",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "in-need-of-direction",
+      "family": "special_rule",
+      "name": "In Need of Direction",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "masters-of-the-lash",
+      "family": "special_rule",
+      "name": "Masters of the Lash",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "warplock-weapons",
+      "family": "special_rule",
+      "name": "Warplock Weapons",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mindless-skeletons",
+      "family": "special_rule",
+      "name": "Mindless (Skeletons)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "shambling-skeletons",
+      "family": "special_rule",
+      "name": "Shambling (Skeletons)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "random-movement",
+      "family": "special_rule",
+      "name": "Random Movement",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "fearful-touch",
+      "family": "special_rule",
+      "name": "Fearful Touch",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "invisible",
+      "family": "special_rule",
+      "name": "Invisible",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "place-of-death",
+      "family": "special_rule",
+      "name": "Place of Death",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "spirit-s-push",
+      "family": "special_rule",
+      "name": "Spirit's Push",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chilling-touch",
+      "family": "special_rule",
+      "name": "Chilling Touch",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "terrifying-display",
+      "family": "special_rule",
+      "name": "Terrifying Display",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "flammable-treemen",
+      "family": "special_rule",
+      "name": "Flammable (Treemen)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "strength-of-the-forest",
+      "family": "special_rule",
+      "name": "Strength of the Forest",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "thick-bark",
+      "family": "special_rule",
+      "name": "Thick Bark",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "regeneration",
+      "family": "special_rule",
+      "name": "Regeneration",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "stoopid",
+      "family": "special_rule",
+      "name": "Stoopid",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "vomit",
+      "family": "special_rule",
+      "name": "Vomit",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "stink-baaaad",
+      "family": "special_rule",
+      "name": "Stink Baaaad",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "magic-sink",
+      "family": "special_rule",
+      "name": "Magic Sink",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "horn",
+      "family": "special_rule",
+      "name": "Horn",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "natural-dispel",
+      "family": "special_rule",
+      "name": "Natural Dispel",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "enhanced-senses",
+      "family": "special_rule",
+      "name": "Enhanced Senses",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "blademaster",
+      "family": "special_rule",
+      "name": "Blademaster",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "blood-drain",
+      "family": "special_rule",
+      "name": "Blood Drain",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "natural-necromancer",
+      "family": "special_rule",
+      "name": "Natural Necromancer",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "pass-for-human",
+      "family": "special_rule",
+      "name": "Pass for Human",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "vampire-s-curse",
+      "family": "special_rule",
+      "name": "Vampire's Curse",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "transfixing-gaze",
+      "family": "special_rule",
+      "name": "Transfixing Gaze",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "domination",
+      "family": "special_rule",
+      "name": "Domination",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "master-of-the-black-arts",
+      "family": "special_rule",
+      "name": "Master of the Black Arts",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "bat-form",
+      "family": "special_rule",
+      "name": "Bat Form",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "wight-blade",
+      "family": "special_rule",
+      "name": "Wight Blade",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "thick-skin",
+      "family": "special_rule",
+      "name": "Thick Skin",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "tusks",
+      "family": "special_rule",
+      "name": "Tusks",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chilling-attack",
+      "family": "special_rule",
+      "name": "Chilling Attack",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "tail-attack",
+      "family": "special_rule",
+      "name": "Tail Attack",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mindless-zombies",
+      "family": "special_rule",
+      "name": "Mindless (Zombies)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "shambling-zombies",
+      "family": "special_rule",
+      "name": "Shambling (Zombies)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "poisoned-bite",
+      "family": "special_rule",
+      "name": "Poisoned Bite",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-chaos-steeds",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Chaos Steeds)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "chaos-mutations-daemonic-mounts",
+      "family": "special_rule",
+      "name": "Chaos Mutations (Daemonic Mounts)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "instability-daemonic-mounts",
+      "family": "special_rule",
+      "name": "Instability (Daemonic Mounts)",
+      "book": "OWB",
+      "issued": "2026-09-05"
+    },
+    {
+      "slug": "mindless-nightmares",
+      "family": "special_rule",
+      "name": "Mindless (Nightmares)",
+      "book": "OWB",
+      "issued": "2026-09-05"
     }
   ],
   "tombstones": []

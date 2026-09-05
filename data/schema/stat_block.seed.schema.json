@@ -216,9 +216,47 @@
         }
       }
     },
+    "trapping": {
+      "title": "One trapping the stat block carries",
+      "description": "The same shape as `career.seed.schema.json`'s `trappingOption` (data-model.md §1.2), reused here rather than redesigned: `text` verbatim, `trappingSlug` an unresolved candidate (the `trapping` family's cross-family resolution is deferred everywhere in this corpus, per DW-14), `quantity` only from a leading literal digit -- `20 Arrows` -> `{text: \"20 Arrows\", quantity: 20}`, a spelled-out or absent count -> `quantity: null`. Added in story 7: every one of `Common NPCs.md`'s 11 profiles prints a `**Trappings:**` line with real ammunition/gear data that no other field on this row can hold.",
+      "type": "object",
+      "required": [
+        "text",
+        "trappingSlug",
+        "quantity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "The trapping as printed, verbatim.",
+          "type": "string",
+          "minLength": 1
+        },
+        "trappingSlug": {
+          "description": "A `trapping` row's slug, or null where the printed text names nothing the corpus carries as a row.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "description": "How many, as printed, or null where the book prints no literal integer count.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
     "row": {
       "title": "One seed row",
-      "description": "One row per stat block, with its six child collections nested inside it.",
+      "description": "One row per stat block, with its seven child collections nested inside it.",
       "type": "object",
       "required": [
         "slug",
@@ -236,6 +274,7 @@
         "talents",
         "weapons",
         "armour",
+        "trappings",
         "specialRules",
         "sourceBook"
       ],
@@ -351,6 +390,14 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/armour"
+          },
+          "uniqueItems": true
+        },
+        "trappings": {
+          "description": "The `Trappings:` line -- ammunition and gear beyond `weapons`/`armour`. Empty where the profile prints no such line (`Common NPCs.md` is the only source family that does).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trapping"
           },
           "uniqueItems": true
         },

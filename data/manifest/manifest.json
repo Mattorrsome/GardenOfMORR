@@ -43,7 +43,7 @@
         "retired": 0
       },
       "stat_block": {
-        "live": 0,
+        "live": 20,
         "retired": 0
       },
       "special_rule": {
@@ -117,11 +117,11 @@
         "retired": 0
       },
       "stat_block": {
-        "live": 0,
+        "live": 85,
         "retired": 0
       },
       "special_rule": {
-        "live": 0,
+        "live": 110,
         "retired": 0
       },
       "creature_career": {
