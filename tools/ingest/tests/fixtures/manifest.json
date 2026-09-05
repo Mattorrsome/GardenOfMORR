@@ -15,7 +15,9 @@
       "armour": { "live": 17, "retired": 0 },
       "trapping": { "live": 100, "retired": 0 },
       "lore": { "live": 24, "retired": 0 },
-      "spell": { "live": 182, "retired": 0 }
+      "spell": { "live": 182, "retired": 0 },
+      "stat_block": { "live": 20, "retired": 0 },
+      "special_rule": { "live": 0, "retired": 0 }
     },
     "OWB": {
       "source_book": { "live": 1, "retired": 0 },
@@ -31,7 +33,9 @@
       "armour": { "live": 0, "retired": 0 },
       "trapping": { "live": 0, "retired": 0 },
       "lore": { "live": 1, "retired": 0 },
-      "spell": { "live": 6, "retired": 0 }
+      "spell": { "live": 6, "retired": 0 },
+      "stat_block": { "live": 85, "retired": 0 },
+      "special_rule": { "live": 110, "retired": 0 }
     },
     "NDM": {
       "source_book": { "live": 1, "retired": 0 },
@@ -47,7 +51,9 @@
       "armour": { "live": 0, "retired": 0 },
       "trapping": { "live": 0, "retired": 0 },
       "lore": { "live": 1, "retired": 0 },
-      "spell": { "live": 16, "retired": 0 }
+      "spell": { "live": 16, "retired": 0 },
+      "stat_block": { "live": 0, "retired": 0 },
+      "special_rule": { "live": 0, "retired": 0 }
     }
   }
 }

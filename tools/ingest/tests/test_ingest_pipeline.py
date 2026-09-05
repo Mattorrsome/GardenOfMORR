@@ -47,6 +47,10 @@ def make_root(tmp_path: Path, *, mapping=None, registry=None, manifest=None) -> 
     write_json(tmp_path / "data" / "mappings" / "source_books.json", mapping_doc)
     write_json(tmp_path / "data" / "slugs" / "registry.json", registry_doc)
     write_json(tmp_path / "data" / "manifest" / "manifest.json", manifest_doc)
+    # story 7: the hand-maintained hit-location body-type map, shared
+    # read-only exactly like source_books.json -- no synthetic substitute,
+    # every real stat block's slug must resolve against it.
+    shutil.copy2(REPO_ROOT / "data" / "mappings" / "hit_locations.json", tmp_path / "data" / "mappings" / "hit_locations.json")
     return tmp_path
 
 
@@ -88,13 +92,18 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     assert len(lore_slugs) == 26  # story 6: 3 Petty + 1 Lesser + 8 Arcane + 2 Dark + 9 Divine + Spirits + Ritual + Nagash
     spell_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "spell"}
     assert len(spell_slugs) == 204  # story 6
+    stat_block_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "stat_block"}
+    assert len(stat_block_slugs) == 105  # story 7: 73 Bestiary (Were excluded) + 11 NPCs + 13 Animals + 8 Mounts
+    special_rule_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "special_rule"}
+    assert len(special_rule_slugs) == 110  # story 7: deduplicated across all four source files
     # An exact total, not just the per-family subsets above -- an assignment
     # landing under an unexpected family would otherwise pass.
     assert len(registry["assignments"]) == (
         len(source_book_slugs) + len(insanity_slugs) + len(race_slugs) + len(career_slugs)
         + len(creature_career_slugs) + len(skill_slugs) + len(talent_slugs) + len(weapon_quality_slugs)
         + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs) + len(lore_slugs) + len(spell_slugs)
-    ) == 722
+        + len(stat_block_slugs) + len(special_rule_slugs)
+    ) == 937
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):

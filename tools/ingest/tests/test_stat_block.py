@@ -1,0 +1,370 @@
+"""``StatBlock``/``SpecialRule`` parser tests (story 7, data-model.md §1.5):
+the generic block-finder (name from the anchor, wrapper headings yield no
+row), the null-vs-zero characteristic rule, the mastery-suffix skill
+parser, ``Armour: None`` -> ``[]``, the special-rule dedup-and-resolve pass
+(including its harder multi-variant-same-name shape and an unresolved
+cross-reference failure), the ``Trappings`` field (Common NPCs only),
+slaughter-margin whitespace normalisation, the Johann Schmidt Benchmark
+row, careerSlug resolving against either family, and the real corpus's
+overall counts.
+
+Golden-file assertions run against the real corpus (four real source
+files) exactly like ``test_magic.py``'s own posture; the harder
+per-mechanism cases also get small synthetic fixtures so a regression
+names the exact rule that broke, not just a shifted total.
+"""
+
+from __future__ import annotations
+
+import pytest
+from conftest import REPO_ROOT
+
+from assertions import validate_seed
+from errors import IngestError
+from parsers import career, creature_career, stat_block
+from registry import SlugRegistry
+
+SCHEMA_DIR = REPO_ROOT / "data" / "schema"
+CORPUS_BOOKS = {"WFRPCore", "OWB", "NDM"}
+
+
+def _fresh_registry() -> SlugRegistry:
+    doc = {"precedence": {"WFRPCore": 0, "OWB": 10, "NDM": 20}, "assignments": [], "tombstones": []}
+    return SlugRegistry(doc)
+
+
+def _build():
+    src = REPO_ROOT / "Sources"
+    registry = _fresh_registry()
+    today = "2026-01-01"
+
+    career_lines = career.read_lines(src / career.SOURCE_FILE)
+    race_lines = career.read_lines(src / career.RACE_SOURCE_FILE)
+    career_rows, race_rows = career.build(career_lines, race_lines, "WFRPCore", registry, today)
+
+    cc_lines = creature_career.read_lines(src / creature_career.SOURCE_FILE)
+    vr_lines = creature_career.read_lines(src / creature_career.VAMPIRE_RULES_SOURCE_FILE)
+    creature_career_rows = creature_career.build(cc_lines, CORPUS_BOOKS, registry, today, vampire_rules_lines=vr_lines)
+
+    race_name_to_slug = {r["name"]: r["slug"] for r in race_rows}
+    career_name_to_slug = {r["name"].lower(): r["slug"] for r in career_rows}
+    cc_name_to_slug = {r["name"].lower(): r["slug"] for r in creature_career_rows}
+    hit_locations = stat_block.load_hit_locations(REPO_ROOT / "data" / "mappings" / "hit_locations.json")
+
+    b_lines = stat_block.read_lines(src / stat_block.BESTIARY_SOURCE_FILE)
+    n_lines = stat_block.read_lines(src / stat_block.COMMON_NPCS_SOURCE_FILE)
+    a_lines = stat_block.read_lines(src / stat_block.COMMON_ANIMALS_SOURCE_FILE)
+    m_lines = stat_block.read_lines(src / stat_block.MOUNTS_SOURCE_FILE)
+
+    return stat_block.build(
+        b_lines, n_lines, a_lines, m_lines, CORPUS_BOOKS, registry, today,
+        race_name_to_slug, career_name_to_slug, cc_name_to_slug, hit_locations,
+    )
+
+
+# --- golden-file: schema validation, real counts ----------------------------
+
+
+def test_the_real_corpus_yields_105_stat_blocks_and_110_special_rules_validating_clean():
+    rows, special_rule_rows = _build()
+    assert len(rows) == 105
+    assert len(special_rule_rows) == 110
+    validate_seed({"family": "stat_block", "rows": rows}, SCHEMA_DIR / "stat_block.seed.schema.json", SCHEMA_DIR)
+    validate_seed(
+        {"family": "special_rule", "rows": special_rule_rows}, SCHEMA_DIR / "special_rule.seed.schema.json", SCHEMA_DIR
+    )
+
+
+def test_per_file_counts_match_the_real_corpus_not_the_specs_own_summary():
+    """73 Bestiary (``Were``'s modifier-shaped grid excluded, Johann Schmidt
+    included) + 11 Common NPCs + 13 Common Animals (not the spec's stated
+    12 -- ``Small Raptors``/``Snakes`` are real anchors it missed) + 8
+    Mounts = 105, not the spec's stated 104."""
+    rows, _ = _build()
+    from collections import Counter
+
+    by_file_kind = Counter(r["kind"] for r in rows)
+    assert by_file_kind["NPC"] == 11
+    assert by_file_kind["Animal"] == 13
+    assert by_file_kind["Mount"] == 8
+    # Bestiary rows are Creature + exactly one Benchmark.
+    assert by_file_kind["Benchmark"] == 1
+    assert by_file_kind["Creature"] == 73 - 1
+
+
+def test_were_is_excluded_a_modifier_shaped_grid_has_no_absolute_profile():
+    rows, _ = _build()
+    assert not any(r["name"] == "Were" for r in rows)
+    # Its sibling under the same wrapper, with a real absolute profile, is kept.
+    assert any(r["name"] == "Child of Ulric" for r in rows)
+
+
+# --- the generic block-finder: name from the anchor, wrapper yields nothing -
+
+
+def test_beastmen_wrapper_heading_yields_no_row_its_four_children_do():
+    rows, _ = _build()
+    names = {r["name"] for r in rows}
+    assert "Beastmen" not in names
+    assert {"Bestigor", "Centigor", "Gor", "Ungor and Bray"} <= names
+
+
+def test_banshee_name_comes_from_the_statistics_line_not_the_heading():
+    rows, _ = _build()
+    banshee = next(r for r in rows if r["name"] == "Banshee")
+    assert banshee["kind"] == "Creature"
+
+
+def test_mounts_main_profile_anchor_falls_back_to_the_heading_for_its_name():
+    rows, _ = _build()
+    names = {r["name"] for r in rows if r["kind"] == "Mount"}
+    assert "Chaos Steeds" in names  # heading text verbatim, Main Profile carries no name of its own
+
+
+def test_johann_schmidt_is_the_one_benchmark_row():
+    rows, _ = _build()
+    johann = next(r for r in rows if r["kind"] == "Benchmark")
+    assert johann["name"] == "Johann Schmidt, Well-Trained Imperial Soldier"
+    assert johann["sourceBook"] == "OWB"
+    # His 3-row Starting/Advance/Current grid: the LAST row is the real profile.
+    assert johann["characteristics"]["WS"] == 36
+    assert johann["characteristics"]["A"] == 2
+    assert johann["characteristics"]["W"] == 13
+
+
+# --- null vs zero: the single most load-bearing rule in the story ----------
+
+
+def test_skeleton_int_is_null_zombie_bs_is_zero():
+    rows, _ = _build()
+    skeleton = next(r for r in rows if r["name"] == "Skeleton")
+    zombie = next(r for r in rows if r["name"] == "Zombie")
+    assert skeleton["characteristics"]["Int"] is None
+    assert skeleton["characteristics"]["WP"] is None
+    assert skeleton["characteristics"]["Fel"] is None
+    assert zombie["characteristics"]["BS"] == 0
+    assert zombie["characteristics"]["Int"] is None
+
+
+# --- Armour: None -> [] -------------------------------------------------
+
+
+def test_armour_none_is_the_empty_array_never_a_stored_none_sentinel():
+    rows, _ = _build()
+    banshee = next(r for r in rows if r["name"] == "Banshee")
+    assert banshee["armour"] == []
+
+
+def test_a_file_that_prints_no_armour_line_at_all_also_gets_the_empty_array():
+    rows, _ = _build()
+    bear = next(r for r in rows if r["name"] == "Bear")
+    assert bear["armour"] == []
+
+
+def test_a_real_armour_line_combines_text_and_points_into_one_row():
+    rows, _ = _build()
+    bandit = next(r for r in rows if r["name"] == "Bandit")
+    assert bandit["armour"] == [
+        {"armourText": "Light Armour (Leather Jack and Leather Skullcap)", "apHead": 1, "apArms": 1, "apBody": 1, "apLegs": 0}
+    ]
+
+
+# --- Trappings: Common NPCs only --------------------------------------------
+
+
+def test_trappings_present_only_in_common_npcs():
+    rows, _ = _build()
+    bandit = next(r for r in rows if r["name"] == "Bandit")
+    assert bandit["trappings"] == [{"text": "20 Arrows", "trappingSlug": None, "quantity": 20}]
+    banshee = next(r for r in rows if r["name"] == "Banshee")
+    assert banshee["trappings"] == []
+    bear = next(r for r in rows if r["name"] == "Bear")
+    assert bear["trappings"] == []
+
+
+# --- slaughter margin whitespace normalisation -------------------------------
+
+
+def test_slaughter_margin_whitespace_is_normalised_not_reformatted():
+    rows, _ = _build()
+    small_prey = next(r for r in rows if r["name"] == "Small Prey Animal")
+    assert small_prey["slaughterMarginPrinted"] == "Very Easy"  # source prints two trailing spaces
+    banshee = next(r for r in rows if r["name"] == "Banshee")
+    assert banshee["slaughterMarginPrinted"] == "Challenging (Impossible without a magic weapon or spells)"
+
+
+def test_slaughter_margin_computed_is_always_null():
+    rows, _ = _build()
+    assert all(r["slaughterMarginComputed"] is None for r in rows)
+
+
+# --- race / careerSlug -------------------------------------------------------
+
+
+def test_race_present_only_where_common_npcs_prints_a_race_line():
+    rows, _ = _build()
+    bandit = next(r for r in rows if r["name"] == "Bandit")
+    assert bandit["race"] == "human"
+    blacksmith = next(r for r in rows if r["name"] == "Blacksmith")
+    assert blacksmith["race"] == "dwarf"
+    banshee = next(r for r in rows if r["name"] == "Banshee")
+    assert banshee["race"] is None
+
+
+def test_career_slug_resolves_against_the_career_family():
+    rows, _ = _build()
+    bandit = next(r for r in rows if r["name"] == "Bandit")
+    assert bandit["careerSlug"] == "outlaw"
+
+
+def test_career_slug_absent_where_no_career_line_is_printed():
+    rows, _ = _build()
+    banshee = next(r for r in rows if r["name"] == "Banshee")
+    assert banshee["careerSlug"] is None
+
+
+# --- hit-location table code --------------------------------------------------
+
+
+def test_hit_location_table_code_is_a_forward_reference_by_body_type():
+    rows, _ = _build()
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["Centigor"]["hitLocationTableCode"] == "OWB:AP-5"
+    assert by_name["Bull Centaur"]["hitLocationTableCode"] == "OWB:AP-5"
+    assert by_name["Dire Wolf"]["hitLocationTableCode"] == "OWB:AP-3"
+    assert by_name["Dragon"]["hitLocationTableCode"] == "OWB:AP-4"
+    assert by_name["Harpy"]["hitLocationTableCode"] == "OWB:AP-2"
+    assert by_name["Great Eagle"]["hitLocationTableCode"] == "OWB:AP-6"
+    assert by_name["Banshee"]["hitLocationTableCode"] == "OWB:AP-1"  # default biped
+
+
+# --- special rule dedup + cross-reference resolution ------------------------
+
+
+def test_a_real_cross_reference_chain_resolves_to_one_shared_row():
+    rows, special_rule_rows = _build()
+    by_name = {r["name"]: r for r in rows}
+    by_slug = {r["slug"]: r for r in special_rule_rows}
+    bestigor_slug = next(s for s in by_name["Bestigor"]["specialRules"] if by_slug[s]["name"] == "Silent as the Beasts of the Woods")
+    for name in ("Gor", "Ungor and Bray"):
+        gor_slug = next(s for s in by_name[name]["specialRules"] if by_slug[s]["name"] == "Silent as the Beasts of the Woods")
+        assert gor_slug == bestigor_slug
+    rule = by_slug[bestigor_slug]
+    assert rule["text"].startswith("Beastmen are naturally stealthy")
+    assert "See Bestigors" not in rule["text"]
+
+
+def test_multi_variant_same_name_rules_do_not_collapse_into_one_row():
+    """`Animosity` is restated with genuinely different text by Goblins,
+    Hobgoblins and Common Orc, with Savage Orc's own bullet a real pointer
+    naming Common Orc specifically -- deduping by name alone would keep
+    only the first creature's wording and silently discard the rest."""
+    rows, special_rule_rows = _build()
+    by_name = {r["name"]: r for r in rows}
+    by_slug = {r["slug"]: r for r in special_rule_rows}
+
+    def animosity_text(creature):
+        slug = next(s for s in by_name[creature]["specialRules"] if by_slug[s]["name"] == "Animosity")
+        return by_slug[slug]["text"]
+
+    goblin_text = animosity_text("Goblin and Night Goblin")
+    common_orc_text = animosity_text("Common Orc")
+    savage_orc_text = animosity_text("Savage Orc")
+    assert goblin_text != common_orc_text
+    assert savage_orc_text == common_orc_text  # Savage Orc's pointer resolves to Common Orc's real text
+    assert "See Common Orc" not in savage_orc_text
+
+
+def test_a_special_rule_rows_text_is_never_a_bare_pointer_sentence():
+    _rows, special_rule_rows = _build()
+    for row in special_rule_rows:
+        assert not row["text"].strip().lower().startswith("see ")
+
+
+def test_an_unresolved_special_rule_cross_reference_fails_the_build():
+    raw_records = [
+        {
+            "name": "Wolf-Thing", "heading": "Wolf-Things", "description": None, "faction": None,
+            "race_name": None, "career_name": None, "slaughter_margin": None,
+            "characteristics": {}, "skills_raw": "", "talents_raw": "", "weapons_raw": "",
+            "armour_text": None, "ap_text": None, "trappings_raw": None,
+            "bullets": [("Mystery Rule", "See Nonexistent Creature for rules.")],
+            "book": "OWB", "source_file": "synthetic.md", "kind": "Creature",
+        }
+    ]
+    with pytest.raises(IngestError, match="unresolved special-rule cross-reference"):
+        stat_block._resolve_special_rules(raw_records, {}, _fresh_registry(), "2026-01-01")
+
+
+# --- mastery-suffix skill parsing --------------------------------------------
+
+
+def test_plain_mastery_suffix_parses_into_mastery_field():
+    assert stat_block.build_skill("Gossip +10%") == {"skillSlug": "gossip", "specialisation": None, "mastery": 10}
+    assert stat_block.build_skill("Intimidate +20%") == {"skillSlug": "intimidate", "specialisation": None, "mastery": 20}
+
+
+def test_no_or_splitting_at_all_a_top_level_or_stays_one_flat_entry():
+    entry = stat_block.build_skill("Ride or Swim")
+    assert entry == {"skillSlug": "ride-or-swim", "specialisation": None, "mastery": 0}
+
+
+def test_mastery_stripped_symmetrically_from_both_sides_of_a_top_level_or():
+    entry = stat_block.build_skill("Ride +10% or Sail +10%")
+    assert entry == {"skillSlug": "ride-or-sail", "specialisation": None, "mastery": 10}
+
+
+def test_mastery_inside_a_specialisation_parenthetical_is_left_verbatim():
+    entry = stat_block.build_skill("Common Knowledge (Dragons +20%, Dwarfs, Elves +10%)")
+    assert entry == {
+        "skillSlug": "common-knowledge", "specialisation": "Dragons +20%, Dwarfs, Elves +10%", "mastery": 0,
+    }
+
+
+def test_a_trailing_mastery_after_a_closed_parenthetical_still_resolves():
+    entry = stat_block.build_skill("Speak Arcane Language (Magick) +10%")
+    assert entry == {"skillSlug": "speak-arcane-language", "specialisation": "Magick", "mastery": 10}
+
+
+# --- weapon list splitting ---------------------------------------------------
+
+
+def test_weapons_split_on_semicolon_comma_and_the_word_and_never_or():
+    weapons = stat_block.build_weapons("Demilance or Hand Weapon; Shield or 2 Throwing Axes; Hooves; Horns (SB-1 Damage)")
+    assert weapons == [
+        {"weaponSlug": "demilance-or-hand-weapon", "note": None},
+        {"weaponSlug": "shield-or-2-throwing-axes", "note": None},
+        {"weaponSlug": "hooves", "note": None},
+        {"weaponSlug": "horns", "note": "SB-1 Damage"},
+    ]
+
+
+def test_weapons_oxford_comma_and_is_handled():
+    weapons = stat_block.build_weapons("Crossbow, Hand Weapon (Sword), and Shield")
+    assert weapons == [
+        {"weaponSlug": "crossbow", "note": None},
+        {"weaponSlug": "hand-weapon", "note": "Sword"},
+        {"weaponSlug": "shield", "note": None},
+    ]
+
+
+def test_weapons_none_is_the_empty_array():
+    assert stat_block.build_weapons("None") == []
+
+
+# --- talents: flat, no or-explosion ------------------------------------------
+
+
+def test_talents_keep_a_parenthetical_with_an_internal_comma_whole():
+    talents = stat_block.build_talents("Specialist Weapon Group (Cavalry, Throwing), Menacing")
+    assert talents == ["specialist-weapon-group-cavalry-throwing", "menacing"]
+
+
+# --- duplicate items within one row's own list dedupe (uniqueItems) --------
+
+
+def test_a_literal_duplicate_skill_in_the_real_corpus_is_deduplicated():
+    rows, _ = _build()
+    black_orc = next(r for r in rows if r["name"] == "Black Orc")
+    swim_entries = [s for s in black_orc["skills"] if s["skillSlug"] == "swim"]
+    assert len(swim_entries) == 1  # source prints "Swim" twice on this line

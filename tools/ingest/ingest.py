@@ -54,6 +54,7 @@ from parsers import (  # noqa: E402
     random_table,
     skill,
     source_book,
+    stat_block,
     talent,
 )
 
@@ -179,6 +180,28 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     magic_vampire_rules_lines = magic.read_lines(sources_dir / magic.VAMPIRE_RULES_SOURCE_FILE)
     lore_rows, spell_rows, magic_dedup_count = magic.build(magic_lines, magic_vampire_rules_lines, registry, today)
 
+    stat_block_bestiary_lines = stat_block.read_lines(sources_dir / stat_block.BESTIARY_SOURCE_FILE)
+    stat_block_npcs_lines = stat_block.read_lines(sources_dir / stat_block.COMMON_NPCS_SOURCE_FILE)
+    stat_block_animals_lines = stat_block.read_lines(sources_dir / stat_block.COMMON_ANIMALS_SOURCE_FILE)
+    stat_block_mounts_lines = stat_block.read_lines(sources_dir / stat_block.MOUNTS_SOURCE_FILE)
+    hit_locations = stat_block.load_hit_locations(root / "data" / "mappings" / "hit_locations.json")
+    race_name_to_slug = {row["name"]: row["slug"] for row in race_rows}
+    career_name_to_slug = {row["name"].lower(): row["slug"] for row in career_rows}
+    creature_career_name_to_slug = {row["name"].lower(): row["slug"] for row in creature_career_rows}
+    stat_block_rows, special_rule_rows = stat_block.build(
+        stat_block_bestiary_lines,
+        stat_block_npcs_lines,
+        stat_block_animals_lines,
+        stat_block_mounts_lines,
+        corpus_books,
+        registry,
+        today,
+        race_name_to_slug,
+        career_name_to_slug,
+        creature_career_name_to_slug,
+        hit_locations,
+    )
+
     docs = {
         source_book.FAMILY: {"family": source_book.FAMILY, "rows": source_book_rows},
         insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
@@ -194,6 +217,8 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         equipment.TRAPPING_FAMILY: {"family": equipment.TRAPPING_FAMILY, "rows": trapping_rows},
         magic.LORE_FAMILY: {"family": magic.LORE_FAMILY, "rows": lore_rows},
         magic.SPELL_FAMILY: {"family": magic.SPELL_FAMILY, "rows": spell_rows},
+        stat_block.FAMILY: {"family": stat_block.FAMILY, "rows": stat_block_rows},
+        stat_block.SPECIAL_RULE_FAMILY: {"family": stat_block.SPECIAL_RULE_FAMILY, "rows": special_rule_rows},
     }
     for family, doc in docs.items():
         validate_seed(doc, schema_dir / f"{family}.seed.schema.json", schema_dir)
@@ -244,6 +269,12 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     spell_counts: dict[str, int] = {}
     for row in spell_rows:
         spell_counts[row["sourceBook"]] = spell_counts.get(row["sourceBook"], 0) + 1
+    stat_block_counts: dict[str, int] = {}
+    for row in stat_block_rows:
+        stat_block_counts[row["sourceBook"]] = stat_block_counts.get(row["sourceBook"], 0) + 1
+    special_rule_counts: dict[str, int] = {}
+    for row in special_rule_rows:
+        special_rule_counts[row["sourceBook"]] = special_rule_counts.get(row["sourceBook"], 0) + 1
 
     for book in registry.precedence:
         assert_counts(manifest, book, source_book.FAMILY, live=source_book_counts.get(book, 0), retired=0)
@@ -262,6 +293,10 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         assert_counts(manifest, book, equipment.TRAPPING_FAMILY, live=trapping_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, magic.LORE_FAMILY, live=lore_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, magic.SPELL_FAMILY, live=spell_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, stat_block.FAMILY, live=stat_block_counts.get(book, 0), retired=0)
+        assert_counts(
+            manifest, book, stat_block.SPECIAL_RULE_FAMILY, live=special_rule_counts.get(book, 0), retired=0
+        )
 
     seed_paths = {family: seed_dir / f"{family}.seed.json" for family in docs}
     new_seed_texts = {family: _seed_json(doc) for family, doc in docs.items()}

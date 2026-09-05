@@ -20,7 +20,15 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 _TABLE_CITATION = re.compile(r"\bTable\s+([0-9]+-[0-9]+|AP-[0-9]+)\b")
-_RULE_POINTER = re.compile(r"\*Rule:\*\s*See\s+(.+?)\s+for rules\.", re.IGNORECASE)
+# story 7: the real corpus never prints a bullet literally named "Rule" --
+# a cross-reference bullet's own name is the special rule's real name
+# (`*Silent as the Beasts of the Woods:* See Bestigors for rules.`), and it
+# is THAT name -- not the "See X" target -- that must resolve against the
+# canonical SpecialRule table (X is a creature to consult, a human-facing
+# pointer, never itself a special_rule identity). The literal `\*Rule:\*`
+# this pattern originally required could never match any real bullet --
+# built in story 2, never exercised against real text until this story.
+_RULE_POINTER = re.compile(r"\*([^*]+):\*\s*See\s+.+?\s+for rules\.", re.IGNORECASE)
 _SLUG_WORD = re.compile(r"[^a-z0-9]+")
 
 
