@@ -36,7 +36,7 @@
       "sourceBook": "WFRPCore"
     },
     {
-      "slug": "demilance-cavalry-spear",
+      "slug": "demilance",
       "name": "Demilance (Cavalry Spear)",
       "class": "Melee",
       "cost": "20 gc",
@@ -143,7 +143,7 @@
       "sourceBook": "WFRPCore"
     },
     {
-      "slug": "hand-weapon-sword-etc",
+      "slug": "hand-weapon",
       "name": "Hand Weapon (sword etc.)",
       "class": "Melee",
       "cost": "10 gc",

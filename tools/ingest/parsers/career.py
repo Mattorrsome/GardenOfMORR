@@ -87,43 +87,227 @@ def _display_name(all_caps: str) -> str:
 
 # --- skill / talent / trapping option builders (shared with creature_career.py) --
 
+# Fix-pass point defects (DEF-6): two once-off transcription slips in
+# `Careers List Core.md` itself -- `Pubic Speaking` (Minstrel, line 959,
+# missing an "l") and `Animal Trainer` (Rat Catcher, line 385, the printed
+# skill name everywhere else in the corpus is `Animal Training`) -- neither
+# is a real distinct name (`talent`/`skill.seed.json` has no row for
+# either), so both are corrected here, before slugging, rather than by
+# hand-patching `career.seed.json`'s own output. Verified: each string
+# appears exactly once in the whole corpus.
+# Beyond the spec's own named list, verified directly against source text
+# while chasing every remaining unresolved talent reference this pass could
+# still reach: the same class of defect (the book prints a slightly
+# different word-form of a talent that only has ONE real row), each a
+# single, narrowly-scoped point fix rather than a general heuristic --
+# `Street Fighter` (Careers List Core.md:560, real talent `Street
+# Fighting`) and `Armoured Caster` (:1029, real talent `Armoured Casting`).
+_NAME_TYPO_FIXES = {
+    "Pubic Speaking": "Public Speaking",
+    "Animal Trainer": "Animal Training",
+    "Street Fighter": "Street Fighting",
+    "Armoured Caster": "Armoured Casting",
+}
+
+
+def _fix_typo(name: str) -> str:
+    return _NAME_TYPO_FIXES.get(name, name)
+
+
+# Same rationale, for the one talent family whose printed parenthetical
+# itself is inconsistently worded across the corpus: `Specialist Weapon
+# (Fencing)` / `Specialist Weapon (Crossbow or Longbow)` (missing "Group")
+# and `Specialist Weapons Group (Gunpowder)` (an extra "s") both name the
+# same real `specialist-weapon-group` family printed correctly everywhere
+# else -- normalized to the one real prefix before any further parsing.
+def _normalize_specialist_weapon_prefix(option: str) -> str:
+    for wrong in ("Specialist Weapons Group (", "Specialist Weapon ("):
+        if option.startswith(wrong) and not option.startswith("Specialist Weapon Group ("):
+            return "Specialist Weapon Group (" + option[len(wrong):]
+    return option
+
+
+# `Specialist Weapon Group (... or Two-handed Weapon)` prints the variant
+# with a trailing "Weapon" nowhere else in the corpus -- the real row is
+# `Specialist Weapon Group (Two-handed)` -- normalized once, here, for
+# every variant string this module ever produces.
+_VARIANT_TYPO_FIXES = {"Two-handed Weapon": "Two-handed"}
+
+
+def _fix_variant_typo(variant: str) -> str:
+    return _VARIANT_TYPO_FIXES.get(variant, variant)
+
 
 def build_skill_option(option: str) -> dict:
     """`Name (Spec)` -> one skill option, the parenthetical preserved whole
     as the specialisation -- `Speak Language (Breton or Tilean)` stays one
     skill, `specialisation: "Breton or Tilean"` verbatim, because
     `skillOption` has a dedicated field to hold it (Boundaries)."""
+    option = _fix_typo(option)
     m = _PAREN.match(option)
     if m:
         return {"skillSlug": slugify(m.group(1).rstrip()), "specialisation": m.group(2).strip()}
     return {"skillSlug": slugify(option), "specialisation": None}
 
 
-def _expand_talent_option(option: str) -> list[str]:
-    """A talent's parenthetical top-level `or` expands into multiple full
-    talent names -- `Specialist Weapon Group (Flail or Two-handed Weapon)`
-    becomes two names, because `talentOptions` items are bare slugs with no
-    specialisation field to hold a choice the way a skill option can
-    (Boundaries, Design Notes: the load-bearing subtlety of this story)."""
+# Fix-pass addition (post-story-8, DEF-5a): the six multi-variant talent
+# bases story 5 established, each mapped to its own slug prefix -- the same
+# prefix every real named variant already starts with (`arcane-lore-fire`,
+# `specialist-weapon-group-flail`, ...).
+_WILDCARD_FAMILIES = {
+    "Arcane Lore": "arcane-lore",
+    "Dark Lore": "dark-lore",
+    "Divine Lore": "divine-lore",
+    "Lesser Magic": "lesser-magic",
+    "Petty Magic": "petty-magic",
+    "Specialist Weapon Group": "specialist-weapon-group",
+}
+_ANY_COUNT = re.compile(r"^any(?:\s+(\w+))?$", re.IGNORECASE)
+_WORD_TO_NUM = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
+
+# Apprentice Shaman's own printed `Divine Lore (Spirits)` (Creature
+# Careers.md:96) names no real Divine Lore variant at all (Greenskin
+# shamans worship no WFRP god) -- deferred-work.md's DEF-5 evidence traces
+# this one occurrence's real, human-decided root cause: it means the same
+# open-ended pick `Divine Lore (any one)` would, not a specific named lore.
+# A single, narrowly-scoped point fix, not a general "unknown variant name
+# means wildcard" heuristic.
+_KNOWN_MISPRINTED_WILDCARDS = {("Divine Lore", "Spirits"): 1}
+
+
+def _split_or_list(inner: str) -> list[str] | None:
+    """A parenthetical's inner text, split into its variant names, where a
+    literal top-level ` or ` marks a real choice -- Oxford-comma style
+    included: `Cavalry or Throwing` and `Cavalry, Flail, or Two-handed`
+    both split into `["Cavalry", ...]`-shaped lists. Returns None where no
+    ` or ` occurs at all -- not a choice in this grammar (see
+    `_expand_talent_option`'s AND-list handling for that case)."""
+    if " or " not in inner:
+        return None
+    parts = []
+    for comma_part in split_top_level(inner, ","):
+        for or_part in split_top_level(comma_part, " or "):
+            part = or_part.strip()
+            if part:
+                parts.append(part)
+    return parts
+
+
+def _expand_talent_option(option: str) -> list[list[str | dict]]:
+    """One printed talent option -> the resulting choice group(s) it
+    expands to, almost always exactly one:
+
+    - A wildcard parenthetical (`Lesser Magic (any two)`, `Dark Lore
+      (any)`) -> one group holding a single `{wildcardFamily, count}`
+      dict (DEF-5a) -- no single slug is the right answer for an open-
+      ended pick, unlike every other option shape here.
+    - A real top-level `or` inside the parenthetical (`Specialist Weapon
+      Group (Flail or Two-handed Weapon)`, or the Oxford-comma 3-way
+      `(Cavalry, Flail, or Two-handed)`) -> one group, N full-name
+      alternatives (Boundaries, Design Notes: the load-bearing subtlety
+      story 4 already established for the 2-way case; the fix pass
+      extends the same rule to the Oxford-comma phrasing, a genuinely
+      new pattern this file's own real text prints).
+    - A comma-only parenthetical with no `or` at all, on one of the six
+      wildcard-family prefixes (`Specialist Weapon Group (Cavalry,
+      Throwing)`, `Lesser Magic (Dispel, Magic Lock)`) is not a choice --
+      the printed subject has BOTH named variants, not one or the other --
+      so it becomes N separate one-element (mandatory) groups instead of
+      one N-option group (a stat_block.py-only real pattern, reused here
+      unedited since career.py/creature_career.py's own real text never
+      prints it). Scoped to those six prefixes only -- an unrelated
+      talent's own comma-separated parenthetical (`Entertainer`'s ad hoc
+      "Choice of any two: (...)" list of ten named talents) is a
+      genuinely different, unscoped "pick N of M" shape and is left
+      whole, unchanged, rather than guessed at.
+    - No parenthetical, or a bare named variant (`Petty Magic (Arcane)`,
+      `Dark Lore (Necromancy)`) -> one group, the option unchanged.
+    """
+    option = _normalize_specialist_weapon_prefix(_fix_typo(option))
     m = _PAREN.match(option)
     if not m:
-        return [option]
+        return [[option]]
     prefix, inner = m.group(1).rstrip(), m.group(2)
-    variants = split_top_level(inner, " or ")
-    if len(variants) == 1:
-        return [option]
-    return [f"{prefix} ({variant.strip()})" for variant in variants]
+    inner_stripped = inner.strip()
+
+    family_slug = _WILDCARD_FAMILIES.get(prefix)
+    if family_slug is not None:
+        misprint_count = _KNOWN_MISPRINTED_WILDCARDS.get((prefix, inner_stripped))
+        if misprint_count is not None:
+            return [[{"wildcardFamily": family_slug, "count": misprint_count}]]
+        am = _ANY_COUNT.match(inner_stripped)
+        if am:
+            count = _WORD_TO_NUM[am.group(1).lower()] if am.group(1) else 1
+            return [[{"wildcardFamily": family_slug, "count": count}]]
+
+    or_variants = _split_or_list(inner)
+    if or_variants is not None:
+        if len(or_variants) == 1:
+            return [[option]]
+        return [[f"{prefix} ({_fix_variant_typo(v)})" for v in or_variants]]
+
+    # The AND-list split (below) is scoped to the six wildcard-family
+    # prefixes only -- the one real shape this fix pass verified (a
+    # stat_block creature possessing BOTH named variants of the same
+    # multi-variant base, e.g. `Specialist Weapon Group (Cavalry,
+    # Throwing)`, `Lesser Magic (Dispel, Magic Lock)`). A comma inside an
+    # unrelated talent's own parenthetical (`Entertainer`'s ad hoc "Choice
+    # of any two: (...)" list of ten unrelated named talents, a genuinely
+    # different, unscoped "pick N of M" shape no def here represents) is
+    # left unchanged, matching this option's pre-fix-pass behaviour rather
+    # than guessing a new wrong shape for it (logged as a new finding,
+    # deferred-work.md).
+    if family_slug is not None:
+        and_variants = [v.strip() for v in split_top_level(inner, ",") if v.strip()]
+        if len(and_variants) > 1:
+            return [[f"{prefix} ({v})"] for v in and_variants]
+    return [[option]]
 
 
-def build_talent_group(raw_options: list[str]) -> list[str]:
-    """One talent choice group's bare slugs, expanding any parenthetical
-    `or` in any option into multiple full-name slugs (flattened into this
-    same group -- the printed choice is still "pick exactly one")."""
-    slugs: list[str] = []
+def _slugify_choice(item: str | dict) -> str | dict:
+    return item if isinstance(item, dict) else slugify(item)
+
+
+def build_talent_group(raw_options: list[str]) -> list[list[str | dict]]:
+    """One printed talent choice group's raw options -> the resulting
+    group(s) -- almost always exactly one group, matching `raw_options`'
+    own count-as-a-single-choice-group shape, EXCEPT where a lone option's
+    own parenthetical is an AND-list (`_expand_talent_option`'s comma-only
+    case), which fans out into several separate mandatory groups instead
+    (never combined, in the real corpus, with a real top-level `or` at
+    this same level -- so that combination is not specially handled)."""
+    if len(raw_options) == 1:
+        groups = _expand_talent_option(raw_options[0])
+        return [[_slugify_choice(item) for item in group] for group in groups]
+    choices: list[str | dict] = []
     for option in raw_options:
-        for name in _expand_talent_option(option):
-            slugs.append(slugify(name))
-    return slugs
+        for group in _expand_talent_option(option):
+            choices.extend(group)
+    return [[_slugify_choice(item) for item in choices]]
+
+
+# Beyond the spec's own named list, found chasing every remaining
+# unresolved talent reference this pass could still reach, and directly
+# analogous to DEF-6's own `night-vision` skill/talent swap (there, a
+# `stat_block`'s own printed line; here, a career's): Scout's Talents line
+# (Careers List Core.md:1059) names `Charm Animal`, a real `skill`, not a
+# talent -- moved to `skillOptions` rather than left as a dangling talent
+# reference. `"charm-animal"` is not a real talent slug anywhere in the
+# corpus, so this is unambiguous.
+_TALENT_SLUGS_THAT_ARE_ACTUALLY_SKILLS = {"charm-animal"}
+
+
+def _move_misclassified_talents_to_skills(talent_options: list[list]) -> tuple[list[list], list[list[dict]]]:
+    kept, moved_as_skills = [], []
+    for group in talent_options:
+        if len(group) == 1 and isinstance(group[0], str) and group[0] in _TALENT_SLUGS_THAT_ARE_ACTUALLY_SKILLS:
+            moved_as_skills.append([{"skillSlug": group[0], "specialisation": None}])
+            continue
+        kept.append(group)
+    return kept, moved_as_skills
 
 
 def build_trapping_option(text: str) -> dict:
@@ -345,7 +529,13 @@ def build(
         skill_options = [
             [build_skill_option(option) for option in group] for group in split_choice_groups(c["skills_raw"])
         ]
-        talent_options = [build_talent_group(group) for group in split_choice_groups(c["talents_raw"])]
+        talent_options = [
+            resolved_group
+            for group in split_choice_groups(c["talents_raw"])
+            for resolved_group in build_talent_group(group)
+        ]
+        talent_options, extra_skill_options = _move_misclassified_talents_to_skills(talent_options)
+        skill_options = skill_options + extra_skill_options
         trapping_options = [
             [build_trapping_option(option) for option in group]
             for group in split_choice_groups(c["trappings_raw"])

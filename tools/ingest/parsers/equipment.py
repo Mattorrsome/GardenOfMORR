@@ -156,6 +156,16 @@ _MISSILE_HEADING = "#### Table 5-5: Missile Weapons"
 # against footnote markers in `creature_career.py`.
 _TWO_HANDED_SUFFIX = re.compile(r"\\?\*$")
 _DAMAGE_NA = "n/a"
+# Fix-pass addition (post-story-8, DEF-4): a clarifying parenthetical is
+# stripped before slugging, exactly like a skill's specialisation
+# (career.py/talent.py already do this) -- `name` keeps the parenthetical
+# verbatim, only the candidate slug drops it. Two real rows carry one
+# (`Demilance (Cavalry Spear)`, `Hand Weapon (sword etc.)`); both are
+# printed bare elsewhere in the corpus (a stat block's `Weapons:` line, a
+# career's `Trappings:` line), which is the whole reason those bare
+# references failed to resolve. Verified no collision: stripped, they
+# become `demilance` and `hand-weapon`, neither already taken.
+_CLARIFYING_PAREN = re.compile(r"^(.*?)\s*\([^)]*\)\s*$")
 
 
 def _strip_two_handed(name: str) -> tuple[str, bool]:
@@ -163,6 +173,11 @@ def _strip_two_handed(name: str) -> tuple[str, bool]:
     if m:
         return name[: m.start()].rstrip(), True
     return name, False
+
+
+def _slug_name(name: str) -> str:
+    m = _CLARIFYING_PAREN.match(name)
+    return m.group(1).rstrip() if m else name
 
 
 def _raw_weapon_rows(lines: list[str], heading: str, class_: str) -> list[dict]:
@@ -241,7 +256,7 @@ def build_weapons(
     kept = [w for w in all_raw if _weapon_defer_reason(w) is None]
 
     def candidate_slug(w: dict) -> str:
-        base = slugify(w["name"])
+        base = slugify(_slug_name(w["name"]))
         if name_counts[w["name"]] > 1:
             return f"{base}-{'melee' if w['class'] == 'Melee' else 'missile'}"
         return base

@@ -2373,7 +2373,7 @@
       "issued": "2026-09-04"
     },
     {
-      "slug": "demilance-cavalry-spear",
+      "slug": "demilance",
       "family": "weapon",
       "name": "Demilance (Cavalry Spear)",
       "book": "WFRPCore",
@@ -2415,7 +2415,7 @@
       "issued": "2026-09-04"
     },
     {
-      "slug": "hand-weapon-sword-etc",
+      "slug": "hand-weapon",
       "family": "weapon",
       "name": "Hand Weapon (sword etc.)",
       "book": "WFRPCore",

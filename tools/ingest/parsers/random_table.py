@@ -20,6 +20,22 @@ FAMILY = "random_table"
 FEAR_FILE = "Fear, Terror and Insanity.md"
 COMBAT_FILE = "Combat.md"
 BESTIARY_FILE = "Bestiary Creature Descriptions.md"
+HIT_LOCATIONS_FILE = "Monster Optional Hit Location Tables.md"
+
+# Fix-pass addition (post-story-8, DW-13/DW-22's `hitLocationTableCode`
+# default): the six `AP-x` hit-location tables `stat_block.py` already
+# points every profile at, quoted directly from
+# `Monster Optional Hit Location Tables.md` -- the simplest table shape in
+# the whole engine (plain percentile, `Roll | Location`), same builder as
+# every other plain-percentile table in this module.
+_AP_TABLES = [
+    ("OWB:AP-1", "## Table AP-1: Biped Hit Locations", "Biped Hit Locations"),
+    ("OWB:AP-2", "## Table AP-2: Winged Biped Hit Locations", "Winged Biped Hit Locations"),
+    ("OWB:AP-3", "## Table AP-3: Quadruped Hit Locations", "Quadruped Hit Locations"),
+    ("OWB:AP-4", "## Table AP-4: Winged Quadruped Hit Locations", "Winged Quadruped Hit Locations"),
+    ("OWB:AP-5", "## Table AP-5: Humanoid Quadruped Hit Locations", "Humanoid Quadruped Hit Locations"),
+    ("OWB:AP-6", "## Table AP-6: Avian Hit Locations", "Avian Hit Locations"),
+]
 
 _HEADING_LEVEL = re.compile(r"^#{1,6}\s")
 
@@ -247,6 +263,11 @@ def build_rows(sources_dir: Path, known_codes, name_to_slug: dict[str, str]) -> 
         "OWB:2-1", "Expanded Chaos Mutations", "1d100",
         build_percentile(table, book, "OWB:2-1"), book,
     ))
+
+    hit_location_lines = _read_lines(sources_dir / HIT_LOCATIONS_FILE)
+    for code, anchor, name in _AP_TABLES:
+        table, book = _table_at(hit_location_lines, anchor, known_codes, HIT_LOCATIONS_FILE)
+        rows.append(table_row(code, name, "1d100", build_percentile(table, book, code), book))
 
     # ingestion.md §2.12: the stub names the book the *original* table
     # belonged to (WFRPCore), not the file its redirect explanation sits in

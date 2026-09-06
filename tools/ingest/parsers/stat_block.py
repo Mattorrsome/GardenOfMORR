@@ -89,6 +89,7 @@ import provenance
 from assertions import assert_special_rule_references_resolve, slugify
 from choice_groups import split_top_level
 from errors import IngestError
+from parsers import career
 from parsers.career import build_trapping_option
 from pipe_tables import extract_pipe_table
 from registry import Ask, SlugRegistry
@@ -354,6 +355,15 @@ def _strip_top_level_mastery(text: str) -> tuple[str, int]:
     return out.strip(), mastery
 
 
+# Fix-pass point defects (DEF-6), verified directly against source text:
+# `Follow Trails` (plural, three Bestiary rows -- e.g. `:885`) -- the real
+# skill is singular, `Follow Trail`, everywhere else in the corpus; a bare
+# `Dodge` (Warhawk, `:2296`) -- confirmed a genuine printed variant, not a
+# stat_block.py extraction bug reading only part of a longer name -- the
+# real skill is `Dodge Blow`.
+_SKILL_NAME_FIXES = {"Follow Trails": "Follow Trail", "Dodge": "Dodge Blow"}
+
+
 def build_skill(text: str) -> dict:
     """One flat ``Skills:`` list entry -- no top-level ``or`` splitting at
     all (Boundaries): the schema has no choice-group shape for a stat
@@ -369,7 +379,9 @@ def build_skill(text: str) -> dict:
     m = _PAREN_SUFFIX.match(base)
     if m:
         name, spec = m.group(1).rstrip(), m.group(2).strip()
+        name = _SKILL_NAME_FIXES.get(name, name)
         return {"skillSlug": slugify(name), "specialisation": spec or None, "mastery": mastery}
+    base = _SKILL_NAME_FIXES.get(base, base)
     return {"skillSlug": slugify(base), "specialisation": None, "mastery": mastery}
 
 
@@ -395,18 +407,42 @@ def build_skills(text: str) -> list[dict]:
     return [build_skill(item) for item in split_top_level(text, ",") if item.strip()]
 
 
-def build_talents(text: str) -> list[str]:
-    """Flat, paren-aware top-level comma split -- same "no choice-group
-    shape" posture as skills (Boundaries logic extended: `talents` is a
-    flat array too). A parenthetical with an internal comma (`Specialist
-    Weapon Group (Cavalry, Throwing)`) is kept whole as one entry, exactly
-    as `career.py`'s own talent-option builder already does for anything
-    but a top-level `or` -- this story never reaches for that `or`
-    explosion at all, per Boundaries."""
+# Fix-pass point defect (DEF-6): `Stouthearted` (one word, `Bestiary
+# Creature Descriptions.md:200`) -- the real talent is hyphenated,
+# `Stout-hearted`, everywhere else in the corpus.
+_TALENT_NAME_FIXES = {"Stouthearted": "Stout-hearted"}
+_TALENT_PARAM = re.compile(r"^(\d+)$")
+
+
+def build_talents(text: str) -> list[list[dict]]:
+    """The ``Talents:`` line, as choice groups (fix-pass addition, post-
+    story-8) -- top-level comma split into printed items, each expanded via
+    ``career.py``'s own talent-parenthetical machinery (reused, not
+    reimplemented, per Boundaries): a bare item is its own one-element
+    mandatory group; `Specialist Weapon Group (Cavalry or Throwing)`
+    becomes one two-option group; `Specialist Weapon Group (Cavalry,
+    Throwing)` (no `or`) becomes two separate one-element groups, since the
+    creature has BOTH, not one or the other. A purely-numeric parenthetical
+    (`Scales (3)`) is handled directly, before ``career.py``'s own or/and
+    logic ever sees it -- that logic slugifies its string choices
+    immediately, which would otherwise lose the printed number the moment
+    it turned `Scales (3)` into the bare slug `scales-3` (DEF-7)."""
     text = text.strip()
     if not text or text == "None":
         return []
-    return [slugify(item.strip()) for item in split_top_level(text, ",") if item.strip()]
+    groups: list[list[dict]] = []
+    for item in split_top_level(text, ","):
+        item = item.strip()
+        if not item:
+            continue
+        item = _TALENT_NAME_FIXES.get(item, item)
+        pm = _PAREN_SUFFIX.match(item)
+        if pm and _TALENT_PARAM.match(pm.group(2).strip()):
+            groups.append([{"talentSlug": slugify(pm.group(1).rstrip()), "parameter": int(pm.group(2).strip())}])
+            continue
+        for group in career.build_talent_group([item]):
+            groups.append([choice if isinstance(choice, dict) else {"talentSlug": choice, "parameter": None} for choice in group])
+    return groups
 
 
 def _split_weapon_list(text: str) -> list[str]:
@@ -428,20 +464,60 @@ def _split_weapon_list(text: str) -> list[str]:
     return items
 
 
+# Fix-pass addition (DW-22, module docstring's Intent): a "natural weapon"
+# flavour name is not a missing content type -- the Natural Weapons talent
+# itself says a creature attacking unarmed "counts as being armed with a
+# hand weapon". Every one of these resolves to the real `hand-weapon` slug,
+# the flavour name (plus any printed damage override, e.g. Bestigor's
+# `Horns (SB Damage)`) folded into `note` instead. `wight-blade` is
+# deliberately excluded -- a distinct named weapon (Wight's own unique
+# blade), never a body-part flavour name (Boundaries, Intent).
+_NATURAL_WEAPON_FLAVOURS = {
+    "claws", "teeth", "fangs", "horns", "hooves", "beak", "tusks", "mandibles",
+    "wings", "tail", "fists", "mighty-fists", "decaying-limbs",
+    "various-natural-weapons", "unarmed", "huge-horns", "pincer-hand",
+}
+
+
+# Beyond the spec's own named list, found chasing every remaining
+# unresolved weapon reference this pass could still reach and verified
+# directly against `Equipment.md`'s own catalog: the real row is the one
+# word `Shortbow` (`weapon.seed.json`'s only row of that shape); two
+# Bestiary entries print it as two words, `Short bow`/`Short Bow`
+# (Goblin and Night Goblin, Hobgoblin).
+_WEAPON_NAME_FIXES = {"Short bow": "Shortbow", "Short Bow": "Shortbow"}
+
+
 def build_weapon(text: str) -> dict:
     text = text.strip()
     m = _PAREN_SUFFIX.match(text)
     if m:
         name, note = m.group(1).rstrip(), m.group(2).strip()
-        return {"weaponSlug": slugify(name), "note": note or None}
-    return {"weaponSlug": slugify(text), "note": None}
+    else:
+        name, note = text, None
+    name = _WEAPON_NAME_FIXES.get(name, name)
+    slug = slugify(name)
+    if slug in _NATURAL_WEAPON_FLAVOURS:
+        return {"weaponSlug": "hand-weapon", "note": f"{name} ({note})" if note else name}
+    return {"weaponSlug": slug, "note": note or None}
 
 
-def build_weapons(text: str) -> list[dict]:
+def build_weapons(text: str) -> list[list[dict]]:
+    """The ``Weapons:`` line, as choice groups (fix-pass addition, post-
+    story-8): the same semicolon/comma/``and`` "slot" splitting as before
+    (``_split_weapon_list``, unedited), each slot further split on a
+    top-level `` or `` (``choice_groups.split_top_level``, reused, not
+    reimplemented) into that slot's own alternatives -- ``Hand Weapon or
+    Shield`` becomes one two-option group; a slot with no `` or `` is its
+    own one-element mandatory group, as before."""
     text = text.strip()
     if not text or text == "None":
         return []
-    return [build_weapon(item) for item in _split_weapon_list(text)]
+    groups = []
+    for item in _split_weapon_list(text):
+        alternatives = [a.strip() for a in split_top_level(item, " or ") if a.strip()]
+        groups.append([build_weapon(alt) for alt in alternatives])
+    return groups
 
 
 def _normalise_ws(text: str) -> str:
@@ -704,6 +780,19 @@ def build(
 
         skills = _dedupe(build_skills(rec["skills_raw"]))
         talents = _dedupe(build_talents(rec["talents_raw"]))
+        # Fix-pass point defect (DEF-6): `night-vision` printed on
+        # Daemonettes of Slaanesh's `Skills:` line (Bestiary Creature
+        # Descriptions.md:414) -- it is a Talent (data-model.md §1.1), not
+        # a Skill, everywhere else in the corpus. Moved here rather than
+        # left in `skills`, where it would resolve against nothing.
+        night_vision_skills = [s for s in skills if s["skillSlug"] == "night-vision"]
+        if night_vision_skills:
+            skills = [s for s in skills if s["skillSlug"] != "night-vision"]
+            already_a_talent = any(
+                len(group) == 1 and group[0]["talentSlug"] == "night-vision" for group in talents
+            )
+            if not already_a_talent:
+                talents.append([{"talentSlug": "night-vision", "parameter": None}])
         weapons = _dedupe(build_weapons(rec["weapons_raw"]))
         armour = _dedupe(build_armour(rec["armour_text"], rec["ap_text"], ctx))
         trappings = _dedupe(build_trappings(rec["trappings_raw"]))

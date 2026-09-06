@@ -203,6 +203,97 @@ def test_foreign_keys_are_enforced_at_the_database_level(tmp_path):
         conn.close()
 
 
+# --- fix-pass additions: wildcard talents, GroupIndex, Parameter ----------
+
+
+def test_a_wildcard_talent_option_loads_with_null_talent_id(tmp_path):
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        row = conn.execute(
+            "SELECT TalentId, WildcardFamily, WildcardCount FROM CareerTalentOption "
+            "WHERE WildcardFamily IS NOT NULL"
+        ).fetchone()
+        assert row == (None, "lesser-magic", 2)
+    finally:
+        conn.close()
+
+
+def test_the_wildcard_check_constraint_rejects_both_null_and_both_set(tmp_path):
+    """Exactly one of TalentId or (WildcardFamily, WildcardCount) must be
+    non-null -- a database-level CHECK, not just loader discipline."""
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        career_id = conn.execute("SELECT Id FROM Career WHERE Slug = 'outlaw'").fetchone()[0]
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO CareerTalentOption (CareerId, GroupIndex, TalentId, WildcardFamily, WildcardCount) "
+                "VALUES (?,?,NULL,NULL,NULL)",
+                (career_id, 0),
+            )
+        talent_id = conn.execute("SELECT Id FROM Talent WHERE Slug = 'coolheaded'").fetchone()[0]
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO CareerTalentOption (CareerId, GroupIndex, TalentId, WildcardFamily, WildcardCount) "
+                "VALUES (?,?,?,?,?)",
+                (career_id, 0, talent_id, "lesser-magic", 2),
+            )
+    finally:
+        conn.close()
+
+
+def test_stat_block_weapon_and_talent_group_index_is_reconstructed_from_position(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["stat_block"]["rows"][0]["weapons"] = [
+        [{"weaponSlug": "hand-weapon", "note": None}],
+        [{"weaponSlug": "hand-weapon", "note": "second"}],
+    ]
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        rows = conn.execute(
+            "SELECT sbw.GroupIndex, sbw.Note FROM StatBlockWeapon sbw "
+            "JOIN StatBlock sb ON sb.Id = sbw.StatBlockId WHERE sb.Slug = 'johann-schmidt' ORDER BY sbw.GroupIndex"
+        ).fetchall()
+        assert rows == [(0, None), (1, "second")]
+    finally:
+        conn.close()
+
+
+def test_stat_block_talent_parameter_loads(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["stat_block"]["rows"][0]["talents"] = [[{"talentSlug": "coolheaded", "parameter": 3}]]
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        row = conn.execute(
+            "SELECT sbt.GroupIndex, sbt.Parameter FROM StatBlockTalent sbt "
+            "JOIN StatBlock sb ON sb.Id = sbt.StatBlockId WHERE sb.Slug = 'johann-schmidt'"
+        ).fetchone()
+        assert row == (0, 3)
+    finally:
+        conn.close()
+
+
 def test_slug_is_unique_per_table(tmp_path):
     corpus = deep_copy_corpus()
     corpus["race"]["rows"].append(dict(corpus["race"]["rows"][0]))  # byte-identical duplicate slug

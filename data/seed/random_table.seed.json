@@ -1341,6 +1341,354 @@
       "sourceBook": "OWB"
     },
     {
+      "code": "OWB:AP-1",
+      "name": "Biped Hit Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 15,
+          "result": "Head",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 16,
+          "rollMax": 35,
+          "result": "Right Arm",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 36,
+          "rollMax": 55,
+          "result": "Left Arm",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 56,
+          "rollMax": 80,
+          "result": "Body",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "Right Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "Left Leg",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "code": "OWB:AP-2",
+      "name": "Winged Biped Hit Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 15,
+          "result": "Head",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 16,
+          "rollMax": 25,
+          "result": "Right Arm",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 26,
+          "rollMax": 35,
+          "result": "Left Arm",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 36,
+          "rollMax": 45,
+          "result": "Right Wing",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 46,
+          "rollMax": 55,
+          "result": "Left Wing",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 56,
+          "rollMax": 80,
+          "result": "Body",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "Right Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "Left Leg",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "code": "OWB:AP-3",
+      "name": "Quadruped Hit Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 15,
+          "result": "Head",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 16,
+          "rollMax": 60,
+          "result": "Body",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "Right Front Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "Left Front Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "Right Rear Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "Left Rear Leg",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "code": "OWB:AP-4",
+      "name": "Winged Quadruped Hit Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "Head",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "Right Wing",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "Left Wing",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 31,
+          "rollMax": 60,
+          "result": "Body",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "Right Front Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "Left Front Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "Right Rear Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "Left Rear Leg",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "code": "OWB:AP-5",
+      "name": "Humanoid Quadruped Hit Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 10,
+          "result": "Head",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 11,
+          "rollMax": 20,
+          "result": "Right Arm",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 21,
+          "rollMax": 30,
+          "result": "Left Arm",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 31,
+          "rollMax": 60,
+          "result": "Body",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 70,
+          "result": "Right Front Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 71,
+          "rollMax": 80,
+          "result": "Left Front Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "Right Rear Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "Left Rear Leg",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
+      "code": "OWB:AP-6",
+      "name": "Avian Hit Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 15,
+          "result": "Head",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 16,
+          "rollMax": 35,
+          "result": "Right Wing",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 36,
+          "rollMax": 55,
+          "result": "Left Wing",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 56,
+          "rollMax": 80,
+          "result": "Body",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 90,
+          "result": "Right Leg",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 100,
+          "result": "Left Leg",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "OWB"
+    },
+    {
       "code": "WFRPCore:11-1",
       "name": "Chaos Mutations",
       "dieExpression": "1d100",

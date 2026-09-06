@@ -77,6 +77,29 @@ def test_a_name_with_no_marker_is_unaffected():
     assert equipment._strip_two_handed("Dagger") == ("Dagger", False)
 
 
+# --- clarifying parenthetical stripped from the slug only (DEF-4) ----------
+
+
+def test_a_clarifying_parenthetical_is_stripped_from_the_slug_but_not_the_name():
+    assert equipment._slug_name("Hand Weapon (sword etc.)") == "Hand Weapon"
+    assert equipment._slug_name("Demilance (Cavalry Spear)") == "Demilance"
+    assert equipment._slug_name("Dagger") == "Dagger"
+
+
+def test_hand_weapon_and_demilance_resolve_to_the_bare_slug_no_collision():
+    """Verified against the real corpus (Boundaries): stripping each row's
+    own clarifying parenthetical produces `hand-weapon`/`demilance`, and
+    neither slug is already taken by another weapon row."""
+    registry = _fresh_registry()
+    wq_rows, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    by_slug = {r["slug"]: r for r in rows}
+    assert by_slug["hand-weapon"]["name"] == "Hand Weapon (sword etc.)"
+    assert by_slug["demilance"]["name"] == "Demilance (Cavalry Spear)"
+    slugs = [r["slug"] for r in rows]
+    assert len(slugs) == len(set(slugs))  # no collision introduced
+
+
 # --- Spear / Improvised dual rows -----------------------------------------
 
 

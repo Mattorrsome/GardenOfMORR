@@ -294,7 +294,10 @@
           "very-resilient"
         ],
         [
-          "specialist-weapon-group-any-two"
+          {
+            "wildcardFamily": "specialist-weapon-group",
+            "count": 2
+          }
         ],
         [
           "strike-mighty-blow"
@@ -454,7 +457,10 @@
           "fast-hands"
         ],
         [
-          "divine-lore-spirits"
+          {
+            "wildcardFamily": "divine-lore",
+            "count": 1
+          }
         ],
         [
           "master-orator"
@@ -787,7 +793,10 @@
           "fearless"
         ],
         [
-          "lesser-magic-any-two"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 2
+          }
         ],
         [
           "mighty-missile"
@@ -1087,7 +1096,10 @@
           "sixth-sense"
         ],
         [
-          "dark-lore-any",
+          {
+            "wildcardFamily": "dark-lore",
+            "count": 1
+          },
           "strike-mighty-blow"
         ],
         [
@@ -1098,7 +1110,10 @@
         ],
         [
           "petty-magic-arcane",
-          "specialist-weapon-group-any"
+          {
+            "wildcardFamily": "specialist-weapon-group",
+            "count": 1
+          }
         ],
         [
           "public-speaking"
@@ -1349,7 +1364,10 @@
           "rover"
         ],
         [
-          "arcane-lore-any-one",
+          {
+            "wildcardFamily": "arcane-lore",
+            "count": 1
+          },
           "strike-to-injure"
         ],
         [
@@ -1373,14 +1391,20 @@
           "fearless"
         ],
         [
-          "lesser-magic-any-four"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 4
+          }
         ],
         [
           "master-orator"
         ],
         [
           "meditation",
-          "specialist-weapon-group-any-one"
+          {
+            "wildcardFamily": "specialist-weapon-group",
+            "count": 1
+          }
         ],
         [
           "resistance-to-magic"

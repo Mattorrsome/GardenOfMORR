@@ -359,10 +359,13 @@ VALID_ROWS: dict[str, list[dict]] = {
                 {"skillSlug": "intimidate", "specialisation": None, "mastery": 10},
                 {"skillSlug": "speak-language", "specialisation": "Dark Tongue", "mastery": 0},
             ],
-            "talents": ["keen-senses", "strike-mighty-blow"],
+            "talents": [
+                [{"talentSlug": "keen-senses", "parameter": None}],
+                [{"talentSlug": "strike-mighty-blow", "parameter": None}],
+            ],
             "weapons": [
-                {"weaponSlug": "great-weapon", "note": None},
-                {"weaponSlug": "horns", "note": "SB Damage"},
+                [{"weaponSlug": "great-weapon", "note": None}],
+                [{"weaponSlug": "horns", "note": "SB Damage"}],
             ],
             "armour": [
                 {
@@ -394,8 +397,8 @@ VALID_ROWS: dict[str, list[dict]] = {
                 "M": 4, "Mag": 0, "IP": 0, "FP": 0,
             },
             "skills": [],
-            "talents": ["undead"],
-            "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
+            "talents": [[{"talentSlug": "undead", "parameter": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "note": None}]],
             # The one encoding of no armour. `Armour: None` with zeroed points is
             # the same state and arrives here, not as an armourText sentinel.
             "armour": [],
@@ -424,8 +427,8 @@ VALID_ROWS: dict[str, list[dict]] = {
                 "M": 4, "Mag": 0, "IP": 0, "FP": 2,
             },
             "skills": [{"skillSlug": "dodge-blow", "specialisation": None, "mastery": 0}],
-            "talents": ["strike-mighty-blow"],
-            "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
+            "talents": [[{"talentSlug": "strike-mighty-blow", "parameter": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "note": None}]],
             "armour": [
                 {
                     "armourText": "Light Armour (Leather Jack)",
@@ -453,8 +456,8 @@ VALID_ROWS: dict[str, list[dict]] = {
                 "M": 4, "Mag": 0, "IP": 0, "FP": 1,
             },
             "skills": [{"skillSlug": "intimidate", "specialisation": None, "mastery": 20}],
-            "talents": ["menacing"],
-            "weapons": [{"weaponSlug": "hand-weapon", "note": None}],
+            "talents": [[{"talentSlug": "menacing", "parameter": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "note": None}]],
             "armour": [],
             "trappings": [],
             "specialRules": [],
@@ -1365,7 +1368,8 @@ CHILD_OBJECTS = [
     ("creature_career", ["trappingOptions", 0, 0]),
     ("stat_block", ["characteristics"]),
     ("stat_block", ["skills", 0]),
-    ("stat_block", ["weapons", 0]),
+    ("stat_block", ["talents", 0, 0]),
+    ("stat_block", ["weapons", 0, 0]),
     ("stat_block", ["armour", 0]),
     ("random_table", ["entries", 0]),
 ]
@@ -1523,7 +1527,6 @@ def test_a_career_with_no_exits_is_terminal_not_malformed(family):
     [
         ("career", "exits"),
         ("creature_career", "exits"),
-        ("stat_block", "talents"),
         ("stat_block", "specialRules"),
     ],
 )
@@ -1533,6 +1536,70 @@ def test_a_slug_array_holds_slugs_and_never_display_names(family, field, bad):
     free string, and swapping it for `{"type": "string"}` was invisible: every
     fixture value happens to be a legal slug, so nothing failed."""
     assert rejects(family, {**row_of(family), field: [bad]}), f"{family}.{field}={bad!r}"
+
+
+# --- fix-pass additions: stat_block choice groups, wildcard talents, parameter -
+
+
+@pytest.mark.parametrize("field", ["talents", "weapons"])
+def test_stat_block_talents_and_weapons_are_choice_groups_like_career_options(field):
+    """Fix-pass addition (post-story-8): the same array-of-arrays shape
+    `career.talentOptions` already uses -- a flat option list (the pre-fix-
+    pass shape) is rejected the same way `test_a_flat_option_list_is_rejected`
+    already proves for career/creature_career."""
+    row = row_of("stat_block")
+    flat = [g[0] for g in row[field]]  # the old, pre-fix-pass flat shape
+    assert rejects("stat_block", {**row, field: flat}), f"stat_block.{field}"
+
+
+def test_a_stat_block_talent_group_may_hold_two_alternatives():
+    row = row_of("stat_block")
+    group = [
+        {"talentSlug": "specialist-weapon-group-cavalry", "parameter": None},
+        {"talentSlug": "specialist-weapon-group-throwing", "parameter": None},
+    ]
+    doc = seed_file("stat_block", [{**row, "talents": [group]}])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+
+
+def test_a_stat_block_weapon_group_may_hold_two_alternatives():
+    row = row_of("stat_block")
+    group = [{"weaponSlug": "hand-weapon", "note": None}, {"weaponSlug": "shield", "note": None}]
+    doc = seed_file("stat_block", [{**row, "weapons": [group]}])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+
+
+def test_a_stat_block_talent_carries_its_printed_parameter():
+    """`Scales (3)` -> `{talentSlug: "scales", parameter: 3}` (DEF-7) -- never
+    a fabricated `scales-3` slug."""
+    row = with_child_field("stat_block", ["talents", 0, 0], "parameter", 3)
+    doc = seed_file("stat_block", [row])
+    assert validator("stat_block").is_valid(doc), why("stat_block", doc)
+
+
+def test_a_wildcard_talent_option_is_accepted_on_career_and_creature_career():
+    """Fix-pass addition (DEF-5a): `Lesser Magic (any two)` ->
+    `{wildcardFamily, count}`, its own single-element mandatory group."""
+    for family in CAREER_LIKE:
+        row = row_of(family)
+        doc = seed_file(family, [{**row, "talentOptions": [[{"wildcardFamily": "lesser-magic", "count": 2}]]}])
+        assert validator(family).is_valid(doc), why(family, doc)
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_wildcard_talent_option_rejects_an_unknown_family(family):
+    row = row_of(family)
+    row = {**row, "talentOptions": [[{"wildcardFamily": "not-a-real-family", "count": 2}]]}
+    assert rejects(family, row), f"{family}.talentOptions wildcardFamily"
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_wildcard_talent_option_may_not_mix_a_slug_and_wildcard_fields(family):
+    """`talentChoice` is `anyOf` a bare slug or `wildcardTalent` -- never both
+    at once on the same option."""
+    row = row_of(family)
+    row = {**row, "talentOptions": [[{"wildcardFamily": "lesser-magic", "count": 2, "talentSlug": "coolheaded"}]]}
+    assert rejects(family, row), f"{family}.talentOptions mixed shape"
 
 
 @pytest.mark.parametrize("family", CAREER_LIKE)
