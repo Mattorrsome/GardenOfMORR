@@ -123,6 +123,47 @@
         }
       }
     },
+    "wildcardTalent": {
+      "title": "An open-ended talent choice",
+      "description": "Fix-pass addition (post-story-8): `Lesser Magic (any two)`, `Specialist Weapon Group (any three)` name a COUNT to pick from an open-ended family, never one specific variant -- unlike every other choice-group option, no single slug is the right answer. `wildcardFamily` is one of the six multi-variant talent bases story 5 established (`arcane-lore`, `dark-lore`, `divine-lore`, `lesser-magic`, `petty-magic`, `specialist-weapon-group`) -- the same prefix every one of that base's real variant slugs already starts with (`arcane-lore-beasts`, `specialist-weapon-group-flail`, ...), so a consumer enumerates the real choices by matching `talent.seed.json` slugs against this prefix rather than this row inventing its own enum of them.",
+      "type": "object",
+      "required": [
+        "wildcardFamily",
+        "count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "wildcardFamily": {
+          "description": "Which multi-variant talent base this wildcard draws from.",
+          "enum": [
+            "arcane-lore",
+            "dark-lore",
+            "divine-lore",
+            "lesser-magic",
+            "petty-magic",
+            "specialist-weapon-group"
+          ]
+        },
+        "count": {
+          "description": "How many distinct variants of `wildcardFamily` to pick, as printed (`any two` -> 2). `1` where the book prints no number (`Dark Lore (any)`).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      }
+    },
+    "talentChoice": {
+      "title": "One option inside a talent choice group",
+      "description": "Either a specific `talent` slug, or an open-ended wildcard (`#/$defs/wildcardTalent`) -- the two are mutually exclusive shapes, never conflated.",
+      "anyOf": [
+        {
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        {
+          "$ref": "#/$defs/wildcardTalent"
+        }
+      ]
+    },
     "row": {
       "title": "One seed row",
       "description": "One row per career, with its five child collections nested inside it.",
@@ -217,15 +258,14 @@
           "uniqueItems": true
         },
         "talentOptions": {
-          "description": "The career's talents as choice groups, keyed the same way as `skillOptions`. `Coolheaded or Street Fighting, Flee!` is `[[coolheaded, street-fighting], [flee]]`.",
+          "description": "The career's talents as choice groups, keyed the same way as `skillOptions`. `Coolheaded or Street Fighting, Flee!` is `[[coolheaded, street-fighting], [flee]]`. An option may also be an open-ended wildcard (`#/$defs/wildcardTalent`, fix-pass addition) -- `Lesser Magic (any two)` is `[{wildcardFamily: \"lesser-magic\", count: 2}]`, its own single-element mandatory group.",
           "type": "array",
           "items": {
             "title": "One choice group",
-            "description": "The `talent` slugs in one group -- pick exactly one. Never empty.",
+            "description": "The options in one group -- pick exactly one. Never empty.",
             "type": "array",
             "items": {
-              "description": "A `talent` row's slug.",
-              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+              "$ref": "#/$defs/talentChoice"
             },
             "minItems": 1,
             "uniqueItems": true

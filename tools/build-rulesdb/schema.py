@@ -19,6 +19,18 @@ exactly one target family is a real ``INTEGER`` FK.
 ``PRAGMA foreign_keys = ON`` is set by the caller (``build.py``) on every
 connection before this DDL runs -- a pragma is a per-connection setting, not
 part of the schema text.
+
+**Fix-pass additions (post-story-8, matching the three seed schema
+changes).** ``StatBlockWeapon``/``StatBlockTalent`` gain ``GroupIndex``,
+the same choice-group convention ``CareerSkillOption`` already uses --
+reconstructed from array position, never itself a source of truth.
+``StatBlockTalent`` gains a nullable ``Parameter`` (``Scales (3)``'s
+printed number). ``CareerTalentOption``/``CreatureCareerTalentOption``'s
+``TalentId`` becomes nullable, gaining nullable sibling
+``WildcardFamily``/``WildcardCount`` columns and a ``CHECK`` enforcing
+exactly one of ``TalentId`` or ``(WildcardFamily, WildcardCount)`` is
+non-null -- a wildcard option (`` `Lesser Magic (any two)` ``) has no
+specific talent to point at by definition.
 """
 
 from __future__ import annotations
@@ -183,7 +195,14 @@ CREATE TABLE CareerTalentOption (
     Id INTEGER PRIMARY KEY,
     CareerId INTEGER NOT NULL REFERENCES Career(Id),
     GroupIndex INTEGER NOT NULL,
-    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
+    TalentId INTEGER REFERENCES Talent(Id),
+    WildcardFamily TEXT,
+    WildcardCount INTEGER,
+    CHECK (
+        (TalentId IS NOT NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL)
+        OR
+        (TalentId IS NULL AND WildcardFamily IS NOT NULL AND WildcardCount IS NOT NULL)
+    )
 );
 
 CREATE TABLE CareerTrappingOption (
@@ -229,7 +248,14 @@ CREATE TABLE CreatureCareerTalentOption (
     Id INTEGER PRIMARY KEY,
     CreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
     GroupIndex INTEGER NOT NULL,
-    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
+    TalentId INTEGER REFERENCES Talent(Id),
+    WildcardFamily TEXT,
+    WildcardCount INTEGER,
+    CHECK (
+        (TalentId IS NOT NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL)
+        OR
+        (TalentId IS NULL AND WildcardFamily IS NOT NULL AND WildcardCount IS NOT NULL)
+    )
 );
 
 CREATE TABLE CreatureCareerTrappingOption (
@@ -340,12 +366,15 @@ CREATE TABLE StatBlockSkill (
 CREATE TABLE StatBlockTalent (
     Id INTEGER PRIMARY KEY,
     StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
-    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
+    GroupIndex INTEGER NOT NULL,
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id),
+    Parameter INTEGER
 );
 
 CREATE TABLE StatBlockWeapon (
     Id INTEGER PRIMARY KEY,
     StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    GroupIndex INTEGER NOT NULL,
     WeaponId INTEGER NOT NULL REFERENCES Weapon(Id),
     Note TEXT
 );

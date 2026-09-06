@@ -48,16 +48,38 @@
         }
       ],
       "talents": [
-        "ethereal",
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "ethereal",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -148,25 +170,56 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "menacing",
-        "rover",
-        "specialist-weapon-group-two-handed",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "menacing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "horns",
-          "note": "SB Damage"
-        }
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Horns (SB Damage)"
+          }
+        ]
       ],
       "armour": [
         {
@@ -251,28 +304,70 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "menacing",
-        "natural-weapons",
-        "specialist-weapon-group-cavalry-throwing"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "menacing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-cavalry",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-throwing",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "demilance-or-hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield-or-2-throwing-axes",
-          "note": null
-        },
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        },
-        {
-          "weaponSlug": "horns",
-          "note": "SB-1 Damage"
-        }
+        [
+          {
+            "weaponSlug": "demilance",
+            "note": null
+          },
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          },
+          {
+            "weaponSlug": "2-throwing-axes",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Horns (SB-1 Damage)"
+          }
+        ]
       ],
       "armour": [
         {
@@ -362,23 +457,52 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "menacing",
-        "rover"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "menacing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon-or-spear",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon-or-shield",
-          "note": null
-        },
-        {
-          "weaponSlug": "horns",
-          "note": "SB-1 Damage"
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "spear",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Horns (SB-1 Damage)"
+          }
+        ]
       ],
       "armour": [
         {
@@ -463,18 +587,36 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "rover"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon-or-shield",
-          "note": null
-        },
-        {
-          "weaponSlug": "spear",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "spear",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -556,24 +698,72 @@
         }
       ],
       "talents": [
-        "disarm",
-        "dwarfcraft",
-        "master-gunner",
-        "night-vision",
-        "specialist-weapon-group-gunpowder",
-        "stouthearted",
-        "strike-to-stun",
-        "sturdy"
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "dwarfcraft",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "master-gunner",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-gunpowder",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "stout-hearted",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "sturdy",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "blunderbuss-or-shield",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "blunderbuss",
+            "note": null
+          },
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -643,22 +833,56 @@
         }
       ],
       "talents": [
-        "night-vision",
-        "specialist-weapon-group-two-handed",
-        "stout-hearted",
-        "strike-to-injure",
-        "sturdy",
-        "wrestling"
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "stout-hearted",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "sturdy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "wrestling",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -752,31 +976,72 @@
         }
       ],
       "talents": [
-        "orientation",
-        "specialist-weapon-group-cavalry-flail-or-two-handed",
-        "strike-to-injure"
+        [
+          {
+            "talentSlug": "orientation",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-cavalry",
+            "parameter": null
+          },
+          {
+            "talentSlug": "specialist-weapon-group-flail",
+            "parameter": null
+          },
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "dagger-or-2-javelins",
-          "note": null
-        },
-        {
-          "weaponSlug": "flail",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon-or-demilance",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          },
+          {
+            "weaponSlug": "2-javelins",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "flail",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "demilance",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -880,28 +1145,72 @@
         }
       ],
       "talents": [
-        "orientation",
-        "specialist-weapon-group-cavalry-flail-two-handed",
-        "strike-to-injure",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "orientation",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-cavalry",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-flail",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "flail",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon-or-lance",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "flail",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "lance",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -971,28 +1280,74 @@
         }
       ],
       "talents": [
-        "daemonic-aura",
-        "frenzy",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "resistance-to-magic",
-        "specialist-weapon-group-two-handed",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "daemonic-aura",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frenzy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "resistance-to-magic",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "horns",
-          "note": "SB-1 Damage"
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Horns (SB-1 Damage)"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1054,19 +1409,56 @@
         }
       ],
       "talents": [
-        "ambidextrous",
-        "daemonic-aura",
-        "flier",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "ambidextrous",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "daemonic-aura",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1122,11 +1514,6 @@
           "mastery": 20
         },
         {
-          "skillSlug": "night-vision",
-          "specialisation": null,
-          "mastery": 0
-        },
-        {
           "skillSlug": "perception",
           "specialisation": null,
           "mastery": 0
@@ -1158,17 +1545,50 @@
         }
       ],
       "talents": [
-        "ambidextrous",
-        "daemonic-aura",
-        "frightening",
-        "natural-weapons",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "ambidextrous",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "daemonic-aura",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "pincer-hand",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Pincer Hand"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1236,18 +1656,50 @@
         }
       ],
       "talents": [
-        "ambidextrous",
-        "daemonic-aura",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "ambidextrous",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "daemonic-aura",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1310,23 +1762,62 @@
         }
       ],
       "talents": [
-        "ambidextrous",
-        "daemonic-aura",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "strike-to-injure",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "ambidextrous",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "daemonic-aura",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1370,19 +1861,38 @@
       },
       "skills": [],
       "talents": [
-        "frightening",
-        "natural-weapons",
-        "undead"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        },
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1480,34 +1990,92 @@
         }
       ],
       "talents": [
-        "excellent-vision",
-        "flier",
-        "night-vision",
-        "scales-5",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "strike-to-stun",
-        "strong-minded",
-        "terrifying",
-        "unstoppable-blows"
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "scales",
+            "parameter": 5
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strong-minded",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "unstoppable-blows",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        },
-        {
-          "weaponSlug": "tail",
-          "note": null
-        },
-        {
-          "weaponSlug": "wings",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Tail"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Wings"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1595,23 +2163,62 @@
         }
       ],
       "talents": [
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "resistance-to-poison",
-        "scales-2",
-        "specialist-weapon-group-two-handed",
-        "strong-minded"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "resistance-to-poison",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "scales",
+            "parameter": 2
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strong-minded",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1727,17 +2334,44 @@
         }
       ],
       "talents": [
-        "ambidextrous",
-        "natural-weapons",
-        "rover",
-        "strike-to-stun",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "ambidextrous",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -1849,21 +2483,50 @@
         }
       ],
       "talents": [
-        "coolheaded",
-        "excellent-vision",
-        "lightning-reflexes",
-        "night-vision",
-        "warrior-born"
+        [
+          {
+            "talentSlug": "coolheaded",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-reflexes",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "warrior-born",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "2-hand-weapons",
-          "note": null
-        },
-        {
-          "weaponSlug": "repeater-crossbow",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "2-hand-weapons",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "repeater-crossbow",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -1911,15 +2574,32 @@
       },
       "skills": [],
       "talents": [
-        "frightening",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "decaying-limbs",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Decaying Limbs"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2002,17 +2682,44 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "rover"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2083,24 +2790,68 @@
         }
       ],
       "talents": [
-        "lightning-parry",
-        "natural-weapons",
-        "terrifying",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "strike-to-stun",
-        "unstoppable-blows",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "lightning-parry",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "unstoppable-blows",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Club"
-        },
-        {
-          "weaponSlug": "fists",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Club"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Fists"
+          }
+        ]
       ],
       "armour": [
         {
@@ -2171,15 +2922,32 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons",
-        "night-vision"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2233,16 +3001,38 @@
         }
       ],
       "talents": [
-        "frightening",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "mandibles",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Mandibles"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2289,7 +3079,7 @@
           "mastery": 0
         },
         {
-          "skillSlug": "follow-trails",
+          "skillSlug": "follow-trail",
           "specialisation": null,
           "mastery": 0
         },
@@ -2310,15 +3100,32 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons",
-        "night-vision"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2397,21 +3204,36 @@
         }
       ],
       "talents": [
-        "night-vision"
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "short-bow-or-spear",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shortbow",
+            "note": null
+          },
+          {
+            "weaponSlug": "spear",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -2478,20 +3300,62 @@
         }
       ],
       "talents": [
-        "excellent-vision",
-        "fearless",
-        "flier",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "strike-to-injure"
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2535,23 +3399,62 @@
         }
       ],
       "talents": [
-        "flier",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "terrifying",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "beak",
-          "note": null
-        },
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Beak"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2605,17 +3508,44 @@
         }
       ],
       "talents": [
-        "flier",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2664,19 +3594,56 @@
         }
       ],
       "talents": [
-        "flier",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "terrifying",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2765,25 +3732,60 @@
         }
       ],
       "talents": [
-        "mighty-shot",
-        "night-vision",
-        "rapid-reload",
-        "rover",
-        "trick-riding"
+        [
+          {
+            "talentSlug": "mighty-shot",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rapid-reload",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "trick-riding",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield-or-second-hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "short-bow",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          },
+          {
+            "weaponSlug": "second-hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shortbow",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -2848,20 +3850,62 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "night-vision",
-        "scales-3",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "terrifying",
-        "unstoppable-blows",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "scales",
+            "parameter": 3
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "unstoppable-blows",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2909,23 +3953,62 @@
         }
       ],
       "talents": [
-        "flier",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "terrifying",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -2991,25 +4074,60 @@
         }
       ],
       "talents": [
-        "frightening",
-        "keen-senses",
-        "specialist-weapon-group-two-handed",
-        "strike-mighty-blow",
-        "strike-to-injure"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon-or-great-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "horns",
-          "note": "SB Damage"
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Horns (SB Damage)"
+          }
+        ]
       ],
       "armour": [
         {
@@ -3089,21 +4207,60 @@
         }
       ],
       "talents": [
-        "frightening",
-        "night-vision",
-        "specialist-weapon-group-flail-great-weapon",
-        "strike-to-stun",
-        "undead"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-flail",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-great-weapon",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "flail-or-great-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "flail",
+            "note": null
+          },
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -3175,13 +4332,20 @@
         }
       ],
       "talents": [
-        "flee"
+        [
+          {
+            "talentSlug": "flee",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -3252,22 +4416,60 @@
         }
       ],
       "talents": [
-        "disarm",
-        "fearless",
-        "frightening",
-        "specialist-weapon-group-two-handed",
-        "street-fighting",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "street-fighting",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon-or-shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -3364,27 +4566,72 @@
         }
       ],
       "talents": [
-        "menacing",
-        "night-vision",
-        "specialist-weapon-group-two-handed",
-        "street-fighting",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "strike-to-stun"
+        [
+          {
+            "talentSlug": "menacing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "street-fighting",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "choppa",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon-or-great-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "choppa",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -3474,24 +4721,54 @@
         }
       ],
       "talents": [
-        "menacing",
-        "night-vision",
-        "street-fighting",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "menacing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "street-fighting",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "choppa",
-          "note": null
-        },
-        {
-          "weaponSlug": "dagger-or-bow",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "choppa",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          },
+          {
+            "weaponSlug": "bow",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -3581,25 +4858,64 @@
         }
       ],
       "talents": [
-        "frenzy",
-        "menacing",
-        "night-vision",
-        "street-fighting",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "frenzy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "menacing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "street-fighting",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "choppa",
-          "note": null
-        },
-        {
-          "weaponSlug": "spear-or-bow",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield-or-dagger",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "choppa",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "spear",
+            "note": null
+          },
+          {
+            "weaponSlug": "bow",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          },
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -3647,17 +4963,44 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "flier",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -3716,18 +5059,50 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "strike-to-injure"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -3808,23 +5183,48 @@
         }
       ],
       "talents": [
-        "night-vision",
-        "specialist-weapon-group-sling",
-        "tunnel-rat"
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-sling",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "tunnel-rat",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "dagger-or-sling",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          },
+          {
+            "weaponSlug": "sling",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -3921,22 +5321,66 @@
         }
       ],
       "talents": [
-        "fleet-footed",
-        "night-vision",
-        "orientation",
-        "rover",
-        "specialist-weapon-group-sling-throwing",
-        "tunnel-rat"
+        [
+          {
+            "talentSlug": "fleet-footed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "orientation",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-sling",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-throwing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "tunnel-rat",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "2-hand-weapons",
-          "note": null
-        },
-        {
-          "weaponSlug": "sling-or-throwing-stars",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "2-hand-weapons",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "sling",
+            "note": null
+          },
+          {
+            "weaponSlug": "throwing-stars",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -4033,19 +5477,38 @@
         }
       ],
       "talents": [
-        "night-vision",
-        "specialist-weapon-group-entangling",
-        "tunnel-rat"
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-entangling",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "tunnel-rat",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "whip",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "whip",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -4144,17 +5607,44 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frenzy",
-        "night-vision",
-        "resistance-to-disease",
-        "tunnel-rat"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frenzy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "resistance-to-disease",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "tunnel-rat",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "2-hand-weapons",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "2-hand-weapons",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -4238,21 +5728,54 @@
         }
       ],
       "talents": [
-        "master-gunner",
-        "night-vision",
-        "rapid-reload",
-        "specialist-weapon-group-gunpowder",
-        "tunnel-rat"
+        [
+          {
+            "talentSlug": "master-gunner",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rapid-reload",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-gunpowder",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "tunnel-rat",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "warplock-jezzail-or-2-warplock-pistols",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "warplock-jezzail",
+            "note": null
+          },
+          {
+            "weaponSlug": "2-warplock-pistols",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -4300,19 +5823,42 @@
       },
       "skills": [],
       "talents": [
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "dagger-or-bow",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          },
+          {
+            "weaponSlug": "bow",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -4367,20 +5913,44 @@
         }
       ],
       "talents": [
-        "natural-weapons",
-        "night-vision",
-        "unsettling",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "unsettling",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -4447,14 +6017,26 @@
         }
       ],
       "talents": [
-        "fearless",
-        "night-vision"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "dagger",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -4513,10 +6095,30 @@
         }
       ],
       "talents": [
-        "ethereal",
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "ethereal",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -4580,10 +6182,30 @@
         }
       ],
       "talents": [
-        "ethereal",
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "ethereal",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -4641,10 +6263,30 @@
         }
       ],
       "talents": [
-        "ethereal",
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "ethereal",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -4738,20 +6380,62 @@
         }
       ],
       "talents": [
-        "ambidextrous",
-        "frightening",
-        "lightning-parry",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "strike-to-stun",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "ambidextrous",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-parry",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "mighty-fists",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Mighty Fists"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -4814,21 +6498,50 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "specialist-weapon-group-two-handed"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -4891,21 +6604,50 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "specialist-weapon-group-two-handed"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -4974,21 +6716,50 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "specialist-weapon-group-two-handed"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -5052,21 +6823,50 @@
         }
       ],
       "talents": [
-        "fearless",
-        "frightening",
-        "natural-weapons",
-        "night-vision",
-        "specialist-weapon-group-two-handed"
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "great-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -5130,17 +6930,44 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "fearless",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "fearless",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "horn",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "horn",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -5192,18 +7019,50 @@
         }
       ],
       "talents": [
-        "flier",
-        "frightening",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow",
-        "undead"
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -5319,39 +7178,110 @@
         }
       ],
       "talents": [
-        "disarm",
-        "frightening",
-        "keen-senses",
-        "lightning-parry",
-        "natural-weapons",
-        "night-vision",
-        "specialist-weapon-group-cavalry-two-handed",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "strike-to-stun",
-        "undead"
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-parry",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-cavalry",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "fangs",
-          "note": null
-        },
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "lance",
-          "note": "if mounted"
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Fangs"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "lance",
+            "note": "if mounted"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -5494,36 +7424,118 @@
         }
       ],
       "talents": [
-        "dark-magic",
-        "disarm",
-        "frightening",
-        "keen-senses",
-        "master-orator",
-        "natural-weapons",
-        "night-vision",
-        "petty-magic-arcane",
-        "public-speaking",
-        "schemer",
-        "specialist-weapon-group-fencing-parrying",
-        "undead"
+        [
+          {
+            "talentSlug": "dark-magic",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "master-orator",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "petty-magic-arcane",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "public-speaking",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "schemer",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-fencing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-parrying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "fangs",
-          "note": null
-        },
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon-or-rapier",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield-or-main-gauche",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Fangs"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          },
+          {
+            "weaponSlug": "rapier",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          },
+          {
+            "weaponSlug": "main-gauche",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -5691,36 +7703,104 @@
         }
       ],
       "talents": [
-        "dark-magic",
-        "etiquette",
-        "frightening",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision",
-        "petty-magic-arcane",
-        "public-speaking",
-        "quick-draw",
-        "schemer",
-        "specialist-weapon-group-parrying",
-        "undead"
+        [
+          {
+            "talentSlug": "dark-magic",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "etiquette",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "petty-magic-arcane",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "public-speaking",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "quick-draw",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "schemer",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-parrying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "fangs",
-          "note": null
-        },
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        },
-        {
-          "weaponSlug": "main-gauche",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Fangs"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "main-gauche",
+            "note": null
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -5865,28 +7945,98 @@
         }
       ],
       "talents": [
-        "aethyric-attunement",
-        "dark-lore-necromancy",
-        "dark-magic",
-        "fast-hands",
-        "keen-senses",
-        "lesser-magic-dispel-magic-lock",
-        "meditation",
-        "natural-weapons",
-        "night-vision",
-        "petty-magic-arcane",
-        "terrifying",
-        "undead"
+        [
+          {
+            "talentSlug": "aethyric-attunement",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "dark-lore-necromancy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "dark-magic",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "fast-hands",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lesser-magic-dispel",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lesser-magic-magic-lock",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "meditation",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "petty-magic-arcane",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "fangs",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Fangs"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -5985,24 +8135,68 @@
         }
       ],
       "talents": [
-        "frenzy",
-        "frightening",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision",
-        "rover",
-        "strike-mighty-blow",
-        "undead"
+        [
+          {
+            "talentSlug": "frenzy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "fangs",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Fangs"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -6045,7 +8239,7 @@
       },
       "skills": [
         {
-          "skillSlug": "dodge",
+          "skillSlug": "dodge-blow",
           "specialisation": null,
           "mastery": 0
         },
@@ -6056,16 +8250,38 @@
         }
       ],
       "talents": [
-        "excellent-vision",
-        "flier",
-        "keen-senses",
-        "natural-weapons"
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -6108,7 +8324,7 @@
           "mastery": 0
         },
         {
-          "skillSlug": "follow-trails",
+          "skillSlug": "follow-trail",
           "specialisation": null,
           "mastery": 0
         },
@@ -6129,15 +8345,32 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons",
-        "night-vision"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -6186,19 +8419,38 @@
         }
       ],
       "talents": [
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "wight-blade",
-          "note": null
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "wight-blade",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -6262,15 +8514,32 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons",
-        "night-vision"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "tusks",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Tusks"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -6337,18 +8606,50 @@
         }
       ],
       "talents": [
-        "ethereal",
-        "natural-weapons",
-        "night-vision",
-        "specialist-weapon-group-two-handed",
-        "terrifying",
-        "undead"
+        [
+          {
+            "talentSlug": "ethereal",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "great-weapon",
-          "note": "Scythe"
-        }
+        [
+          {
+            "weaponSlug": "great-weapon",
+            "note": "Scythe"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -6394,25 +8695,74 @@
         }
       ],
       "talents": [
-        "flier",
-        "natural-weapons",
-        "night-vision",
-        "scales-4",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "terrifying",
-        "will-of-iron",
-        "unstoppable-blows"
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "scales",
+            "parameter": 4
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "terrifying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "unstoppable-blows",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "claws",
-          "note": null
-        },
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Claws"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -6452,15 +8802,32 @@
       },
       "skills": [],
       "talents": [
-        "frightening",
-        "night-vision",
-        "undead"
+        [
+          {
+            "talentSlug": "frightening",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -6555,27 +8922,68 @@
         }
       ],
       "talents": [
-        "hardy",
-        "quick-draw",
-        "strike-mighty-blow",
-        "specialist-weapon-group-two-handed",
-        "strike-to-injure",
-        "strike-to-stun",
-        "very-resilient"
+        [
+          {
+            "talentSlug": "hardy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "quick-draw",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-two-handed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "very-resilient",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "halberd",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Sword"
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "halberd",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Sword"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -6677,24 +9085,50 @@
         }
       ],
       "talents": [
-        "hardy",
-        "lightning-reflexes",
-        "rover",
-        "sharpshooter"
+        [
+          {
+            "talentSlug": "hardy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-reflexes",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "sharpshooter",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "bow",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Sword"
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "bow",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Sword"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -6807,16 +9241,38 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "flee",
-        "hardy",
-        "resistance-to-disease"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flee",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "hardy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "resistance-to-disease",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Crutch"
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Crutch"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [
@@ -6916,18 +9372,50 @@
         }
       ],
       "talents": [
-        "dealmaker",
-        "dwarfcraft",
-        "grudge-born-fury",
-        "night-vision",
-        "stout-hearted",
-        "sturdy"
+        [
+          {
+            "talentSlug": "dealmaker",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "dwarfcraft",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "grudge-born-fury",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "stout-hearted",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "sturdy",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Hammer"
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hammer"
+          }
+        ]
       ],
       "armour": [
         {
@@ -7020,23 +9508,62 @@
         }
       ],
       "talents": [
-        "disarm",
-        "lightning-reflexes",
-        "quick-draw",
-        "resistance-to-poison",
-        "strike-to-stun",
-        "very-strong",
-        "wrestling"
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-reflexes",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "quick-draw",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "resistance-to-poison",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "very-strong",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "wrestling",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Cudgel"
-        },
-        {
-          "weaponSlug": "knuckle-dusters",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Cudgel"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "knuckle-dusters",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7139,17 +9666,44 @@
         }
       ],
       "talents": [
-        "fleet-footed",
-        "public-speaking",
-        "sixth-sense",
-        "streetwise",
-        "super-numerate"
+        [
+          {
+            "talentSlug": "fleet-footed",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "public-speaking",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "sixth-sense",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "streetwise",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "super-numerate",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "dagger",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7267,16 +9821,38 @@
         }
       ],
       "talents": [
-        "excellent-vision",
-        "lightning-reflexes",
-        "streetwise",
-        "suave"
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-reflexes",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "streetwise",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "suave",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "dagger",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7379,16 +9955,38 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "dealmaker",
-        "savvy",
-        "suave"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "dealmaker",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "savvy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "suave",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Cudgel"
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Cudgel"
+          }
+        ]
       ],
       "armour": [
         {
@@ -7486,21 +10084,56 @@
         }
       ],
       "talents": [
-        "etiquette",
-        "lightning-reflexes",
-        "public-speaking",
-        "specialist-weapon-group-fencing-parrying",
-        "suave"
+        [
+          {
+            "talentSlug": "etiquette",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "lightning-reflexes",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "public-speaking",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-fencing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "specialist-weapon-group-parrying",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "suave",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "rapier",
-          "note": null
-        },
-        {
-          "weaponSlug": "main-gauche",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "rapier",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "main-gauche",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7598,25 +10231,56 @@
         }
       ],
       "talents": [
-        "coolheaded",
-        "disarm",
-        "marksman",
-        "rapid-reload",
-        "sharpshooter"
+        [
+          {
+            "talentSlug": "coolheaded",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "marksman",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rapid-reload",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "sharpshooter",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "crossbow",
-          "note": null
-        },
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Sword"
-        },
-        {
-          "weaponSlug": "shield",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "crossbow",
+            "note": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Sword"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7714,22 +10378,56 @@
         }
       ],
       "talents": [
-        "coolheaded",
-        "disarm",
-        "savvy",
-        "strike-mighty-blow",
-        "strike-to-stun",
-        "very-resilient"
+        [
+          {
+            "talentSlug": "coolheaded",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "disarm",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "savvy",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-stun",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "very-resilient",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Cudgel"
-        },
-        {
-          "weaponSlug": "dagger",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Cudgel"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "dagger",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7837,21 +10535,50 @@
         }
       ],
       "talents": [
-        "street-fighting",
-        "seasoned-traveller",
-        "strike-mighty-blow",
-        "warrior-born",
-        "very-resilient"
+        [
+          {
+            "talentSlug": "street-fighting",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "seasoned-traveller",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "warrior-born",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "very-resilient",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hand-weapon",
-          "note": "Cutlass"
-        },
-        {
-          "weaponSlug": "bow",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Cutlass"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "bow",
+            "note": null
+          }
+        ]
       ],
       "armour": [
         {
@@ -7914,11 +10641,36 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons",
-        "strike-to-injure",
-        "strike-mighty-blow",
-        "unsettling"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "unsettling",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -7968,10 +10720,30 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8026,9 +10798,24 @@
         }
       ],
       "talents": [
-        "flee",
-        "keen-senses",
-        "natural-weapons"
+        [
+          {
+            "talentSlug": "flee",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8078,10 +10865,30 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8131,8 +10938,18 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8177,9 +10994,24 @@
         }
       ],
       "talents": [
-        "excellent-vision",
-        "flier",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8229,8 +11061,18 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8285,9 +11127,24 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8342,8 +11199,18 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -8388,14 +11255,26 @@
         }
       ],
       "talents": [
-        "flee",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "flee",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "unarmed",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Unarmed"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8439,14 +11318,26 @@
         }
       ],
       "talents": [
-        "keen-senses",
-        "natural-weapons"
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "various-natural-weapons",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Various Natural Weapons"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8490,15 +11381,32 @@
         }
       ],
       "talents": [
-        "excellent-vision",
-        "flier",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "flier",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "unarmed",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Unarmed"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8542,13 +11450,20 @@
         }
       ],
       "talents": [
-        "natural-weapons"
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "teeth",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Teeth"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8599,17 +11514,44 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow",
-        "strike-to-injure"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8660,24 +11602,68 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "daemonic-aura",
-        "keen-senses",
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "strike-to-injure",
-        "will-of-iron"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "daemonic-aura",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-to-injure",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "will-of-iron",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        },
-        {
-          "weaponSlug": "huge-horns",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ],
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Huge Horns"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8729,16 +11715,38 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8792,17 +11800,44 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "excellent-vision",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "excellent-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8851,16 +11886,38 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses",
-        "natural-weapons",
-        "strike-mighty-blow"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8898,16 +11955,38 @@
       },
       "skills": [],
       "talents": [
-        "natural-weapons",
-        "night-vision",
-        "strike-mighty-blow",
-        "undead"
+        [
+          {
+            "talentSlug": "natural-weapons",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "strike-mighty-blow",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "undead",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [
-        {
-          "weaponSlug": "hooves",
-          "note": null
-        }
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "note": "Hooves"
+          }
+        ]
       ],
       "armour": [],
       "trappings": [],
@@ -8959,8 +12038,18 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],
@@ -9010,8 +12099,18 @@
         }
       ],
       "talents": [
-        "acute-hearing",
-        "keen-senses"
+        [
+          {
+            "talentSlug": "acute-hearing",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ]
       ],
       "weapons": [],
       "armour": [],

@@ -311,13 +311,26 @@ def _insert_skill_options(conn, table: str, parent_col: str, parent_id: int, opt
 
 
 def _insert_talent_options(conn, table: str, parent_col: str, parent_id: int, options, *, ids, errors, source, row) -> None:
+    """Fix-pass addition: an option is either a bare talent slug (string)
+    or a wildcard choice (`{wildcardFamily, count}`, DEF-5a) -- the latter
+    has nothing to slug-resolve (no specific `TalentId` exists for an
+    open-ended pick by definition), so it is only validated and inserted
+    with `TalentId` NULL, `WildcardFamily`/`WildcardCount` set."""
     for group_index, group in enumerate(options):
-        for talent_slug in group:
-            talent_id = resolve(ids, "talent", talent_slug, errors=errors, source=source, row=row, field="talentOptions")
+        for opt in group:
+            if isinstance(opt, dict):
+                conn.execute(
+                    f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount) "
+                    "VALUES (?,?,NULL,?,?)",
+                    (parent_id, group_index, opt["wildcardFamily"], opt["count"]),
+                )
+                continue
+            talent_id = resolve(ids, "talent", opt, errors=errors, source=source, row=row, field="talentOptions")
             if talent_id is None:
                 continue
             conn.execute(
-                f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId) VALUES (?,?,?)",
+                f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount) "
+                "VALUES (?,?,?,NULL,NULL)",
                 (parent_id, group_index, talent_id),
             )
 
@@ -653,23 +666,30 @@ def load_stat_block(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
                 "INSERT INTO StatBlockSkill (StatBlockId, SkillId, Specialisation, Mastery) VALUES (?,?,?,?)",
                 (stat_block_id, skill_id, skill["specialisation"], skill["mastery"]),
             )
-        for talent_slug in r["talents"]:
-            talent_id = resolve(ids, "talent", talent_slug, errors=errors, source="stat_block", row=r["slug"], field="talents")
-            if talent_id is None:
-                continue
-            conn.execute(
-                "INSERT INTO StatBlockTalent (StatBlockId, TalentId) VALUES (?,?)", (stat_block_id, talent_id)
-            )
-        for weapon in r["weapons"]:
-            weapon_id = resolve(
-                ids, "weapon", weapon["weaponSlug"], errors=errors, source="stat_block", row=r["slug"], field="weapons"
-            )
-            if weapon_id is None:
-                continue
-            conn.execute(
-                "INSERT INTO StatBlockWeapon (StatBlockId, WeaponId, Note) VALUES (?,?,?)",
-                (stat_block_id, weapon_id, weapon["note"]),
-            )
+        for group_index, talent_group in enumerate(r["talents"]):
+            for talent in talent_group:
+                talent_id = resolve(
+                    ids, "talent", talent["talentSlug"], errors=errors, source="stat_block", row=r["slug"],
+                    field="talents",
+                )
+                if talent_id is None:
+                    continue
+                conn.execute(
+                    "INSERT INTO StatBlockTalent (StatBlockId, GroupIndex, TalentId, Parameter) VALUES (?,?,?,?)",
+                    (stat_block_id, group_index, talent_id, talent["parameter"]),
+                )
+        for group_index, weapon_group in enumerate(r["weapons"]):
+            for weapon in weapon_group:
+                weapon_id = resolve(
+                    ids, "weapon", weapon["weaponSlug"], errors=errors, source="stat_block", row=r["slug"],
+                    field="weapons",
+                )
+                if weapon_id is None:
+                    continue
+                conn.execute(
+                    "INSERT INTO StatBlockWeapon (StatBlockId, GroupIndex, WeaponId, Note) VALUES (?,?,?,?)",
+                    (stat_block_id, group_index, weapon_id, weapon["note"]),
+                )
         for armour in r["armour"]:
             conn.execute(
                 "INSERT INTO StatBlockArmour (StatBlockId, ArmourText, APHead, APArms, APBody, APLegs) "

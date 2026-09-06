@@ -4330,11 +4330,11 @@
         ],
         [
           "savvy",
-          "specialist-weapon-fencing"
+          "specialist-weapon-group-fencing"
         ],
         [
           "schemer",
-          "specialist-weapon-parrying"
+          "specialist-weapon-group-parrying"
         ]
       ],
       "trappingOptions": [
@@ -5297,7 +5297,7 @@
         ],
         [
           {
-            "skillSlug": "animal-trainer",
+            "skillSlug": "animal-training",
             "specialisation": null
           }
         ],
@@ -5496,7 +5496,7 @@
           "rapid-reload"
         ],
         [
-          "specialist-weapons-group-gunpowder"
+          "specialist-weapon-group-gunpowder"
         ]
       ],
       "trappingOptions": [
@@ -7821,7 +7821,7 @@
           "specialist-weapon-group-two-handed"
         ],
         [
-          "street-fighter"
+          "street-fighting"
         ],
         [
           "strike-mighty-blow"
@@ -8674,10 +8674,16 @@
           "fast-hands"
         ],
         [
-          "divine-lore-any-one"
+          {
+            "wildcardFamily": "divine-lore",
+            "count": 1
+          }
         ],
         [
-          "lesser-magic-any-two"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 2
+          }
         ],
         [
           "seasoned-traveller",
@@ -9124,7 +9130,7 @@
         ],
         [
           "specialist-weapon-group-cavalry",
-          "specialist-weapon-group-two-handed-weapon"
+          "specialist-weapon-group-two-handed"
         ],
         [
           "specialist-weapon-group-flail",
@@ -9439,7 +9445,10 @@
           "rapid-reload"
         ],
         [
-          "specialist-weapon-group-any-three"
+          {
+            "wildcardFamily": "specialist-weapon-group",
+            "count": 3
+          }
         ],
         [
           "wrestling"
@@ -11021,7 +11030,7 @@
         ],
         [
           "specialist-weapon-group-flail",
-          "specialist-weapon-group-two-handed-weapon"
+          "specialist-weapon-group-two-handed"
         ],
         [
           "strike-mighty-blow"
@@ -11970,7 +11979,10 @@
           "strong-minded"
         ],
         [
-          "lesser-magic-any-two"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 2
+          }
         ]
       ],
       "trappingOptions": [
@@ -12566,8 +12578,14 @@
       ],
       "talentOptions": [
         [
-          "arcane-lore-any-one",
-          "dark-lore-any-one"
+          {
+            "wildcardFamily": "arcane-lore",
+            "count": 1
+          },
+          {
+            "wildcardFamily": "dark-lore",
+            "count": 1
+          }
         ],
         [
           "aethyric-attunement",
@@ -12578,7 +12596,10 @@
           "very-resilient"
         ],
         [
-          "lesser-magic-any-two"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 2
+          }
         ],
         [
           "meditation",
@@ -13491,7 +13512,10 @@
           "mighty-missile"
         ],
         [
-          "lesser-magic-any-two"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 2
+          }
         ]
       ],
       "trappingOptions": [
@@ -13928,7 +13952,7 @@
           "etiquette"
         ],
         [
-          "pubic-speaking"
+          "public-speaking"
         ]
       ],
       "trappingOptions": [
@@ -15028,7 +15052,7 @@
       ],
       "talentOptions": [
         [
-          "armoured-caster",
+          "armoured-casting",
           "master-orator"
         ],
         [
@@ -15449,12 +15473,15 @@
             "skillSlug": "speak-language",
             "specialisation": "any two"
           }
+        ],
+        [
+          {
+            "skillSlug": "charm-animal",
+            "specialisation": null
+          }
         ]
       ],
       "talentOptions": [
-        [
-          "charm-animal"
-        ],
         [
           "mighty-shot",
           "sure-shot"
@@ -15466,8 +15493,8 @@
           "rapid-reload"
         ],
         [
-          "specialist-weapon-crossbow",
-          "specialist-weapon-longbow"
+          "specialist-weapon-group-crossbow",
+          "specialist-weapon-group-longbow"
         ]
       ],
       "trappingOptions": [
@@ -16577,7 +16604,10 @@
           "strike-to-injure"
         ],
         [
-          "specialist-weapon-group-any-two"
+          {
+            "wildcardFamily": "specialist-weapon-group",
+            "count": 2
+          }
         ],
         [
           "very-resilient",
@@ -16955,7 +16985,10 @@
           "hardy"
         ],
         [
-          "lesser-magic-any-two"
+          {
+            "wildcardFamily": "lesser-magic",
+            "count": 2
+          }
         ]
       ],
       "trappingOptions": [

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from choice_groups import split_choice_groups
 from conftest import REPO_ROOT
 from errors import IngestError
 from parsers import career
@@ -28,7 +29,7 @@ def test_a_skill_keeps_its_parenthetical_specialisation_verbatim():
 
 
 def test_a_talent_with_no_parenthetical_is_one_slug():
-    assert career.build_talent_group(["Flee!"]) == ["flee"]
+    assert career.build_talent_group(["Flee!"]) == [["flee"]]
 
 
 def test_a_talents_parenthetical_or_expands_into_two_full_slugs():
@@ -36,9 +37,60 @@ def test_a_talents_parenthetical_or_expands_into_two_full_slugs():
     specialisation field, so `Specialist Weapon Group (Flail or
     Two-handed Weapon)` becomes two distinct talent slugs, not one talent
     plus a specialisation string (Boundaries, Design Notes)."""
+    # "Two-handed Weapon" is itself a fix-pass point fix (deferred-work.md):
+    # the real row is `specialist-weapon-group-two-handed`, printed with a
+    # trailing "Weapon" nowhere else in the corpus.
     assert career.build_talent_group(["Specialist Weapon Group (Flail or Two-handed Weapon)"]) == [
-        "specialist-weapon-group-flail",
-        "specialist-weapon-group-two-handed-weapon",
+        ["specialist-weapon-group-flail", "specialist-weapon-group-two-handed"],
+    ]
+
+
+# --- fix pass: wildcard talents (DEF-5a) -------------------------------------
+
+
+def test_lesser_magic_any_two_is_a_structured_wildcard_not_a_garbled_slug():
+    assert career.build_talent_group(["Lesser Magic (any two)"]) == [
+        [{"wildcardFamily": "lesser-magic", "count": 2}],
+    ]
+
+
+def test_dark_lore_any_with_no_number_defaults_to_count_one():
+    assert career.build_talent_group(["Dark Lore (any)"]) == [
+        [{"wildcardFamily": "dark-lore", "count": 1}],
+    ]
+
+
+def test_a_wildcard_or_a_real_talent_stay_one_mixed_group():
+    """`Dark Lore (any) or Strike Mighty Blow` -- one real talent, one
+    wildcard, in the same choice group."""
+    groups = split_choice_groups("Dark Lore (any) or Strike Mighty Blow")
+    assert len(groups) == 1
+    assert career.build_talent_group(groups[0]) == [
+        [{"wildcardFamily": "dark-lore", "count": 1}, "strike-mighty-blow"],
+    ]
+
+
+def test_a_named_variant_in_parens_is_not_mistaken_for_a_wildcard():
+    """`Petty Magic (Arcane)`/`Dark Lore (Necromancy)` name a real specific
+    variant, not an open-ended pick -- only literal `any`/`any N` triggers
+    the wildcard shape."""
+    assert career.build_talent_group(["Petty Magic (Arcane)"]) == [["petty-magic-arcane"]]
+    assert career.build_talent_group(["Dark Lore (Necromancy)"]) == [["dark-lore-necromancy"]]
+
+
+def test_an_and_only_parenthetical_becomes_separate_mandatory_groups():
+    """`Specialist Weapon Group (Cavalry, Throwing)` (no `or`) means the
+    subject has BOTH -- two separate one-element groups, not one two-
+    option choice group (that would wrongly claim "pick one of these")."""
+    assert career.build_talent_group(["Specialist Weapon Group (Cavalry, Throwing)"]) == [
+        ["specialist-weapon-group-cavalry"],
+        ["specialist-weapon-group-throwing"],
+    ]
+
+
+def test_an_oxford_comma_or_list_is_one_choice_group_of_three():
+    assert career.build_talent_group(["Specialist Weapon Group (Cavalry, Flail, or Two-handed)"]) == [
+        ["specialist-weapon-group-cavalry", "specialist-weapon-group-flail", "specialist-weapon-group-two-handed"],
     ]
 
 

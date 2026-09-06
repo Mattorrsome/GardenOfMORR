@@ -326,25 +326,25 @@ def test_a_trailing_mastery_after_a_closed_parenthetical_still_resolves():
     assert entry == {"skillSlug": "speak-arcane-language", "specialisation": "Magick", "mastery": 10}
 
 
-# --- weapon list splitting ---------------------------------------------------
+# --- weapon list splitting: choice groups (fix-pass addition) --------------
 
 
-def test_weapons_split_on_semicolon_comma_and_the_word_and_never_or():
+def test_weapons_split_on_semicolon_comma_and_the_word_and_a_top_level_or_is_a_group():
     weapons = stat_block.build_weapons("Demilance or Hand Weapon; Shield or 2 Throwing Axes; Hooves; Horns (SB-1 Damage)")
     assert weapons == [
-        {"weaponSlug": "demilance-or-hand-weapon", "note": None},
-        {"weaponSlug": "shield-or-2-throwing-axes", "note": None},
-        {"weaponSlug": "hooves", "note": None},
-        {"weaponSlug": "horns", "note": "SB-1 Damage"},
+        [{"weaponSlug": "demilance", "note": None}, {"weaponSlug": "hand-weapon", "note": None}],
+        [{"weaponSlug": "shield", "note": None}, {"weaponSlug": "2-throwing-axes", "note": None}],
+        [{"weaponSlug": "hand-weapon", "note": "Hooves"}],
+        [{"weaponSlug": "hand-weapon", "note": "Horns (SB-1 Damage)"}],
     ]
 
 
 def test_weapons_oxford_comma_and_is_handled():
     weapons = stat_block.build_weapons("Crossbow, Hand Weapon (Sword), and Shield")
     assert weapons == [
-        {"weaponSlug": "crossbow", "note": None},
-        {"weaponSlug": "hand-weapon", "note": "Sword"},
-        {"weaponSlug": "shield", "note": None},
+        [{"weaponSlug": "crossbow", "note": None}],
+        [{"weaponSlug": "hand-weapon", "note": "Sword"}],
+        [{"weaponSlug": "shield", "note": None}],
     ]
 
 
@@ -352,12 +352,113 @@ def test_weapons_none_is_the_empty_array():
     assert stat_block.build_weapons("None") == []
 
 
-# --- talents: flat, no or-explosion ------------------------------------------
+def test_a_weapon_choice_group_reuses_split_top_level_hand_weapon_or_shield():
+    assert stat_block.build_weapons("Hand Weapon or Shield") == [
+        [{"weaponSlug": "hand-weapon", "note": None}, {"weaponSlug": "shield", "note": None}],
+    ]
 
 
-def test_talents_keep_a_parenthetical_with_an_internal_comma_whole():
+def test_short_bow_two_words_resolves_to_the_real_one_word_catalog_slug():
+    """Beyond the spec's own named list, found chasing every remaining
+    unresolved weapon reference this pass could still reach: Goblin and
+    Hobgoblin each print `Short bow`/`Short Bow`; the real catalog row
+    (Equipment.md) is the one word `Shortbow`."""
+    assert stat_block.build_weapon("Short bow") == {"weaponSlug": "shortbow", "note": None}
+    assert stat_block.build_weapon("Short Bow") == {"weaponSlug": "shortbow", "note": None}
+
+
+# --- natural weapons resolve to Hand Weapon, flavour folded into note ------
+# (DW-22, module docstring's Intent)
+
+
+def test_a_bare_natural_weapon_flavour_resolves_to_hand_weapon():
+    assert stat_block.build_weapon("Claws") == {"weaponSlug": "hand-weapon", "note": "Claws"}
+    assert stat_block.build_weapon("Unarmed") == {"weaponSlug": "hand-weapon", "note": "Unarmed"}
+    assert stat_block.build_weapon("Various Natural Weapons") == {
+        "weaponSlug": "hand-weapon", "note": "Various Natural Weapons",
+    }
+
+
+def test_a_natural_weapon_flavour_with_a_printed_override_keeps_it_in_note():
+    assert stat_block.build_weapon("Horns (SB Damage)") == {"weaponSlug": "hand-weapon", "note": "Horns (SB Damage)"}
+    assert stat_block.build_weapon("Horns (SB-1 Damage)") == {
+        "weaponSlug": "hand-weapon", "note": "Horns (SB-1 Damage)",
+    }
+
+
+def test_wight_blade_is_excluded_from_natural_weapon_folding():
+    """Verified against Wight's own entry (Bestiary Creature
+    Descriptions.md:2402): a distinct named weapon, not a body-part
+    flavour -- left as its own unresolved candidate slug rather than
+    folded into Hand Weapon."""
+    assert stat_block.build_weapon("Wight Blade") == {"weaponSlug": "wight-blade", "note": None}
+
+
+# --- talents: choice groups + Scales parameter (fix-pass addition) ---------
+
+
+def test_talents_choice_group_reuses_careers_or_expansion_specialist_weapon_group():
+    talents = stat_block.build_talents("Specialist Weapon Group (Cavalry or Throwing), Menacing")
+    assert talents == [
+        [
+            {"talentSlug": "specialist-weapon-group-cavalry", "parameter": None},
+            {"talentSlug": "specialist-weapon-group-throwing", "parameter": None},
+        ],
+        [{"talentSlug": "menacing", "parameter": None}],
+    ]
+
+
+def test_talents_an_and_only_parenthetical_becomes_two_separate_groups():
+    """`Specialist Weapon Group (Cavalry, Throwing)` (no `or`) -- the
+    creature has BOTH, not one or the other."""
     talents = stat_block.build_talents("Specialist Weapon Group (Cavalry, Throwing), Menacing")
-    assert talents == ["specialist-weapon-group-cavalry-throwing", "menacing"]
+    assert talents == [
+        [{"talentSlug": "specialist-weapon-group-cavalry", "parameter": None}],
+        [{"talentSlug": "specialist-weapon-group-throwing", "parameter": None}],
+        [{"talentSlug": "menacing", "parameter": None}],
+    ]
+
+
+def test_a_bare_talent_is_its_own_single_element_mandatory_group():
+    assert stat_block.build_talents("Keen Senses") == [[{"talentSlug": "keen-senses", "parameter": None}]]
+
+
+def test_scales_n_is_a_talent_parameter_not_a_fabricated_slug():
+    assert stat_block.build_talents("Scales (3)") == [[{"talentSlug": "scales", "parameter": 3}]]
+    assert stat_block.build_talents("Scales (5)") == [[{"talentSlug": "scales", "parameter": 5}]]
+
+
+def test_talents_none_is_the_empty_array():
+    assert stat_block.build_talents("None") == []
+
+
+# --- point fixes (DEF-6) ------------------------------------------------
+
+
+def test_follow_trails_plural_resolves_to_the_real_singular_skill_slug():
+    assert stat_block.build_skill("Follow Trails") == {
+        "skillSlug": "follow-trail", "specialisation": None, "mastery": 0,
+    }
+
+
+def test_bare_dodge_resolves_to_the_real_dodge_blow_skill_slug():
+    """Verified against the source (Warhawk, Bestiary Creature
+    Descriptions.md:2296): the printed text is genuinely bare `Dodge`, not
+    a parser truncation of `Dodge Blow`."""
+    assert stat_block.build_skill("Dodge") == {"skillSlug": "dodge-blow", "specialisation": None, "mastery": 0}
+
+
+def test_stouthearted_one_word_resolves_to_the_hyphenated_real_slug():
+    assert stat_block.build_talents("Stouthearted") == [[{"talentSlug": "stout-hearted", "parameter": None}]]
+
+
+def test_night_vision_moves_from_skills_to_talents_on_the_real_corpus():
+    rows, _ = _build()
+    daemonette = next(r for r in rows if r["name"] == "Daemonettes of Slaanesh")
+    assert not any(s["skillSlug"] == "night-vision" for s in daemonette["skills"])
+    assert any(
+        len(group) == 1 and group[0]["talentSlug"] == "night-vision" for group in daemonette["talents"]
+    )
 
 
 # --- duplicate items within one row's own list dedupe (uniqueItems) --------

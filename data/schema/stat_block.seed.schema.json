@@ -168,6 +168,31 @@
         }
       }
     },
+    "talent": {
+      "title": "One talent the stat block carries",
+      "description": "Slug plus an optional numeric parameter (fix-pass addition, post-story-8) -- `Scales (3)` is `{talentSlug: \"scales\", parameter: 3}`, a per-creature number attached to one instance of a talent link, the same shape `CareerAdvance.Value` already gives a characteristic advance. `null` for every talent printed bare, which is nearly all of them; a distinct numbered variant (`scales-3`, `scales-5`) is never invented -- the base talent is one row, and the number lives here instead.",
+      "type": "object",
+      "required": [
+        "talentSlug",
+        "parameter"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "talentSlug": {
+          "description": "A `talent` row's slug -- book-qualified if that talent lost an AD-4 contest.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "parameter": {
+          "description": "The printed number, or null where the profile prints the talent bare.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
     "armour": {
       "title": "One armour line the stat block prints",
       "description": "The `Armour:` text as written plus the `Armour Points:` figures per location. The text is not resolved to an `armour` slug: profiles print descriptive lines (`Medium Armour (Full Mail Armour)`) rather than the catalogue rows, and the armour points are what the engine actually reads.",
@@ -369,19 +394,32 @@
           "uniqueItems": true
         },
         "talents": {
-          "description": "The `Talents:` line, as `talent` slugs. Traits live here too: §1.1's `IsTrait` marks them on the Talent row, so a stat block needs no second vocabulary for them.",
+          "description": "The `Talents:` line, as choice groups of `#/$defs/talent` (fix-pass addition, post-story-8) -- most printed talents are their own single-element mandatory group; a printed `Specialist Weapon Group (Cavalry or Throwing)` is a real two-option group, `[[{talentSlug: \"specialist-weapon-group-cavalry\", parameter: null}, {talentSlug: \"specialist-weapon-group-throwing\", parameter: null}]]`, the same shape `career.seed.schema.json`'s `talentOptions` already uses. Traits live here too: §1.1's `IsTrait` marks them on the Talent row, so a stat block needs no second vocabulary for them.",
           "type": "array",
           "items": {
-            "description": "A `talent` row's slug.",
-            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+            "title": "One choice group",
+            "description": "The options in one group -- pick exactly one (or, read descriptively for a fixed creature, has exactly one). Never empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/talent"
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "uniqueItems": true
         },
         "weapons": {
-          "description": "The `Weapons:` line.",
+          "description": "The `Weapons:` line, as choice groups of `#/$defs/weapon` (fix-pass addition, post-story-8) -- most printed weapons are their own single-element mandatory group; a printed `Hand Weapon or Shield` is a real two-option group, `[[{weaponSlug: \"hand-weapon\", note: null}, {weaponSlug: \"shield\", note: null}]]`.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/weapon"
+            "title": "One choice group",
+            "description": "The options in one group -- pick exactly one (or, read descriptively for a fixed creature, has exactly one). Never empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/weapon"
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "uniqueItems": true
         },

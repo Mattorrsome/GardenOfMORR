@@ -324,7 +324,11 @@ def build(
         skill_options = [
             [build_skill_option(option) for option in group] for group in split_choice_groups(e["skills_raw"])
         ]
-        talent_options = [build_talent_group(group) for group in split_choice_groups(e["talents_raw"])]
+        talent_options = [
+            resolved_group
+            for group in split_choice_groups(e["talents_raw"])
+            for resolved_group in build_talent_group(group)
+        ]
         trapping_options = [
             [build_trapping_option(option) for option in group]
             for group in split_choice_groups(e["trappings_raw"])
