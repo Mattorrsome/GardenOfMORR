@@ -356,16 +356,16 @@ VALID_ROWS: dict[str, list[dict]] = {
                 "M": 5, "Mag": 0, "IP": 0, "FP": 0,
             },
             "skills": [
-                {"skillSlug": "intimidate", "specialisation": None, "mastery": 10},
-                {"skillSlug": "speak-language", "specialisation": "Dark Tongue", "mastery": 0},
+                [{"skillSlug": "intimidate", "specialisation": None, "mastery": 10}],
+                [{"skillSlug": "speak-language", "specialisation": "Dark Tongue", "mastery": 0}],
             ],
             "talents": [
                 [{"talentSlug": "keen-senses", "parameter": None}],
                 [{"talentSlug": "strike-mighty-blow", "parameter": None}],
             ],
             "weapons": [
-                [{"weaponSlug": "great-weapon", "note": None}],
-                [{"weaponSlug": "horns", "note": "SB Damage"}],
+                [{"weaponSlug": "great-weapon", "quantity": None, "note": None}],
+                [{"weaponSlug": "horns", "quantity": None, "note": "SB Damage"}],
             ],
             "armour": [
                 {
@@ -398,7 +398,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             },
             "skills": [],
             "talents": [[{"talentSlug": "undead", "parameter": None}]],
-            "weapons": [[{"weaponSlug": "hand-weapon", "note": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
             # The one encoding of no armour. `Armour: None` with zeroed points is
             # the same state and arrives here, not as an armourText sentinel.
             "armour": [],
@@ -426,9 +426,9 @@ VALID_ROWS: dict[str, list[dict]] = {
                 "WP": 32, "Fel": 29, "A": 1, "W": 13, "SB": 3, "TB": 3,
                 "M": 4, "Mag": 0, "IP": 0, "FP": 2,
             },
-            "skills": [{"skillSlug": "dodge-blow", "specialisation": None, "mastery": 0}],
+            "skills": [[{"skillSlug": "dodge-blow", "specialisation": None, "mastery": 0}]],
             "talents": [[{"talentSlug": "strike-mighty-blow", "parameter": None}]],
-            "weapons": [[{"weaponSlug": "hand-weapon", "note": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
             "armour": [
                 {
                     "armourText": "Light Armour (Leather Jack)",
@@ -455,9 +455,9 @@ VALID_ROWS: dict[str, list[dict]] = {
                 "WP": 34, "Fel": 33, "A": 2, "W": 14, "SB": 3, "TB": 3,
                 "M": 4, "Mag": 0, "IP": 0, "FP": 1,
             },
-            "skills": [{"skillSlug": "intimidate", "specialisation": None, "mastery": 20}],
+            "skills": [[{"skillSlug": "intimidate", "specialisation": None, "mastery": 20}]],
             "talents": [[{"talentSlug": "menacing", "parameter": None}]],
-            "weapons": [[{"weaponSlug": "hand-weapon", "note": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
             "armour": [],
             "trappings": [],
             "specialRules": [],
@@ -1367,7 +1367,7 @@ CHILD_OBJECTS = [
     ("creature_career", ["skillOptions", 0, 0]),
     ("creature_career", ["trappingOptions", 0, 0]),
     ("stat_block", ["characteristics"]),
-    ("stat_block", ["skills", 0]),
+    ("stat_block", ["skills", 0, 0]),
     ("stat_block", ["talents", 0, 0]),
     ("stat_block", ["weapons", 0, 0]),
     ("stat_block", ["armour", 0]),
@@ -1564,7 +1564,10 @@ def test_a_stat_block_talent_group_may_hold_two_alternatives():
 
 def test_a_stat_block_weapon_group_may_hold_two_alternatives():
     row = row_of("stat_block")
-    group = [{"weaponSlug": "hand-weapon", "note": None}, {"weaponSlug": "shield", "note": None}]
+    group = [
+        {"weaponSlug": "hand-weapon", "quantity": None, "note": None},
+        {"weaponSlug": "shield", "quantity": None, "note": None},
+    ]
     doc = seed_file("stat_block", [{**row, "weapons": [group]}])
     assert validator("stat_block").is_valid(doc), why("stat_block", doc)
 
@@ -1820,14 +1823,14 @@ def test_the_printed_slaughter_margin_keeps_its_caveat():
 def test_a_stat_block_skill_carries_its_printed_mastery(mastery):
     """`Intimidate +10%` is mastery 10, parsed from the suffix and never left in
     the skill name."""
-    row = with_child_field("stat_block", ["skills", 0], "mastery", mastery)
+    row = with_child_field("stat_block", ["skills", 0, 0], "mastery", mastery)
     doc = seed_file("stat_block", [row])
     assert validator("stat_block").is_valid(doc), why("stat_block", doc)
 
 
 @pytest.mark.parametrize("mastery", [5, 30, -10, "10", None])
 def test_a_malformed_stat_block_mastery_is_rejected(mastery):
-    assert rejects("stat_block", with_child_field("stat_block", ["skills", 0], "mastery", mastery))
+    assert rejects("stat_block", with_child_field("stat_block", ["skills", 0, 0], "mastery", mastery))
 
 
 @pytest.mark.parametrize("field", ["apHead", "apArms", "apBody", "apLegs"])

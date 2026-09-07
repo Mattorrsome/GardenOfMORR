@@ -94,6 +94,70 @@ def test_an_oxford_comma_or_list_is_one_choice_group_of_three():
     ]
 
 
+# --- fix pass: explicit choice-of-N and the Great Weapon typo (story 8c) ----
+
+
+def test_great_weapon_typo_in_an_and_only_parenthetical_resolves_to_two_handed():
+    """Mummy's own `Specialist Weapon Group (Flail, Great Weapon)`
+    (Bestiary Creature Descriptions.md:1215, DEF-10) -- a source typo, the
+    AND-list branch's own variant-typo-fix gap this story closes."""
+    assert career.build_talent_group(["Specialist Weapon Group (Flail, Great Weapon)"]) == [
+        ["specialist-weapon-group-flail"],
+        ["specialist-weapon-group-two-handed"],
+    ]
+
+
+def test_choice_of_any_n_is_a_structured_explicit_choice_not_a_garbled_slug():
+    """Entertainer's own `Choice of any two: (Contortionist, Lightning
+    Reflexes, Mimic, Public Speaking, Quick Draw, Sharpshooter, Specialist
+    Weapon Group (Throwing), Trick Riding, Very Strong, Wrestling)`
+    (Careers List Core.md:131, DW-23)."""
+    option = (
+        "Choice of any two: (Contortionist, Lightning Reflexes, Mimic, Public Speaking, Quick Draw, "
+        "Sharpshooter, Specialist Weapon Group (Throwing), Trick Riding, Very Strong, Wrestling)"
+    )
+    assert career.build_talent_group([option]) == [
+        [
+            {
+                "chooseN": 2,
+                "from": [
+                    "contortionist", "lightning-reflexes", "mimic", "public-speaking", "quick-draw",
+                    "sharpshooter", "specialist-weapon-group-throwing", "trick-riding", "very-strong",
+                    "wrestling",
+                ],
+            }
+        ],
+    ]
+
+
+def test_choice_of_any_one_is_the_singular_word_form():
+    assert career.build_talent_group(["Choice of any one: (Flee!, Wrestling)"]) == [
+        [{"chooseN": 1, "from": ["flee", "wrestling"]}],
+    ]
+
+
+# --- fix pass: skill-line "plus choice of one" intro phrase (story 8c) -----
+
+
+def test_plus_choice_of_one_strips_the_intro_phrase_into_a_normal_choice_group():
+    """Entertainer's own `plus choice of one: (Animal Training, Blather,
+    Charm Animal, Hypnotism, Ride, Scale Sheer Surface, Sleight of Hand,
+    Ventriloquism)` (Careers List Core.md:130, DW-23) -- needs no schema
+    change, just the intro phrase stripped before the parenthetical is
+    parsed as an ordinary comma-separated list."""
+    option = "plus choice of one: (Animal Training, Blather, Charm Animal, Hypnotism)"
+    assert career.build_skill_option_group(option) == [
+        {"skillSlug": "animal-training", "specialisation": None},
+        {"skillSlug": "blather", "specialisation": None},
+        {"skillSlug": "charm-animal", "specialisation": None},
+        {"skillSlug": "hypnotism", "specialisation": None},
+    ]
+
+
+def test_a_bare_skill_option_group_is_still_one_element():
+    assert career.build_skill_option_group("Gossip") == [{"skillSlug": "gossip", "specialisation": None}]
+
+
 @pytest.mark.parametrize(
     "text,quantity",
     [
@@ -238,3 +302,29 @@ def test_the_real_race_table_names_the_four_corpus_consistent_races():
     lines = career.read_lines(REPO_ROOT / "Sources" / career.RACE_SOURCE_FILE)
     restrictions = career.build_race_restrictions(lines)
     assert restrictions["Agitator"] == ["Dwarf", "Halfling", "Human"]
+
+
+def test_the_real_entertainer_career_resolves_both_ad_hoc_choice_lines():
+    from registry import SlugRegistry
+
+    career_lines = career.read_lines(REPO_ROOT / "Sources" / career.SOURCE_FILE)
+    race_lines = career.read_lines(REPO_ROOT / "Sources" / career.RACE_SOURCE_FILE)
+    registry = SlugRegistry.load(REPO_ROOT / "data" / "slugs" / "registry.json")
+    rows, _ = career.build(career_lines, race_lines, "WFRPCore", registry, "2026-01-01")
+    entertainer = next(r for r in rows if r["name"] == "Entertainer")
+
+    # The skill-line "plus choice of one: (...)" is an ordinary 8-option
+    # choice group, not the bogus fused slug it used to be.
+    skill_choice = next(g for g in entertainer["skillOptions"] if len(g) == 8)
+    assert {o["skillSlug"] for o in skill_choice} == {
+        "animal-training", "blather", "charm-animal", "hypnotism", "ride",
+        "scale-sheer-surface", "sleight-of-hand", "ventriloquism",
+    }
+
+    # The talent-line "Choice of any two: (...)" is a real explicitChoiceOfN.
+    talent_choice = next(
+        g for g in entertainer["talentOptions"] if len(g) == 1 and isinstance(g[0], dict) and "chooseN" in g[0]
+    )
+    assert talent_choice[0]["chooseN"] == 2
+    assert len(talent_choice[0]["from"]) == 10
+    assert "specialist-weapon-group-throwing" in talent_choice[0]["from"]

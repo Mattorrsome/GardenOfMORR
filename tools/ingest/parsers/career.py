@@ -131,7 +131,16 @@ def _normalize_specialist_weapon_prefix(option: str) -> str:
 # with a trailing "Weapon" nowhere else in the corpus -- the real row is
 # `Specialist Weapon Group (Two-handed)` -- normalized once, here, for
 # every variant string this module ever produces.
-_VARIANT_TYPO_FIXES = {"Two-handed Weapon": "Two-handed"}
+#
+# `Mummy`'s own `Specialist Weapon Group (Flail, Great Weapon)` (Bestiary
+# Creature Descriptions.md:1215, DEF-10, story 8c) names "Great Weapon" as
+# if it were a real Specialist Weapon Group variant -- it is not (no such
+# variant exists among the twelve real ones; "Great Weapon" is itself a
+# `weapon` row and an `Equipment.md` weapon-group label). The real intent is
+# `Two-handed`, the weapon group Great Weapons themselves belong to -- a
+# source typo, fixed here exactly like every prior corpus-typo fix this
+# project has made (never in `Sources/` itself).
+_VARIANT_TYPO_FIXES = {"Two-handed Weapon": "Two-handed", "Great Weapon": "Two-handed"}
 
 
 def _fix_variant_typo(variant: str) -> str:
@@ -148,6 +157,29 @@ def build_skill_option(option: str) -> dict:
     if m:
         return {"skillSlug": slugify(m.group(1).rstrip()), "specialisation": m.group(2).strip()}
     return {"skillSlug": slugify(option), "specialisation": None}
+
+
+# Fix-pass point fix (story 8c, DW-23): `Entertainer`'s own `... Speak
+# Language (Reikspiel), plus choice of one: (Animal Training, Blather, ...,
+# Ventriloquism)` (Careers List Core.md:130) needs NO schema change at all
+# -- "choice of one" from 8 named skills is exactly what an ordinary choice
+# group already means. The original bogus `plus-choice-of-one` slug was a
+# text-parsing failure (the intro phrase was never stripped before the
+# parenthetical list), not a missing shape -- stripped here, the
+# parenthetical becomes a normal comma-separated list of skill options,
+# fanned out into this group's own alternatives.
+_SKILL_CHOICE_OF_ONE = re.compile(r"^plus choice of one:\s*\((.+)\)$")
+
+
+def build_skill_option_group(option: str) -> list[dict]:
+    """One raw skill-option string -> the resulting option(s) it expands
+    to -- almost always exactly one, EXCEPT the `plus choice of one: (...)`
+    intro phrase, which fans out into every named option in its own
+    parenthetical list."""
+    m = _SKILL_CHOICE_OF_ONE.match(option.strip())
+    if m is not None:
+        return [build_skill_option(name.strip()) for name in split_top_level(m.group(1), ",") if name.strip()]
+    return [build_skill_option(option)]
 
 
 # Fix-pass addition (post-story-8, DEF-5a): the six multi-variant talent
@@ -176,6 +208,15 @@ _WORD_TO_NUM = {
 # A single, narrowly-scoped point fix, not a general "unknown variant name
 # means wildcard" heuristic.
 _KNOWN_MISPRINTED_WILDCARDS = {("Divine Lore", "Spirits"): 1}
+
+# Fix-pass addition (story 8c, DW-23/explicitChoiceOfN): `Entertainer`'s own
+# `Choice of any two: (Contortionist, Lightning Reflexes, ..., Wrestling)`
+# (Careers List Core.md:131) names a count AND an explicit list of real
+# talents -- genuinely different from both an ordinary choice group (always
+# "pick exactly one") and `wildcardTalent` (an open-ended family, no named
+# options at all). The one occurrence in the corpus; the ten named options
+# are slugified normally, no wildcard, no further expansion.
+_EXPLICIT_CHOICE_OF_N = re.compile(r"^Choice of any (\w+):\s*\((.+)\)$")
 
 
 def _split_or_list(inner: str) -> list[str] | None:
@@ -225,7 +266,19 @@ def _expand_talent_option(option: str) -> list[list[str | dict]]:
       whole, unchanged, rather than guessed at.
     - No parenthetical, or a bare named variant (`Petty Magic (Arcane)`,
       `Dark Lore (Necromancy)`) -> one group, the option unchanged.
+    - `Choice of any N: (A, B, C, ...)` (story 8c, DW-23) -> one group
+      holding a single `{chooseN, from}` dict (`#/$defs/explicitChoiceOfN`)
+      -- N named real talents to pick N of, never a wildcard (the options
+      are explicit, not an open-ended family) and never expanded into N
+      separate mandatory picks (the printed choice is genuinely "pick N of
+      these," not "has all of these").
     """
+    explicit = _EXPLICIT_CHOICE_OF_N.match(option.strip())
+    if explicit is not None:
+        count = _WORD_TO_NUM[explicit.group(1).lower()]
+        names = [n.strip() for n in split_top_level(explicit.group(2), ",") if n.strip()]
+        return [[{"chooseN": count, "from": [slugify(n) for n in names]}]]
+
     option = _normalize_specialist_weapon_prefix(_fix_typo(option))
     m = _PAREN.match(option)
     if not m:
@@ -263,7 +316,7 @@ def _expand_talent_option(option: str) -> list[list[str | dict]]:
     if family_slug is not None:
         and_variants = [v.strip() for v in split_top_level(inner, ",") if v.strip()]
         if len(and_variants) > 1:
-            return [[f"{prefix} ({v})"] for v in and_variants]
+            return [[f"{prefix} ({_fix_variant_typo(v)})"] for v in and_variants]
     return [[option]]
 
 
@@ -527,7 +580,8 @@ def build(
         allowed_names = restriction_names.get(c["name"]) if c["type"] == "Basic" else None
         race_restriction = [race_name_to_slug[n] for n in allowed_names] if allowed_names is not None else None
         skill_options = [
-            [build_skill_option(option) for option in group] for group in split_choice_groups(c["skills_raw"])
+            [opt for option in group for opt in build_skill_option_group(option)]
+            for group in split_choice_groups(c["skills_raw"])
         ]
         talent_options = [
             resolved_group

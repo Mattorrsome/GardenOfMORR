@@ -6564,6 +6564,41 @@
       "name": "Mindless (Nightmares)",
       "book": "OWB",
       "issued": "2026-09-05"
+    },
+    {
+      "slug": "choppa",
+      "family": "weapon",
+      "name": "Choppa",
+      "book": "OWB",
+      "issued": "2026-09-07"
+    },
+    {
+      "slug": "warplock-jezzail",
+      "family": "weapon",
+      "name": "Warplock Jezzail",
+      "book": "OWB",
+      "issued": "2026-09-07"
+    },
+    {
+      "slug": "warplock-pistol",
+      "family": "weapon",
+      "name": "Warplock Pistol",
+      "book": "OWB",
+      "issued": "2026-09-07"
+    },
+    {
+      "slug": "owb:wight-blade",
+      "family": "weapon",
+      "name": "Wight Blade",
+      "book": "OWB",
+      "issued": "2026-09-07"
+    },
+    {
+      "slug": "owb:horn",
+      "family": "weapon",
+      "name": "Horn",
+      "book": "OWB",
+      "issued": "2026-09-07"
     }
   ],
   "tombstones": []

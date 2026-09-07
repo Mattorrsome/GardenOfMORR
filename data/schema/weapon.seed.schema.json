@@ -71,8 +71,11 @@
           "minLength": 1
         },
         "encumbrance": {
-          "description": "Encumbrance as printed.",
-          "type": "integer",
+          "description": "Encumbrance as printed. Null where the weapon is racial equipment or a unique magic item the book never assigns an encumbrance to at all (fix-pass addition, post-story-8b's first pass) -- an Orc's Choppa, a Wight's own Wight Blade, a Unicorn's Horn. Not the same null as \"the book prints a dash\": those still exist nowhere in this corpus for encumbrance specifically.",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         },
         "groupName": {
@@ -104,8 +107,11 @@
           "minLength": 1
         },
         "availability": {
-          "description": "As printed (Common, Plentiful, Scarce, Rare, Exotic). data-model.md does not enumerate the rungs, so neither does this -- a sourcebook adding one stays a data edit.",
-          "type": "string",
+          "description": "As printed (Common, Plentiful, Scarce, Rare, Exotic), or null where the weapon is not commercially available at all (fix-pass addition, post-story-8b's first pass) -- racial equipment (Choppa) and unique named magic weapons (Wight Blade, Unicorn's Horn) are never sold, so no availability rung applies, not merely an unprinted one.",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1,
           "pattern": "^[A-Z][^\\s]*( [^\\s]+)*$"
         },

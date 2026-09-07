@@ -297,6 +297,85 @@ def build_weapons(
     return rows
 
 
+# --- Hand-authored additions (story 8c, DW-26/DEF-8/DEF-9): weapons the real
+# Equipment.md catalog never itemises at all -- no Cost/Enc/Availability table
+# row exists for any of the five -- but each has enough mechanical text
+# elsewhere in the corpus to author a real row from directly, the same
+# "hand-authored, through the registry like every other row" posture story
+# 8b's six `random_table` AP-x rows already established (Code Map/Intent).
+#
+# `Wight Blade`/`Horn` each name-collide bare with an already-committed
+# `special_rule` slug (their own `*Wight Blade:*`/`*Horn:*` bullets), so
+# `registry.assign_all` -- correctly, per AD-4/AD-5 -- gives each `weapon` row
+# the book-qualified form (`owb:wight-blade`/`owb:horn`) instead of the bare
+# name. This is not a defect to work around here: `build-rulesdb/loader.py`'s
+# `resolve()` now retries a `stat_block` weapon reference book-qualified
+# (using the stat block's own `sourceBook`) before giving up, which is the
+# fix, not a special case in the parser -- any future cross-family bare-slug
+# collision resolves the same way, not just this pair.
+_HAND_AUTHORED_BASE_NAMES = ("Hochland Long Rifle", "Pistol")
+
+
+def build_hand_authored_weapons(existing_rows: list[dict], registry: SlugRegistry, issued: str) -> list[dict]:
+    """`Choppa` (Bestiary Creature Descriptions.md:1356): an Orc's own
+    weapon, never a priced catalog item -- `cost`/`encumbrance`/
+    `availability` all null. Its round-dependent `SB+1`-then-`SB` damage and
+    the non-Orc `Slow` penalty are already fully captured in the
+    deduplicated `*Choppas:*` special_rule text a stat block's weapon
+    reference resolves to -- this row carries only the steady-state `SB`
+    damage every other weapon row's own `damageFormula` holds.
+
+    `Warplock Jezzail`/`Warplock Pistol` (`:1618`): *"Treat the Warplock
+    Jezzail as a Hochland Long Rifle with Damage 5. Treat the Warplock
+    Pistol as a Pistol with Damage 5 and Range 10/20."* Every other stat
+    copied from the named real catalog row, overriding only what the text
+    names.
+
+    `Wight Blade` (`:2397-2408`, Wight's own `*Wight Blade:*` bullet):
+    unpriced (a Wight's own weapon, never sold), `SB+2` -- the printed,
+    unconditional damage value; the double-Critical-Hit-roll and
+    counts-as-a-hand-weapon-for-anyone-else nuances stay in the special_rule
+    text, the same posture as `Choppa`'s round-dependent bonus.
+
+    `Horn` (`:2042-2052`, Unicorn's own `*Horn:*` bullet): unpriced, `SB` --
+    the Unicorn also carries the `Natural Weapons` talent, so `SB` is its
+    already-established unarmed baseline; the charge-only `SB+1` and Impact
+    Quality bonus stays in the special_rule text, not encoded as a static
+    `damageFormula` no other weapon row's shape could hold either.
+
+    All five `sourceBook: OWB` (none are `Equipment.md`'s own WFRPCore
+    tables)."""
+    by_name = {r["name"]: r for r in existing_rows}
+    hochland = by_name[_HAND_AUTHORED_BASE_NAMES[0]]
+    pistol = by_name[_HAND_AUTHORED_BASE_NAMES[1]]
+
+    def _derived(base: dict, name: str, **overrides) -> dict:
+        row = {k: v for k, v in base.items() if k not in ("slug", "name", "sourceBook")}
+        row["name"] = name
+        row["sourceBook"] = "OWB"
+        row.update(overrides)
+        return row
+
+    def _unpriced(name: str, damage_formula: str) -> dict:
+        return {
+            "name": name, "class": "Melee", "cost": None, "encumbrance": None,
+            "groupName": "Ordinary", "damageFormula": damage_formula, "range": None, "reload": None,
+            "availability": None, "twoHanded": False, "qualities": [], "sourceBook": "OWB",
+        }
+
+    raw = [
+        _unpriced("Choppa", "SB"),
+        _derived(hochland, "Warplock Jezzail", damageFormula="5"),
+        _derived(pistol, "Warplock Pistol", damageFormula="5", range="10/20"),
+        _unpriced("Wight Blade", "SB+2"),
+        _unpriced("Horn", "SB"),
+    ]
+
+    asks = [Ask(family=WEAPON_FAMILY, book="OWB", name=w["name"], candidate_slug=slugify(w["name"])) for w in raw]
+    slugs = registry.assign_all(asks, issued)
+    return [{**w, "slug": slug} for w, slug in zip(raw, slugs)]
+
+
 # --- Armour (Table 5-6 only) -------------------------------------------------
 
 _ARMOUR_HEADING = "##### Table 5-6: Advanced Armour"

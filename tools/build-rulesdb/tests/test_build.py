@@ -256,8 +256,8 @@ def test_the_wildcard_check_constraint_rejects_both_null_and_both_set(tmp_path):
 def test_stat_block_weapon_and_talent_group_index_is_reconstructed_from_position(tmp_path):
     corpus = deep_copy_corpus()
     corpus["stat_block"]["rows"][0]["weapons"] = [
-        [{"weaponSlug": "hand-weapon", "note": None}],
-        [{"weaponSlug": "hand-weapon", "note": "second"}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "second"}],
     ]
     seed_dir = write_seed_dir(tmp_path, corpus)
     out_path = tmp_path / "rules.sqlite"
@@ -290,6 +290,128 @@ def test_stat_block_talent_parameter_loads(tmp_path):
             "JOIN StatBlock sb ON sb.Id = sbt.StatBlockId WHERE sb.Slug = 'johann-schmidt'"
         ).fetchone()
         assert row == (0, 3)
+    finally:
+        conn.close()
+
+
+# --- story 8c additions: skills GroupIndex, weapon Quantity, nullable ------
+# --- Weapon columns, and explicitChoiceOfN/ChooseN -------------------------
+
+
+def test_stat_block_skill_group_index_is_reconstructed_from_position(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["stat_block"]["rows"][0]["skills"] = [
+        [
+            {"skillSlug": "gossip", "specialisation": None, "mastery": 0},
+            {"skillSlug": "gossip", "specialisation": "History", "mastery": 0},
+        ],
+    ]
+    corpus["skill"]["rows"][0]["isGrouped"] = True
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        rows = conn.execute(
+            "SELECT sbs.GroupIndex, sbs.Specialisation FROM StatBlockSkill sbs "
+            "JOIN StatBlock sb ON sb.Id = sbs.StatBlockId WHERE sb.Slug = 'johann-schmidt' ORDER BY sbs.Specialisation"
+        ).fetchall()
+        assert rows == [(0, "History"), (0, None)] or rows == [(0, None), (0, "History")]
+        assert {r[0] for r in rows} == {0}
+    finally:
+        conn.close()
+
+
+def test_stat_block_weapon_quantity_loads(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["stat_block"]["rows"][0]["weapons"] = [[{"weaponSlug": "hand-weapon", "quantity": 2, "note": None}]]
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        row = conn.execute(
+            "SELECT sbw.Quantity FROM StatBlockWeapon sbw JOIN StatBlock sb ON sb.Id = sbw.StatBlockId "
+            "WHERE sb.Slug = 'johann-schmidt'"
+        ).fetchone()
+        assert row == (2,)
+    finally:
+        conn.close()
+
+
+def test_weapon_encumbrance_and_availability_are_nullable(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["weapon"]["rows"][0]["encumbrance"] = None
+    corpus["weapon"]["rows"][0]["availability"] = None
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        row = conn.execute("SELECT Encumbrance, Availability FROM Weapon WHERE Slug = 'hand-weapon'").fetchone()
+        assert row == (None, None)
+    finally:
+        conn.close()
+
+
+def test_an_explicit_choice_of_n_talent_option_loads_with_its_from_child_rows(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["career"]["rows"][0]["talentOptions"] = [
+        [{"chooseN": 2, "from": ["coolheaded", "street-fighting"]}],
+    ]
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        option = conn.execute(
+            "SELECT Id, TalentId, WildcardFamily, WildcardCount, ChooseN FROM CareerTalentOption "
+            "WHERE ChooseN IS NOT NULL"
+        ).fetchone()
+        assert option[1:] == (None, None, None, 2)
+        from_rows = conn.execute(
+            "SELECT TalentId FROM CareerTalentOptionFrom WHERE CareerTalentOptionId = ?", (option[0],)
+        ).fetchall()
+        assert len(from_rows) == 2
+    finally:
+        conn.close()
+
+
+def test_the_talent_option_check_constraint_extends_to_choosen(tmp_path):
+    """Exactly one of TalentId, the wildcard pair, or ChooseN must be
+    non-null (story 8c: the CHECK extended, not replaced)."""
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        career_id = conn.execute("SELECT Id FROM Career WHERE Slug = 'outlaw'").fetchone()[0]
+        talent_id = conn.execute("SELECT Id FROM Talent WHERE Slug = 'coolheaded'").fetchone()[0]
+        # TalentId set alongside ChooseN: rejected.
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO CareerTalentOption (CareerId, GroupIndex, TalentId, WildcardFamily, WildcardCount, ChooseN) "
+                "VALUES (?,?,?,NULL,NULL,?)",
+                (career_id, 0, talent_id, 2),
+            )
+        # ChooseN alongside the wildcard pair: rejected.
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO CareerTalentOption (CareerId, GroupIndex, TalentId, WildcardFamily, WildcardCount, ChooseN) "
+                "VALUES (?,?,NULL,?,?,?)",
+                (career_id, 0, "lesser-magic", 2, 2),
+            )
     finally:
         conn.close()
 

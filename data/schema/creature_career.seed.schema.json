@@ -152,15 +152,45 @@
         }
       }
     },
+    "explicitChoiceOfN": {
+      "title": "Pick N of these specific named talents",
+      "description": "Fix-pass addition (post-story-8b's first pass): same shape as `career.seed.schema.json`'s def of the same name, carried here for the same reason `wildcardTalent` is -- the two seed families are independent by design. Unused in the current corpus (the one real occurrence, `Entertainer`, is a `career`), kept for parity.",
+      "type": "object",
+      "required": [
+        "chooseN",
+        "from"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "chooseN": {
+          "description": "How many of `from` to pick, as printed.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "from": {
+          "description": "The specific named talents to choose from, as printed.",
+          "type": "array",
+          "items": {
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        }
+      }
+    },
     "talentChoice": {
       "title": "One option inside a talent choice group",
-      "description": "Either a specific `talent` slug, or an open-ended wildcard (`#/$defs/wildcardTalent`).",
+      "description": "A specific `talent` slug, an open-ended wildcard (`#/$defs/wildcardTalent`), or a pick-N-of-an-explicit-list construct (`#/$defs/explicitChoiceOfN`).",
       "anyOf": [
         {
           "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
         },
         {
           "$ref": "#/$defs/wildcardTalent"
+        },
+        {
+          "$ref": "#/$defs/explicitChoiceOfN"
         }
       ]
     },

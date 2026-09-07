@@ -152,15 +152,45 @@
         }
       }
     },
+    "explicitChoiceOfN": {
+      "title": "Pick N of these specific named talents",
+      "description": "Fix-pass addition (post-story-8b's first pass): `Entertainer`'s own `Choice of any two: (Contortionist, Lightning Reflexes, ...)` names N and an explicit list of real talents -- genuinely different from a normal choice group (which always means \"pick exactly one\") and from `#/$defs/wildcardTalent` (which names no specific options at all, only an open-ended family). `from` holds real `talent` slugs directly, never a nested wildcard or a further `explicitChoiceOfN` -- the one occurrence in the corpus needs no more nesting than this.",
+      "type": "object",
+      "required": [
+        "chooseN",
+        "from"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "chooseN": {
+          "description": "How many of `from` to pick, as printed (`any two` -> 2).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "from": {
+          "description": "The specific named talents to choose from, as printed.",
+          "type": "array",
+          "items": {
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        }
+      }
+    },
     "talentChoice": {
       "title": "One option inside a talent choice group",
-      "description": "Either a specific `talent` slug, or an open-ended wildcard (`#/$defs/wildcardTalent`) -- the two are mutually exclusive shapes, never conflated.",
+      "description": "A specific `talent` slug, an open-ended wildcard (`#/$defs/wildcardTalent`), or a pick-N-of-an-explicit-list construct (`#/$defs/explicitChoiceOfN`) -- the three are mutually exclusive shapes, never conflated.",
       "anyOf": [
         {
           "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
         },
         {
           "$ref": "#/$defs/wildcardTalent"
+        },
+        {
+          "$ref": "#/$defs/explicitChoiceOfN"
         }
       ]
     },

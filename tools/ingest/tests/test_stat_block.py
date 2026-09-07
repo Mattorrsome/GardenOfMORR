@@ -332,19 +332,19 @@ def test_a_trailing_mastery_after_a_closed_parenthetical_still_resolves():
 def test_weapons_split_on_semicolon_comma_and_the_word_and_a_top_level_or_is_a_group():
     weapons = stat_block.build_weapons("Demilance or Hand Weapon; Shield or 2 Throwing Axes; Hooves; Horns (SB-1 Damage)")
     assert weapons == [
-        [{"weaponSlug": "demilance", "note": None}, {"weaponSlug": "hand-weapon", "note": None}],
-        [{"weaponSlug": "shield", "note": None}, {"weaponSlug": "2-throwing-axes", "note": None}],
-        [{"weaponSlug": "hand-weapon", "note": "Hooves"}],
-        [{"weaponSlug": "hand-weapon", "note": "Horns (SB-1 Damage)"}],
+        [{"weaponSlug": "demilance", "quantity": None, "note": None}, {"weaponSlug": "hand-weapon", "quantity": None, "note": None}],
+        [{"weaponSlug": "shield", "quantity": None, "note": None}, {"weaponSlug": "throwing-axe-hammer", "quantity": 2, "note": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Hooves"}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Horns (SB-1 Damage)"}],
     ]
 
 
 def test_weapons_oxford_comma_and_is_handled():
     weapons = stat_block.build_weapons("Crossbow, Hand Weapon (Sword), and Shield")
     assert weapons == [
-        [{"weaponSlug": "crossbow", "note": None}],
-        [{"weaponSlug": "hand-weapon", "note": "Sword"}],
-        [{"weaponSlug": "shield", "note": None}],
+        [{"weaponSlug": "crossbow", "quantity": None, "note": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Sword"}],
+        [{"weaponSlug": "shield", "quantity": None, "note": None}],
     ]
 
 
@@ -354,7 +354,7 @@ def test_weapons_none_is_the_empty_array():
 
 def test_a_weapon_choice_group_reuses_split_top_level_hand_weapon_or_shield():
     assert stat_block.build_weapons("Hand Weapon or Shield") == [
-        [{"weaponSlug": "hand-weapon", "note": None}, {"weaponSlug": "shield", "note": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": None}, {"weaponSlug": "shield", "quantity": None, "note": None}],
     ]
 
 
@@ -363,8 +363,8 @@ def test_short_bow_two_words_resolves_to_the_real_one_word_catalog_slug():
     unresolved weapon reference this pass could still reach: Goblin and
     Hobgoblin each print `Short bow`/`Short Bow`; the real catalog row
     (Equipment.md) is the one word `Shortbow`."""
-    assert stat_block.build_weapon("Short bow") == {"weaponSlug": "shortbow", "note": None}
-    assert stat_block.build_weapon("Short Bow") == {"weaponSlug": "shortbow", "note": None}
+    assert stat_block.build_weapon("Short bow") == {"weaponSlug": "shortbow", "quantity": None, "note": None}
+    assert stat_block.build_weapon("Short Bow") == {"weaponSlug": "shortbow", "quantity": None, "note": None}
 
 
 # --- natural weapons resolve to Hand Weapon, flavour folded into note ------
@@ -372,17 +372,19 @@ def test_short_bow_two_words_resolves_to_the_real_one_word_catalog_slug():
 
 
 def test_a_bare_natural_weapon_flavour_resolves_to_hand_weapon():
-    assert stat_block.build_weapon("Claws") == {"weaponSlug": "hand-weapon", "note": "Claws"}
-    assert stat_block.build_weapon("Unarmed") == {"weaponSlug": "hand-weapon", "note": "Unarmed"}
+    assert stat_block.build_weapon("Claws") == {"weaponSlug": "hand-weapon", "quantity": None, "note": "Claws"}
+    assert stat_block.build_weapon("Unarmed") == {"weaponSlug": "hand-weapon", "quantity": None, "note": "Unarmed"}
     assert stat_block.build_weapon("Various Natural Weapons") == {
-        "weaponSlug": "hand-weapon", "note": "Various Natural Weapons",
+        "weaponSlug": "hand-weapon", "quantity": None, "note": "Various Natural Weapons",
     }
 
 
 def test_a_natural_weapon_flavour_with_a_printed_override_keeps_it_in_note():
-    assert stat_block.build_weapon("Horns (SB Damage)") == {"weaponSlug": "hand-weapon", "note": "Horns (SB Damage)"}
+    assert stat_block.build_weapon("Horns (SB Damage)") == {
+        "weaponSlug": "hand-weapon", "quantity": None, "note": "Horns (SB Damage)",
+    }
     assert stat_block.build_weapon("Horns (SB-1 Damage)") == {
-        "weaponSlug": "hand-weapon", "note": "Horns (SB-1 Damage)",
+        "weaponSlug": "hand-weapon", "quantity": None, "note": "Horns (SB-1 Damage)",
     }
 
 
@@ -391,7 +393,59 @@ def test_wight_blade_is_excluded_from_natural_weapon_folding():
     Descriptions.md:2402): a distinct named weapon, not a body-part
     flavour -- left as its own unresolved candidate slug rather than
     folded into Hand Weapon."""
-    assert stat_block.build_weapon("Wight Blade") == {"weaponSlug": "wight-blade", "note": None}
+    assert stat_block.build_weapon("Wight Blade") == {"weaponSlug": "wight-blade", "quantity": None, "note": None}
+
+
+# --- weapon quantity (DW-25, story 8c) --------------------------------------
+
+
+def test_a_leading_digit_count_strips_into_quantity():
+    assert stat_block.build_weapon("2 Javelins") == {"weaponSlug": "javelin", "quantity": 2, "note": None}
+    assert stat_block.build_weapon("2 Hand Weapons") == {"weaponSlug": "hand-weapon", "quantity": 2, "note": None}
+    assert stat_block.build_weapon("2 Warplock Pistols") == {
+        "weaponSlug": "warplock-pistol", "quantity": 2, "note": None,
+    }
+
+
+def test_the_ordinal_word_second_means_quantity_two():
+    """Hobgoblin's own `second Hand Weapon` (Bestiary Creature
+    Descriptions.md:1089) -- a second one carried alongside the first, i.e.
+    two total."""
+    assert stat_block.build_weapon("second Hand Weapon") == {
+        "weaponSlug": "hand-weapon", "quantity": 2, "note": None,
+    }
+
+
+def test_no_leading_count_is_quantity_none():
+    assert stat_block.build_weapon("Hand Weapon") == {"weaponSlug": "hand-weapon", "quantity": None, "note": None}
+
+
+# --- weapon aliases: naming variants of existing catalog rows (DW-26) ------
+
+
+def test_throwing_stars_and_star_alias_to_the_real_combined_catalog_row():
+    assert stat_block.build_weapon("Throwing Stars") == {
+        "weaponSlug": "throwing-dagger-star", "quantity": None, "note": None,
+    }
+    assert stat_block.build_weapon("Throwing Star") == {
+        "weaponSlug": "throwing-dagger-star", "quantity": None, "note": None,
+    }
+
+
+def test_knuckle_dusters_aliases_to_the_real_combined_catalog_row():
+    assert stat_block.build_weapon("Knuckle-dusters") == {
+        "weaponSlug": "gauntlet-knuckle-duster", "quantity": None, "note": None,
+    }
+
+
+# --- bare Spear defaults to the melee catalog row (DW-27) -------------------
+
+
+def test_bare_spear_defaults_to_spear_melee():
+    """Every other bare weapon name on a stat block's `Weapons:` line names
+    a wielded weapon, never a thrown one -- a deliberate, spec-confirmed
+    default (story 8c), not an unresolved ambiguity."""
+    assert stat_block.build_weapon("Spear") == {"weaponSlug": "spear-melee", "quantity": None, "note": None}
 
 
 # --- talents: choice groups + Scales parameter (fix-pass addition) ---------
@@ -432,6 +486,50 @@ def test_talents_none_is_the_empty_array():
     assert stat_block.build_talents("None") == []
 
 
+# --- Mummy's Great Weapon -> Two-handed typo (DEF-10, story 8c) -----------
+
+
+def test_mummys_great_weapon_typo_resolves_to_the_real_two_handed_variant():
+    """`Specialist Weapon Group (Flail, Great Weapon)` (Bestiary Creature
+    Descriptions.md:1215) -- a source typo, corrected in the shared
+    talent-parenthetical-expansion machinery (`career.py`'s
+    `_VARIANT_TYPO_FIXES`), not `Sources/` itself."""
+    talents = stat_block.build_talents("Specialist Weapon Group (Flail, Great Weapon)")
+    assert talents == [
+        [{"talentSlug": "specialist-weapon-group-flail", "parameter": None}],
+        [{"talentSlug": "specialist-weapon-group-two-handed", "parameter": None}],
+    ]
+
+
+def test_the_real_mummy_row_resolves_the_great_weapon_typo():
+    rows, _ = _build()
+    mummy = next(r for r in rows if r["name"] == "Mummy")
+    talent_slugs = {group[0]["talentSlug"] for group in mummy["talents"] if len(group) == 1}
+    assert "specialist-weapon-group-two-handed" in talent_slugs
+    assert "specialist-weapon-group-great-weapon" not in talent_slugs
+
+
+# --- hand-authored weapon rows: Choppa, Warplock Jezzail/Pistol (DW-26) ----
+
+
+def test_the_real_choppa_references_resolve():
+    rows, _ = _build()
+    black_orc = next(r for r in rows if r["name"] == "Black Orc")
+    weapon_slugs = {opt["weaponSlug"] for group in black_orc["weapons"] for opt in group}
+    assert "choppa" in weapon_slugs
+
+
+def test_the_real_warplock_jezzail_and_pistol_references_resolve():
+    rows, _ = _build()
+    skirmisher = next(r for r in rows if r["name"] == "Clan Skryre Skirmisher")
+    weapon_slugs = {opt["weaponSlug"] for group in skirmisher["weapons"] for opt in group}
+    assert "warplock-jezzail" in weapon_slugs
+    assert "warplock-pistol" in weapon_slugs
+    pistol_group = next(g for g in skirmisher["weapons"] if any(o["weaponSlug"] == "warplock-pistol" for o in g))
+    pistol_opt = next(o for o in pistol_group if o["weaponSlug"] == "warplock-pistol")
+    assert pistol_opt["quantity"] == 2
+
+
 # --- point fixes (DEF-6) ------------------------------------------------
 
 
@@ -455,7 +553,9 @@ def test_stouthearted_one_word_resolves_to_the_hyphenated_real_slug():
 def test_night_vision_moves_from_skills_to_talents_on_the_real_corpus():
     rows, _ = _build()
     daemonette = next(r for r in rows if r["name"] == "Daemonettes of Slaanesh")
-    assert not any(s["skillSlug"] == "night-vision" for s in daemonette["skills"])
+    assert not any(
+        len(group) == 1 and group[0]["skillSlug"] == "night-vision" for group in daemonette["skills"]
+    )
     assert any(
         len(group) == 1 and group[0]["talentSlug"] == "night-vision" for group in daemonette["talents"]
     )
@@ -467,5 +567,40 @@ def test_night_vision_moves_from_skills_to_talents_on_the_real_corpus():
 def test_a_literal_duplicate_skill_in_the_real_corpus_is_deduplicated():
     rows, _ = _build()
     black_orc = next(r for r in rows if r["name"] == "Black Orc")
-    swim_entries = [s for s in black_orc["skills"] if s["skillSlug"] == "swim"]
-    assert len(swim_entries) == 1  # source prints "Swim" twice on this line
+    swim_groups = [g for g in black_orc["skills"] if len(g) == 1 and g[0]["skillSlug"] == "swim"]
+    assert len(swim_groups) == 1  # source prints "Swim" twice on this line
+
+
+# --- skills: choice groups (fix-pass addition, DW-28, story 8c) ------------
+
+
+def test_skills_choice_group_ride_or_swim():
+    assert stat_block.build_skills("Ride or Swim") == [
+        [
+            {"skillSlug": "ride", "specialisation": None, "mastery": 0},
+            {"skillSlug": "swim", "specialisation": None, "mastery": 0},
+        ],
+    ]
+
+
+def test_skills_a_bare_skill_is_its_own_single_element_mandatory_group():
+    assert stat_block.build_skills("Gossip") == [[{"skillSlug": "gossip", "specialisation": None, "mastery": 0}]]
+
+
+def test_skills_none_is_the_empty_array():
+    assert stat_block.build_skills("None") == []
+
+
+def test_the_real_corpus_resolves_every_skill_level_or_reference():
+    """`Ride or Swim`/`Ride +10% or Sail +10%`/`Scale Sheer Surface or
+    Swim` (DW-28's own named references) each become a real two-option
+    group once `skills` gains the choice-group shape."""
+    rows, _ = _build()
+    goblin = next(r for r in rows if r["name"] == "Goblin and Night Goblin")
+    ride_or_swim = next(g for g in goblin["skills"] if len(g) == 2 and {o["skillSlug"] for o in g} == {"ride", "swim"})
+    assert len(ride_or_swim) == 2
+    marauder = next(r for r in rows if r["name"] == "Chaos Marauder")
+    ride_or_sail = next(
+        g for g in marauder["skills"] if len(g) == 2 and {o["skillSlug"] for o in g} == {"ride", "sail"}
+    )
+    assert all(o["mastery"] == 10 for o in ride_or_sail)
