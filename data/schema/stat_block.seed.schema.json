@@ -150,13 +150,23 @@
       "type": "object",
       "required": [
         "weaponSlug",
-        "note"
+        "note",
+        "quantity"
       ],
       "additionalProperties": false,
       "properties": {
         "weaponSlug": {
           "description": "A `weapon` row's slug -- book-qualified if that weapon lost an AD-4 contest.",
           "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "quantity": {
+          "description": "How many the profile prints carrying (fix-pass addition, post-story-8b's first pass) -- `2 Javelins` is `quantity: 2`; null where the profile prints the weapon without a leading count, the same null-is-not-1 rule `career.trappingOption.quantity` already uses.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
         },
         "note": {
           "description": "The printed qualifier, verbatim, or null where the profile prints the weapon bare.",
@@ -386,10 +396,17 @@
           "$ref": "#/$defs/characteristics"
         },
         "skills": {
-          "description": "The `Skills:` line. A child collection with its parent key dropped: nesting says which stat block these belong to, so no `statBlockId` appears.",
+          "description": "The `Skills:` line, as choice groups of `#/$defs/skill` (fix-pass addition, post-story-8b's first pass -- `DW-28`) -- most printed skills are their own single-element mandatory group; a printed `Ride or Swim` is a real two-option group. A child collection with its parent key dropped: nesting says which stat block these belong to, so no `statBlockId` appears.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/skill"
+            "title": "One choice group",
+            "description": "The options in one group -- pick exactly one (or, read descriptively for a fixed creature, has exactly one). Never empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/skill"
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "uniqueItems": true
         },

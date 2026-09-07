@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import provenance  # noqa: E402
 from parsers import equipment  # noqa: E402
-from registry import SlugRegistry  # noqa: E402
+from registry import Ask, SlugRegistry  # noqa: E402
 
 _REGISTRY_DOC = {"precedence": {"WFRPCore": 0, "OWB": 10, "NDM": 20}, "assignments": [], "tombstones": []}
 
@@ -141,6 +141,108 @@ def test_the_real_corpus_yields_38_kept_weapon_rows():
     _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
     rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
     assert len(rows) == 38
+
+
+# --- hand-authored additions: Choppa, Warplock Jezzail/Pistol (story 8c) ---
+
+
+def test_hand_authored_weapons_yields_five_owb_rows():
+    registry = _fresh_registry()
+    _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    base_rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    rows = equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")
+    assert len(rows) == 5
+    assert all(r["sourceBook"] == "OWB" for r in rows)
+    by_name = {r["name"]: r for r in rows}
+    assert set(by_name) == {"Choppa", "Warplock Jezzail", "Warplock Pistol", "Wight Blade", "Horn"}
+
+
+def test_choppa_is_unpriced_racial_equipment():
+    registry = _fresh_registry()
+    _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    base_rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    rows = equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")
+    choppa = next(r for r in rows if r["name"] == "Choppa")
+    assert choppa["class"] == "Melee"
+    assert choppa["damageFormula"] == "SB"
+    assert choppa["cost"] is None
+    assert choppa["encumbrance"] is None
+    assert choppa["availability"] is None
+    assert choppa["groupName"] == "Ordinary"
+    assert choppa["qualities"] == []
+
+
+def test_wight_blade_and_horn_are_unpriced_with_their_printed_damage():
+    """`Bestiary Creature Descriptions.md:2397-2408` (Wight Blade, `SB+2`,
+    unconditional) and `:2042-2052` (Unicorn's Horn, `SB` -- the Natural
+    Weapons baseline; the charge-only `SB+1`/Impact bonus stays in the
+    special_rule text). Both name-collide bare with an already-committed
+    `special_rule` slug (DEF-8/DEF-9), so `registry.assign_all` book-
+    qualifies them -- `build-rulesdb/loader.py`'s `resolve()` retries
+    book-qualified for exactly this reason, not this parser."""
+    registry = _fresh_registry()
+    _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    base_rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    rows = equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")
+    by_name = {r["name"]: r for r in rows}
+    wight_blade, horn = by_name["Wight Blade"], by_name["Horn"]
+    for row in (wight_blade, horn):
+        assert row["class"] == "Melee"
+        assert row["cost"] is None
+        assert row["encumbrance"] is None
+        assert row["availability"] is None
+    assert wight_blade["damageFormula"] == "SB+2"
+    assert horn["damageFormula"] == "SB"
+
+
+def test_wight_blade_loses_the_bare_slug_contest_to_an_existing_special_rule():
+    """Against a fresh registry alone (no prior history), `Wight Blade`
+    genuinely gets the bare slug -- nothing else has claimed it yet. The
+    real corpus's `special_rule` family already committed `wight-blade`
+    bare in an earlier ingest run, and the registry never reassigns a
+    committed bare slug (AD-4/AD-5): pre-seed that one fact directly,
+    rather than depending on incidental real-registry state or family
+    processing order within a single run, to prove the book-qualification
+    this story's `build-rulesdb/loader.py` fallback exists to handle."""
+    registry = _fresh_registry()
+    registry.assign_all(
+        [Ask(family="special_rule", book="OWB", name="Wight Blade", candidate_slug="wight-blade")], "2026-01-01"
+    )
+    _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    base_rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    rows = equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")
+    wight_blade = next(r for r in rows if r["name"] == "Wight Blade")
+    assert wight_blade["slug"] == "owb:wight-blade"
+
+
+def test_warplock_jezzail_and_pistol_copy_their_named_base_row():
+    """`Bestiary Creature Descriptions.md:1618`: "Treat the Warplock
+    Jezzail as a Hochland Long Rifle with Damage 5. Treat the Warplock
+    Pistol as a Pistol with Damage 5 and Range 10/20." -- every other stat
+    copied verbatim from the real base row."""
+    registry = _fresh_registry()
+    _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    base_rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    by_name = {r["name"]: r for r in base_rows}
+    hochland, pistol = by_name["Hochland Long Rifle"], by_name["Pistol"]
+
+    rows = equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")
+    jezzail_row = next(r for r in rows if r["name"] == "Warplock Jezzail")
+    pistol_row = next(r for r in rows if r["name"] == "Warplock Pistol")
+
+    assert jezzail_row["damageFormula"] == "5"
+    assert jezzail_row["range"] == hochland["range"]
+    assert jezzail_row["cost"] == hochland["cost"]
+    assert jezzail_row["encumbrance"] == hochland["encumbrance"]
+    assert jezzail_row["groupName"] == hochland["groupName"]
+    assert jezzail_row["qualities"] == hochland["qualities"]
+
+    assert pistol_row["damageFormula"] == "5"
+    assert pistol_row["range"] == "10/20"
+    assert pistol_row["cost"] == pistol["cost"]
+    assert pistol_row["encumbrance"] == pistol["encumbrance"]
+    assert pistol_row["groupName"] == pistol["groupName"]
+    assert pistol_row["qualities"] == pistol["qualities"]
 
 
 # --- armour ----------------------------------------------------------------

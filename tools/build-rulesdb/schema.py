@@ -31,6 +31,21 @@ printed number). ``CareerTalentOption``/``CreatureCareerTalentOption``'s
 exactly one of ``TalentId`` or ``(WildcardFamily, WildcardCount)`` is
 non-null -- a wildcard option (`` `Lesser Magic (any two)` ``) has no
 specific talent to point at by definition.
+
+**Story 8c additions (full convergence, matching the four further seed
+schema changes).** ``StatBlockSkill`` gains ``GroupIndex`` -- ``skills``
+became a choice group the same way ``weapons``/``talents`` already are
+(DW-28). ``StatBlockWeapon`` gains a nullable ``Quantity`` (``2
+Javelins``'s printed count, DW-25). ``Weapon.Encumbrance``/
+``Weapon.Availability`` become nullable -- null means "not commercially
+available at all" (racial/unique items: ``Choppa``), a different null from
+"the book prints a dash" (never true for these two fields elsewhere in the
+corpus). ``CareerTalentOption``/``CreatureCareerTalentOption`` gain a
+nullable ``ChooseN`` plus a sibling child table (``CareerTalentOptionFrom``/
+``CreatureCareerTalentOptionFrom``, one row per slug in an
+``explicitChoiceOfN``'s ``from`` list, the same one-row-per-item convention
+every other child table here already uses) -- the ``CHECK`` extends to
+exactly one of ``TalentId``, the wildcard pair, or ``ChooseN`` is non-null.
 """
 
 from __future__ import annotations
@@ -91,12 +106,12 @@ CREATE TABLE Weapon (
     Name TEXT NOT NULL,
     Class TEXT NOT NULL,
     Cost TEXT,
-    Encumbrance INTEGER NOT NULL,
+    Encumbrance INTEGER,
     GroupName TEXT NOT NULL,
     DamageFormula TEXT NOT NULL,
     Range TEXT,
     Reload TEXT,
-    Availability TEXT NOT NULL,
+    Availability TEXT,
     TwoHanded INTEGER NOT NULL,
     SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
 );
@@ -198,11 +213,20 @@ CREATE TABLE CareerTalentOption (
     TalentId INTEGER REFERENCES Talent(Id),
     WildcardFamily TEXT,
     WildcardCount INTEGER,
+    ChooseN INTEGER,
     CHECK (
-        (TalentId IS NOT NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL)
+        (TalentId IS NOT NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL AND ChooseN IS NULL)
         OR
-        (TalentId IS NULL AND WildcardFamily IS NOT NULL AND WildcardCount IS NOT NULL)
+        (TalentId IS NULL AND WildcardFamily IS NOT NULL AND WildcardCount IS NOT NULL AND ChooseN IS NULL)
+        OR
+        (TalentId IS NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL AND ChooseN IS NOT NULL)
     )
+);
+
+CREATE TABLE CareerTalentOptionFrom (
+    Id INTEGER PRIMARY KEY,
+    CareerTalentOptionId INTEGER NOT NULL REFERENCES CareerTalentOption(Id),
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
 );
 
 CREATE TABLE CareerTrappingOption (
@@ -251,11 +275,20 @@ CREATE TABLE CreatureCareerTalentOption (
     TalentId INTEGER REFERENCES Talent(Id),
     WildcardFamily TEXT,
     WildcardCount INTEGER,
+    ChooseN INTEGER,
     CHECK (
-        (TalentId IS NOT NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL)
+        (TalentId IS NOT NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL AND ChooseN IS NULL)
         OR
-        (TalentId IS NULL AND WildcardFamily IS NOT NULL AND WildcardCount IS NOT NULL)
+        (TalentId IS NULL AND WildcardFamily IS NOT NULL AND WildcardCount IS NOT NULL AND ChooseN IS NULL)
+        OR
+        (TalentId IS NULL AND WildcardFamily IS NULL AND WildcardCount IS NULL AND ChooseN IS NOT NULL)
     )
+);
+
+CREATE TABLE CreatureCareerTalentOptionFrom (
+    Id INTEGER PRIMARY KEY,
+    CreatureCareerTalentOptionId INTEGER NOT NULL REFERENCES CreatureCareerTalentOption(Id),
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id)
 );
 
 CREATE TABLE CreatureCareerTrappingOption (
@@ -358,6 +391,7 @@ CREATE TABLE StatBlockCharacteristics (
 CREATE TABLE StatBlockSkill (
     Id INTEGER PRIMARY KEY,
     StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    GroupIndex INTEGER NOT NULL,
     SkillId INTEGER NOT NULL REFERENCES Skill(Id),
     Specialisation TEXT,
     Mastery INTEGER NOT NULL
@@ -376,6 +410,7 @@ CREATE TABLE StatBlockWeapon (
     StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
     GroupIndex INTEGER NOT NULL,
     WeaponId INTEGER NOT NULL REFERENCES Weapon(Id),
+    Quantity INTEGER,
     Note TEXT
 );
 

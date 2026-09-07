@@ -6,3 +6,6 @@ __pycache__/
 
 # CodeGraph index (local, per-developer)
 .codegraph/
+
+# build-rulesdb output -- a regenerated build artifact, never committed
+rules.sqlite

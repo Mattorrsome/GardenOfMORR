@@ -365,15 +365,16 @@ _SKILL_NAME_FIXES = {"Follow Trails": "Follow Trail", "Dodge": "Dodge Blow"}
 
 
 def build_skill(text: str) -> dict:
-    """One flat ``Skills:`` list entry -- no top-level ``or`` splitting at
-    all (Boundaries): the schema has no choice-group shape for a stat
-    block, so ``Ride or Swim`` stays one entry naming both (splitting it
-    would wrongly claim the creature has *both* skills, when the text says
-    it has one of the two). The mastery suffix is stripped wherever it sits
-    at depth 0 -- including twice, symmetrically, in ``Ride +10% or Sail
-    +10%`` -- but left untouched inside a parenthetical specialisation list
-    (``Common Knowledge (Dragons +20%, Dwarfs, Elves +10%)``), which has no
-    per-specialisation mastery field to hold it and is stored verbatim."""
+    """One skill option -- never splits on a top-level ``or`` itself
+    (``build_skills``, the caller, does that one level up, post-8b/8c's
+    choice-group addition, DW-28): handed the whole combined string
+    ``"Ride +10% or Sail +10%"`` directly, this function still treats it as
+    one flat entry, ``ride-or-sail``. The mastery suffix is stripped
+    wherever it sits at depth 0 -- including twice, symmetrically, in
+    ``Ride +10% or Sail +10%`` -- but left untouched inside a parenthetical
+    specialisation list (``Common Knowledge (Dragons +20%, Dwarfs, Elves
+    +10%)``), which has no per-specialisation mastery field to hold it and
+    is stored verbatim."""
     text = text.strip()
     base, mastery = _strip_top_level_mastery(text)
     m = _PAREN_SUFFIX.match(base)
@@ -400,11 +401,76 @@ def _dedupe(items: list) -> list:
     return out
 
 
-def build_skills(text: str) -> list[dict]:
+# Fix-pass addition (story 8c, DW-24): a Talent-family name printed inside a
+# `Skills:` line -- the same content-family mistake DEF-6 already fixed for
+# `night-vision` (a bare Talent printed in a `Skills:` line), generalised to
+# the parenthetical-variant shape: Elven Corsairs' own `Specialist Weapon
+# Group (Crossbow)` (Bestiary Creature Descriptions.md:685) parses as a
+# `skill` with `specialisation: "Crossbow"` -- a family this project has no
+# `skill.seed.json` row for at all (it is exclusively a `talent` family) --
+# moved to `talents` instead, its parenthetical resolved the normal way via
+# `career.py`'s own talent-parenthetical-expansion (reused, not
+# reimplemented). Keyed by the bare skill slug `build_skill` would otherwise
+# produce for each of the six wildcard-family prefixes, mapped back to the
+# pretty name `career.py`'s own `_WILDCARD_FAMILIES` keys on.
+_SKILL_LINE_TALENT_FAMILIES = {
+    "specialist-weapon-group": "Specialist Weapon Group",
+    "arcane-lore": "Arcane Lore",
+    "dark-lore": "Dark Lore",
+    "divine-lore": "Divine Lore",
+    "lesser-magic": "Lesser Magic",
+    "petty-magic": "Petty Magic",
+}
+
+
+def _move_talent_families_out_of_skills(skill_groups: list[list[dict]]) -> tuple[list[list[dict]], list[list[dict]]]:
+    """Splits ``skill_groups`` (``build_skills``' own choice-group output)
+    into (kept skill groups, talent groups to fold in) -- a group matches
+    only where it is a single bare skill whose slug IS one of the six
+    wildcard-family prefixes AND it carries a specialisation (the
+    parenthetical `career.py`'s own expansion needs to resolve the real
+    variant)."""
+    kept, moved = [], []
+    for group in skill_groups:
+        if (
+            len(group) == 1
+            and group[0]["specialisation"] is not None
+            and group[0]["skillSlug"] in _SKILL_LINE_TALENT_FAMILIES
+        ):
+            pretty = _SKILL_LINE_TALENT_FAMILIES[group[0]["skillSlug"]]
+            raw = f"{pretty} ({group[0]['specialisation']})"
+            for talent_group in career.build_talent_group([raw]):
+                moved.append(
+                    [choice if isinstance(choice, dict) else {"talentSlug": choice, "parameter": None} for choice in talent_group]
+                )
+            continue
+        kept.append(group)
+    return kept, moved
+
+
+def build_skills(text: str) -> list[list[dict]]:
+    """The ``Skills:`` line, as choice groups (fix-pass addition, post-8b's
+    first pass, DW-28) -- the same top-level comma split as before, each
+    item further split on a top-level `` or `` (``choice_groups.
+    split_top_level``, reused, exactly the same mechanism ``build_weapons``/
+    ``build_talents`` already use): ``Ride or Swim`` becomes one two-option
+    group; an item with no `` or `` is its own one-element mandatory group,
+    as before. ``build_skill`` itself still never splits on ``or`` -- the
+    splitting happens here, one level up, so a single already-combined
+    string like ``"Ride +10% or Sail +10%"`` still resolves as its own
+    single flat entry when handed to ``build_skill`` directly (unit-level
+    behaviour unchanged)."""
     text = text.strip()
     if not text or text == "None":
         return []
-    return [build_skill(item) for item in split_top_level(text, ",") if item.strip()]
+    groups = []
+    for item in split_top_level(text, ","):
+        item = item.strip()
+        if not item:
+            continue
+        alternatives = [a.strip() for a in split_top_level(item, " or ") if a.strip()]
+        groups.append([build_skill(alt) for alt in alternatives])
+    return groups
 
 
 # Fix-pass point defect (DEF-6): `Stouthearted` (one word, `Bestiary
@@ -485,11 +551,49 @@ _NATURAL_WEAPON_FLAVOURS = {
 # word `Shortbow` (`weapon.seed.json`'s only row of that shape); two
 # Bestiary entries print it as two words, `Short bow`/`Short Bow`
 # (Goblin and Night Goblin, Hobgoblin).
-_WEAPON_NAME_FIXES = {"Short bow": "Shortbow", "Short Bow": "Shortbow"}
+#
+# Story 8c additions: a leading count stripped into `quantity` (below)
+# leaves a bare plural that still needs its own alias to the real singular
+# catalog row -- `Hand Weapons` -> `Hand Weapon`, `Throwing Axes` -> the
+# real combined row `Throwing Axe/Hammer`, `Javelins` -> `Javelin`,
+# `Warplock Pistols` -> this story's own newly-authored `Warplock Pistol`
+# row. `Throwing Stars`/`Throwing Star` and `Knuckle-dusters` are naming
+# variants of existing catalog rows, not new weapons (DW-26) -- no separate
+# mechanical text exists for either, so both alias directly to the real
+# combined rows (`Throwing Dagger/Star`, `Gauntlet/Knuckle-duster`).
+_WEAPON_NAME_FIXES = {
+    "Short bow": "Shortbow",
+    "Short Bow": "Shortbow",
+    "Hand Weapons": "Hand Weapon",
+    "Throwing Axes": "Throwing Axe/Hammer",
+    "Javelins": "Javelin",
+    "Warplock Pistols": "Warplock Pistol",
+    "Throwing Stars": "Throwing Dagger/Star",
+    "Throwing Star": "Throwing Dagger/Star",
+    "Knuckle-dusters": "Gauntlet/Knuckle-duster",
+}
+
+# Story 8c (DW-25): a leading printed count on a `Weapons:` line -- a
+# literal digit (`2 Javelins`) or the ordinal word `second` (Hobgoblin's own
+# `second Hand Weapon`, meaning a second one carried alongside the first,
+# i.e. two total) -- stripped into `quantity` before the base weapon name is
+# ever resolved. No count printed at all is `quantity: None`, the same
+# null-is-not-1 rule `career.trappingOption.quantity` already uses.
+_LEADING_COUNT = re.compile(r"^(\d+|second)\s+(.*)$")
+_COUNT_WORDS = {"second": 2}
+
+
+def _strip_quantity(text: str) -> tuple[str, int | None]:
+    m = _LEADING_COUNT.match(text)
+    if not m:
+        return text, None
+    token = m.group(1)
+    quantity = int(token) if token.isdigit() else _COUNT_WORDS[token]
+    return m.group(2).strip(), quantity
 
 
 def build_weapon(text: str) -> dict:
-    text = text.strip()
+    text, quantity = _strip_quantity(text.strip())
     m = _PAREN_SUFFIX.match(text)
     if m:
         name, note = m.group(1).rstrip(), m.group(2).strip()
@@ -498,8 +602,16 @@ def build_weapon(text: str) -> dict:
     name = _WEAPON_NAME_FIXES.get(name, name)
     slug = slugify(name)
     if slug in _NATURAL_WEAPON_FLAVOURS:
-        return {"weaponSlug": "hand-weapon", "note": f"{name} ({note})" if note else name}
-    return {"weaponSlug": slug, "note": note or None}
+        return {"weaponSlug": "hand-weapon", "quantity": quantity, "note": f"{name} ({note})" if note else name}
+    if slug == "spear":
+        # Bare `Spear` (DW-27): every other bare weapon name on a stat
+        # block's `Weapons:` line names a wielded weapon, never a thrown
+        # one -- a genuinely thrown weapon is always printed with a
+        # `Throwing`/`Javelin`-style name, never bare `Spear`. Defaults to
+        # the melee catalog row (`spear-melee`) -- a deliberate,
+        # spec-confirmed choice (story 8c), not an unresolved ambiguity.
+        slug = "spear-melee"
+    return {"weaponSlug": slug, "quantity": quantity, "note": note or None}
 
 
 def build_weapons(text: str) -> list[list[dict]]:
@@ -780,14 +892,25 @@ def build(
 
         skills = _dedupe(build_skills(rec["skills_raw"]))
         talents = _dedupe(build_talents(rec["talents_raw"]))
+        # Fix-pass point defect (DW-24): a talent-family name printed on a
+        # `Skills:` line (Elven Corsairs' own `Specialist Weapon Group
+        # (Crossbow)`) -- moved to `talents`, its parenthetical resolved
+        # the normal way, before the night-vision move below (an unrelated
+        # bare-name swap) runs on what remains.
+        skills, moved_talent_groups = _move_talent_families_out_of_skills(skills)
+        for group in moved_talent_groups:
+            if group not in talents:
+                talents.append(group)
         # Fix-pass point defect (DEF-6): `night-vision` printed on
         # Daemonettes of Slaanesh's `Skills:` line (Bestiary Creature
         # Descriptions.md:414) -- it is a Talent (data-model.md §1.1), not
         # a Skill, everywhere else in the corpus. Moved here rather than
         # left in `skills`, where it would resolve against nothing.
-        night_vision_skills = [s for s in skills if s["skillSlug"] == "night-vision"]
+        night_vision_skills = [
+            g for g in skills if len(g) == 1 and g[0]["skillSlug"] == "night-vision"
+        ]
         if night_vision_skills:
-            skills = [s for s in skills if s["skillSlug"] != "night-vision"]
+            skills = [g for g in skills if not (len(g) == 1 and g[0]["skillSlug"] == "night-vision")]
             already_a_talent = any(
                 len(group) == 1 and group[0]["talentSlug"] == "night-vision" for group in talents
             )

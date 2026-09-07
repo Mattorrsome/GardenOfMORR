@@ -1750,14 +1750,56 @@
         ],
         [
           {
-            "skillSlug": "plus-choice-of-one",
-            "specialisation": "Animal Training, Blather, Charm Animal, Hypnotism, Ride, Scale Sheer Surface, Sleight of Hand, Ventriloquism"
+            "skillSlug": "animal-training",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "blather",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "charm-animal",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "hypnotism",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "ride",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "scale-sheer-surface",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "sleight-of-hand",
+            "specialisation": null
+          },
+          {
+            "skillSlug": "ventriloquism",
+            "specialisation": null
           }
         ]
       ],
       "talentOptions": [
         [
-          "choice-of-any-two-contortionist-lightning-reflexes-mimic-public-speaking-quick-draw-sharpshooter-specialist-weapon-group-throwing-trick-riding-very-strong-wrestling"
+          {
+            "chooseN": 2,
+            "from": [
+              "contortionist",
+              "lightning-reflexes",
+              "mimic",
+              "public-speaking",
+              "quick-draw",
+              "sharpshooter",
+              "specialist-weapon-group-throwing",
+              "trick-riding",
+              "very-strong",
+              "wrestling"
+            ]
+          }
         ]
       ],
       "trappingOptions": [

@@ -642,6 +642,87 @@
         "snare"
       ],
       "sourceBook": "WFRPCore"
+    },
+    {
+      "name": "Choppa",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "choppa"
+    },
+    {
+      "class": "Missile",
+      "cost": "450 gc",
+      "encumbrance": 70,
+      "groupName": "Engineer",
+      "damageFormula": "5",
+      "range": "48/96",
+      "reload": "2 Full",
+      "availability": "Very Rare",
+      "twoHanded": false,
+      "qualities": [
+        "impact",
+        "unreliable"
+      ],
+      "name": "Warplock Jezzail",
+      "sourceBook": "OWB",
+      "slug": "warplock-jezzail"
+    },
+    {
+      "class": "Missile",
+      "cost": "200 gc",
+      "encumbrance": 25,
+      "groupName": "Gunpowder",
+      "damageFormula": "5",
+      "range": "10/20",
+      "reload": "2 Full",
+      "availability": "Very Rare",
+      "twoHanded": false,
+      "qualities": [
+        "impact",
+        "unreliable"
+      ],
+      "name": "Warplock Pistol",
+      "sourceBook": "OWB",
+      "slug": "warplock-pistol"
+    },
+    {
+      "name": "Wight Blade",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB+2",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "owb:wight-blade"
+    },
+    {
+      "name": "Horn",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "owb:horn"
     }
   ]
 }

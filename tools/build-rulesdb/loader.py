@@ -56,8 +56,24 @@ class Ids:
         return any(slug in table for table in self.slugs.values())
 
 
-def resolve(ids: Ids, family: str, slug: str, *, errors: list[str], source: str, row: str, field: str) -> int | None:
+def resolve(
+    ids: Ids, family: str, slug: str, *, errors: list[str], source: str, row: str, field: str,
+    fallback_book: str | None = None,
+) -> int | None:
+    """A bare candidate slug (`DW-14`'s "unvalidated forward reference" --
+    every parser emits one without knowing whether it will win or lose its
+    own family's AD-4 bare-slug contest) can genuinely lose that contest to
+    a *different* family's identity that happened to claim the same bare
+    name first (`wight-blade`/`horn`, both already committed to
+    `special_rule` before `weapon` ever tried to claim them -- `DEF-8`/
+    `DEF-9`). When `fallback_book` is given and the bare slug misses, try
+    the book-qualified form (`f"{book.lower()}:{slug}"`) before reporting
+    unresolved -- the caller's own `sourceBook` already names the book the
+    reference almost certainly belongs to, so this is a targeted retry, not
+    a search."""
     found = ids.get(family, slug)
+    if found is None and fallback_book is not None:
+        found = ids.get(family, f"{fallback_book.lower()}:{slug}")
     if found is None:
         errors.append(f"{source}: row {row!r}: field {field!r}: unresolved {family} slug {slug!r}")
     return found
@@ -311,26 +327,50 @@ def _insert_skill_options(conn, table: str, parent_col: str, parent_id: int, opt
 
 
 def _insert_talent_options(conn, table: str, parent_col: str, parent_id: int, options, *, ids, errors, source, row) -> None:
-    """Fix-pass addition: an option is either a bare talent slug (string)
-    or a wildcard choice (`{wildcardFamily, count}`, DEF-5a) -- the latter
+    """Fix-pass addition: an option is a bare talent slug (string), a
+    wildcard choice (`{wildcardFamily, count}`, DEF-5a) or a pick-N-of-an-
+    explicit-list construct (`{chooseN, from}`, story 8c) -- the wildcard
     has nothing to slug-resolve (no specific `TalentId` exists for an
-    open-ended pick by definition), so it is only validated and inserted
-    with `TalentId` NULL, `WildcardFamily`/`WildcardCount` set."""
+    open-ended pick by definition) and is only validated and inserted with
+    `TalentId` NULL, `WildcardFamily`/`WildcardCount` set; `chooseN` is
+    inserted with `TalentId`/`WildcardFamily`/`WildcardCount` all NULL and
+    its own `ChooseN`, then one child row per resolved `from` slug in the
+    sibling `{table}From` table."""
+    from_table = f"{table}From"
     for group_index, group in enumerate(options):
         for opt in group:
-            if isinstance(opt, dict):
+            if isinstance(opt, dict) and "wildcardFamily" in opt:
                 conn.execute(
-                    f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount) "
-                    "VALUES (?,?,NULL,?,?)",
+                    f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount, ChooseN) "
+                    "VALUES (?,?,NULL,?,?,NULL)",
                     (parent_id, group_index, opt["wildcardFamily"], opt["count"]),
                 )
+                continue
+            if isinstance(opt, dict) and "chooseN" in opt:
+                cur = conn.execute(
+                    f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount, ChooseN) "
+                    "VALUES (?,?,NULL,NULL,NULL,?)",
+                    (parent_id, group_index, opt["chooseN"]),
+                )
+                option_id = cur.lastrowid
+                for talent_slug in opt["from"]:
+                    talent_id = resolve(
+                        ids, "talent", talent_slug, errors=errors, source=source, row=row,
+                        field="talentOptions.from",
+                    )
+                    if talent_id is None:
+                        continue
+                    conn.execute(
+                        f"INSERT INTO {from_table} ({table}Id, TalentId) VALUES (?,?)",
+                        (option_id, talent_id),
+                    )
                 continue
             talent_id = resolve(ids, "talent", opt, errors=errors, source=source, row=row, field="talentOptions")
             if talent_id is None:
                 continue
             conn.execute(
-                f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount) "
-                "VALUES (?,?,?,NULL,NULL)",
+                f"INSERT INTO {table} ({parent_col}, GroupIndex, TalentId, WildcardFamily, WildcardCount, ChooseN) "
+                "VALUES (?,?,?,NULL,NULL,NULL)",
                 (parent_id, group_index, talent_id),
             )
 
@@ -658,14 +698,19 @@ def load_stat_block(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
                 c["A"], c["W"], c["SB"], c["TB"], c["M"], c["Mag"], c["IP"], c["FP"],
             ),
         )
-        for skill in r["skills"]:
-            skill_id = resolve(ids, "skill", skill["skillSlug"], errors=errors, source="stat_block", row=r["slug"], field="skills")
-            if skill_id is None:
-                continue
-            conn.execute(
-                "INSERT INTO StatBlockSkill (StatBlockId, SkillId, Specialisation, Mastery) VALUES (?,?,?,?)",
-                (stat_block_id, skill_id, skill["specialisation"], skill["mastery"]),
-            )
+        for group_index, skill_group in enumerate(r["skills"]):
+            for skill in skill_group:
+                skill_id = resolve(
+                    ids, "skill", skill["skillSlug"], errors=errors, source="stat_block", row=r["slug"],
+                    field="skills",
+                )
+                if skill_id is None:
+                    continue
+                conn.execute(
+                    "INSERT INTO StatBlockSkill (StatBlockId, GroupIndex, SkillId, Specialisation, Mastery) "
+                    "VALUES (?,?,?,?,?)",
+                    (stat_block_id, group_index, skill_id, skill["specialisation"], skill["mastery"]),
+                )
         for group_index, talent_group in enumerate(r["talents"]):
             for talent in talent_group:
                 talent_id = resolve(
@@ -682,13 +727,14 @@ def load_stat_block(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
             for weapon in weapon_group:
                 weapon_id = resolve(
                     ids, "weapon", weapon["weaponSlug"], errors=errors, source="stat_block", row=r["slug"],
-                    field="weapons",
+                    field="weapons", fallback_book=r["sourceBook"],
                 )
                 if weapon_id is None:
                     continue
                 conn.execute(
-                    "INSERT INTO StatBlockWeapon (StatBlockId, GroupIndex, WeaponId, Note) VALUES (?,?,?,?)",
-                    (stat_block_id, group_index, weapon_id, weapon["note"]),
+                    "INSERT INTO StatBlockWeapon (StatBlockId, GroupIndex, WeaponId, Quantity, Note) "
+                    "VALUES (?,?,?,?,?)",
+                    (stat_block_id, group_index, weapon_id, weapon["quantity"], weapon["note"]),
                 )
         for armour in r["armour"]:
             conn.execute(

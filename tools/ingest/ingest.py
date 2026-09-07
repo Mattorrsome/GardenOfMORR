@@ -173,6 +173,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         equipment_lines, "WFRPCore", registry, today
     )
     weapon_rows = equipment.build_weapons(equipment_lines, "WFRPCore", registry, today, quality_name_to_slug)
+    weapon_rows = weapon_rows + equipment.build_hand_authored_weapons(weapon_rows, registry, today)
     armour_rows = equipment.build_armour(equipment_lines, "WFRPCore", registry, today)
     trapping_rows = equipment.build_trappings(equipment_lines, "WFRPCore", registry, today)
 
