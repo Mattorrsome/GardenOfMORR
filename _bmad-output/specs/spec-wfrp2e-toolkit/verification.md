@@ -42,7 +42,7 @@ xUnit.
 
 ### Dice distribution test
 
-One statistic, one threshold, three fixtures. **Fixed seed** — the die source is an injected parameter (story 13, spine AD-2), so the test seeds it explicitly and is deterministic. Not flaky, and a failure is always a real change to the generator or the mapping.
+One statistic, one threshold, three fixtures. **Fixed seed** — the die source is an injected parameter (story 9, spine AD-2), so the test seeds it explicitly and is deterministic. Not flaky, and a failure is always a real change to the generator or the mapping.
 
 | Fixture | Buckets | df | Threshold (p=0.001) |
 |---|---|---|---|
