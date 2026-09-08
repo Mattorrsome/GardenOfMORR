@@ -212,39 +212,57 @@
     computes them - that reopens the two-owners problem spine AD-8 closed. Nothing
     writes to this artifact at runtime, ever.
 - id: "9"
-  title: Rules API with book filtering and enrichment
+  title: Rules engine core - dice, tests and derived values
   description: >-
-    Minimal API over RulesDbContext serving CAP-2 and CAP-3: every rules endpoint,
-    book-filtered and fully enriched. Everything downstream is a view over this.
+    The WFRP.Rules foundation every later story builds on: dice notation, structured
+    roll results, degrees of success, and the derived-value formulas. No combat yet.
   spec_checkpoint: true
   invoke_dev_with: >-
-    Book filtering is an EF Core GLOBAL QUERY FILTER driven by a request-scoped
-    IBookFilter (from ?books=, falling back to UserBookPreference, falling back to
-    all). Implement it once, in one place. Never per-endpoint - a new endpoint that
-    forgets the filter must be impossible, not merely discouraged. AN EMPTY ?books= IS
-    AN EXPLICIT EMPTY SET - DECIDED. Absent runs the fallback chain; present-and-empty
-    selects nothing. Do NOT fall through to "all" on an empty value: that makes
-    deselecting every book show everything, which is a content-gating filter failing
-    OPEN, silently, while looking like success. Flag the empty selection in the
-    response so the client renders "no books selected" rather than "no results". The
-    empty set never reaches the saved-character resolver, which ignores query filters
-    on every path regardless.
+    WFRP.Rules is a standalone C# library with NO ASP.NET dependency and no
+    ProjectReference at all - add a build check that asserts this, because the drift is
+    what the whole paradigm exists to prevent. FUNCTIONAL CORE, IMPERATIVE SHELL: pure
+    functions over immutable values.
 
-    THE EXEMPTION IS AS CENTRALISED AS THE FILTER. Saved-character resolution goes
-    through a SINGLE resolver that always ignores query filters; handlers never touch
-    RulesDbContext directly on that path. This is the one place the filter's
-    "cannot be forgotten" guarantee inverts into "must be remembered".
+    RANDOMNESS AND TIME ARE INJECTED PARAMETERS. No Random.Shared, no DateTime.Now,
+    no Guid.NewGuid anywhere in this library. Every function needing a die takes a die
+    source. Every simulation run records its seed - this is what makes story 20's
+    calibration replayable instead of a mystery. Spine AD-2.
 
-    ENRICHMENT IS ASSEMBLED HERE, NEVER CALCULATED HERE. A stat block's skills[]
-    return characteristic, specialisation, mastery, effectiveValue and description;
-    weapons[] return damage, qualities WITH quality descriptions, and reload; spells[]
-    return CN, casting time and description. But every game-meaningful value including
-    effectiveValue comes FROM WFRP.Rules - the projection shapes, it does no
-    arithmetic. Spine AD-13.
+    RULE REFUSALS ARE RETURNED VALUES, NOT EXCEPTIONS. An out-of-scheme advance, an
+    over-cap mastery, an illegal career entry, a test against an ABSENT characteristic -
+    each returns a failure carrying the rule text the UI shows verbatim. Exceptions are
+    for programmer error only. Spine AD-3.
 
-    A characteristic the creature lacks serialises as `null` - never 0, never omitted.
-    No `See X for rules` string may appear in any response. Strong ETag and long
-    Cache-Control, output caching keyed on the book filter.
+    A test against a NULL characteristic returns the absent-characteristic failure. It
+    does NOT roll against zero.
+
+    Every roll returns a STRUCTURED result: dice shown, target, degrees of
+    success/failure. Never a bare number. Every full 10% below the target is one degree
+    of success; every full 10% above is one degree of failure.
+
+    Unskilled use of a Basic skill tests half the characteristic, ROUNDED UP. Advanced
+    skills cannot be attempted untrained. Derived values (SB, TB, encumbrance, armour
+    points, wounds maximum, wound state) are computed and NEVER persisted.
+
+    THE DICE DISTRIBUTION TEST IS DECIDED - do not re-invent it. CHI-SQUARE
+    goodness-of-fit over 100k samples, FIXED SEED, one threshold per fixture at
+    p=0.001: d100 uniformity over values 1-100, df=99, chi-square < 148.2; AP-1
+    hit-location band, df=5, chi-square < 20.52; 2d10 sum over values 2-20, df=18,
+    chi-square < 42.31. Chi-square rather than per-bucket bounds because it is one
+    number instead of a hundred and has no multiple-comparison problem - a 3-sigma
+    per-bucket bound fails about a quarter of runs on a CORRECT generator.
+
+    THE AP-1 EXPECTED VECTOR IS 16/20/20/25/10/9, NOT the printed band widths
+    15/20/20/25/10/10. Reversal plus the 100-to-01 special case puts roll 100 in the
+    head band and makes location 00 unreachable. Coding the naive widths fails a
+    correct engine by 8.6 sigma on the head cell. Getting this vector right is what
+    makes the test worth having; the threshold barely matters, since the padding bug
+    it exists to catch moves the bands to 24/18/18/22/9/9 and puts the head cell 69
+    sigma out. See verification.md section 2.
+
+    A fixed seed is a regression guard, not a randomness audit - it cannot catch
+    generator bias this seed happens to hide. That is accepted: the die source is the
+    injected system RNG. Add a multi-seed sweep only if a custom generator replaces it.
 - id: "10"
   title: Authentication, allowlist, ownership and reference validation
   description: >-
@@ -339,56 +357,39 @@
     story 21. Do not render an empty computed column as a zero or a dash that reads as
     a real answer.
 - id: "13"
-  title: Rules engine core - dice, tests and derived values
+  title: Rules API with book filtering and enrichment
   description: >-
-    The WFRP.Rules foundation every later story builds on: dice notation, structured
-    roll results, degrees of success, and the derived-value formulas. No combat yet.
+    Minimal API over RulesDbContext serving CAP-2 and CAP-3: every rules endpoint,
+    book-filtered and fully enriched. Everything downstream is a view over this.
   invoke_dev_with: >-
-    WFRP.Rules is a standalone C# library with NO ASP.NET dependency and no
-    ProjectReference at all - add a build check that asserts this, because the drift is
-    what the whole paradigm exists to prevent. FUNCTIONAL CORE, IMPERATIVE SHELL: pure
-    functions over immutable values.
+    Book filtering is an EF Core GLOBAL QUERY FILTER driven by a request-scoped
+    IBookFilter (from ?books=, falling back to UserBookPreference, falling back to
+    all). Implement it once, in one place. Never per-endpoint - a new endpoint that
+    forgets the filter must be impossible, not merely discouraged. AN EMPTY ?books= IS
+    AN EXPLICIT EMPTY SET - DECIDED. Absent runs the fallback chain; present-and-empty
+    selects nothing. Do NOT fall through to "all" on an empty value: that makes
+    deselecting every book show everything, which is a content-gating filter failing
+    OPEN, silently, while looking like success. Flag the empty selection in the
+    response so the client renders "no books selected" rather than "no results". The
+    empty set never reaches the saved-character resolver, which ignores query filters
+    on every path regardless.
 
-    RANDOMNESS AND TIME ARE INJECTED PARAMETERS. No Random.Shared, no DateTime.Now,
-    no Guid.NewGuid anywhere in this library. Every function needing a die takes a die
-    source. Every simulation run records its seed - this is what makes story 20's
-    calibration replayable instead of a mystery. Spine AD-2.
+    THE EXEMPTION IS AS CENTRALISED AS THE FILTER. Saved-character resolution goes
+    through a SINGLE resolver that always ignores query filters; handlers never touch
+    RulesDbContext directly on that path. This is the one place the filter's
+    "cannot be forgotten" guarantee inverts into "must be remembered".
 
-    RULE REFUSALS ARE RETURNED VALUES, NOT EXCEPTIONS. An out-of-scheme advance, an
-    over-cap mastery, an illegal career entry, a test against an ABSENT characteristic -
-    each returns a failure carrying the rule text the UI shows verbatim. Exceptions are
-    for programmer error only. Spine AD-3.
+    ENRICHMENT IS ASSEMBLED HERE, NEVER CALCULATED HERE. A stat block's skills[]
+    return characteristic, specialisation, mastery, effectiveValue and description;
+    weapons[] return damage, qualities WITH quality descriptions, and reload; spells[]
+    return CN, casting time and description. But every game-meaningful value including
+    effectiveValue comes FROM WFRP.Rules - the projection shapes, it does no
+    arithmetic. Spine AD-13. WFRP.Rules already exists as of story 9; this story is a
+    consumer, never a second implementation of its formulas.
 
-    A test against a NULL characteristic returns the absent-characteristic failure. It
-    does NOT roll against zero.
-
-    Every roll returns a STRUCTURED result: dice shown, target, degrees of
-    success/failure. Never a bare number. Every full 10% below the target is one degree
-    of success; every full 10% above is one degree of failure.
-
-    Unskilled use of a Basic skill tests half the characteristic, ROUNDED UP. Advanced
-    skills cannot be attempted untrained. Derived values (SB, TB, encumbrance, armour
-    points, wounds maximum, wound state) are computed and NEVER persisted.
-
-    THE DICE DISTRIBUTION TEST IS DECIDED - do not re-invent it. CHI-SQUARE
-    goodness-of-fit over 100k samples, FIXED SEED, one threshold per fixture at
-    p=0.001: d100 uniformity over values 1-100, df=99, chi-square < 148.2; AP-1
-    hit-location band, df=5, chi-square < 20.52; 2d10 sum over values 2-20, df=18,
-    chi-square < 42.31. Chi-square rather than per-bucket bounds because it is one
-    number instead of a hundred and has no multiple-comparison problem - a 3-sigma
-    per-bucket bound fails about a quarter of runs on a CORRECT generator.
-
-    THE AP-1 EXPECTED VECTOR IS 16/20/20/25/10/9, NOT the printed band widths
-    15/20/20/25/10/10. Reversal plus the 100-to-01 special case puts roll 100 in the
-    head band and makes location 00 unreachable. Coding the naive widths fails a
-    correct engine by 8.6 sigma on the head cell. Getting this vector right is what
-    makes the test worth having; the threshold barely matters, since the padding bug
-    it exists to catch moves the bands to 24/18/18/22/9/9 and puts the head cell 69
-    sigma out. See verification.md section 2.
-
-    A fixed seed is a regression guard, not a randomness audit - it cannot catch
-    generator bias this seed happens to hide. That is accepted: the die source is the
-    injected system RNG. Add a multi-seed sweep only if a custom generator replaces it.
+    A characteristic the creature lacks serialises as `null` - never 0, never omitted.
+    No `See X for rules` string may appear in any response. Strong ETag and long
+    Cache-Control, output caching keyed on the book filter.
 - id: "14"
   title: Character document, persistence and schema versioning
   description: >-

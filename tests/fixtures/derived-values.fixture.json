@@ -1,0 +1,34 @@
+{
+  "$comment": "Worked-example numbers for WFRP.Rules derived-value tests (story 9). Shared source of truth: read by WFRP.Rules.Tests today, and by the eventual WFRP.Web Vitest suite that mirrors these formulas in TypeScript (spine AD-13) later. Do not hand-duplicate these numbers as literals in a second place.",
+  "strengthToughnessBonus": [
+    { "strength": 34, "toughness": 29, "expectedStrengthBonus": 3, "expectedToughnessBonus": 2 }
+  ],
+  "encumbranceLimit": [
+    { "strength": 45, "carrierKind": "Standard", "expectedLimit": 450 },
+    { "strength": 45, "carrierKind": "Dwarf", "expectedLimit": 900 },
+    { "strength": 45, "carrierKind": "DrayAnimal", "expectedLimit": 1350 }
+  ],
+  "ownEncumbranceValue": [
+    { "strength": 34, "toughness": 29, "expectedValue": 630 }
+  ],
+  "movementPenalty": [
+    { "carried": 520, "limit": 450, "expectedPenalty": -1 }
+  ],
+  "damageFormula": [
+    { "formula": "SB+1", "strengthBonus": 4, "expected": 5 },
+    { "formula": "3", "strengthBonus": 0, "expected": 3, "note": "Bow — flat missile-weapon shape" }
+  ],
+  "damageTaken": [
+    { "damage": 11, "tb": 2, "armourPoints": 0, "expected": 9, "note": "Ariel's worked example, Combat.md:110-113" }
+  ],
+  "effectiveSkillValue": [
+    { "characteristic": 35, "mastery": 20, "expected": 55 }
+  ],
+  "skillTest": [
+    { "characteristic": 42, "skillType": "Basic", "isTrained": false, "modifier": 0, "expectedTarget": 21 }
+  ],
+  "tradeCharacteristic": [
+    { "specialisation": "Gunsmith", "expectedCharacteristic": "Ag" },
+    { "specialisation": "Cartographer", "expectRefusal": true }
+  ]
+}

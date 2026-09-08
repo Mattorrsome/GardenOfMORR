@@ -7,5 +7,10 @@ __pycache__/
 # CodeGraph index (local, per-developer)
 .codegraph/
 
+# .NET (src/, tests/)
+bin/
+obj/
+*.user
+
 # build-rulesdb output -- a regenerated build artifact, never committed
 rules.sqlite
