@@ -1,0 +1,118 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
+import { StatBlock } from './StatBlock';
+import { bandit } from './__fixtures__/bandit';
+import { skeleton, zombie } from './__fixtures__/skeleton-zombie';
+
+describe('StatBlock — Bandit', () => {
+  it('renders closed: compact table, bold-label lists, every trigger aria-expanded=false, no panel content visible', () => {
+    render(<StatBlock data={bandit} />);
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.getAllByText('33%').length).toBeGreaterThan(0); // WS/BS/Ag all 33%
+
+    const triggers = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'));
+    expect(triggers.length).toBeGreaterThan(0);
+    for (const trigger of triggers) {
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    }
+
+    // Panels are mounted (never conditionally unmounted) but visually closed.
+    const perceptionPanel = screen.getByText(/Notice details, spot ambushes/).closest('[data-state]');
+    expect(perceptionPanel).toHaveAttribute('data-state', 'closed');
+  });
+
+  it('opens one disclosure on click without affecting the others', async () => {
+    const user = userEvent.setup();
+    render(<StatBlock data={bandit} />);
+
+    await user.click(screen.getByRole('button', { name: /Concealment/ }));
+
+    expect(screen.getByRole('button', { name: /Concealment/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Perception' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Rover' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens a second, independent disclosure while the first stays open', async () => {
+    const user = userEvent.setup();
+    render(<StatBlock data={bandit} />);
+
+    await user.click(screen.getByRole('button', { name: /Concealment/ }));
+    await user.click(screen.getByRole('button', { name: 'Rover' }));
+
+    expect(screen.getByRole('button', { name: /Concealment/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Rover' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('shows an expand-all control once a block has more than three disclosable names, and it relabels', async () => {
+    const user = userEvent.setup();
+    render(<StatBlock data={bandit} />);
+    // Bandit: 3 skills + 1 talent + 2 weapons = 6 disclosable names.
+    const expandAll = screen.getByRole('button', { name: 'expand all' });
+
+    await user.click(expandAll);
+
+    expect(screen.getByRole('button', { name: 'collapse all' })).toBeInTheDocument();
+    for (const trigger of screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'))) {
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    }
+  });
+
+  it('every panel already carries the print:block override, so print never needs a second render path', () => {
+    render(<StatBlock data={bandit} />);
+    const panel = screen.getByText(/Notice details, spot ambushes/).closest('[data-state]');
+    expect(panel?.className).toContain('print:block');
+    expect(panel?.className).toContain('hidden');
+  });
+});
+
+describe('StatBlock — Skeleton vs Zombie (the en-dash rule)', () => {
+  it('Skeleton: Int, WP and Fel are absent — rendered as en dash, aria-label="absent", never 0', () => {
+    render(<StatBlock data={skeleton} />);
+
+    const absentCells = screen.getAllByLabelText('absent');
+    expect(absentCells).toHaveLength(3);
+    for (const cell of absentCells) {
+      expect(cell).toHaveTextContent('–');
+    }
+    // BS is a genuine zero, not absent — must render as "0%", not "–".
+    expect(screen.getByText('0%')).toBeInTheDocument();
+  });
+
+  it('Zombie: BS is a genuine zero (renders "0%"), Int is absent (renders "–") — the two must never collapse into each other', () => {
+    render(<StatBlock data={zombie} />);
+
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    const absentCells = screen.getAllByLabelText('absent');
+    expect(absentCells).toHaveLength(1); // only Int
+    expect(absentCells[0]).toHaveTextContent('–');
+
+    // WP and Fel are genuine 10s for the Zombie, not absent.
+    expect(screen.getAllByText('10%')).toHaveLength(2);
+  });
+
+  it('DOM text never coalesces "–" to "0" for the same cell', () => {
+    render(<StatBlock data={skeleton} />);
+    const container = screen.getByRole('heading', { level: 3, name: 'Skeleton' }).closest('section');
+    expect(container?.textContent).not.toMatch(/Int0%|WP0%|Fel0%/);
+  });
+});
+
+describe('StatBlock — accessibility', () => {
+  it('has zero axe violations when closed', async () => {
+    const { container } = render(<StatBlock data={bandit} />);
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
+  });
+
+  it('has zero axe violations with a disclosure open', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StatBlock data={bandit} />);
+    await user.click(screen.getByRole('button', { name: /Concealment/ }));
+
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
+  });
+});

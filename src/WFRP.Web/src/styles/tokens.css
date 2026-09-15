@@ -1,0 +1,125 @@
+/*
+ * Design tokens — the ONLY file in this repo allowed to contain a hex literal,
+ * rgb(), or hsl(). Enforced by scripts/lint-tokens.mjs (wired into build/test).
+ *
+ * Values are Sources/Style.md §1.2 (colour), §2.2-2.3 (type) verbatim.
+ * Light palette lives on bare :root; dark is redefined under a
+ * prefers-color-scheme media query guarded by :not([data-theme="light"]),
+ * and again under an explicit [data-theme="dark"] toggle, so no colour ever
+ * gets its only definition inside a media query (Style.md §4).
+ */
+
+:root {
+  /* Ground */
+  --parchment: #e9dcb7;
+  --parchment-light: #f1e6c6;
+  --parchment-mid: #eae1bc;
+  --parchment-shade: #d5c9a7;
+
+  /* Ink */
+  --ink: #1c1814;
+  --ink-muted: #5a5347;
+  --ink-faint: #8a8272;
+
+  /* Accents */
+  /* #c6232a (Style.md §1.1 measured value) computes to ~4.19:1 on --parchment,
+     failing the ratified 4.5:1 AA floor (verification.md §5). Darkened by a
+     hair, same hue, to clear the floor — the hex value is Style.md §1.2's
+     "provisional" tier (frontend.md §Ratification status); the floor itself
+     is not. */
+  --blood: #b31f26;
+  --blood-dark: #8e1a20;
+  --gold: #f4e253;
+  --terracotta: #8d4c34;
+  --terracotta-light: #f6875a;
+  --woodcut: #371914;
+
+  /* Surfaces */
+  --slab: #dad6c8;
+  --slab-light: #e7e3d8;
+  --slab-shade: #d2cebd;
+
+  /* Data / tables */
+  --table-header-bg: #000000;
+  --table-header-fg: #fdfdfd;
+  --table-cell-bg: #e6e7e8;
+  --table-cell-alt: #dddedf;
+  --table-rule: #252525;
+
+  /* Print — clean black-on-white, no fills (frontend.md §Density/print) */
+  --print-bg: #ffffff;
+  --print-fg: #000000;
+
+  /* Type */
+  --font-body: 'Libre Caslon Text', 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cinzel Decorative', 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+  --font-ui: 'Libre Caslon Text', Georgia, serif;
+
+  --fs-display: clamp(2.25rem, 5vw, 3.5rem);
+  --fs-h2: 1.75rem;
+  --fs-h3: 1.25rem;
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-micro: 0.75rem;
+
+  --lh-display: 1.05;
+  --lh-heading: 1.2;
+  --lh-body: 1.55;
+
+  /* Spacing */
+  --measure: 68ch;
+  --disclosure-indent: 1.25rem;
+  --hanging-indent: 1.5rem;
+  --frame-rule-outer: 3px;
+  --frame-rule-gap: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --parchment: #221c15;
+    --parchment-light: #2e2619;
+    --parchment-mid: #292117;
+    --parchment-shade: #171208;
+    --ink: #e5d9bc;
+    --ink-muted: #a99b7c;
+    --ink-faint: #6e644e;
+    --blood: #e4565c;
+    --blood-dark: #c6232a;
+    --gold: #f4e253;
+    --terracotta: #d98a66;
+    --terracotta-light: #f6875a;
+    --woodcut: #371914;
+    --slab: #2c2a25;
+    --slab-light: #383530;
+    --slab-shade: #201e1a;
+    --table-header-bg: #e5d9bc;
+    --table-header-fg: #1a1610;
+    --table-cell-bg: #26241f;
+    --table-cell-alt: #2c2a24;
+    --table-rule: #4a463d;
+  }
+}
+
+:root[data-theme='dark'] {
+  --parchment: #221c15;
+  --parchment-light: #2e2619;
+  --parchment-mid: #292117;
+  --parchment-shade: #171208;
+  --ink: #e5d9bc;
+  --ink-muted: #a99b7c;
+  --ink-faint: #6e644e;
+  --blood: #e4565c;
+  --blood-dark: #c6232a;
+  --gold: #f4e253;
+  --terracotta: #d98a66;
+  --terracotta-light: #f6875a;
+  --woodcut: #371914;
+  --slab: #2c2a25;
+  --slab-light: #383530;
+  --slab-shade: #201e1a;
+  --table-header-bg: #e5d9bc;
+  --table-header-fg: #1a1610;
+  --table-cell-bg: #26241f;
+  --table-cell-alt: #2c2a24;
+  --table-rule: #4a463d;
+}
