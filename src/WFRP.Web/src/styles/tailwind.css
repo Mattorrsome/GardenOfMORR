@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/*
+ * Tailwind's default colour palette is wiped, then re-populated exclusively
+ * from tokens.css custom properties, so bg-parchment / text-ink /
+ * border-woodcut etc. resolve to the measured palette and nothing else
+ * exists to reach for (frontend.md §5, AGENTS.md).
+ */
+@theme {
+  --color-*: initial;
+  --color-parchment: var(--parchment);
+  --color-parchment-light: var(--parchment-light);
+  --color-parchment-mid: var(--parchment-mid);
+  --color-parchment-shade: var(--parchment-shade);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-blood: var(--blood);
+  --color-blood-dark: var(--blood-dark);
+  --color-gold: var(--gold);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-light: var(--terracotta-light);
+  --color-woodcut: var(--woodcut);
+  --color-slab: var(--slab);
+  --color-slab-light: var(--slab-light);
+  --color-slab-shade: var(--slab-shade);
+  --color-table-header-bg: var(--table-header-bg);
+  --color-table-header-fg: var(--table-header-fg);
+  --color-table-cell-bg: var(--table-cell-bg);
+  --color-table-cell-alt: var(--table-cell-alt);
+  --color-table-rule: var(--table-rule);
+  --color-white: var(--print-bg);
+  --color-black: var(--print-fg);
+
+  --font-body: var(--font-body);
+  --font-display: var(--font-display);
+  --font-ui: var(--font-ui);
+}
+
+/* Self-hosted subset WOFF2 — no third-party font CDN. Licence: public/fonts/OFL.txt */
+@font-face {
+  font-family: 'Libre Caslon Text';
+  src: url('/fonts/LibreCaslonText-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  src: url('/fonts/LibreCaslonText-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  src: url('/fonts/LibreCaslonText-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cinzel Decorative';
+  src: url('/fonts/CinzelDecorative-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cinzel Decorative';
+  src: url('/fonts/CinzelDecorative-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html {
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  color: var(--gold);
+  -webkit-text-stroke: 2px var(--woodcut);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--blood-dark);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.01em;
+}
+
+h2 {
+  font-family: var(--font-body);
+  font-size: var(--fs-h2);
+  color: var(--blood);
+  font-variant-caps: all-small-caps;
+  text-align: center;
+}
+h2::before,
+h2::after {
+  content: '—';
+  margin: 0 0.5em;
+}
+
+h3 {
+  font-family: var(--font-body);
+  font-size: var(--fs-h3);
+  color: var(--ink);
+  font-variant-caps: all-small-caps;
+}

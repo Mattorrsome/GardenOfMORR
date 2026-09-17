@@ -1,0 +1,241 @@
+import { useState, type ReactNode } from 'react';
+import { Disclosure } from './Disclosure';
+import type { Characteristic, MainProfile, SecondaryProfile, StatBlockData } from './types';
+
+interface ProfileColumn {
+  label: string;
+  value: Characteristic;
+  suffix?: string;
+}
+
+/** Absent (`null`) renders as an en dash, announced as absent — never `0`, never blank. */
+function CharacteristicCell({ value, suffix }: { value: Characteristic; suffix?: string }) {
+  return (
+    <td className="border border-table-rule bg-table-cell-bg px-1 py-1 text-center tabular-nums print:border-black print:bg-white print:text-black">
+      {value === null ? <span aria-label="absent">–</span> : `${value}${suffix ?? ''}`}
+    </td>
+  );
+}
+
+function ProfileTable({ caption, columns }: { caption: string; columns: ProfileColumn[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[length:var(--fs-small)]">
+        <caption className="bg-table-header-bg px-2 py-1 text-left font-bold text-table-header-fg print:border-b print:border-black print:bg-white print:pl-0 print:text-black">
+          {caption}
+        </caption>
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th
+                key={c.label}
+                scope="col"
+                className="border border-table-rule bg-table-cell-bg px-1 py-1 font-normal [font-variant-caps:all-small-caps] print:border-black print:bg-white print:text-black"
+              >
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {columns.map((c) => (
+              <CharacteristicCell key={c.label} value={c.value} suffix={c.suffix} />
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function mainProfileColumns(p: MainProfile): ProfileColumn[] {
+  return [
+    { label: 'WS', value: p.ws, suffix: '%' },
+    { label: 'BS', value: p.bs, suffix: '%' },
+    { label: 'S', value: p.s, suffix: '%' },
+    { label: 'T', value: p.t, suffix: '%' },
+    { label: 'Ag', value: p.ag, suffix: '%' },
+    { label: 'Int', value: p.int, suffix: '%' },
+    { label: 'WP', value: p.wp, suffix: '%' },
+    { label: 'Fel', value: p.fel, suffix: '%' },
+  ];
+}
+
+function secondaryProfileColumns(p: SecondaryProfile): ProfileColumn[] {
+  return [
+    { label: 'A', value: p.a },
+    { label: 'W', value: p.w },
+    { label: 'SB', value: p.sb },
+    { label: 'TB', value: p.tb },
+    { label: 'M', value: p.m },
+    { label: 'Mag', value: p.mag },
+    { label: 'IP', value: p.ip },
+    { label: 'FP', value: p.fp },
+  ];
+}
+
+interface DisclosableEntry {
+  slug: string;
+  name: string;
+  description?: string;
+  disabledBookCode?: string;
+}
+
+function entryDisplayName(entry: DisclosableEntry & { specialisation?: string }): string {
+  return entry.specialisation ? `${entry.name} ${entry.specialisation}` : entry.name;
+}
+
+function DisabledBookFlag({ code }: { code: string }) {
+  return <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">from a disabled book ({code})</span>;
+}
+
+function LabelRow({
+  label,
+  entries,
+  openIds,
+  onToggle,
+  meta,
+  italicNames,
+}: {
+  label: string;
+  entries: (DisclosableEntry & { specialisation?: string })[];
+  openIds: Set<string>;
+  onToggle: (id: string) => void;
+  meta?: (entry: DisclosableEntry) => ReactNode;
+  italicNames?: boolean;
+}) {
+  if (entries.length === 0) return null;
+  return (
+    <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
+      <b>{label}:</b>{' '}
+      {entries.map((entry, i) => (
+        <span key={entry.slug}>
+          {entry.description ? (
+            <Disclosure
+              id={entry.slug}
+              name={entryDisplayName(entry)}
+              open={openIds.has(entry.slug)}
+              onToggle={onToggle}
+              disabledBookCode={entry.disabledBookCode}
+              italic={italicNames}
+            >
+              {entry.description}
+              {meta ? <div className="mt-1 text-[length:var(--fs-micro)] text-ink-muted">{meta(entry)}</div> : null}
+            </Disclosure>
+          ) : (
+            <span>
+              {entryDisplayName(entry)}
+              {entry.disabledBookCode ? <DisabledBookFlag code={entry.disabledBookCode} /> : null}
+            </span>
+          )}
+          {i < entries.length - 1 ? ', ' : ''}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export interface StatBlockProps {
+  data: StatBlockData;
+}
+
+/**
+ * The single stat-block renderer (AD-12): NPC Maker preview, Character
+ * Builder preview, bestiary detail and encounter combatant all render this
+ * same component against enriched fixture/API data. Print is the same
+ * markup, CSS-forced open — never a second implementation.
+ */
+export function StatBlock({ data }: StatBlockProps) {
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+
+  const toggle = (id: string) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const disclosableIds = [
+    ...data.skills.map((s) => s.slug),
+    ...data.talents.map((t) => t.slug),
+    ...data.specialRules.map((r) => r.slug),
+    ...data.armour.filter((a) => a.description).map((a) => a.slug),
+    ...data.weapons.map((w) => w.slug),
+  ];
+  const allOpen = disclosableIds.length > 0 && disclosableIds.every((id) => openIds.has(id));
+
+  const expandAll = () => setOpenIds(new Set(disclosableIds));
+  const collapseAll = () => setOpenIds(new Set());
+
+  return (
+    <section
+      aria-label={data.name}
+      className="max-w-[var(--measure)] break-inside-avoid bg-parchment p-3 font-body text-ink print:bg-white print:p-0 print:text-black"
+    >
+      <h3 className="mb-2 text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{data.name}</h3>
+
+      <ProfileTable caption="Main Profile" columns={mainProfileColumns(data.mainProfile)} />
+      <div className="h-[5px]" aria-hidden="true" />
+      <ProfileTable caption="Secondary Profile" columns={secondaryProfileColumns(data.secondaryProfile)} />
+
+      <div className="mt-2">
+        {disclosableIds.length > 3 ? (
+          <button
+            type="button"
+            onClick={allOpen ? collapseAll : expandAll}
+            className="mb-1 min-h-11 text-[length:var(--fs-small)] text-terracotta underline underline-offset-[0.15em] print:hidden"
+          >
+            {allOpen ? 'collapse all' : 'expand all'}
+          </button>
+        ) : null}
+
+        <LabelRow
+          label="Skills"
+          entries={data.skills}
+          openIds={openIds}
+          onToggle={toggle}
+          meta={(entry) => {
+            const skill = data.skills.find((s) => s.slug === entry.slug);
+            if (!skill) return null;
+            return [skill.characteristic, skill.effectiveValue !== undefined ? `${skill.effectiveValue}%` : null, skill.mastery]
+              .filter(Boolean)
+              .join(' · ');
+          }}
+        />
+        <LabelRow label="Talents" entries={data.talents} openIds={openIds} onToggle={toggle} />
+        <LabelRow
+          label="Special Rules"
+          entries={data.specialRules}
+          openIds={openIds}
+          onToggle={toggle}
+          italicNames
+        />
+        <LabelRow label="Armour" entries={data.armour} openIds={openIds} onToggle={toggle} />
+        {data.armourPoints ? (
+          <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
+            <b>Armour Points:</b> {data.armourPoints}
+          </div>
+        ) : null}
+        <LabelRow
+          label="Weapons"
+          entries={data.weapons}
+          openIds={openIds}
+          onToggle={toggle}
+          meta={(entry) => {
+            const weapon = data.weapons.find((w) => w.slug === entry.slug);
+            if (!weapon) return null;
+            return [weapon.damage ? `Damage ${weapon.damage}` : null, weapon.range ? `Range ${weapon.range}` : null, weapon.reload ? `Reload ${weapon.reload}` : null]
+              .filter(Boolean)
+              .join(' · ');
+          }}
+        />
+      </div>
+    </section>
+  );
+}

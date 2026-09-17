@@ -1,0 +1,5 @@
+/* Deliberate violation fixture for lint-tokens.test.ts — never fixed, never scanned by the real build gate. */
+.oops {
+  background: #e9dcb7;
+  border-color: rgb(28, 24, 20);
+}

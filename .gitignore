@@ -14,3 +14,7 @@ obj/
 
 # build-rulesdb output -- a regenerated build artifact, never committed
 rules.sqlite
+
+# WFRP.Web (src/WFRP.Web/)
+node_modules/
+dist/
