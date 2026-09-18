@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import type { StatBlockDetail } from '../../lib/schemas';
+import { toStatBlockData } from './StatBlockAdapter';
+
+const zeroCharacteristics = {
+  ws: null, bs: null, s: null, t: null, ag: null, int: null, wp: null, fel: null,
+  a: null, w: null, sb: null, tb: null, m: null, mag: null, ip: null, fp: null,
+};
+
+/** A minimal, fully-populated `StatBlockDetail` — tests override just the field(s) under test. */
+function buildDetail(overrides: Partial<StatBlockDetail> = {}): StatBlockDetail {
+  return {
+    slug: 'test-creature',
+    name: 'Test Creature',
+    kind: 'Human',
+    description: null,
+    faction: null,
+    race: null,
+    career: null,
+    slaughterMarginPrinted: null,
+    hitLocationTableCode: 'standard',
+    book: 'WFRPCore',
+    characteristics: zeroCharacteristics,
+    skills: [],
+    talents: [],
+    weapons: [],
+    armour: [],
+    trappings: [],
+    specialRules: [],
+    ...overrides,
+  };
+}
+
+describe('toStatBlockData — skills', () => {
+  it('formats mastery as a +N% bonus', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        skills: [
+          {
+            groupIndex: 0, slug: 'concealment', name: 'Concealment', specialisation: null,
+            characteristic: 'Agility', mastery: 20, effectiveValue: 50, description: 'Hide.',
+          },
+        ],
+      }),
+    );
+
+    expect(data.skills[0].mastery).toBe('+20%');
+  });
+
+  it('formats a mastery of 0 the same way, rather than omitting it', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        skills: [
+          {
+            groupIndex: 0, slug: 'perception', name: 'Perception', specialisation: null,
+            characteristic: 'Intelligence', mastery: 0, effectiveValue: 30, description: 'Notice.',
+          },
+        ],
+      }),
+    );
+
+    expect(data.skills[0].mastery).toBe('+0%');
+  });
+});
+
+describe('toStatBlockData — weapons', () => {
+  it('joins a weapon note and its qualities\' descriptions into the description slot', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        weapons: [
+          {
+            groupIndex: 0, slug: 'sword', name: 'Sword', class: 'Melee', damageFormula: 'SB+2',
+            range: null, reload: null, twoHanded: false, quantity: 1, note: 'Balanced grip.',
+            qualities: [{ slug: 'fast', name: 'Fast', description: 'Strikes first.', book: 'WFRPCore' }],
+          },
+        ],
+      }),
+    );
+
+    expect(data.weapons[0].description).toBe('Balanced grip. Fast: Strikes first.');
+    expect(data.weapons[0].qualities).toEqual([{ name: 'Fast', description: 'Strikes first.' }]);
+  });
+
+  it('omits the description entirely when there is no note and no qualities', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        weapons: [
+          {
+            groupIndex: 0, slug: 'club', name: 'Club', class: 'Melee', damageFormula: 'SB',
+            range: null, reload: null, twoHanded: false, quantity: 1, note: null, qualities: [],
+          },
+        ],
+      }),
+    );
+
+    expect(data.weapons[0].description).toBeUndefined();
+  });
+
+  it('joins multiple qualities in order, with the note first when both are present', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        weapons: [
+          {
+            groupIndex: 0, slug: 'axe', name: 'Axe', class: 'Melee', damageFormula: 'SB+3',
+            range: null, reload: null, twoHanded: true, quantity: 1, note: 'Heavy.',
+            qualities: [
+              { slug: 'impact', name: 'Impact', description: 'Stuns.', book: 'WFRPCore' },
+              { slug: 'slow', name: 'Slow', description: 'Acts last.', book: 'WFRPCore' },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(data.weapons[0].description).toBe('Heavy. Impact: Stuns. Slow: Acts last.');
+  });
+});
+
+describe('toStatBlockData — special rules', () => {
+  it('maps a special rule\'s `text` to the renderer\'s `description`', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        specialRules: [{ slug: 'mindless', name: 'Mindless', text: 'Cannot use Int-based skills.' }],
+      }),
+    );
+
+    expect(data.specialRules[0]).toEqual({
+      slug: 'mindless',
+      name: 'Mindless',
+      description: 'Cannot use Int-based skills.',
+    });
+  });
+});
+
+describe('toStatBlockData — characteristics (AD-14 en-dash/null preservation)', () => {
+  it('passes a null characteristic through as null, never coalescing to 0 or a default', () => {
+    const data = toStatBlockData(
+      buildDetail({ characteristics: { ...zeroCharacteristics, ws: 25, bs: 0, int: null } }),
+    );
+
+    expect(data.mainProfile.ws).toBe(25);
+    expect(data.mainProfile.bs).toBe(0); // genuine zero, not absent
+    expect(data.mainProfile.int).toBeNull(); // absent, not zero
+  });
+});
+
+describe('toStatBlockData — armour points', () => {
+  it('sums AP across every armour row per location', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        armour: [
+          { armourText: 'Leather Jack', apHead: 0, apArms: 1, apBody: 1, apLegs: 0 },
+          { armourText: 'Leather Skullcap', apHead: 1, apArms: 0, apBody: 0, apLegs: 0 },
+        ],
+      }),
+    );
+
+    expect(data.armourPoints).toBe('Head 1, Arms 1, Body 1, Legs 0');
+  });
+
+  it('omits armourPoints entirely when the creature has no armour rows', () => {
+    const data = toStatBlockData(buildDetail());
+    expect(data.armourPoints).toBeUndefined();
+  });
+});

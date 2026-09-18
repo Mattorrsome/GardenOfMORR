@@ -1,0 +1,78 @@
+import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { BestiaryDetail } from './BestiaryDetail';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function mockFetchOnce(body: unknown, init: { ok?: boolean; status?: number } = {}) {
+  const { ok = true, status = 200 } = init;
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, status, json: async () => body }));
+}
+
+const detail = {
+  slug: 'bandit',
+  name: 'Bandit',
+  kind: 'Human',
+  description: null,
+  faction: 'Bandits',
+  race: null,
+  career: null,
+  slaughterMarginPrinted: null,
+  hitLocationTableCode: 'standard',
+  book: 'WFRPCore',
+  characteristics: {
+    ws: 33, bs: 33, s: 31, t: 32, ag: 33, int: null, wp: 29, fel: 28,
+    a: 1, w: 12, sb: 3, tb: 3, m: 4, mag: 0, ip: 0, fp: 0,
+  },
+  skills: [
+    {
+      groupIndex: 0, slug: 'concealment', name: 'Concealment', specialisation: null,
+      characteristic: 'Agility', mastery: 10, effectiveValue: 43, description: 'Hide from view.',
+    },
+  ],
+  talents: [{ groupIndex: 0, slug: 'rover', name: 'Rover', description: 'Outdoor bonus.', parameter: null }],
+  weapons: [
+    {
+      groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon', class: 'Melee', damageFormula: 'SB',
+      range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
+    },
+  ],
+  armour: [{ armourText: 'Leather Jack', apHead: 0, apArms: 1, apBody: 1, apLegs: 0 }],
+  trappings: [],
+  specialRules: [],
+};
+
+describe('BestiaryDetail', () => {
+  it('renders the fetched stat block through the story-11 StatBlock renderer, preserving the en-dash/null distinction', async () => {
+    mockFetchOnce(detail);
+    renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.getAllByText('33%').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('absent')).toBeInTheDocument(); // Int is null on this creature
+    expect(screen.getByText(/Head 0, Arms 1, Body 1, Legs 0/)).toBeInTheDocument();
+  });
+
+  it('renders a named error instead of a blank screen on a 404', async () => {
+    mockFetchOnce(
+      { code: 'statblock_not_found', message: "No stat block with slug 'nope'.", field: 'slug' },
+      { ok: false, status: 404 },
+    );
+    renderWithProviders(<BestiaryDetail />, { route: '/bestiary/nope', path: '/bestiary/:slug' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('statblock_not_found');
+  });
+
+  it('has zero axe violations once loaded', async () => {
+    mockFetchOnce(detail);
+    const { container } = renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
+    await screen.findByRole('heading', { level: 3, name: 'Bandit' });
+
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
+  });
+});

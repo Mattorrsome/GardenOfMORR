@@ -10,6 +10,7 @@ using WFRP.Api.Data;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
 using WFRP.Api.Endpoints.Rules;
+using WFRP.Api.Endpoints.Settings;
 using WFRP.Api.Filtering;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -134,6 +135,7 @@ app.UseOutputCache();
 
 app.MapAuthEndpoints();
 app.MapAdminEndpoints();
+app.MapSettingsEndpoints();
 app.MapRulesEndpoints();
 
 // Test-only seam: simulates a provider handing back a verified (Provider, ProviderSubjectId)

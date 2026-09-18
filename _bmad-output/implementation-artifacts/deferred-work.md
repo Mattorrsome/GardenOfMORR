@@ -272,3 +272,15 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   summary: `RandomTableEntryDto.ResultRef` is a raw, untyped slug string, unlike every other cross-reference in the API surface (`CareerRef`, `RaceRef`, `SkillRef`, `TrappingRef`), which are resolved and type-tagged.
   evidence: Blind-hunter review (story 13, 2026-09-18) at `src/WFRP.Api/Endpoints/Rules/Dtos/TableDtos.cs`. A table result can point at entity kinds with no dedicated endpoint yet (races, insanities, critical effects — see api-surface.md §1 scope), so typing this ref needs a polymorphic-reference design decision `api-surface.md` doesn't currently make, not a mechanical fix.
   trigger: The Browse UI (story 12) or another consumer needing to resolve a table result client-side without guessing its entity kind.
+
+- id: DW-33
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/12-browse-ui-bestiary-careers-and-book-settings.md`
+  summary: Career detail renders each exit as its raw slug (e.g. "outlaw-chief"), not a display name, because `CareerRef` (story 13's `CareerDtos.cs`) carries only `slug`/`kind`, no `name`.
+  evidence: Blind-hunter review (story 12, 2026-09-18) at `src/WFRP.Web/src/features/careers/CareerDetail.tsx`. Fixing well needs a `name` field added to `CareerRef` in the story-13 DTO contract, which story 12's spec explicitly scoped career detail to "text only, no graph" and did not authorize touching.
+  trigger: A future career-viewer polish pass (or story 25's exit-graph work) that revisits `CareerRef`'s shape.
+
+- id: DW-34
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/12-browse-ui-bestiary-careers-and-book-settings.md`
+  summary: `StatBlockAdapter` never populates `disabledBookCode` (the story-11 `StatBlock` component's "from a disabled book" flag) because no story-13 detail DTO carries a per-item `book` field except `weaponQualitySchema.book`.
+  evidence: Blind-hunter review (story 12, 2026-09-18) at `src/WFRP.Web/src/features/bestiary/StatBlockAdapter.ts`. Structurally unreachable through story 12's browse surfaces, which are always server-filtered to active books (AD-10) — the flag only matters once saved-character resolution (exempt from filtering, story 14+) can show content from a book the user has since disabled.
+  trigger: Story 14+ (saved characters) needing per-item `book` fields on the enriched skill/talent/weapon/armour/special-rule DTOs to drive this flag.

@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '../../lib/api-client';
+import { rulesListSchema, careerSummarySchema, type CareerSummary } from '../../lib/schemas';
+import { RulesListPage, type FacetSpec } from '../shared/RulesListPage';
+import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+
+const listSchema = rulesListSchema(careerSummarySchema);
+
+const facets: FacetSpec<CareerSummary>[] = [{ key: 'type', label: 'Type', valueOf: (c) => c.type }];
+
+export function CareerList() {
+  const [search, setSearch] = useState('');
+  const query = useQuery({
+    queryKey: ['careers', search],
+    queryFn: () => apiGet(`/api/careers${search ? `?q=${encodeURIComponent(search)}` : ''}`, listSchema),
+  });
+
+  return (
+    <RulesQueryBoundary query={query}>
+      {(data) => (
+        <RulesListPage
+          heading="Careers"
+          items={data.items}
+          booksExplicitlyEmpty={data.booksExplicitlyEmpty}
+          facets={facets}
+          columns={[
+            { header: 'Name', cell: (c: CareerSummary) => c.name },
+            { header: 'Type', cell: (c: CareerSummary) => c.type },
+            { header: 'Book', cell: (c: CareerSummary) => c.book },
+          ]}
+          rowHref={(c) => `/careers/${c.slug}`}
+          rowKey={(c) => c.slug}
+          noMatchesText="No careers match."
+          searchLabel="Search"
+          search={search}
+          onSearchChange={setSearch}
+        />
+      )}
+    </RulesQueryBoundary>
+  );
+}

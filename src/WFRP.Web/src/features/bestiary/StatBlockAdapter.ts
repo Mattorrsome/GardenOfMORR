@@ -1,0 +1,92 @@
+import type { StatBlockDetail } from '../../lib/schemas';
+import type {
+  EnrichedArmour,
+  EnrichedSkill,
+  EnrichedSpecialRule,
+  EnrichedTalent,
+  EnrichedWeapon,
+  StatBlockData,
+} from '../stat-block/types';
+
+/**
+ * `StatBlockDetailDto` (server, nullable characteristics per AD-14) and `StatBlockData` (the
+ * story-11 renderer's prop, camelCase nested profiles) are different shapes by design — this is a
+ * pure mapping, not a second source of truth. It must never coalesce a null characteristic or
+ * effective value to a default; the en-dash/absent distinction has to survive the trip unchanged.
+ */
+export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
+  const c = dto.characteristics;
+
+  const skills: EnrichedSkill[] = dto.skills.map((s) => ({
+    slug: s.slug,
+    name: s.name,
+    specialisation: s.specialisation ?? undefined,
+    characteristic: s.characteristic,
+    mastery: `+${s.mastery}%`,
+    effectiveValue: s.effectiveValue ?? undefined,
+    description: s.description,
+  }));
+
+  const talents: EnrichedTalent[] = dto.talents.map((t) => ({
+    slug: t.slug,
+    name: t.name,
+    description: t.description,
+  }));
+
+  const specialRules: EnrichedSpecialRule[] = dto.specialRules.map((r) => ({
+    slug: r.slug,
+    name: r.name,
+    description: r.text,
+  }));
+
+  const armour: EnrichedArmour[] = dto.armour.map((a, i) => ({
+    slug: `${dto.slug}-armour-${i}`,
+    name: a.armourText,
+  }));
+
+  const weapons: EnrichedWeapon[] = dto.weapons.map((w) => ({
+    slug: w.slug,
+    name: w.name,
+    damage: w.damageFormula,
+    qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
+    reload: w.reload ?? undefined,
+    range: w.range ?? undefined,
+    description: describeWeapon(w.note, w.qualities),
+  }));
+
+  const apTotals = dto.armour.reduce(
+    (acc, a) => ({
+      head: acc.head + a.apHead,
+      arms: acc.arms + a.apArms,
+      body: acc.body + a.apBody,
+      legs: acc.legs + a.apLegs,
+    }),
+    { head: 0, arms: 0, body: 0, legs: 0 },
+  );
+
+  return {
+    slug: dto.slug,
+    name: dto.name,
+    mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
+    secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
+    skills,
+    talents,
+    specialRules,
+    armour,
+    armourPoints:
+      dto.armour.length > 0
+        ? `Head ${apTotals.head}, Arms ${apTotals.arms}, Body ${apTotals.body}, Legs ${apTotals.legs}`
+        : undefined,
+    weapons,
+  };
+}
+
+function describeWeapon(
+  note: string | null,
+  qualities: { name: string; description: string }[],
+): string | undefined {
+  const parts = [note, ...qualities.map((q) => `${q.name}: ${q.description}`)].filter(
+    (part): part is string => Boolean(part),
+  );
+  return parts.length > 0 ? parts.join(' ') : undefined;
+}
