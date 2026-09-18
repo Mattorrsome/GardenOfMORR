@@ -284,3 +284,39 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   summary: `StatBlockAdapter` never populates `disabledBookCode` (the story-11 `StatBlock` component's "from a disabled book" flag) because no story-13 detail DTO carries a per-item `book` field except `weaponQualitySchema.book`.
   evidence: Blind-hunter review (story 12, 2026-09-18) at `src/WFRP.Web/src/features/bestiary/StatBlockAdapter.ts`. Structurally unreachable through story 12's browse surfaces, which are always server-filtered to active books (AD-10) — the flag only matters once saved-character resolution (exempt from filtering, story 14+) can show content from a book the user has since disabled.
   trigger: Story 14+ (saved characters) needing per-item `book` fields on the enriched skill/talent/weapon/armour/special-rule DTOs to drive this flag.
+
+- id: DW-35
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
+  summary: `GET /api/characters` (list) still fully parses each row's `jsonb` document via `Project()`, defeating the story's own stated reason for denormalizing `Name` onto the row ("list views avoid parsing jsonb per request").
+  evidence: Blind-hunter review (story 14, 2026-09-18) at `src/WFRP.Api/Endpoints/Characters/CharacterEndpoints.cs`'s list handler. Not a correctness bug — the response is just more expensive to build than the design note implies — and character counts per user are tiny at this stage.
+  trigger: A list endpoint performance complaint, or a project-a-summary-only DTO pass once character counts grow.
+
+- id: DW-36
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
+  summary: `CharacterMigrations.Migrate` is never called from any read path (GET/List/PUT) — the "migrates on read, rewritten on next save" design in the spec's Design Notes isn't actually wired up, even as a v1-to-v1 no-op.
+  evidence: Blind-hunter review (story 14, 2026-09-18). Functionally inert today since `character.v1` is the only version and a no-op loop changes nothing; the spec's own Task item only asked for the registration point to exist, not a call site. Real gap once `character.v2` exists.
+  trigger: The story that introduces `character.v2.schema.json` and needs the migration pipeline to actually run.
+
+- id: DW-37
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
+  summary: No optimistic concurrency control (`RowVersion`/ETag) on `PUT /api/characters/{id}` — two concurrent updates to the same character silently last-write-wins with no conflict detection.
+  evidence: Edge-case-hunter + blind-hunter review (story 14, 2026-09-18). Not required by the spec's Boundaries, and a single owner editing their own character rarely collides with themselves; worth a look once multi-tab/multi-device editing is a real usage pattern.
+  trigger: A reported "my edit disappeared" bug, or GM/co-editor sharing of a single character document.
+
+- id: DW-38
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
+  summary: No pagination on `GET /api/characters` — the list grows unbounded with a user's character count.
+  evidence: Blind-hunter review (story 14, 2026-09-18). Not in the spec's scope; a single player's character count is small (single digits to low tens) for the foreseeable future.
+  trigger: A user or GM account accumulating enough characters/NPCs that the unpaginated list becomes a real cost.
+
+- id: DW-39
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
+  summary: No explicit request-body size limit is set for the character JSON payload beyond ASP.NET Core's platform default.
+  evidence: Blind-hunter review (story 14, 2026-09-18). Not called out in the spec's Boundaries; the platform default is a reasonable interim ceiling for a single JSON document.
+  trigger: Evidence of abuse, or a hosting-cost concern on Render's free tier.
+
+- id: DW-40
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
+  summary: `CharacterMigrations.Steps` is a mutable, non-thread-safe static `Dictionary<int, Func<JsonNode,JsonNode>>`, and `Migrate` has no guard against `fromVersion > targetVersion` (a downgrade silently no-ops instead of throwing).
+  evidence: Edge-case-hunter review (story 14, 2026-09-18). Both are inert today — nothing calls `Register` or `Migrate` yet (see DW-36) — so there is no live race or silent-no-op to trigger.
+  trigger: The same v2 story that resolves DW-36 by wiring up real registration and call sites.

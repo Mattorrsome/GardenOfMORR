@@ -1,0 +1,81 @@
+using System.Text.Json;
+using WFRP.Api.Endpoints;
+
+namespace WFRP.Api.Characters;
+
+/// <summary>
+/// The write-time invariants <c>character.v1.schema.json</c>'s own `$comment` names and cannot
+/// express (data-model.md §2.2): every one belongs to the writer, never the schema. Pure — no IO,
+/// no dependency on <c>RulesDbContext</c> — so it can run before schema/reference validation and
+/// give a human rule-text refusal (AD-3) instead of a generic schema-shaped one. Every check is
+/// defensive against a missing/malformed field: a document that fails here is also expected to fail
+/// <see cref="CharacterSchemaValidator"/>, which is the authoritative shape check.
+/// </summary>
+public static class CharacterInvariants
+{
+    public static IReadOnlyList<ErrorEnvelope> Validate(JsonElement root)
+    {
+        // A non-object body (an array, a bare string, ...) has no properties to inspect at all --
+        // TryGetProperty throws InvalidOperationException on anything but an object. Defer entirely
+        // to CharacterSchemaValidator, which runs next and reports the real "expected object" 400.
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        var errors = new List<ErrorEnvelope>();
+
+        if (root.TryGetProperty("advances", out var advances) && advances.ValueKind == JsonValueKind.Object)
+        {
+            if (advances.TryGetProperty("IP", out _))
+            {
+                errors.Add(new ErrorEnvelope("forbidden_advance",
+                    "Insanity Points may never be bought with Experience Points.", "advances.IP"));
+            }
+
+            if (advances.TryGetProperty("FP", out _))
+            {
+                errors.Add(new ErrorEnvelope("forbidden_advance",
+                    "Fate Points may never be bought with Experience Points.", "advances.FP"));
+            }
+        }
+
+        var maxWounds = GetInt(root, "baseCharacteristics", "W") + GetInt(root, "advances", "W");
+        if (TryGetInt(root, "state", "wounds", out var wounds) && (wounds < 0 || wounds > maxWounds))
+        {
+            errors.Add(new ErrorEnvelope("wounds_out_of_bounds",
+                $"state.wounds must be between 0 and {maxWounds} (baseCharacteristics.W + advances.W).",
+                "state.wounds"));
+        }
+
+        if (TryGetInt(root, "state", "fortune", out var fortune) && TryGetInt(root, "state", "fate", out var fate)
+            && fortune > fate)
+        {
+            errors.Add(new ErrorEnvelope("fortune_exceeds_fate",
+                "state.fortune cannot exceed state.fate.", "state.fortune"));
+        }
+
+        if (TryGetInt(root, "xp", "spent", out var spent) && TryGetInt(root, "xp", "total", out var total)
+            && spent > total)
+        {
+            errors.Add(new ErrorEnvelope("xp_overspent", "xp.spent cannot exceed xp.total.", "xp.spent"));
+        }
+
+        return errors;
+    }
+
+    /// <summary>0 when the object, property, or value is absent/non-numeric — a sparse `advances`
+    /// map omits a key to mean "no advance", and a null characteristic contributes nothing to a sum.</summary>
+    private static int GetInt(JsonElement root, string objectName, string property) =>
+        TryGetInt(root, objectName, property, out var value) ? value : 0;
+
+    private static bool TryGetInt(JsonElement root, string objectName, string property, out int value)
+    {
+        value = 0;
+        return root.TryGetProperty(objectName, out var obj)
+            && obj.ValueKind == JsonValueKind.Object
+            && obj.TryGetProperty(property, out var prop)
+            && prop.ValueKind is JsonValueKind.Number
+            && prop.TryGetInt32(out value);
+    }
+}

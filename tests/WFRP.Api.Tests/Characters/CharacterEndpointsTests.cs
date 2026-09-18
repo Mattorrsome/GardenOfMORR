@@ -1,0 +1,614 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WFRP.Api.Data;
+using WFRP.Api.Tests.Infrastructure;
+using Xunit;
+
+namespace WFRP.Api.Tests.Characters;
+
+/// <summary>Covers every row of story 14's I/O & Edge-Case Matrix via <see cref="ApiFactory"/> + <see cref="TestAuth"/>.</summary>
+[Collection(PostgresCollection.Name)]
+public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
+{
+    public Task InitializeAsync() => fixture.ResetDatabaseAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact]
+    public async Task Post_ValidDocument_Returns201_WithLocationAndPersistedRow()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var userId = await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-1", "Char1");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var response = await PostCharacterAsync(client, token, ValidCharacter());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.NotNull(response.Headers.Location);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var id = body.GetProperty("id").GetGuid();
+        Assert.Equal(1, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal("Grethe Vogel", body.GetProperty("name").GetString());
+
+        var row = await db.Characters.SingleAsync(c => c.Id == id);
+        Assert.Equal(userId, row.OwnerId);
+        Assert.Equal(1, row.SchemaVersion);
+        Assert.Equal("Grethe Vogel", row.Name);
+    }
+
+    [Fact]
+    public async Task Post_MissingSchemaVersion_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-2", "Char2");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        document.Remove("schemaVersion");
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Contains("schemaVersion", error!.Message);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_UnresolvableRaceSlug_Returns400_NamingSlugAndField_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-3", "Char3");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        document["race"] = "not-a-real-race";
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("unresolved_reference", error!.Code);
+        Assert.Equal("race", error.Field);
+        Assert.Contains("not-a-real-race", error.Message);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_UnresolvableCareerSlug_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-3b", "Char3b");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonObject)document["careerHistory"]![0]!)["careerSlug"] = "not-a-real-career";
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("unresolved_reference", error!.Code);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("IP")]
+    [InlineData("FP")]
+    public async Task Post_ForbiddenAdvance_Returns400_CitingTheRule_AndPersistsNothing(string key)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", $"char-adv-{key}", $"CharAdv{key}");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonObject)document["advances"]!)[key] = 1;
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("forbidden_advance", error!.Code);
+        Assert.Equal($"advances.{key}", error.Field);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_WoundsAboveMax_Returns400_CitingWoundsInvariant_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-wounds-hi", "CharWoundsHi");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonObject)document["state"]!)["wounds"] = 999; // base.W(12) + advances.W(2) = 14 max
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("wounds_out_of_bounds", error!.Code);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_FortuneExceedsFate_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-fortune", "CharFortune");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonObject)document["state"]!)["fortune"] = 5; // fate stays 2
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("fortune_exceeds_fate", error!.Code);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_XpOverspent_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-xp", "CharXp");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonObject)document["xp"]!)["spent"] = 999; // total stays 400
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("xp_overspent", error!.Code);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Get_OwnedCharacter_Returns200_WithDocument()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-get", "CharGet");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var response = await client.GetAsync($"/api/characters/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("human", body.GetProperty("document").GetProperty("race").GetString());
+    }
+
+    [Fact]
+    public async Task Get_AnotherOwnersCharacter_Returns404()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var ownerClient = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(ownerClient, db, "Google", "char-owner", "CharOwner");
+        var ownerToken = await TestAuth.GetAntiforgeryTokenAsync(ownerClient);
+        var id = await CreateCharacterAsync(ownerClient, ownerToken);
+
+        var otherClient = factory.CreateAuthClient();
+        await TestAuth.CompleteFirstLoginAsync(otherClient, db, "Google", "char-intruder", "CharIntruder");
+
+        var response = await otherClient.GetAsync($"/api/characters/{id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Put_AnotherOwnersCharacter_Returns404_AndDoesNotModify()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var ownerClient = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(ownerClient, db, "Google", "char-owner2", "CharOwner2");
+        var ownerToken = await TestAuth.GetAntiforgeryTokenAsync(ownerClient);
+        var id = await CreateCharacterAsync(ownerClient, ownerToken);
+
+        var otherClient = factory.CreateAuthClient();
+        await TestAuth.CompleteFirstLoginAsync(otherClient, db, "Google", "char-intruder2", "CharIntruder2");
+        var otherToken = await TestAuth.GetAntiforgeryTokenAsync(otherClient);
+
+        var document = ValidCharacter("Hijacked");
+        var response = await PutCharacterAsync(otherClient, otherToken, id, document);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var row = await db.Characters.SingleAsync(c => c.Id == id);
+        Assert.Equal("Grethe Vogel", row.Name);
+    }
+
+    [Fact]
+    public async Task Delete_AnotherOwnersCharacter_Returns404_AndDoesNotDelete()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var ownerClient = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(ownerClient, db, "Google", "char-owner3", "CharOwner3");
+        var ownerToken = await TestAuth.GetAntiforgeryTokenAsync(ownerClient);
+        var id = await CreateCharacterAsync(ownerClient, ownerToken);
+
+        var otherClient = factory.CreateAuthClient();
+        await TestAuth.CompleteFirstLoginAsync(otherClient, db, "Google", "char-intruder3", "CharIntruder3");
+        var otherToken = await TestAuth.GetAntiforgeryTokenAsync(otherClient);
+
+        var response = await TestAuth.DeleteWithTokenAsync(otherClient, $"/api/characters/{id}", otherToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(1, await db.Characters.CountAsync(c => c.Id == id));
+    }
+
+    [Fact]
+    public async Task Put_ValidUpdate_Returns200_AndIsReflectedOnGet()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-put", "CharPut");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var updated = ValidCharacter("Grethe Renamed");
+        ((JsonObject)updated["state"]!)["wounds"] = 5;
+
+        var putResponse = await PutCharacterAsync(client, token, id, updated);
+        Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+
+        var getResponse = await client.GetAsync($"/api/characters/{id}");
+        var body = await getResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Grethe Renamed", body.GetProperty("name").GetString());
+        Assert.Equal(5, body.GetProperty("document").GetProperty("state").GetProperty("wounds").GetInt32());
+    }
+
+    [Fact]
+    public async Task Delete_OwnedCharacter_Returns204_AndRemovesRow()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-delete", "CharDelete");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var response = await TestAuth.DeleteWithTokenAsync(client, $"/api/characters/{id}", token);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(0, await db.Characters.CountAsync(c => c.Id == id));
+    }
+
+    [Fact]
+    public async Task List_ReturnsOnlyTheCallersCharacters()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var mineClient = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(mineClient, db, "Google", "char-list-mine", "CharListMine");
+        var mineToken = await TestAuth.GetAntiforgeryTokenAsync(mineClient);
+        await CreateCharacterAsync(mineClient, mineToken);
+
+        var otherClient = factory.CreateAuthClient();
+        await TestAuth.CompleteFirstLoginAsync(otherClient, db, "Google", "char-list-other", "CharListOther");
+        var otherToken = await TestAuth.GetAntiforgeryTokenAsync(otherClient);
+        await CreateCharacterAsync(otherClient, otherToken);
+
+        var response = await mineClient.GetAsync("/api/characters");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<List<JsonElement>>();
+        Assert.Single(body!);
+    }
+
+    [Fact]
+    public async Task Post_Unauthenticated_Returns401()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/characters")
+        {
+            Content = new StringContent(ValidCharacter().ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_Unauthenticated_Returns401()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+
+        var response = await client.GetAsync($"/api/characters/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Post_WithoutAntiforgeryToken_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-noaf", "CharNoAf");
+
+        var response = await client.PostAsJsonAsync("/api/characters", ValidCharacter());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Put_WithoutAntiforgeryToken_Returns400_AndDoesNotModify()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-put-noaf", "CharPutNoAf");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var response = await client.PutAsJsonAsync($"/api/characters/{id}", ValidCharacter("Hijacked"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var row = await db.Characters.SingleAsync(c => c.Id == id);
+        Assert.Equal("Grethe Vogel", row.Name);
+    }
+
+    [Fact]
+    public async Task Delete_WithoutAntiforgeryToken_Returns400_AndDoesNotDelete()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-delete-noaf", "CharDeleteNoAf");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var response = await client.DeleteAsync($"/api/characters/{id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(1, await db.Characters.CountAsync(c => c.Id == id));
+    }
+
+    [Fact]
+    public async Task Put_ForbiddenAdvance_Returns400_CitingTheRule_AndDoesNotModify()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-put-invariant", "CharPutInvariant");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var document = ValidCharacter("Should Not Land");
+        ((JsonObject)document["advances"]!)["IP"] = 1;
+
+        var response = await PutCharacterAsync(client, token, id, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("forbidden_advance", error!.Code);
+
+        var row = await db.Characters.SingleAsync(c => c.Id == id);
+        Assert.Equal("Grethe Vogel", row.Name); // unchanged -- the pipeline runs before the row is touched
+    }
+
+    [Fact]
+    public async Task Post_MalformedNestedField_Returns400_NamingTheNestedField()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-nested-schema", "CharNestedSchema");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        // A number instead of a string. anySlug (equipment.weapons[].weaponSlug) is `anyOf` two
+        // string-typed defs (slug/qualifiedSlug), which is exactly the shape CharacterSchemaValidator's
+        // deepest-node picker exists to see through -- both anyOf branches fail here (a genuine
+        // failure, not the passing-alternative noise the picker is built to ignore), and the picker
+        // must still land on THIS nested location rather than some shallow rollup.
+        ((JsonObject)document["equipment"]!["weapons"]![0]!)["weaponSlug"] = 12345;
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("schema_validation_failed", error!.Code);
+        Assert.Equal("equipment.weapons.0.weaponSlug", error.Field);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    public static IEnumerable<object[]> UnresolvableSlugCases()
+    {
+        yield return
+        [
+            "skills.skillSlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["skills"]![0]!)["skillSlug"] = "not-a-real-skill")
+        ];
+        yield return
+        [
+            "talents.talentSlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["talents"]![0]!)["talentSlug"] = "not-a-real-talent")
+        ];
+        yield return
+        [
+            "equipment.weapons.weaponSlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["equipment"]!["weapons"]![0]!)["weaponSlug"] = "not-a-real-weapon")
+        ];
+        yield return
+        [
+            "equipment.armour.armourSlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["equipment"]!["armour"]![0]!)["armourSlug"] = "not-a-real-armour")
+        ];
+        yield return
+        [
+            "equipment.trappings.trappingSlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["equipment"]!["trappings"]![0]!)["trappingSlug"] = "not-a-real-trapping")
+        ];
+        yield return
+        [
+            "spells.spellSlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["spells"]![0]!)["spellSlug"] = "not-a-real-spell")
+        ];
+        yield return
+        [
+            "insanities.insanitySlug",
+            (Action<JsonObject>)(doc => ((JsonObject)doc["insanities"]![0]!)["insanitySlug"] = "not-a-real-insanity")
+        ];
+        yield return
+        [
+            // No permanent_injury seed data exists yet (see ValidCharacter's doc comment), so there
+            // is no positive entry to corrupt -- the negative case is built by adding one directly.
+            "injuries.injurySlug",
+            (Action<JsonObject>)(doc => ((JsonArray)doc["injuries"]!).Add(
+                new JsonObject { ["injurySlug"] = "not-a-real-injury", ["location"] = "Arm" }))
+        ];
+    }
+
+    [Theory]
+    [MemberData(nameof(UnresolvableSlugCases))]
+    public async Task Post_UnresolvableSlug_Returns400_NamingFieldAndPersistsNothing(string expectedField, Action<JsonObject> corrupt)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", $"char-slug-{Guid.NewGuid():N}", $"CharSlug{Guid.NewGuid():N}");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        corrupt(document);
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("unresolved_reference", error!.Code);
+        Assert.Equal(expectedField, error.Field);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token, string name = "Grethe Vogel")
+    {
+        var response = await PostCharacterAsync(client, token, ValidCharacter(name));
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return body.GetProperty("id").GetGuid();
+    }
+
+    private static async Task<HttpResponseMessage> PostCharacterAsync(HttpClient client, string token, JsonObject document)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/characters")
+        {
+            Content = new StringContent(document.ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add("X-XSRF-TOKEN", token);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> PutCharacterAsync(HttpClient client, string token, Guid id, JsonObject document)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Put, $"/api/characters/{id}")
+        {
+            Content = new StringContent(document.ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add("X-XSRF-TOKEN", token);
+        return await client.SendAsync(request);
+    }
+
+    /// <summary>A full, valid v1 document (data-model.md §2.1) built from slugs that exist in the
+    /// real seed: human/outlaw/concealment/rover/hand-weapon/leather-jack/rags/magic-dart/
+    /// the-beast-within. `injuries` stays empty -- no `permanent_injury.seed.json` exists yet, so
+    /// there is no real injury slug to build a positive case from.</summary>
+    private static JsonObject ValidCharacter(string name = "Grethe Vogel") => new()
+    {
+        ["schemaVersion"] = 1,
+        ["name"] = name,
+        ["kind"] = "pc",
+        ["race"] = "human",
+        ["sex"] = "female",
+        ["books"] = new JsonArray("WFRPCore"),
+        ["baseCharacteristics"] = new JsonObject
+        {
+            ["WS"] = 31, ["BS"] = 28, ["S"] = 30, ["T"] = 34, ["Ag"] = 33, ["Int"] = 29,
+            ["WP"] = 31, ["Fel"] = 27, ["A"] = 1, ["W"] = 12, ["M"] = 4, ["Mag"] = 0, ["IP"] = 0, ["FP"] = 2
+        },
+        ["advances"] = new JsonObject { ["WS"] = 10, ["Ag"] = 5, ["W"] = 2 },
+        ["careerHistory"] = new JsonArray(
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() }),
+        ["freeAdvance"] = null,
+        ["skills"] = new JsonArray(
+            new JsonObject { ["skillSlug"] = "concealment", ["spec"] = null, ["mastery"] = 10, ["source"] = "career:outlaw" }),
+        ["talents"] = new JsonArray(
+            new JsonObject { ["talentSlug"] = "rover", ["times"] = 1, ["source"] = "career:outlaw" }),
+        ["equipment"] = new JsonObject
+        {
+            ["weapons"] = new JsonArray(
+                new JsonObject { ["weaponSlug"] = "hand-weapon", ["craftsmanship"] = "Common", ["equipped"] = true }),
+            ["armour"] = new JsonArray(
+                new JsonObject { ["armourSlug"] = "leather-jack", ["craftsmanship"] = "Common" }),
+            ["trappings"] = new JsonArray(
+                new JsonObject { ["trappingSlug"] = "rags", ["quantity"] = 1 }),
+            ["money"] = new JsonObject { ["gc"] = 3, ["s"] = 12, ["p"] = 4 }
+        },
+        ["spells"] = new JsonArray(new JsonObject { ["spellSlug"] = "magic-dart" }),
+        ["vampire"] = null,
+        ["insanities"] = new JsonArray(
+            new JsonObject { ["insanitySlug"] = "the-beast-within", ["gainedFrom"] = null }),
+        ["injuries"] = new JsonArray(),
+        ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
+        ["xp"] = new JsonObject { ["total"] = 400, ["spent"] = 300 },
+        ["notes"] = ""
+    };
+
+    private record ErrorBody(string Code, string Message, string? Field);
+}

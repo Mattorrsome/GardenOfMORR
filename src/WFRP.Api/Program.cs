@@ -9,6 +9,7 @@ using WFRP.Api.Caching;
 using WFRP.Api.Data;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
+using WFRP.Api.Endpoints.Characters;
 using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Settings;
 using WFRP.Api.Filtering;
@@ -137,6 +138,7 @@ app.MapAuthEndpoints();
 app.MapAdminEndpoints();
 app.MapSettingsEndpoints();
 app.MapRulesEndpoints();
+app.MapCharacterEndpoints();
 
 // Test-only seam: simulates a provider handing back a verified (Provider, ProviderSubjectId)
 // without a real Google/Discord round-trip. Never mapped outside the "Testing" environment.
