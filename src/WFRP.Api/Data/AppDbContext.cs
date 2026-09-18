@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<AllowlistEntry> AllowlistEntries => Set<AllowlistEntry>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<UserBookPreference> UserBookPreferences => Set<UserBookPreference>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +23,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasIndex(x => new { x.Provider, x.ProviderSubjectId }).IsUnique();
             e.HasIndex(x => x.DisplayName).IsUnique();
+        });
+
+        modelBuilder.Entity<UserBookPreference>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.SourceBookCode }).IsUnique();
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

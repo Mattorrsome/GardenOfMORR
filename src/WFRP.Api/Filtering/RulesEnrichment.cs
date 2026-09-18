@@ -1,0 +1,141 @@
+using WFRP.Api.Data.Rules.Entities;
+using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Rules.Derived;
+
+namespace WFRP.Api.Filtering;
+
+/// <summary>
+/// Entity → DTO. **Enrichment is assembled here, never calculated here** (AD-13): every
+/// game-meaningful value comes from <c>WFRP.Rules</c>. The one derived value this layer returns —
+/// a skill's effective value — is <c>WFRP.Rules.Derived.Characteristics.EffectiveSkillValue</c>
+/// called with values read off the row. There is no arithmetic in this file.
+/// </summary>
+public static class RulesEnrichment
+{
+    public static BookDto ToDto(this SourceBook b) => new(b.Code, b.Title, b.Description);
+
+    public static SkillDto ToDto(this Skill s) =>
+        new(s.Slug, s.Name, s.Characteristic, s.Type, s.Description, s.IsGrouped, s.SourceBook.Code);
+
+    public static TalentDto ToDto(this Talent t) =>
+        new(t.Slug, t.Name, t.Description, t.MaxTimes, t.IsTrait, t.HasUnextractedRules, t.SourceBook.Code);
+
+    public static WeaponQualityDto ToDto(this WeaponQuality q) =>
+        new(q.Slug, q.Name, q.Description, q.SourceBook.Code);
+
+    public static WeaponDto ToDto(this Weapon w) =>
+        new(w.Slug, w.Name, w.Class, w.Cost, w.Encumbrance, w.GroupName, w.DamageFormula,
+            w.Range, w.Reload, w.Availability, w.TwoHanded, w.Qualities(), w.SourceBook.Code);
+
+    public static ArmourDto ToDto(this Armour a) =>
+        new(a.Slug, a.Name, a.Type, a.Cost, a.Encumbrance, a.LocationsCovered,
+            a.ArmourPoints, a.Availability, a.SourceBook.Code);
+
+    public static TrappingDto ToDto(this Trapping t) =>
+        new(t.Slug, t.Name, t.Category, t.Cost, t.Encumbrance, t.Availability, t.SourceBook.Code);
+
+    public static LoreDto ToDto(this Lore l) =>
+        new(l.Slug, l.Name, l.Type,
+            l.LoreSkill is null ? null : new SkillRef(l.LoreSkill.Slug, l.LoreSkill.Name),
+            l.LoreSkillSpecialisation, l.IsNpcOnly, l.SourceBook.Code);
+
+    public static SpellDto ToDto(this Spell s) =>
+        new(s.Slug, s.Name, s.Lore.Slug, s.CastingNumber, s.CastingTime, s.Range, s.Target,
+            s.Duration, s.Ingredient, s.IngredientBonus, s.Description, s.SourceBook.Code);
+
+    public static RandomTableDto ToDto(this RandomTable t) =>
+        new(t.Code, t.Name, t.DieExpression, t.Successor?.Code, t.SourceBook.Code,
+            [.. t.Entries
+                .OrderBy(e => e.ColumnKey).ThenBy(e => e.RollMin)
+                .Select(e => new RandomTableEntryDto(e.ColumnKey, e.RollMin, e.RollMax, e.Result, e.ResultRef))]);
+
+    // ---- Careers ---------------------------------------------------------------------------
+
+    public static CareerSummaryDto ToSummary(this Career c) =>
+        new(c.Slug, c.Name, c.Type, c.Description, c.Note, c.RaceRestriction,
+            c.RequiresInsanity, c.SourceBook.Code);
+
+    public static CareerDetailDto ToDetail(this Career c) =>
+        new(c.Slug, c.Name, c.Type, c.Description, c.Note, c.RaceRestriction, c.RequiresInsanity,
+            c.SourceBook.Code,
+            [.. c.Advances.Select(a => new CareerAdvanceDto(a.Stat, a.Value))],
+            Grouped(c.SkillOptions, o => o.GroupIndex, o =>
+                new CareerSkillOptionDto(o.Skill.Slug, o.Skill.Name, o.Skill.Characteristic,
+                    o.Skill.Type, o.Skill.IsGrouped, o.Specialisation)),
+            Grouped(c.TalentOptions, o => o.GroupIndex, o =>
+                new CareerTalentOptionDto(
+                    o.Talent is null ? null : new TalentRef(o.Talent.Slug, o.Talent.Name),
+                    o.WildcardFamily, o.WildcardCount, o.ChooseN,
+                    [.. o.From.Select(f => new TalentRef(f.Talent.Slug, f.Talent.Name))])),
+            Grouped(c.TrappingOptions, o => o.GroupIndex, o =>
+                new CareerTrappingOptionDto(o.Text,
+                    o.Trapping is null ? null : new TrappingRef(o.Trapping.Slug, o.Trapping.Name),
+                    o.Quantity)),
+            [.. c.Exits.Select(e => new CareerRef(e.ToCareer.Slug, CareerRef.Career))
+                       .OrderBy(e => e.Slug, StringComparer.Ordinal)]);
+
+    private static List<ChoiceGroupDto<TDto>> Grouped<TRow, TDto>(
+        IEnumerable<TRow> rows, Func<TRow, int> groupIndex, Func<TRow, TDto> project) =>
+        [.. rows.GroupBy(groupIndex)
+                .OrderBy(g => g.Key)
+                .Select(g => new ChoiceGroupDto<TDto>(g.Key, [.. g.Select(project)]))];
+
+    // ---- Stat blocks -----------------------------------------------------------------------
+
+    public static StatBlockSummaryDto ToSummary(this StatBlock s, CareerRef? career) =>
+        new(s.Slug, s.Name, s.Kind, s.Description, s.Faction,
+            s.Race is null ? null : new RaceRef(s.Race.Slug, s.Race.Name), career,
+            s.SlaughterMarginPrinted, s.SlaughterMarginComputed, s.HitLocationTableCode,
+            s.SourceBook.Code);
+
+    public static StatBlockDetailDto ToDetail(this StatBlock s, CareerRef? career)
+    {
+        var ch = s.Characteristics;
+        return new StatBlockDetailDto(
+            s.Slug, s.Name, s.Kind, s.Description, s.Faction,
+            s.Race is null ? null : new RaceRef(s.Race.Slug, s.Race.Name), career,
+            s.SlaughterMarginPrinted, s.SlaughterMarginComputed, s.HitLocationTableCode,
+            s.SourceBook.Code,
+            new CharacteristicsDto(ch?.WS, ch?.BS, ch?.S, ch?.T, ch?.Ag, ch?.Int, ch?.WP, ch?.Fel,
+                ch?.A, ch?.W, ch?.SB, ch?.TB, ch?.M, ch?.Mag, ch?.IP, ch?.FP),
+            [.. s.Skills.OrderBy(x => x.GroupIndex).Select(x => new StatBlockSkillDto(
+                x.GroupIndex, x.Skill.Slug, x.Skill.Name, x.Specialisation, x.Skill.Characteristic,
+                x.Mastery, EffectiveValue(ch, x.Skill.Characteristic, x.Mastery), x.Skill.Description))],
+            [.. s.Talents.OrderBy(x => x.GroupIndex).Select(x => new StatBlockTalentDto(
+                x.GroupIndex, x.Talent.Slug, x.Talent.Name, x.Talent.Description, x.Parameter))],
+            [.. s.Weapons.OrderBy(x => x.GroupIndex).Select(x => new StatBlockWeaponDto(
+                x.GroupIndex, x.Weapon.Slug, x.Weapon.Name, x.Weapon.Class, x.Weapon.DamageFormula,
+                x.Weapon.Range, x.Weapon.Reload, x.Weapon.TwoHanded, x.Quantity, x.Note,
+                x.Weapon.Qualities()))],
+            [.. s.Armour.Select(x => new StatBlockArmourDto(x.ArmourText, x.APHead, x.APArms, x.APBody, x.APLegs))],
+            [.. s.Trappings.Select(x => new StatBlockTrappingDto(x.Text,
+                x.Trapping is null ? null : new TrappingRef(x.Trapping.Slug, x.Trapping.Name), x.Quantity))],
+            [.. s.SpecialRules.Select(x => new SpecialRuleDto(x.SpecialRule.Slug, x.SpecialRule.Name, x.SpecialRule.Text))
+                              .OrderBy(x => x.Slug, StringComparer.Ordinal)]);
+    }
+
+    private static List<WeaponQualityDto> Qualities(this Weapon w) =>
+        [.. w.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Delegates to the core. A characteristic the creature does not possess yields <c>null</c> —
+    /// never coalesced to zero, because a Skeleton cannot take an Intelligence test at all (AD-14).
+    /// </summary>
+    private static int? EffectiveValue(StatBlockCharacteristics? ch, string characteristic, int mastery) =>
+        ValueOf(ch, characteristic) is int value
+            ? Characteristics.EffectiveSkillValue(value, mastery)
+            : null;
+
+    private static int? ValueOf(StatBlockCharacteristics? ch, string characteristic) => characteristic switch
+    {
+        "WS" => ch?.WS,
+        "BS" => ch?.BS,
+        "S" => ch?.S,
+        "T" => ch?.T,
+        "Ag" => ch?.Ag,
+        "Int" => ch?.Int,
+        "WP" => ch?.WP,
+        "Fel" => ch?.Fel,
+        _ => null,
+    };
+}

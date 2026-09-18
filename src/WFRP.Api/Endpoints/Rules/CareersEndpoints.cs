@@ -1,0 +1,74 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Data.Rules;
+using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Api.Filtering;
+
+namespace WFRP.Api.Endpoints.Rules;
+
+public static class CareersEndpoints
+{
+    public static void MapCareersEndpoints(this IEndpointRouteBuilder app)
+    {
+        var careers = app.MapGroup("/careers");
+
+        careers.MapGet("", async (string? type, string? q, RulesDbContext db, IBookFilter books, CancellationToken ct) =>
+        {
+            var query = db.Careers.Include(c => c.SourceBook).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                query = query.Where(c => c.Type == type);
+            }
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                query = query.Where(c => EF.Functions.Like(c.Name, LikeSearch.ContainsPattern(q), "\\"));
+            }
+
+            var rows = await query.OrderBy(c => c.Name).ThenBy(c => c.Slug).ToListAsync(ct);
+            return TypedResults.Ok(rows.Select(RulesEnrichment.ToSummary).ToList().AsList(books));
+        });
+
+        // Literal segment, mapped ahead of "/{slug}" so the career viewer's graph is never read as
+        // a career named "graph".
+        careers.MapGet("/graph", async (RulesDbContext db, IBookFilter books, CancellationToken ct) =>
+        {
+            var nodes = await db.Careers
+                .OrderBy(c => c.Name).ThenBy(c => c.Slug)
+                .Select(c => new CareerGraphNodeDto(c.Slug, c.Name, c.Type))
+                .ToListAsync(ct);
+
+            // An edge survives only if both of its careers do — the subqueries carry the same
+            // global filter, so a half-visible edge cannot reach the viewer.
+            var edges = await db.CareerExits
+                .Where(e => db.Careers.Any(c => c.Id == e.FromCareerId)
+                            && db.Careers.Any(c => c.Id == e.ToCareerId))
+                .OrderBy(e => e.FromCareer.Slug).ThenBy(e => e.ToCareer.Slug)
+                .Select(e => new CareerGraphEdgeDto(e.FromCareer.Slug, e.ToCareer.Slug))
+                .ToListAsync(ct);
+
+            return TypedResults.Ok(new CareerGraphDto(nodes, edges, books.ExplicitlyEmpty));
+        });
+
+        careers.MapGet("/{slug}", async Task<Results<Ok<CareerDetailDto>, NotFound<ErrorEnvelope>>>
+            (string slug, RulesDbContext db, CancellationToken ct) =>
+        {
+            var rows = await RulesQuery.ResolveAsync(
+                db.Careers.Where(c => c.Slug == slug),
+                db.Careers.IgnoreQueryFilters()
+                    .Include(c => c.SourceBook)
+                    .Include(c => c.Advances)
+                    .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
+                    .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
+                    .Include(c => c.TalentOptions).ThenInclude(o => o.From).ThenInclude(f => f.Talent)
+                    .Include(c => c.TrappingOptions).ThenInclude(o => o.Trapping)
+                    .Include(c => c.Exits).ThenInclude(e => e.ToCareer),
+                ct);
+
+            return rows.Count == 0
+                ? TypedResults.NotFound(new ErrorEnvelope(
+                    "career_not_found", $"No career with slug '{slug}'.", "slug"))
+                : TypedResults.Ok(rows[0].ToDetail());
+        });
+    }
+}

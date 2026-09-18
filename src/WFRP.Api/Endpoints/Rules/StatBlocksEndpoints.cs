@@ -1,0 +1,75 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Data.Rules;
+using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Api.Filtering;
+
+namespace WFRP.Api.Endpoints.Rules;
+
+public static class StatBlocksEndpoints
+{
+    public static void MapStatBlocksEndpoints(this IEndpointRouteBuilder app)
+    {
+        var statBlocks = app.MapGroup("/statblocks");
+
+        statBlocks.MapGet("", async (string? kind, string? faction, string? q,
+            RulesDbContext db, IBookFilter books, CancellationToken ct) =>
+        {
+            var roots = db.StatBlocks.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(kind))
+            {
+                roots = roots.Where(s => s.Kind == kind);
+            }
+
+            if (!string.IsNullOrWhiteSpace(faction))
+            {
+                roots = roots.Where(s => s.Faction == faction);
+            }
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                roots = roots.Where(s => EF.Functions.Like(s.Name, LikeSearch.ContainsPattern(q), "\\"));
+            }
+
+            var rows = await RulesQuery.ResolveAsync(
+                roots.OrderBy(s => s.Name).ThenBy(s => s.Slug),
+                db.StatBlocks.IgnoreQueryFilters().Include(s => s.SourceBook).Include(s => s.Race),
+                ct);
+
+            var careers = await CareerReferences.ResolveAsync(db, rows.Select(s => s.CareerSlug), ct);
+            return TypedResults.Ok(rows
+                .Select(s => s.ToSummary(careers.For(s.CareerSlug)))
+                .ToList().AsList(books));
+        });
+
+        statBlocks.MapGet("/{slug}", async Task<Results<Ok<StatBlockDetailDto>, NotFound<ErrorEnvelope>>>
+            (string slug, RulesDbContext db, CancellationToken ct) =>
+        {
+            var rows = await RulesQuery.ResolveAsync(
+                db.StatBlocks.Where(s => s.Slug == slug),
+                db.StatBlocks.IgnoreQueryFilters()
+                    .Include(s => s.SourceBook)
+                    .Include(s => s.Race)
+                    .Include(s => s.Characteristics)
+                    .Include(s => s.Skills).ThenInclude(x => x.Skill)
+                    .Include(s => s.Talents).ThenInclude(x => x.Talent)
+                    .Include(s => s.Weapons).ThenInclude(x => x.Weapon)
+                        .ThenInclude(w => w.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
+                    .Include(s => s.Armour)
+                    .Include(s => s.Trappings).ThenInclude(x => x.Trapping)
+                    // Joined to the rule's full text: the response carries the rule, never the
+                    // `See X for rules` pointer the book prints.
+                    .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule),
+                ct);
+
+            if (rows.Count == 0)
+            {
+                return TypedResults.NotFound(new ErrorEnvelope(
+                    "statblock_not_found", $"No stat block with slug '{slug}'.", "slug"));
+            }
+
+            var careers = await CareerReferences.ResolveAsync(db, [rows[0].CareerSlug], ct);
+            return TypedResults.Ok(rows[0].ToDetail(careers.For(rows[0].CareerSlug)));
+        });
+    }
+}
