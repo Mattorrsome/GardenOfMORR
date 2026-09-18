@@ -81,6 +81,39 @@ namespace WFRP.Api.Migrations
 
                     b.ToTable("AppUsers");
                 });
+
+            modelBuilder.Entity("WFRP.Api.Data.UserBookPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SourceBookCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SourceBookCode")
+                        .IsUnique();
+
+                    b.ToTable("UserBookPreferences");
+                });
+
+            modelBuilder.Entity("WFRP.Api.Data.UserBookPreference", b =>
+                {
+                    b.HasOne("WFRP.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

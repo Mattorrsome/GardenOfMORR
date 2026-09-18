@@ -2,16 +2,48 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using WFRP.Api.Auth;
 using WFRP.Api.Authorization;
+using WFRP.Api.Caching;
 using WFRP.Api.Data;
+using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
+using WFRP.Api.Endpoints.Rules;
+using WFRP.Api.Filtering;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("AppDb")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AppDb")));
+
+// AD-9: the rules artifact is an immutable, read-only build artifact. Mode=ReadOnly is the first
+// of two guards; RulesDbContext.SaveChanges throwing is the second. It has no EF migrations —
+// tools/build-rulesdb/schema.py owns the schema outright.
+builder.Services.AddDbContext<RulesDbContext>((sp, options) => options
+    .UseSqlite($"Data Source={RulesDbPath(sp)};Mode=ReadOnly")
+    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+    // Child rows (CareerAdvance, StatBlockSkill, …) carry no SourceBookId of their own and are
+    // only ever reached through their filtered parent, so the interaction EF warns about here is
+    // the intended design rather than a missing filter.
+    .ConfigureWarnings(w => w.Ignore(
+        CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning)));
+
+builder.Services.AddSingleton<SourceBookCatalog>();
+builder.Services.AddSingleton<BuildIdentity>();
+builder.Services.AddScoped<BookFilter>();
+builder.Services.AddScoped<IBookFilter>(sp => sp.GetRequiredService<BookFilter>());
+
+builder.Services.AddOutputCache(options => options.AddPolicy(
+    RulesCacheHeadersFilter.OutputCachePolicy,
+    policy => policy
+        .Expire(TimeSpan.FromDays(1))
+        .SetVaryByQuery("books", "type", "q", "lore", "kind", "faction", "includeNpcOnly")
+        // Keyed on the *resolved* book set, not the raw query: two callers with different
+        // UserBookPreference rows and no ?books= must not share a cache entry.
+        .VaryByValue(ctx => new KeyValuePair<string, string>(
+            "books", ctx.RequestServices.GetRequiredService<IBookFilter>().CacheKey))));
 
 builder.Services.AddAntiforgery(options =>
 {
@@ -84,11 +116,25 @@ builder.Services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 
 var app = builder.Build();
 
+var rulesDbPath = RulesDbPath(app.Services);
+if (!File.Exists(rulesDbPath))
+{
+    throw new InvalidOperationException(
+        $"rules.sqlite not found at '{rulesDbPath}'. Set Rules:DatabasePath or build the artifact " +
+        "with tools/build-rulesdb before starting the API.");
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Before UseOutputCache, so the cache key can vary by the resolved selection, and before any
+// handler runs, so no endpoint can observe an unresolved filter.
+app.UseBookFilter();
+app.UseOutputCache();
+
 app.MapAuthEndpoints();
 app.MapAdminEndpoints();
+app.MapRulesEndpoints();
 
 // Test-only seam: simulates a provider handing back a verified (Provider, ProviderSubjectId)
 // without a real Google/Discord round-trip. Never mapped outside the "Testing" environment.
@@ -100,5 +146,9 @@ if (app.Environment.IsEnvironment("Testing"))
 }
 
 app.Run();
+
+static string RulesDbPath(IServiceProvider services) =>
+    services.GetRequiredService<IConfiguration>()["Rules:DatabasePath"]
+    ?? Path.Combine(services.GetRequiredService<IHostEnvironment>().ContentRootPath, "rules.sqlite");
 
 public partial class Program;

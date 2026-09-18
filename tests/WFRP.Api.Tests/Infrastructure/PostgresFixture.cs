@@ -28,7 +28,7 @@ public class PostgresFixture : IAsyncLifetime
         var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options;
         await using var db = new AppDbContext(options);
         await db.Database.ExecuteSqlRawAsync(
-            "TRUNCATE TABLE \"AppUsers\", \"AllowlistEntries\";");
+            "TRUNCATE TABLE \"AppUsers\", \"AllowlistEntries\", \"UserBookPreferences\";");
     }
 
     public async Task DisposeAsync() => await _container.DisposeAsync();

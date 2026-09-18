@@ -2,7 +2,7 @@
 title: 'Story 13 — Rules API with book filtering and enrichment'
 type: 'feature'
 created: '2026-09-17'
-status: 'ready'
+status: 'done'
 baseline_commit: 'bc1c93f04ef7b10e7afedddc848925eb3271476a'
 review_loop_iteration: 0
 context:
@@ -63,14 +63,14 @@ This story ships **every endpoint in `api-surface.md` §1** (rules endpoints onl
 | No `books` param | `GET /api/careers` | Falls back to `UserBookPreference` if authenticated and any rows exist, else all books | Absent ≠ empty |
 | Explicit empty | `GET /api/careers?books=` | Empty result set, `booksExplicitlyEmpty: true` on the response | Never falls through to "all" |
 | One book filtered | `GET /api/careers?books=WFRPCore` | Only `WFRPCore` careers | Parameterised test across every list endpoint |
-| Stat block with special rule | `GET /api/statblocks/bandits` | `specialRules[].text` is the resolved rule prose | No `See X for rules` string anywhere |
+| Stat block with special rule | `GET /api/statblocks/bandit` | `specialRules[].text` is the resolved rule prose | No `See X for rules` string anywhere |
 | Stat block absent characteristic | `GET /api/statblocks/skeleton` | `characteristics.int` is JSON `null` | Never `0`, never omitted |
 | Stat block zero characteristic | `GET /api/statblocks/zombie` | `characteristics.bs` is `0` | Distinct from the null case |
 | Skill effective value | Stat block skill row, `mastery=10`, characteristic `35` | `effectiveValue: 45` | Calls `WFRP.Rules.Derived.Characteristics.EffectiveSkillValue` |
-| Skill on a null characteristic | Stat block skill keyed to a characteristic that is `null` for this creature | `effectiveValue: null` | Never coalesced |
-| Career polymorphic ref | `StatBlock.CareerSlug` resolves to a `CreatureCareer` row | `{ slug, kind: "creature-career" }` | Tried `Career` first, then `CreatureCareer` |
+| Skill on a null characteristic | Stat block skill keyed to a characteristic that is `null` for this creature | `effectiveValue: null` | Never coalesced. **No corpus row exercises this (0 of 489 stat-block skills), so it is unit-tested against `EffectiveSkillValue` rather than over HTTP.** |
+| Career polymorphic ref | `StatBlock.CareerSlug` resolves to a `CreatureCareer` row | `{ slug, kind: "creature-career" }` | Tried `Career` first, then `CreatureCareer`. **No corpus row exercises the `CreatureCareer` branch (all 11 `CareerSlug` values resolve to `Career`), so the resolver is tested directly against the real DB rather than over HTTP.** |
 | Career choice groups | `GET /api/careers/agitator` | `skills` grouped by `groupIndex`, alternatives listed together, unresolved | AD-16 boundary |
-| Table lookup | `GET /api/tables/WFRPCore:2-5` | Table + entries | Namespaced code required |
+| Table lookup | `GET /api/tables/WFRPCore:9-1` | Table + entries | Namespaced code required. (`api-surface.md` §1's example `WFRPCore:2-5` is not a real code — the corpus has `OWB:2-1`, `OWB:AP-1`…`AP-6`, `WFRPCore:6-3`, `9-1`…`9-6`, `11-1`.) |
 | Table lookup, bad code | `GET /api/tables/bogus` | `404` `ErrorEnvelope` naming the code | No colon / unknown book / unknown table code |
 | Repeat request, same deployment | Two `GET /api/skills` calls | Identical `ETag` | Output cache + ETag both stable |
 | Same route, new deployment | `GET /api/skills` before/after a redeploy | `ETag` changes | Tied to a build identifier, not payload hashing |
@@ -164,3 +164,55 @@ This story ships **every endpoint in `api-surface.md` §1** (rules endpoints onl
 - Browse UI (story 12), the saved-character resolver's real behaviour (story 14), roll endpoints (story 26), generation (story 16), slaughter margin runtime endpoint (story 20).
 
 </frozen-after-approval>
+
+## Suggested Review Order
+
+**Cross-book enrichment — the seam every patch below reinforces**
+
+- The pattern: filter decides *what's listed*, `IgnoreQueryFilters()` decides *what a listed row embeds* — never let the filter gut an embedded reference.
+  [`RulesQuery.cs:8`](../../../../src/WFRP.Api/Filtering/RulesQuery.cs#L8)
+
+- `RulesDbContext`'s global query filter, wired from the request-scoped `IBookFilter` — the one place every list endpoint inherits filtering from, by construction.
+  [`RulesDbContext.cs:25`](../../../../src/WFRP.Api/Data/Rules/RulesDbContext.cs#L25)
+
+- A table's successor can live in a book the active filter excludes — the same cross-book seam, closed here with an explicit unfiltered re-read rather than an `Include`.
+  [`TablesEndpoints.cs:49`](../../../../src/WFRP.Api/Endpoints/Rules/TablesEndpoints.cs#L49)
+
+- Cross-book weapon qualities now carry their own `Book`, matching every other catalog DTO, instead of leaving the client to guess.
+  [`RulesEnrichment.cs:23`](../../../../src/WFRP.Api/Filtering/RulesEnrichment.cs#L23)
+
+**Filter-parameter correctness — review-triage patches**
+
+- `type`/`kind`/`faction`/`lore` were `LIKE`-matched against exact-match query params, letting a caller widen the match with `%`/`_`; switched to `==`.
+  [`CareersEndpoints.cs:20`](../../../../src/WFRP.Api/Endpoints/Rules/CareersEndpoints.cs#L20)
+
+- Free-text `q` search now escapes `%`/`_` before wrapping in a `LIKE` pattern, so a literal wildcard character in a search term behaves as a literal.
+  [`LikeSearch.cs:7`](../../../../src/WFRP.Api/Filtering/LikeSearch.cs#L7)
+
+- Table-code lookup was case-sensitive on the book half while `SourceBookCatalog` is case-insensitive; now resolves the canonical code before querying.
+  [`TablesEndpoints.cs:35`](../../../../src/WFRP.Api/Endpoints/Rules/TablesEndpoints.cs#L35)
+
+- All of a caller's `UserBookPreference` rows disabled is now the same explicit "no books selected" signal as `?books=` present-and-empty, not silently indistinguishable from "no results."
+  [`BookFilter.cs:44`](../../../../src/WFRP.Api/Filtering/BookFilter.cs#L44)
+
+**Data integrity and fail-fast startup**
+
+- `UserBookPreference.UserId` now has a real foreign key to `AppUser.Id` with cascade delete, closing the orphaned-row gap.
+  [`AppDbContext.cs:31`](../../../../src/WFRP.Api/Data/AppDbContext.cs#L31)
+
+- The API now fails fast at startup with a clear message if `rules.sqlite` is missing, instead of an opaque SQLite error on the first request.
+  [`Program.cs:120`](../../../../src/WFRP.Api/Program.cs#L120)
+
+**Peripherals**
+
+- `If-None-Match: *` is now honoured per spec, not just an exact `ETag` match.
+  [`RulesCache.cs:43`](../../../../src/WFRP.Api/Caching/RulesCache.cs#L43)
+
+- Test-artifact builder no longer deadlocks on a chatty `stdout`, kills a hung build process on timeout, and surfaces `stderr` in the failure message.
+  [`RulesDbArtifact.cs:60`](../../../../tests/WFRP.Api.Tests/Infrastructure/RulesDbArtifact.cs#L60)
+
+- Dead code removed: `SourceBookCatalog.CodeFor` had no callers anywhere in the diff.
+  [`SourceBookCatalog.cs`](../../../../src/WFRP.Api/Filtering/SourceBookCatalog.cs)
+
+- New coverage: cross-book quality/successor resolution under a partial filter, `CareerGraph`'s `&&` two-sided visibility check under a partial filter, `/api/books`, and every list endpoint's narrowing filter.
+  [`EnrichmentTests.cs`](../../../../tests/WFRP.Api.Tests/Rules/EnrichmentTests.cs), [`CareersTests.cs`](../../../../tests/WFRP.Api.Tests/Rules/CareersTests.cs), [`BooksEndpointTests.cs`](../../../../tests/WFRP.Api.Tests/Rules/BooksEndpointTests.cs)
