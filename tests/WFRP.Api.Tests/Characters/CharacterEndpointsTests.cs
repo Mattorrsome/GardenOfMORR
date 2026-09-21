@@ -198,6 +198,74 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Post_FreeAdvanceNotInAdvances_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-free-adv", "CharFreeAdv");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        document["freeAdvance"] = "BS"; // advances has WS/Ag/W, not BS
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("free_advance_not_in_advances", error!.Code);
+        Assert.Equal("freeAdvance", error.Field);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_CareerHistoryExceedsAdvances_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-hist-exceeds", "CharHistExceeds");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        // advances.WS is 10; the career history claims 15 was taken under this career.
+        ((JsonObject)document["careerHistory"]![0]!)["advancesTaken"] = new JsonObject { ["WS"] = 15 };
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("career_history_exceeds_advances", error!.Code);
+        Assert.Equal("advances.WS", error.Field);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
+    public async Task Post_AdvanceWithoutBaseCharacteristic_Returns400_AndPersistsNothing()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-adv-no-base", "CharAdvNoBase");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonObject)document["baseCharacteristics"]!)["Mag"] = null;
+        ((JsonObject)document["advances"]!)["Mag"] = 1;
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("advance_without_base_characteristic", error!.Code);
+        Assert.Equal("advances.Mag", error.Field);
+        Assert.Equal(0, await db.Characters.CountAsync());
+    }
+
+    [Fact]
     public async Task Get_OwnedCharacter_Returns200_WithDocument()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

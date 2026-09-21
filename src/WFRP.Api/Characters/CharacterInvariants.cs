@@ -61,6 +61,77 @@ public static class CharacterInvariants
             errors.Add(new ErrorEnvelope("xp_overspent", "xp.spent cannot exceed xp.total.", "xp.spent"));
         }
 
+        // Story 15: freeAdvance, when present, must name a characteristic that actually has an
+        // advances entry -- it records which advance the free one went to, never a second advance.
+        if (root.TryGetProperty("freeAdvance", out var freeAdvance) && freeAdvance.ValueKind == JsonValueKind.String)
+        {
+            var key = freeAdvance.GetString()!;
+            var namesAnAdvance = root.TryGetProperty("advances", out var advancesForFree)
+                && advancesForFree.ValueKind == JsonValueKind.Object
+                && advancesForFree.TryGetProperty(key, out _);
+
+            if (!namesAnAdvance)
+            {
+                errors.Add(new ErrorEnvelope("free_advance_not_in_advances",
+                    $"freeAdvance names {key}, which has no matching entry in advances.", "freeAdvance"));
+            }
+        }
+
+        // Story 15: careerHistory[].advancesTaken is provenance only, never a legality input
+        // (rules-engine.md §3) -- but the provenance itself must not outrun the running total.
+        if (root.TryGetProperty("careerHistory", out var careerHistory) && careerHistory.ValueKind == JsonValueKind.Array)
+        {
+            var takenSums = new Dictionary<string, int>();
+            foreach (var entry in careerHistory.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object
+                    || !entry.TryGetProperty("advancesTaken", out var taken)
+                    || taken.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                foreach (var prop in taken.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetInt32(out var value))
+                    {
+                        takenSums[prop.Name] = takenSums.GetValueOrDefault(prop.Name) + value;
+                    }
+                }
+            }
+
+            foreach (var (key, sum) in takenSums)
+            {
+                var advanceTotal = GetInt(root, "advances", key);
+                if (sum > advanceTotal)
+                {
+                    errors.Add(new ErrorEnvelope("career_history_exceeds_advances",
+                        $"careerHistory advancesTaken for {key} sums to {sum}, which exceeds advances.{key} ({advanceTotal}).",
+                        $"advances.{key}"));
+                }
+            }
+        }
+
+        // Story 15: an advance can only sit on top of a characteristic the character possesses --
+        // a null baseCharacteristics[k] means "does not possess", so advances[k] must not exist.
+        if (root.TryGetProperty("advances", out var advancesForBase) && advancesForBase.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in advancesForBase.EnumerateObject())
+            {
+                var hasBaseCharacteristic = root.TryGetProperty("baseCharacteristics", out var baseCharacteristics)
+                    && baseCharacteristics.ValueKind == JsonValueKind.Object
+                    && baseCharacteristics.TryGetProperty(prop.Name, out var baseValue)
+                    && baseValue.ValueKind == JsonValueKind.Number;
+
+                if (!hasBaseCharacteristic)
+                {
+                    errors.Add(new ErrorEnvelope("advance_without_base_characteristic",
+                        $"advances.{prop.Name} is set, but baseCharacteristics.{prop.Name} is null or absent.",
+                        $"advances.{prop.Name}"));
+                }
+            }
+        }
+
         return errors;
     }
 
