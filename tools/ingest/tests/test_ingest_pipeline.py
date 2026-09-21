@@ -275,6 +275,38 @@ def test_a_9_1_entry_with_no_result_ref_is_rejected():
         ingest._validate_random_table_rows([row], set())
 
 
+def _die_row(code: str, die_expression: str, columns: dict[str | None, list[tuple[int, int, str]]]) -> dict:
+    entries = [
+        {"columnKey": col, "rollMin": lo, "rollMax": hi, "result": label, "resultRef": None}
+        for col, ranges in columns.items()
+        for (lo, hi, label) in ranges
+    ]
+    return {"code": code, "name": "Synthetic", "dieExpression": die_expression, "supersededBy": None,
+            "entries": entries, "sourceBook": "WFRPCore"}
+
+
+def test_a_d10_tables_contiguity_bound_is_10_not_100():
+    row = _die_row("WFRPCore:2-2", "1d10", {"dwarf": [(1, 3, "a"), (4, 10, "b")]})
+    ingest._validate_random_table_rows([row], set())  # does not raise
+
+
+def test_a_d10_table_stopping_at_9_is_rejected_not_silently_accepted_as_short_of_100():
+    row = _die_row("WFRPCore:2-2", "1d10", {"dwarf": [(1, 9, "a")]})
+    with pytest.raises(IngestError, match="1-9, expected exactly 1-10"):
+        ingest._validate_random_table_rows([row], set())
+
+
+def test_a_d100_table_still_validates_against_100_no_regression():
+    row = _die_row("WFRPCore:9-3", "1d100", {None: [(1, 100, "a")]})
+    ingest._validate_random_table_rows([row], set())  # does not raise
+
+
+def test_a_malformed_die_expression_is_rejected_naming_the_code_and_expression():
+    row = _die_row("WFRPCore:9-9", "not-a-die", {None: [(1, 100, "a")]})
+    with pytest.raises(IngestError, match=r"WFRPCore:9-9.*not-a-die"):
+        ingest._validate_random_table_rows([row], set())
+
+
 def test_a_lookup_tables_ordinal_ranges_are_not_contiguity_checked():
     """WFRPCore:9-2's ranges are ordinal positions (1, 2, 3, ...), not roll
     coverage over 1..100 -- a lookup table must not be run through the same

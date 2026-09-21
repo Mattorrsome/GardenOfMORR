@@ -1073,6 +1073,1470 @@
       "sourceBook": "WFRPCore"
     },
     {
+      "code": "WFRPCore:2-2",
+      "name": "Starting Wounds",
+      "dieExpression": "1d10",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "dwarf",
+          "rollMin": 1,
+          "rollMax": 3,
+          "result": "11",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 1,
+          "rollMax": 3,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 1,
+          "rollMax": 3,
+          "result": "8",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 1,
+          "rollMax": 3,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 4,
+          "rollMax": 6,
+          "result": "12",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 4,
+          "rollMax": 6,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 4,
+          "rollMax": 6,
+          "result": "9",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 4,
+          "rollMax": 6,
+          "result": "11",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 7,
+          "rollMax": 9,
+          "result": "13",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 7,
+          "rollMax": 9,
+          "result": "11",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 7,
+          "rollMax": 9,
+          "result": "10",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 7,
+          "rollMax": 9,
+          "result": "12",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 10,
+          "rollMax": 10,
+          "result": "14",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 10,
+          "rollMax": 10,
+          "result": "12",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 10,
+          "rollMax": 10,
+          "result": "11",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 10,
+          "rollMax": 10,
+          "result": "13",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-3",
+      "name": "Starting Fate Points",
+      "dieExpression": "1d10",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "dwarf",
+          "rollMin": 1,
+          "rollMax": 4,
+          "result": "1",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 1,
+          "rollMax": 4,
+          "result": "1",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 1,
+          "rollMax": 4,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 1,
+          "rollMax": 4,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 5,
+          "rollMax": 7,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 5,
+          "rollMax": 7,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 5,
+          "rollMax": 7,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 5,
+          "rollMax": 7,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 8,
+          "rollMax": 10,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 8,
+          "rollMax": 10,
+          "result": "2",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 8,
+          "rollMax": 10,
+          "result": "3",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 8,
+          "rollMax": 10,
+          "result": "3",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-4",
+      "name": "Random Talents",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "halfling",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Acute Hearing",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 1,
+          "rollMax": 4,
+          "result": "Acute Hearing",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Ambidextrous",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 5,
+          "rollMax": 9,
+          "result": "Ambidextrous",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Coolheaded",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 10,
+          "rollMax": 13,
+          "result": "Coolheaded",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Excellent Vision",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 14,
+          "rollMax": 18,
+          "result": "Excellent Vision",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Fleet Footed",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 19,
+          "rollMax": 22,
+          "result": "Fleet Footed",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 26,
+          "rollMax": 29,
+          "result": "Hardy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 23,
+          "rollMax": 27,
+          "result": "Hardy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 30,
+          "rollMax": 33,
+          "result": "Lightning Reflexes",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 28,
+          "rollMax": 31,
+          "result": "Lightning Reflexes",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 34,
+          "rollMax": 38,
+          "result": "Luck",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 32,
+          "rollMax": 35,
+          "result": "Luck",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 39,
+          "rollMax": 42,
+          "result": "Marksman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Marksman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 43,
+          "rollMax": 47,
+          "result": "Mimic",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 41,
+          "rollMax": 44,
+          "result": "Mimic",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 45,
+          "rollMax": 49,
+          "result": "Night Vision",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 48,
+          "rollMax": 51,
+          "result": "Resistance to Disease",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 50,
+          "rollMax": 53,
+          "result": "Resistance to Disease",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 52,
+          "rollMax": 53,
+          "result": "Resistance to Magic",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 54,
+          "rollMax": 57,
+          "result": "Resistance to Magic",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 54,
+          "rollMax": 57,
+          "result": "Resistance to Poison",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 58,
+          "rollMax": 61,
+          "result": "Resistance to Poison",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 58,
+          "rollMax": 62,
+          "result": "Savvy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 62,
+          "rollMax": 66,
+          "result": "Savvy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 63,
+          "rollMax": 67,
+          "result": "Sixth Sense",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 67,
+          "rollMax": 71,
+          "result": "Sixth Sense",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 68,
+          "rollMax": 72,
+          "result": "Strong-minded",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 72,
+          "rollMax": 75,
+          "result": "Strong-minded",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 73,
+          "rollMax": 77,
+          "result": "Sturdy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 76,
+          "rollMax": 79,
+          "result": "Sturdy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 78,
+          "rollMax": 82,
+          "result": "Suave",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 80,
+          "rollMax": 83,
+          "result": "Suave",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 83,
+          "rollMax": 87,
+          "result": "Super Numerate",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 84,
+          "rollMax": 87,
+          "result": "Super Numerate",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 88,
+          "rollMax": 91,
+          "result": "Very Resilient",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 88,
+          "rollMax": 91,
+          "result": "Very Resilient",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 92,
+          "rollMax": 95,
+          "result": "Very Strong",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 92,
+          "rollMax": 95,
+          "result": "Very Strong",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Warrior Born",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Warrior Born",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-5",
+      "name": "Starting Career",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "dwarf",
+          "rollMin": 1,
+          "rollMax": 2,
+          "result": "Agitator",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 1,
+          "rollMax": 3,
+          "result": "Agitator",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 1,
+          "rollMax": 2,
+          "result": "Agitator",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 1,
+          "rollMax": 7,
+          "result": "Apprentice Wizard",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 3,
+          "rollMax": 4,
+          "result": "Apprentice Wizard",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 5,
+          "rollMax": 5,
+          "result": "Bailiff",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 4,
+          "rollMax": 4,
+          "result": "Barber-Surgeon",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 6,
+          "rollMax": 6,
+          "result": "Barber-Surgeon",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 7,
+          "rollMax": 8,
+          "result": "Boatman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 3,
+          "rollMax": 6,
+          "result": "Bodyguard",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 9,
+          "rollMax": 10,
+          "result": "Bodyguard",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 5,
+          "rollMax": 5,
+          "result": "Bone Picker",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 11,
+          "rollMax": 12,
+          "result": "Bone Picker",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 6,
+          "rollMax": 7,
+          "result": "Bounty Hunter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 13,
+          "rollMax": 14,
+          "result": "Bounty Hunter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 7,
+          "rollMax": 10,
+          "result": "Burgher",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 8,
+          "rollMax": 9,
+          "result": "Burgher",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 15,
+          "rollMax": 16,
+          "result": "Burgher",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 10,
+          "rollMax": 11,
+          "result": "Camp Follower",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 17,
+          "rollMax": 18,
+          "result": "Camp Follower",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 12,
+          "rollMax": 14,
+          "result": "Charcoal-Burner",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 19,
+          "rollMax": 20,
+          "result": "Charcoal-Burner",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 11,
+          "rollMax": 12,
+          "result": "Coachman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 21,
+          "rollMax": 22,
+          "result": "Coachman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 13,
+          "rollMax": 15,
+          "result": "Entertainer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 8,
+          "rollMax": 12,
+          "result": "Entertainer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 15,
+          "rollMax": 17,
+          "result": "Entertainer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 23,
+          "rollMax": 24,
+          "result": "Entertainer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 13,
+          "rollMax": 19,
+          "result": "Envoy",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 25,
+          "rollMax": 25,
+          "result": "Estalian Diestro",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 18,
+          "rollMax": 18,
+          "result": "Ferryman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 26,
+          "rollMax": 26,
+          "result": "Ferryman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 19,
+          "rollMax": 22,
+          "result": "Fieldwarden",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 23,
+          "rollMax": 23,
+          "result": "Fisherman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 27,
+          "rollMax": 28,
+          "result": "Fisherman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 24,
+          "rollMax": 26,
+          "result": "Grave Robber",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 29,
+          "rollMax": 30,
+          "result": "Grave Robber",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 31,
+          "rollMax": 31,
+          "result": "Hedge Wizard",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 16,
+          "rollMax": 19,
+          "result": "Hunter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 20,
+          "rollMax": 27,
+          "result": "Hunter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 27,
+          "rollMax": 31,
+          "result": "Hunter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 32,
+          "rollMax": 33,
+          "result": "Hunter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 34,
+          "rollMax": 35,
+          "result": "Initiate",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 20,
+          "rollMax": 23,
+          "result": "Jailer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 36,
+          "rollMax": 36,
+          "result": "Jailer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 37,
+          "rollMax": 37,
+          "result": "Kislevite Kossar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 28,
+          "rollMax": 34,
+          "result": "Kithband Warrior",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 24,
+          "rollMax": 24,
+          "result": "Marine",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 38,
+          "rollMax": 39,
+          "result": "Marine",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 25,
+          "rollMax": 30,
+          "result": "Mercenary",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 35,
+          "rollMax": 39,
+          "result": "Mercenary",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 32,
+          "rollMax": 35,
+          "result": "Mercenary",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 40,
+          "rollMax": 41,
+          "result": "Mercenary",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 40,
+          "rollMax": 45,
+          "result": "Messenger",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Messenger",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 42,
+          "rollMax": 43,
+          "result": "Messenger",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 31,
+          "rollMax": 34,
+          "result": "Militiaman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Militiaman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 44,
+          "rollMax": 45,
+          "result": "Militiaman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 35,
+          "rollMax": 40,
+          "result": "Miner",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 46,
+          "rollMax": 47,
+          "result": "Miner",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 41,
+          "rollMax": 42,
+          "result": "Noble",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 48,
+          "rollMax": 49,
+          "result": "Noble",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 50,
+          "rollMax": 50,
+          "result": "Norse Berserker",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 43,
+          "rollMax": 45,
+          "result": "Outlaw",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 46,
+          "rollMax": 51,
+          "result": "Outlaw",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 46,
+          "rollMax": 48,
+          "result": "Outlaw",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 51,
+          "rollMax": 52,
+          "result": "Outlaw",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 52,
+          "rollMax": 57,
+          "result": "Outrider",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 53,
+          "rollMax": 54,
+          "result": "Outrider",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 49,
+          "rollMax": 54,
+          "result": "Peasant",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 55,
+          "rollMax": 56,
+          "result": "Peasant",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Pit Fighter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 57,
+          "rollMax": 58,
+          "result": "Pit Fighter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 51,
+          "rollMax": 54,
+          "result": "Protagonist",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 59,
+          "rollMax": 60,
+          "result": "Protagonist",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 55,
+          "rollMax": 58,
+          "result": "Rat Catcher",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 55,
+          "rollMax": 55,
+          "result": "Rat Catcher",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 61,
+          "rollMax": 62,
+          "result": "Rat Catcher",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 63,
+          "rollMax": 64,
+          "result": "Roadwarden",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 58,
+          "rollMax": 63,
+          "result": "Rogue",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Rogue",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 65,
+          "rollMax": 66,
+          "result": "Rogue",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 59,
+          "rollMax": 63,
+          "result": "Runebearer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 64,
+          "rollMax": 65,
+          "result": "Scribe",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 64,
+          "rollMax": 69,
+          "result": "Scribe",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 67,
+          "rollMax": 68,
+          "result": "Scribe",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 66,
+          "rollMax": 66,
+          "result": "Seaman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 70,
+          "rollMax": 75,
+          "result": "Seaman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 69,
+          "rollMax": 70,
+          "result": "Seaman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 67,
+          "rollMax": 68,
+          "result": "Servant",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Servant",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 71,
+          "rollMax": 72,
+          "result": "Servant",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 69,
+          "rollMax": 72,
+          "result": "Shieldbreaker",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 73,
+          "rollMax": 75,
+          "result": "Smuggler",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 66,
+          "rollMax": 68,
+          "result": "Smuggler",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 73,
+          "rollMax": 74,
+          "result": "Smuggler",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 76,
+          "rollMax": 79,
+          "result": "Soldier",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 69,
+          "rollMax": 70,
+          "result": "Soldier",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 75,
+          "rollMax": 76,
+          "result": "Soldier",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 77,
+          "rollMax": 78,
+          "result": "Squire",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 80,
+          "rollMax": 81,
+          "result": "Student",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Student",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 71,
+          "rollMax": 72,
+          "result": "Student",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 79,
+          "rollMax": 80,
+          "result": "Student",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 82,
+          "rollMax": 84,
+          "result": "Thief",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 81,
+          "rollMax": 86,
+          "result": "Thief",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 73,
+          "rollMax": 78,
+          "result": "Thief",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 81,
+          "rollMax": 82,
+          "result": "Thief",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 83,
+          "rollMax": 84,
+          "result": "Thug",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 85,
+          "rollMax": 87,
+          "result": "Toll Keeper",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 79,
+          "rollMax": 80,
+          "result": "Toll Keeper",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 85,
+          "rollMax": 86,
+          "result": "Toll Keeper",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 88,
+          "rollMax": 90,
+          "result": "Tomb Robber",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Tomb Robber",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 87,
+          "rollMax": 88,
+          "result": "Tomb Robber",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 91,
+          "rollMax": 94,
+          "result": "Tradesman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 87,
+          "rollMax": 93,
+          "result": "Tradesman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Tradesman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 89,
+          "rollMax": 90,
+          "result": "Tradesman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 95,
+          "rollMax": 98,
+          "result": "Troll Slayer",
+          "resultRef": null
+        },
+        {
+          "columnKey": "wood-elf",
+          "rollMin": 94,
+          "rollMax": 100,
+          "result": "Vagabond",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 91,
+          "rollMax": 94,
+          "result": "Vagabond",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 91,
+          "rollMax": 92,
+          "result": "Vagabond",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 95,
+          "rollMax": 96,
+          "result": "Valet",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 93,
+          "rollMax": 94,
+          "result": "Valet",
+          "resultRef": null
+        },
+        {
+          "columnKey": "dwarf",
+          "rollMin": 99,
+          "rollMax": 100,
+          "result": "Watchman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "halfling",
+          "rollMin": 97,
+          "rollMax": 100,
+          "result": "Watchman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 95,
+          "rollMax": 96,
+          "result": "Watchman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 97,
+          "rollMax": 98,
+          "result": "Woodsman",
+          "resultRef": null
+        },
+        {
+          "columnKey": "human",
+          "rollMin": 99,
+          "rollMax": 100,
+          "result": "Zealot",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
       "code": "OWB:2-1",
       "name": "Expanded Chaos Mutations",
       "dieExpression": "1d100",

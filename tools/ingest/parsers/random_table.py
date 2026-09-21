@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import provenance
+from assertions import slugify
 from errors import IngestError
 from pipe_tables import extract_pipe_table
 
@@ -21,6 +22,7 @@ FEAR_FILE = "Fear, Terror and Insanity.md"
 COMBAT_FILE = "Combat.md"
 BESTIARY_FILE = "Bestiary Creature Descriptions.md"
 HIT_LOCATIONS_FILE = "Monster Optional Hit Location Tables.md"
+CHARGEN_FILE = "Character Rules Summary.md"
 
 # Fix-pass addition (post-story-8, DW-13/DW-22's `hitLocationTableCode`
 # default): the six `AP-x` hit-location tables `stat_block.py` already
@@ -121,15 +123,39 @@ def build_paired_percentile(
     return entries
 
 
-def build_grid(rows: list[list[str]], book: str, code: str) -> list[dict]:
+def build_grid(rows: list[list[str]], book: str, code: str, *, column_key=lambda h: h) -> list[dict]:
     """`|D100 Roll|+1|+2|...|+10|` (WFRPCore:6-3) -- ``columnKey`` is the
-    literal header text of each non-roll column."""
-    columns = rows[0][1:]
+    literal header text of each non-roll column by default. ``column_key``
+    lets 2-2/2-3 pass ``assertions.slugify`` so ``columnKey`` is the race
+    slug instead (matches ``race.seed.json``'s existing slugs)."""
+    columns = [column_key(h) for h in rows[0][1:]]
     entries = []
     for row in rows[1:]:
+        if len(row) - 1 != len(columns):
+            raise IngestError(f"{code}: row {row!r} has {len(row) - 1} cell(s), expected {len(columns)}")
         lo, hi = _parse_roll(row[0])
         for col_key, cell in zip(columns, row[1:]):
             entries.append(_entry(col_key, lo, hi, cell, None))
+    return entries
+
+
+def build_percentile_grid(rows: list[list[str]], book: str, code: str, *, column_key=lambda h: h) -> list[dict]:
+    """`|Talent|Halfling|Human|...|` (WFRPCore:2-4, 2-5) -- like ``build_grid``
+    but each cell carries its own roll range (percentile-per-race, not one
+    shared roll column shared by every race, the way 6-3's critical table
+    is). A `—` cell means the row isn't offered to that race at all: skip
+    it entirely, never store an empty or zero-width range."""
+    columns = [column_key(h) for h in rows[0][1:]]
+    entries = []
+    for row in rows[1:]:
+        if len(row) - 1 != len(columns):
+            raise IngestError(f"{code}: row {row!r} has {len(row) - 1} cell(s), expected {len(columns)}")
+        result = row[0]
+        for col_key, cell in zip(columns, row[1:]):
+            if cell.strip() == "—":
+                continue
+            lo, hi = _parse_roll(cell)
+            entries.append(_entry(col_key, lo, hi, result, None))
     return entries
 
 
@@ -253,6 +279,32 @@ def build_rows(sources_dir: Path, known_codes, name_to_slug: dict[str, str]) -> 
     rows.append(table_row(
         "WFRPCore:6-3", "Critical Hits", "1d100",
         build_grid(table, book, "WFRPCore:6-3"), book,
+    ))
+
+    chargen_lines = _read_lines(sources_dir / CHARGEN_FILE)
+
+    table, book = _table_at(chargen_lines, "### Table 2-2: Starting Wounds", known_codes, CHARGEN_FILE)
+    rows.append(table_row(
+        "WFRPCore:2-2", "Starting Wounds", "1d10",
+        build_grid(table, book, "WFRPCore:2-2", column_key=slugify), book,
+    ))
+
+    table, book = _table_at(chargen_lines, "### Table 2-3: Starting Fate Points", known_codes, CHARGEN_FILE)
+    rows.append(table_row(
+        "WFRPCore:2-3", "Starting Fate Points", "1d10",
+        build_grid(table, book, "WFRPCore:2-3", column_key=slugify), book,
+    ))
+
+    table, book = _table_at(chargen_lines, "### Table 2-4: Random Talents", known_codes, CHARGEN_FILE)
+    rows.append(table_row(
+        "WFRPCore:2-4", "Random Talents", "1d100",
+        build_percentile_grid(table, book, "WFRPCore:2-4", column_key=slugify), book,
+    ))
+
+    table, book = _table_at(chargen_lines, "### Table 2-5: Starting Career", known_codes, CHARGEN_FILE)
+    rows.append(table_row(
+        "WFRPCore:2-5", "Starting Career", "1d100",
+        build_percentile_grid(table, book, "WFRPCore:2-5", column_key=slugify), book,
     ))
 
     bestiary_lines = _read_lines(sources_dir / BESTIARY_FILE)

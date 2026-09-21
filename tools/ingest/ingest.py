@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -88,18 +89,33 @@ def _assert_npc_only_lores_resolved(rows: list[dict]) -> None:
         raise IngestError(f"lore(s) expected to resolve isNpcOnly=true did not: {sorted(missing)}")
 
 
+_DIE_SIDES = re.compile(r"d(\d+)$")
+
+
+def _die_bound(die_expression: str, code: str) -> int:
+    """The contiguity bound is the die's own side count (`1d10` -> 10,
+    `1d100` -> 100), not a hardcoded 100 -- DW-13's named bug, since 2-2/2-3
+    roll `1d10`."""
+    m = _DIE_SIDES.search(die_expression)
+    if not m:
+        raise IngestError(f"{code}: dieExpression {die_expression!r} has no trailing d<N>")
+    return int(m.group(1))
+
+
 def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
     assert_unique_table_codes(row["code"] for row in rows)
 
     by_column: dict[tuple[str, str | None], list[tuple[int, int]]] = defaultdict(list)
+    bound_by_code: dict[str, int] = {}
     for row in rows:
         if row["dieExpression"] is None:
             continue  # a lookup's ranges are ordinal positions, not roll coverage
+        bound_by_code[row["code"]] = _die_bound(row["dieExpression"], row["code"])
         for entry in row["entries"]:
             by_column[(row["code"], entry["columnKey"])].append((entry["rollMin"], entry["rollMax"]))
     for (code, column), ranges in by_column.items():
         try:
-            assert_contiguous(ranges, 100)
+            assert_contiguous(ranges, bound_by_code[code])
         except IngestError as exc:
             column_label = f"column {column!r}" if column is not None else "its single column"
             raise IngestError(f"{code}: {column_label}: {exc}") from exc

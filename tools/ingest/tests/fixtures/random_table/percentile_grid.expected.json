@@ -1,0 +1,5 @@
+[
+  {"columnKey": "halfling", "rollMin": 1, "rollMax": 5, "result": "Acute Hearing", "resultRef": null},
+  {"columnKey": "human", "rollMin": 1, "rollMax": 4, "result": "Acute Hearing", "resultRef": null},
+  {"columnKey": "human", "rollMin": 45, "rollMax": 49, "result": "Night Vision", "resultRef": null}
+]

@@ -15,6 +15,7 @@ import json
 import pytest
 from conftest import FIXTURES
 
+from assertions import slugify
 from errors import IngestError
 from pipe_tables import extract_pipe_table
 from parsers.random_table import (
@@ -22,6 +23,7 @@ from parsers.random_table import (
     build_label_lookup,
     build_paired_percentile,
     build_percentile,
+    build_percentile_grid,
     find_heading_less_table,
     stub_row,
 )
@@ -103,6 +105,51 @@ def test_grid_golden_file():
     table = extract_pipe_table(lines, idx)
     entries = build_grid(table, "WFRPCore", "WFRPCore:X-1")
     assert entries == _expected("grid.expected.json")
+
+
+def test_grid_with_a_column_key_transform_slugifies_the_header():
+    """WFRPCore:2-2/2-3's shape: race column headers must become the race
+    slug (`Wood Elf` -> `wood-elf`), not the literal header text."""
+    lines = _lines("grid_race.md")
+    idx = find_heading_less_table(lines, "### Table 2-2: Starting Wounds")
+    table = extract_pipe_table(lines, idx)
+    entries = build_grid(table, "WFRPCore", "WFRPCore:2-2", column_key=slugify)
+    assert entries == _expected("grid_race.expected.json")
+
+
+def test_grid_without_a_column_key_transform_keeps_the_literal_header():
+    """Unaffected by the new param's default -- WFRPCore:6-3's literal
+    `+1`...`+10` columns still come through unchanged."""
+    lines = _lines("grid.md")
+    idx = find_heading_less_table(lines, "#### Table X-1: Mini Critical Hits")
+    table = extract_pipe_table(lines, idx)
+    entries = build_grid(table, "WFRPCore", "WFRPCore:X-1")
+    assert entries == _expected("grid.expected.json")
+
+
+# --- shape 7: percentile grid (2-4/2-5) --------------------------------------
+
+
+def test_percentile_grid_golden_file():
+    lines = _lines("percentile_grid.md")
+    idx = find_heading_less_table(lines, "### Table 2-4: Random Talents")
+    table = extract_pipe_table(lines, idx)
+    entries = build_percentile_grid(table, "WFRPCore", "WFRPCore:2-4", column_key=slugify)
+    assert entries == _expected("percentile_grid.expected.json")
+
+
+def test_percentile_grid_skips_a_dash_cell_entirely():
+    """A `—` cell (a talent/career not offered to that race) must not become
+    a spurious entry -- no zero-width range, no entry at all for that
+    (code, race-slug) pair."""
+    lines = _lines("percentile_grid.md")
+    idx = find_heading_less_table(lines, "### Table 2-4: Random Talents")
+    table = extract_pipe_table(lines, idx)
+    entries = build_percentile_grid(table, "WFRPCore", "WFRPCore:2-4", column_key=slugify)
+    night_vision_halfling = [
+        e for e in entries if e["result"] == "Night Vision" and e["columnKey"] == "halfling"
+    ]
+    assert night_vision_halfling == []
 
 
 # --- shape 5: heading-less ---------------------------------------------------
