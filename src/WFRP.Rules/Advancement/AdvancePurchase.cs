@@ -39,4 +39,12 @@ public abstract record AdvancePurchase
     /// <summary>A skill or talent the current career does NOT offer -- the one legal route
     /// outside the scheme. 200 xp, always permitted and flagged, never gated.</summary>
     public sealed record SpecialTraining(SpecialTrainingKind Kind, string TargetSlug) : AdvancePurchase;
+
+    /// <summary>The one Free Advance granted at character generation (story 16,
+    /// `rules-engine.md:78,96`): the same scheme-ceiling check as
+    /// <see cref="CharacteristicAdvance"/>, but charges zero xp -- it still consumes scheme
+    /// headroom exactly like a purchased advance. <paramref name="AlreadyUsed"/> mirrors
+    /// <see cref="SkillPurchase.AlreadyKnown"/>'s "already done" shape -- exactly one grant
+    /// per character, ever.</summary>
+    public sealed record FreeAdvance(AdvanceKey Key, bool AlreadyUsed) : AdvancePurchase;
 }

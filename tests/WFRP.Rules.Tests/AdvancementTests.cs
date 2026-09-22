@@ -284,6 +284,59 @@ public class AdvancementTests
     }
 
     [Fact]
+    public void FreeAdvance_WithinScheme_SucceedsAtZeroXp()
+    {
+        var career = Career("agitator", CareerTier.Basic, new() { [AdvanceKey.WS] = 5 });
+        var noXp = new XpState(Total: 0, Spent: 0);
+        var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), career, noXp);
+
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.FreeAdvance(AdvanceKey.WS, AlreadyUsed: false));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(5, result.Value.UpdatedAdvanceTotal);
+        Assert.Equal(0, result.Value.XpCost);
+    }
+
+    [Fact]
+    public void FreeAdvance_SecondaryKey_StepIsOneNotFive()
+    {
+        var career = Career("agitator", CareerTier.Basic, new() { [AdvanceKey.W] = 2 });
+        var noXp = new XpState(Total: 0, Spent: 0);
+        var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), career, noXp);
+
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.FreeAdvance(AdvanceKey.W, AlreadyUsed: false));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value.UpdatedAdvanceTotal);
+        Assert.Equal(0, result.Value.XpCost);
+    }
+
+    [Fact]
+    public void FreeAdvance_ExceedsScheme_Refuses_SameMessageShapeAsPurchase()
+    {
+        var career = Career("agitator", CareerTier.Basic, new() { [AdvanceKey.WS] = 10 });
+        var state = new AdvancementState(new Dictionary<AdvanceKey, int> { [AdvanceKey.WS] = 10 }, career, AmpleXp);
+
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.FreeAdvance(AdvanceKey.WS, AlreadyUsed: false));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("advance-exceeds-scheme", result.Refusal!.Code);
+        Assert.Contains("WS +10%", result.Refusal.Message);
+    }
+
+    [Fact]
+    public void FreeAdvance_AlreadyUsed_Refuses()
+    {
+        var career = Career("agitator", CareerTier.Basic, new() { [AdvanceKey.WS] = 5 });
+        var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), career, AmpleXp);
+
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.FreeAdvance(AdvanceKey.WS, AlreadyUsed: true));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("free-advance-exhausted", result.Refusal!.Code);
+    }
+
+    [Fact]
     public void InsufficientXp_Refuses_NamingShortfall()
     {
         var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 10 });

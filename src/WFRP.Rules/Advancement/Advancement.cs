@@ -53,6 +53,7 @@ public static class AdvancementEngine
             AdvancePurchase.TalentPurchase p => PurchaseTalent(character, p),
             AdvancePurchase.CareerEntry p => EnterCareer(character, p),
             AdvancePurchase.SpecialTraining p => PurchaseSpecialTraining(character, p),
+            AdvancePurchase.FreeAdvance p => GrantFreeAdvance(character, p),
             _ => throw new ArgumentOutOfRangeException(nameof(purchase), purchase, "Unknown AdvancePurchase kind."),
         };
 
@@ -145,6 +146,32 @@ public static class AdvancementEngine
     private static Result<AdvanceOutcome> PurchaseSpecialTraining(
         AdvancementState character, AdvancePurchase.SpecialTraining purchase) =>
         ChargeXp(character, SpecialTrainingCost, new AdvanceOutcome(SpecialTrainingCost, IsSpecialTraining: true));
+
+    private static Result<AdvanceOutcome> GrantFreeAdvance(AdvancementState character, AdvancePurchase.FreeAdvance purchase)
+    {
+        if (purchase.AlreadyUsed)
+        {
+            return Result<AdvanceOutcome>.Refuse("free-advance-exhausted",
+                "The Free Advance granted at character generation has already been used, and may only be used once.",
+                "freeAdvance");
+        }
+
+        var step = AdvanceKeys.StepFor(purchase.Key);
+        var current = character.AdvanceFor(purchase.Key);
+        var ceiling = character.CurrentCareer.Scheme.CeilingFor(purchase.Key);
+
+        if (current + step > ceiling)
+        {
+            return Result<AdvanceOutcome>.Refuse("advance-exceeds-scheme",
+                $"{character.CurrentCareer.Slug}'s advance scheme allows {AdvanceKeys.Format(purchase.Key, ceiling)} " +
+                $"above your Starting Profile, and you have already taken {AdvanceKeys.Format(purchase.Key, current)}.",
+                $"advances.{purchase.Key}");
+        }
+
+        // Zero-cost: the Free Advance still consumes scheme headroom, but never charges xp,
+        // so it bypasses ChargeXp entirely rather than calling it with a cost of 0.
+        return Result<AdvanceOutcome>.Success(new AdvanceOutcome(XpCost: 0, UpdatedAdvanceTotal: current + step));
+    }
 
     private static Result<AdvanceOutcome> ChargeXp(AdvancementState character, int cost, AdvanceOutcome outcome) =>
         cost > character.Xp.Available
