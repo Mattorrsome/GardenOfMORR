@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import type { NpcDraft, StatBlockDetail } from '../../src/lib/schemas';
+import {
+  EMPTY_NPC_DRAFT,
+  fromStatBlockDetail,
+  toCharacterDocument,
+  toStatBlockData,
+} from '../../src/features/npc-maker/npcDraftAdapter';
+
+function buildDraft(overrides: Partial<NpcDraft> = {}): NpcDraft {
+  return {
+    ...EMPTY_NPC_DRAFT,
+    sex: 'female',
+    race: 'human',
+    characteristics: {
+      ws: 43, bs: 33, s: 31, t: 32, ag: 38, int: 30, wp: 29, fel: 28,
+      a: 1, w: 14, sb: 3, tb: 3, m: 4, mag: 0, ip: 0, fp: 2,
+    },
+    racialSkills: [{
+      skillSlug: 'common-knowledge', specialisation: 'the Empire', mastery: 0, source: 'race:human',
+      characteristic: 'Int', effectiveValue: 30,
+    }],
+    racialTalents: [],
+    randomTalents: ['savvy'],
+    careerSlug: 'outlaw',
+    careerName: 'Outlaw',
+    careerChoiceGroups: [
+      {
+        kind: 'skill',
+        groupIndex: 0,
+        options: [
+          { slug: 'animal-care', label: 'Animal Care', characteristic: 'Int' },
+          { slug: 'common-knowledge', label: 'Common Knowledge (the Empire)', characteristic: 'Int' },
+        ],
+        chosenSlug: 'animal-care',
+        chosenEffectiveValue: 30,
+      },
+      {
+        kind: 'talent',
+        groupIndex: 0,
+        options: [
+          { slug: 'rover', label: 'Rover', characteristic: null },
+          { slug: 'streetwise', label: 'Streetwise', characteristic: null },
+        ],
+        chosenSlug: null, // left unresolved on purpose
+        chosenEffectiveValue: null,
+      },
+    ],
+    unresolvedGroupCount: 1,
+    freeAdvanceKey: 'WS',
+    advances: { WS: 5 },
+    ...overrides,
+  };
+}
+
+describe('toStatBlockData', () => {
+  it('maps the draft characteristics straight through, preserving null (never coalesced to 0)', () => {
+    const draft = buildDraft({ characteristics: { ...buildDraft().characteristics, wp: null } });
+    const data = toStatBlockData(draft, 'Grethe Vogel');
+
+    expect(data.mainProfile.ws).toBe(43);
+    expect(data.mainProfile.wp).toBeNull();
+    expect(data.secondaryProfile.w).toBe(14);
+  });
+
+  it('includes racial skills and the chosen (not the unresolved) career choice-group picks', () => {
+    const data = toStatBlockData(buildDraft(), 'Grethe Vogel');
+
+    expect(data.skills.map((s) => s.slug)).toContain('common-knowledge'); // racial grant
+    expect(data.skills.map((s) => s.slug)).toContain('animal-care'); // chosen skill group
+    expect(data.talents.map((t) => t.slug)).toContain('savvy'); // random talent
+    // The unresolved talent group contributes nothing -- never invented.
+    expect(data.talents.map((t) => t.slug)).not.toContain('rover');
+    expect(data.talents.map((t) => t.slug)).not.toContain('streetwise');
+  });
+
+  it('title-cases a bare slug when no enriched name is available', () => {
+    const data = toStatBlockData(buildDraft(), 'Grethe Vogel');
+    const savvy = data.talents.find((t) => t.slug === 'savvy');
+    expect(savvy?.name).toBe('Savvy');
+  });
+});
+
+function buildStatBlockDetail(overrides: Partial<StatBlockDetail> = {}): StatBlockDetail {
+  return {
+    slug: 'bandit',
+    name: 'Bandit',
+    kind: 'NPC',
+    description: 'A common highway robber.',
+    faction: null,
+    race: { slug: 'human', name: 'Human' },
+    career: { slug: 'outlaw', kind: 'career' },
+    slaughterMarginPrinted: null,
+    hitLocationTableCode: 'humanoid',
+    book: 'WFRPCore',
+    characteristics: {
+      ws: 43, bs: 33, s: 31, t: 32, ag: 38, int: 30, wp: 29, fel: 28,
+      a: 1, w: 14, sb: 3, tb: 3, m: 4, mag: 0, ip: 0, fp: 2,
+    },
+    skills: [
+      { groupIndex: 0, slug: 'perception', name: 'Perception', specialisation: null, characteristic: 'I', mastery: 0, effectiveValue: 38, description: '' },
+    ],
+    talents: [{ groupIndex: 0, slug: 'savvy', name: 'Savvy', description: '', parameter: null }],
+    weapons: [],
+    armour: [],
+    trappings: [],
+    specialRules: [],
+    ...overrides,
+  };
+}
+
+describe('fromStatBlockDetail', () => {
+  it('pre-fills race, characteristics and career from the stat block -- nothing invented for what it does not carry', () => {
+    const draft = fromStatBlockDetail(buildStatBlockDetail());
+
+    expect(draft.race).toBe('human');
+    expect(draft.careerSlug).toBe('outlaw');
+    expect(draft.characteristics).toEqual({
+      ws: 43, bs: 33, s: 31, t: 32, ag: 38, int: 30, wp: 29, fel: 28,
+      a: 1, w: 14, sb: 3, tb: 3, m: 4, mag: 0, ip: 0, fp: 2,
+    });
+    // The stat block's own skills/talents/weapons/armour are not seeded onto the draft (module
+    // doc's documented ceiling) -- the nine-step generator has no "seed skills" concept for them.
+    expect(draft.racialSkills).toEqual([]);
+    expect(draft.racialTalents).toEqual([]);
+    expect(draft.randomTalents).toEqual([]);
+    expect(draft.careerChoiceGroups).toEqual([]);
+    // Everything else still starts from the same empty-draft baseline as "from scratch".
+    expect(draft.sex).toBeNull();
+    expect(draft.advances).toEqual({});
+  });
+
+  it('leaves race and career null when the stat block is a pure creature (no race, no career)', () => {
+    const draft = fromStatBlockDetail(buildStatBlockDetail({ race: null, career: null }));
+
+    expect(draft.race).toBeNull();
+    expect(draft.careerSlug).toBeNull();
+    expect(draft.careerName).toBeNull();
+  });
+});
+
+describe('toCharacterDocument', () => {
+  it('writes schemaVersion 2 with shallyaMercyUsed carried from the draft', () => {
+    const doc = toCharacterDocument(buildDraft({ shallyaMercyUsed: true }), 'Grethe Vogel', ['WFRPCore']);
+
+    expect(doc.schemaVersion).toBe(2);
+    expect(doc.kind).toBe('npc');
+    expect(doc.shallyaMercyUsed).toBe(true);
+  });
+
+  it('omits an unresolved choice group from skills/talents entirely -- never blocks, never invents', () => {
+    const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
+
+    expect(doc.skills.some((s) => s.skillSlug === 'animal-care')).toBe(true);
+    expect(doc.talents.some((t) => t.talentSlug === 'rover')).toBe(false);
+    expect(doc.talents.some((t) => t.talentSlug === 'streetwise')).toBe(false);
+  });
+
+  it('dedupes the same random talent rolled twice into one entry with times summed, never a byte-identical duplicate row', () => {
+    const doc = toCharacterDocument(buildDraft({ randomTalents: ['savvy', 'savvy'] }), 'Grethe Vogel', ['WFRPCore']);
+
+    const savvyRows = doc.talents.filter((t) => t.talentSlug === 'savvy' && t.source === 'table:2-4');
+    expect(savvyRows).toHaveLength(1);
+    expect(savvyRows[0].times).toBe(2);
+  });
+});

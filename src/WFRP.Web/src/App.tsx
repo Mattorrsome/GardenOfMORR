@@ -1,9 +1,12 @@
+import { useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router';
 import { BestiaryDetail } from './features/bestiary/BestiaryDetail';
 import { BestiaryList } from './features/bestiary/BestiaryList';
 import { CareerDetail } from './features/careers/CareerDetail';
 import { CareerList } from './features/careers/CareerList';
+import { NpcMakerBuilder } from './features/npc-maker/NpcMakerBuilder';
+import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
 import { usePageHeading } from './lib/usePageHeading';
 
@@ -23,12 +26,59 @@ function Home() {
         GardenOfMORR
       </h1>
       <nav className="flex gap-4 p-6 text-[length:var(--fs-body)]">
+        <Link to="/npcs/new">New NPC</Link>
         <Link to="/bestiary">Bestiary</Link>
         <Link to="/careers">Careers</Link>
         <Link to="/settings">Settings</Link>
       </nav>
     </>
   );
+}
+
+/** `g` then a letter (EXPERIENCE.md "Navigation shortcuts"): `g n` opens `/npcs/new`. Ignored
+ * while focus is in a form control, so typing "g" into a name field never navigates away. */
+export function GoShortcuts() {
+  const navigate = useNavigate();
+  const armed = useRef(false);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const isTypingTarget = (el: EventTarget | null) =>
+      el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+
+    const disarm = () => {
+      armed.current = false;
+      if (armTimer.current !== null) {
+        clearTimeout(armTimer.current);
+        armTimer.current = null;
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
+      if (e.key === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        armed.current = true;
+        // A "g" with no follow-up letter must not stay armed forever -- an unrelated "n" typed
+        // a minute later (e.g. after clicking into then back out of a text field) would otherwise
+        // still navigate away.
+        if (armTimer.current !== null) clearTimeout(armTimer.current);
+        armTimer.current = setTimeout(disarm, 1000);
+        return;
+      }
+      if (armed.current) {
+        disarm();
+        if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) navigate('/npcs/new');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (armTimer.current !== null) clearTimeout(armTimer.current);
+    };
+  }, [navigate]);
+
+  return null;
 }
 
 /** Never a blank screen (this story's own principle) for an unmatched route either. */
@@ -50,9 +100,12 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <GoShortcuts />
         <main className="min-h-screen bg-parchment p-6">
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/npcs/new" element={<NpcMakerStart />} />
+            <Route path="/npcs/:id" element={<NpcMakerBuilder />} />
             <Route path="/bestiary" element={<BestiaryList />} />
             <Route path="/bestiary/:slug" element={<BestiaryDetail />} />
             <Route path="/careers" element={<CareerList />} />

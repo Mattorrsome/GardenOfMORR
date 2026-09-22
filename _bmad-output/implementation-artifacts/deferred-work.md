@@ -345,3 +345,27 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   summary: Story 16's Design Notes document a suggested default for Shallya's Mercy tie-breaking ("apply to whichever eligible characteristic rolled lowest") when more than one Main Profile characteristic qualifies, but no test actually distinguishes this heuristic from "pick any"/"pick first" — the component test rolls the same total for every characteristic, so all are equally eligible and the choice of which one to apply mercy to proves nothing about the documented default.
   evidence: Blind-hunter review (story 16, 2026-09-22). Not a production-code gap — the heuristic is explicitly "not enforced by any `WFRP.Rules` function" per the spec's own Design Notes, so this is a test-depth gap, not a rule violation. Low stakes today since no orchestrating caller exists yet to apply the heuristic at all.
   trigger: Whichever future story builds the "randomise all steps into one character" orchestrator (NPC Maker or Character Builder UI) and actually implements the tie-break — give it a test with genuinely different per-characteristic rolls so "picks the lowest" is demonstrated, not merely asserted in prose.
+
+- id: DW-45
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
+  summary: `CharacterEndpoints.Project` migrates a stale-schema-version document on every read via `CharacterMigrations.Migrate` but never re-validates the migrated result against the current `CharacterSchemaValidator` before returning it.
+  evidence: Blind-hunter review (story 17, 2026-09-22). Defensive hardening, not a demonstrated broken path — the migration transform is code-controlled and correct-by-construction today, and validating on every read adds cost to the hottest read path (every character GET).
+  trigger: A future `v2 -> v3` migration (or any bug in a migration step) that produces a document not conforming to its target schema — worth catching at read time rather than surfacing only when the client tries to PUT the document back.
+
+- id: DW-46
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
+  summary: A career choice group's alternatives are identified only by `Skill.Slug` (`CareerSkillOption`, story 4/9's data model) — two alternatives sharing a skill but differing by specialization (e.g. "Academic Knowledge (History)" vs "Academic Knowledge (Law)") carry the same slug, so a resolved pick can't record which specialization was chosen. Story 17's `ChoiceGroupPicker`/`npcDraftAdapter.ts` hardcodes `spec: null` on every skill pick.
+  evidence: Blind-hunter review (story 17, 2026-09-22). Pre-existing data-model limitation from earlier stories (`CareerSkillOption` has no structured specialization field, only a human-readable `Label`) — story 17 is simply the first consumer to actually resolve and persist a choice-group pick, so it surfaces the gap rather than causing it.
+  trigger: Whichever story next touches career choice-group schema (`CareerSkillOption`/`data-model.md` §1.2) — add a structured specialization field (or a compound identity) so a resolved pick can distinguish same-skill, different-specialization alternatives.
+
+- id: DW-47
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
+  summary: `apiPost` (`src/WFRP.Web/src/lib/api-client.ts`) fetches a fresh antiforgery token before every call, including `POST /api/npcs/generate`, even though that endpoint has no `.AddEndpointFilter<AntiforgeryEndpointFilter>()` and never validates one (correct, since nothing is persisted by that call) — an unnecessary extra network round trip on the UI's highest-frequency interaction (every dice-roll click, choice pick, advance-count edit).
+  evidence: Blind-hunter review (story 17, 2026-09-22). Minor inefficiency, not a correctness issue — `apiPost` reuses `apiPut`'s existing token-fetch-then-request shape uniformly rather than special-casing one endpoint.
+  trigger: If `/api/npcs/generate`'s latency becomes a real UX problem, or if a token-less `apiPost` variant is needed for a second unauthenticated-write-adjacent endpoint — worth splitting `apiPost` into token-fetching and non-token-fetching variants then, not speculatively now.
+
+- id: DW-48
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
+  summary: No Playwright coverage exists for the NPC Maker flow (or anywhere in the repo) despite AGENTS.md calling for Playwright on "any critical end-to-end flow" — story 17 ships the app's first real multi-step, stateless-server/stateful-client interactive UI, covered only by Vitest/RTL component tests and xUnit endpoint tests.
+  evidence: Blind-hunter review (story 17, 2026-09-22). No Playwright infrastructure (config, CI wiring, fixtures) exists anywhere in `src/WFRP.Web` yet — adding it is a cross-cutting investment, not a story-17-scoped fix, and the story's own spec deliberately scoped verification to Vitest + xUnit given that absence.
+  trigger: Whichever story first sets up Playwright infrastructure for this repo (likely story 24, character export, which `AGENTS.md` already names as needing it for the print/export path) — NPC Maker's generate/save round trip is a strong candidate for that suite's first real end-to-end test.

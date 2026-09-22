@@ -6,31 +6,37 @@ namespace WFRP.Api.Characters;
 
 /// <summary>
 /// Server-authoritative contract enforcement (AD-6): the writer validates a document against
-/// <c>character.v1.schema.json</c> before persisting, independent of whatever the client's Zod
-/// check already did. There is no predecessor version, so this is the only schema in force — an
-/// unknown/missing <c>schemaVersion</c> is refused by the schema's own `const: 1`, not migrated
-/// (§2.3). <c>character.v1.schema.json</c> and <c>common.schema.json</c> are copied to the output
-/// directory (see the .csproj) and loaded from there; <c>common.schema.json</c> is registered in
-/// the global schema registry so character.v1's cross-file `$ref`s resolve.
+/// <c>character.v2.schema.json</c> before persisting, independent of whatever the client's Zod
+/// check already did. Story 17 (Shallya's Mercy's one-time-use field) added v2 -- new/saved
+/// documents always target it; a v1 document only survives as an already-persisted row, migrated
+/// up (<see cref="CharacterMigrations"/>) and re-validated against this same v2 schema on read
+/// (<c>CharacterEndpoints.Project</c>), so an unknown/missing/stale <c>schemaVersion</c> is
+/// refused by the schema's own `const: 2`, never silently accepted. <c>character.v1/v2.schema.json</c>
+/// and <c>common.schema.json</c> are copied to the output directory (see the .csproj) and loaded
+/// from there; <c>common.schema.json</c> is registered once in the global schema registry so both
+/// versions' cross-file `$ref`s resolve.
 /// </summary>
 public static class CharacterSchemaValidator
 {
-    private static readonly Lazy<JsonSchema> V1Schema = new(LoadV1Schema);
+    /// <summary>The schema version every new write targets, and every read is migrated up to.</summary>
+    public const int CurrentVersion = 2;
+
+    private static readonly Lazy<JsonSchema> V2Schema = new(LoadV2Schema);
 
     /// <summary>Returns the most specific violation, or null when the document is valid.</summary>
     public static ErrorEnvelope? Validate(JsonElement document)
     {
-        var results = V1Schema.Value.Evaluate(document, new EvaluationOptions { OutputFormat = OutputFormat.Hierarchical });
+        var results = V2Schema.Value.Evaluate(document, new EvaluationOptions { OutputFormat = OutputFormat.Hierarchical });
         return results.IsValid ? null : PickError(results);
     }
 
-    private static JsonSchema LoadV1Schema()
+    private static JsonSchema LoadV2Schema()
     {
         var schemaDir = Path.Combine(AppContext.BaseDirectory, "data", "schema");
         var common = JsonSchema.FromText(File.ReadAllText(Path.Combine(schemaDir, "common.schema.json")));
         SchemaRegistry.Global.Register(common);
 
-        return JsonSchema.FromText(File.ReadAllText(Path.Combine(schemaDir, "character.v1.schema.json")));
+        return JsonSchema.FromText(File.ReadAllText(Path.Combine(schemaDir, "character.v2.schema.json")));
     }
 
     /// <summary>
@@ -49,7 +55,7 @@ public static class CharacterSchemaValidator
 
         if (best is null)
         {
-            return new ErrorEnvelope("schema_validation_failed", "The document does not match character.v1.schema.json.", null);
+            return new ErrorEnvelope("schema_validation_failed", "The document does not match character.v2.schema.json.", null);
         }
 
         var pointer = best.InstanceLocation.ToString().Trim('/');

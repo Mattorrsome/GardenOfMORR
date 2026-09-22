@@ -74,3 +74,20 @@ export async function apiPut(path: string, body: unknown): Promise<void> {
     body: JSON.stringify(body),
   });
 }
+
+/** POSTs `body` to `path` with a freshly-fetched anti-forgery token attached, and validates the
+ * response against `schema` -- same shape as `apiPut`, the story-17 note's own words ("mirrors
+ * apiPut's antiforgery-token-fetch-then-request shape"), plus the Zod boundary `apiGet` has. */
+export async function apiPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+  const token = await fetchAntiforgeryToken();
+  const json = await request(path, {
+    method: 'POST',
+    headers: { 'X-XSRF-TOKEN': token },
+    body: JSON.stringify(body),
+  });
+  const result = schema.safeParse(json);
+  if (!result.success) {
+    throw new ResponseShapeError(path, result.error.message);
+  }
+  return result.data;
+}

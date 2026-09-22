@@ -6,13 +6,19 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using WFRP.Api.Auth;
 using WFRP.Api.Authorization;
 using WFRP.Api.Caching;
+using WFRP.Api.Characters;
 using WFRP.Api.Data;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
 using WFRP.Api.Endpoints.Characters;
+using WFRP.Api.Endpoints.Npcs;
 using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Settings;
 using WFRP.Api.Filtering;
+
+// §2.3/AD-6: the migration chain's registration point. One call per new version; the chain
+// runner (CharacterMigrations) stays generic and knows nothing about any one version's shape.
+CharacterMigrations.Register(1, CharacterMigrationV1ToV2.Transform);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -139,6 +145,7 @@ app.MapAdminEndpoints();
 app.MapSettingsEndpoints();
 app.MapRulesEndpoints();
 app.MapCharacterEndpoints();
+app.MapNpcGenerationEndpoints();
 
 // Test-only seam: simulates a provider handing back a verified (Provider, ProviderSubjectId)
 // without a real Google/Discord round-trip. Never mapped outside the "Testing" environment.

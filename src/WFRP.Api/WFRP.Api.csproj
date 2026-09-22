@@ -27,6 +27,7 @@
        root, so it is copied in here rather than duplicated. -->
   <ItemGroup>
     <None Include="..\..\data\schema\character.v1.schema.json" Link="data\schema\character.v1.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\schema\character.v2.schema.json" Link="data\schema\character.v2.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\schema\common.schema.json" Link="data\schema\common.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -1,0 +1,243 @@
+import type { NpcDraft, StatBlockDetail } from '../../lib/schemas';
+import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
+
+/** The empty draft every "from scratch" entry path starts from -- mirrors the API's own
+ * `EmptyDraft()` (`NpcGenerationEndpoints.cs`). */
+export const EMPTY_NPC_DRAFT: NpcDraft = {
+  sex: null,
+  race: null,
+  characteristics: {
+    ws: null, bs: null, s: null, t: null, ag: null, int: null, wp: null, fel: null,
+    a: null, w: null, sb: null, tb: null, m: null, mag: null, ip: null, fp: null,
+  },
+  characteristicRolls: {},
+  randomTalents: [],
+  racialSkills: [],
+  racialTalents: [],
+  careerSlug: null,
+  careerName: null,
+  rolledCareerSlug: null,
+  careerChoiceGroups: [],
+  unresolvedGroupCount: 0,
+  freeAdvanceKey: null,
+  shallyaMercyUsed: false,
+  pendingShallyaMercyOffer: null,
+  advanceCount: 0,
+  advances: {},
+  staleSteps: [],
+  staleReasons: {},
+};
+
+/**
+ * Entry path "from a bestiary/creature stat block" and "from a Common NPC template" (all three
+ * are just a `StatBlock` row, `frontend.md` §2): seeds what a `StatBlockDetail` can honestly
+ * supply -- race, characteristics, career -- and leaves the rest for the nine steps to fill in,
+ * still overridable exactly like a from-scratch draft. `ponytail:` skills/talents/weapons/armour
+ * already on the stat block are not copied across (the nine-step generator does not have a "seed
+ * skills" concept to reconcile them with); upgrade path: extend `NpcDraftDto` with a seeded-extras
+ * bucket if the entry-path acceptance criterion needs a byte-for-byte carry-over.
+ */
+export function fromStatBlockDetail(detail: StatBlockDetail): NpcDraft {
+  const c = detail.characteristics;
+  return {
+    ...EMPTY_NPC_DRAFT,
+    race: detail.race?.slug ?? null,
+    characteristics: {
+      ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel,
+      a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp,
+    },
+    careerSlug: detail.career?.slug ?? null,
+    // `StatBlockSummary`'s `career` ref carries only `{ slug, kind }` -- no display name -- so
+    // title-casing the slug is the best honest fill; matches the roll/override path, which stores
+    // the career row's real `Name`.
+    careerName: detail.career ? titleCase(detail.career.slug) : null,
+  };
+}
+
+/** Best-effort rehydration of an already-saved `character.v2` document back into a draft, for
+ * `/npcs/:id` reopening a saved NPC to keep adjusting it. `ponytail:` covers the fields the nine
+ * steps themselves produce (race/sex/characteristics/career/advances/freeAdvance/shallyaMercyUsed);
+ * skills/talents bought outside generation (Special Training, manual edits) do not round-trip back
+ * into `racialSkills`/`careerChoiceGroups` -- they stay on the saved document and simply are not
+ * re-shown as part of a step. Upgrade path: a dedicated character->draft reconciliation once the
+ * Character Builder (story 18+) needs the same round trip for PCs.
+ */
+export function fromCharacterDocument(doc: Record<string, unknown>): NpcDraft {
+  const bc = (doc.baseCharacteristics ?? {}) as Record<string, number | null>;
+  const careerHistory = (doc.careerHistory as { careerSlug: string }[] | undefined) ?? [];
+  const lastCareer = careerHistory.at(-1)?.careerSlug ?? null;
+  return {
+    ...EMPTY_NPC_DRAFT,
+    sex: (doc.sex as string | undefined) ?? null,
+    race: (doc.race as string | undefined) ?? null,
+    characteristics: {
+      ws: bc.WS ?? null, bs: bc.BS ?? null, s: bc.S ?? null, t: bc.T ?? null,
+      ag: bc.Ag ?? null, int: bc.Int ?? null, wp: bc.WP ?? null, fel: bc.Fel ?? null,
+      a: bc.A ?? null, w: bc.W ?? null, sb: null, tb: null, m: bc.M ?? null,
+      mag: bc.Mag ?? null, ip: bc.IP ?? null, fp: bc.FP ?? null,
+    },
+    careerSlug: lastCareer,
+    // Only the slug survives on a saved document (`careerHistory[].careerSlug`) -- title-case it
+    // for the same reason `fromStatBlockDetail` does, rather than showing the raw slug.
+    careerName: lastCareer ? titleCase(lastCareer) : null,
+    freeAdvanceKey: (doc.freeAdvance as string | null | undefined) ?? null,
+    advances: (doc.advances as Record<string, number> | undefined) ?? {},
+    shallyaMercyUsed: Boolean(doc.shallyaMercyUsed),
+  };
+}
+
+/** Merges same-`talentSlug`-same-`source` entries into one with `times` summed -- the same talent
+ * rolled twice off table 2-4 is legal (story 16) but would otherwise be two byte-identical
+ * document rows, which `character.v2.schema.json`'s `uniqueItems` on `talents` refuses. */
+function dedupeTalents<T extends { talentSlug: string; times: number; source: string }>(entries: T[]): T[] {
+  const merged = new Map<string, T>();
+  for (const entry of entries) {
+    const key = `${entry.talentSlug}::${entry.source}`;
+    const existing = merged.get(key);
+    merged.set(key, existing ? { ...existing, times: existing.times + entry.times } : entry);
+  }
+  return [...merged.values()];
+}
+
+/** `slug-case` -> `Title Case`, for the names the draft doesn't carry yet (see module doc). */
+function titleCase(slug: string): string {
+  return slug
+    .split('-')
+    .map((w) => (w.length > 0 ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ');
+}
+
+/**
+ * Draft → `StatBlockData` (AD-12): the live preview reuses the exact story-11 `StatBlock`
+ * component, mirroring `StatBlockAdapter.ts`'s division of labour -- pure mapping, never a second
+ * renderer.
+ *
+ * `NpcDraftDto` (the generation endpoint's wire shape) carries slugs, not the full enrichment
+ * (name/description/effective value) `StatBlockDetailDto` carries -- the endpoint is a stateless
+ * roll/resolve service, not a second `/statblocks/{slug}` lookup for every name on every call.
+ * Skills/talents/spells the draft names therefore render here with a title-cased name and no
+ * disclosure body (never invented prose); `StatBlock`'s `LabelRow` already renders a plain span
+ * rather than a `Disclosure` when `description` is absent, so this degrades honestly rather than
+ * fabricating rule text. Full enrichment is what the saved character view (existing
+ * `/api/statblocks/{slug}` / `/api/characters/{id}` reads) already provides once the NPC is saved.
+ */
+export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
+  const c = draft.characteristics;
+
+  const racialSkills: EnrichedSkill[] = draft.racialSkills.map((s) => ({
+    slug: s.skillSlug,
+    name: titleCase(s.skillSlug),
+    specialisation: s.specialisation ?? undefined,
+    characteristic: s.characteristic,
+    mastery: s.mastery > 0 ? `+${s.mastery}%` : undefined,
+    effectiveValue: s.effectiveValue ?? undefined,
+    description: '',
+  }));
+
+  const careerSkills: EnrichedSkill[] = draft.careerChoiceGroups
+    .filter((g) => g.kind === 'skill' && g.chosenSlug)
+    .map((g) => {
+      const option = g.options.find((o) => o.slug === g.chosenSlug);
+      return {
+        slug: g.chosenSlug!,
+        name: option?.label ?? g.chosenSlug!,
+        characteristic: option?.characteristic ?? '',
+        effectiveValue: g.chosenEffectiveValue ?? undefined,
+        description: '',
+      };
+    });
+
+  const racialTalents: EnrichedTalent[] = draft.racialTalents.map((t) => ({
+    slug: t.talentSlug,
+    name: titleCase(t.talentSlug),
+    description: '',
+  }));
+
+  const randomTalents: EnrichedTalent[] = draft.randomTalents.map((slug) => ({
+    slug,
+    name: titleCase(slug),
+    description: '',
+  }));
+
+  const chosenTalents: EnrichedTalent[] = draft.careerChoiceGroups
+    .filter((g) => g.kind === 'talent' && g.chosenSlug)
+    .map((g) => ({
+      slug: g.chosenSlug!,
+      name: g.options.find((o) => o.slug === g.chosenSlug)?.label ?? titleCase(g.chosenSlug!),
+      description: '',
+    }));
+
+  return {
+    slug: 'draft',
+    name,
+    mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
+    secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
+    skills: [...racialSkills, ...careerSkills],
+    talents: [...racialTalents, ...randomTalents, ...chosenTalents],
+    specialRules: [],
+    armour: [],
+    weapons: [],
+  };
+}
+
+/**
+ * Draft → the `character.v2` document Save (`POST /api/characters`) expects. Unresolved career
+ * choice groups are simply absent from `skills`/`talents`/`trappings` -- never blocking, never a
+ * persisted "unresolved" flag (this story's own rule).
+ */
+export function toCharacterDocument(draft: NpcDraft, name: string, books: string[]) {
+  const c = draft.characteristics;
+  const chosen = (kind: 'skill' | 'talent' | 'trapping') =>
+    draft.careerChoiceGroups.filter((g) => g.kind === kind && g.chosenSlug).map((g) => g.chosenSlug!);
+
+  const skills = [
+    ...draft.racialSkills.map((s) => ({
+      skillSlug: s.skillSlug,
+      spec: s.specialisation,
+      mastery: s.mastery,
+      source: s.source,
+    })),
+    ...chosen('skill').map((slug) => ({ skillSlug: slug, spec: null, mastery: 0, source: `career:${draft.careerSlug}` })),
+  ];
+
+  // `randomTalents` can legally roll the same slug twice (story 16) -- a byte-identical
+  // `{talentSlug, times: 1, source}` entry twice violates `character.v2.schema.json`'s
+  // `uniqueItems` on `talents` and fails Save with an undiagnosable `schema_validation_failed`.
+  // Merge same-slug-same-source repeats into one entry with `times` incremented instead.
+  const talents = dedupeTalents([
+    ...draft.racialTalents.map((t) => ({ talentSlug: t.talentSlug, times: t.times, source: t.source })),
+    ...draft.randomTalents.map((slug) => ({ talentSlug: slug, times: 1, source: 'table:2-4' })),
+    ...chosen('talent').map((slug) => ({ talentSlug: slug, times: 1, source: `career:${draft.careerSlug}` })),
+  ]);
+
+  const trappings = chosen('trapping').map((slug) => ({ trappingSlug: slug, quantity: 1 }));
+
+  return {
+    schemaVersion: 2,
+    name,
+    kind: 'npc' as const,
+    race: draft.race,
+    sex: draft.sex,
+    books,
+    baseCharacteristics: {
+      WS: c.ws, BS: c.bs, S: c.s, T: c.t, Ag: c.ag, Int: c.int, WP: c.wp, Fel: c.fel,
+      A: c.a, W: c.w, M: c.m, Mag: c.mag, IP: c.ip, FP: c.fp,
+    },
+    advances: draft.advances,
+    careerHistory: draft.careerSlug
+      ? [{ careerSlug: draft.careerSlug, completed: false, advancesTaken: draft.advances }]
+      : [],
+    freeAdvance: draft.freeAdvanceKey,
+    skills,
+    talents,
+    equipment: { weapons: [], armour: [], trappings, money: { gc: 0, s: 0, p: 0 } },
+    spells: [],
+    vampire: null,
+    insanities: [],
+    injuries: [],
+    state: { wounds: c.w ?? 0, insanity: 0, fate: c.fp ?? 0, fortune: c.fp ?? 0 },
+    xp: { total: 0, spent: 0 },
+    notes: '',
+    shallyaMercyUsed: draft.shallyaMercyUsed,
+  };
+}

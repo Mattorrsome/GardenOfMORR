@@ -36,12 +36,12 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var id = body.GetProperty("id").GetGuid();
-        Assert.Equal(1, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("Grethe Vogel", body.GetProperty("name").GetString());
 
         var row = await db.Characters.SingleAsync(c => c.Id == id);
         Assert.Equal(userId, row.OwnerId);
-        Assert.Equal(1, row.SchemaVersion);
+        Assert.Equal(2, row.SchemaVersion);
         Assert.Equal("Grethe Vogel", row.Name);
     }
 
@@ -639,7 +639,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     /// there is no real injury slug to build a positive case from.</summary>
     private static JsonObject ValidCharacter(string name = "Grethe Vogel") => new()
     {
-        ["schemaVersion"] = 1,
+        ["schemaVersion"] = 2,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -675,7 +675,8 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         ["injuries"] = new JsonArray(),
         ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
         ["xp"] = new JsonObject { ["total"] = 400, ["spent"] = 300 },
-        ["notes"] = ""
+        ["notes"] = "",
+        ["shallyaMercyUsed"] = false
     };
 
     private record ErrorBody(string Code, string Message, string? Field);

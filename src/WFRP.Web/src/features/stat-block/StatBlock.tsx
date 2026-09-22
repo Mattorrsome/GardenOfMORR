@@ -109,29 +109,35 @@ function LabelRow({
   return (
     <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
       <b>{label}:</b>{' '}
-      {entries.map((entry, i) => (
-        <span key={entry.slug}>
-          {entry.description ? (
-            <Disclosure
-              id={entry.slug}
-              name={entryDisplayName(entry)}
-              open={openIds.has(entry.slug)}
-              onToggle={onToggle}
-              disabledBookCode={entry.disabledBookCode}
-              italic={italicNames}
-            >
-              {entry.description}
-              {meta ? <div className="mt-1 text-[length:var(--fs-micro)] text-ink-muted">{meta(entry)}</div> : null}
-            </Disclosure>
-          ) : (
-            <span>
-              {entryDisplayName(entry)}
-              {entry.disabledBookCode ? <DisabledBookFlag code={entry.disabledBookCode} /> : null}
-            </span>
-          )}
-          {i < entries.length - 1 ? ', ' : ''}
-        </span>
-      ))}
+      {entries.map((entry, i) => {
+        const metaContent = meta ? meta(entry) : null;
+        return (
+          <span key={entry.slug}>
+            {entry.description ? (
+              <Disclosure
+                id={entry.slug}
+                name={entryDisplayName(entry)}
+                open={openIds.has(entry.slug)}
+                onToggle={onToggle}
+                disabledBookCode={entry.disabledBookCode}
+                italic={italicNames}
+              >
+                {entry.description}
+                {metaContent ? <div className="mt-1 text-[length:var(--fs-micro)] text-ink-muted">{metaContent}</div> : null}
+              </Disclosure>
+            ) : (
+              <span>
+                {entryDisplayName(entry)}
+                {/* No rule text to disclose (a draft-sourced entry, story 17) -- the target number
+                    still surfaces, plainly, rather than being lost until Save. */}
+                {metaContent ? <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">({metaContent})</span> : null}
+                {entry.disabledBookCode ? <DisabledBookFlag code={entry.disabledBookCode} /> : null}
+              </span>
+            )}
+            {i < entries.length - 1 ? ', ' : ''}
+          </span>
+        );
+      })}
     </div>
   );
 }

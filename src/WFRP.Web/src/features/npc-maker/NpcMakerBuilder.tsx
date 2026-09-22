@@ -1,0 +1,272 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate, useParams } from 'react-router';
+import { apiGet, apiPost, apiPut } from '../../lib/api-client';
+import { bookSettingSchema, characterResponseSchema, npcDraftSchema, type NpcDraft } from '../../lib/schemas';
+import { usePageHeading } from '../../lib/usePageHeading';
+import { StatBlock } from '../stat-block/StatBlock';
+import { z } from 'zod';
+import { EMPTY_NPC_DRAFT, fromCharacterDocument, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { ChoiceGroupPicker, StepRow } from './StepRow';
+
+function formatCharacteristics(draft: NpcDraft): string {
+  const c = draft.characteristics;
+  const values = [c.ws, c.bs, c.s, c.t, c.ag, c.int, c.wp, c.fel];
+  return values.every((v) => v === null) ? '' : values.map((v) => v ?? '–').join(' ');
+}
+
+/**
+ * `/npcs/:id` (also used inline by `NpcMakerStart` for a not-yet-saved draft): two independently-
+ * scrolling panes (EXPERIENCE.md "Desktop"), the always-visible nine-step stack on the left and
+ * the live `StatBlock` preview -- the exact story-11 component (AD-12) -- on the right.
+ *
+ * Stateless server, stateful client: every dice click / override / choice pick POSTs the *whole*
+ * current draft to `/api/npcs/generate` and replaces it with the response (this story's own
+ * "stateless endpoint" rule) -- nothing here re-implements a table roll or a choice resolution.
+ */
+export function NpcMakerBuilder({
+  initialDraft,
+  initialName,
+  entryLabel,
+  onStartOver,
+}: {
+  initialDraft?: NpcDraft;
+  initialName?: string;
+  entryLabel?: string;
+  onStartOver?: () => void;
+} = {}) {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
+
+  const loadQuery = useQuery({
+    queryKey: ['character', id],
+    queryFn: () => apiGet(`/api/characters/${id}`, characterResponseSchema),
+    enabled: isExistingId,
+  });
+
+  const [draft, setDraft] = useState<NpcDraft>(initialDraft ?? EMPTY_NPC_DRAFT);
+  const [name, setName] = useState(initialName ?? '');
+  const [advanceCountInput, setAdvanceCountInput] = useState('0');
+
+  useEffect(() => {
+    if (loadQuery.data) {
+      setDraft(fromCharacterDocument(loadQuery.data.document));
+      setName(loadQuery.data.name);
+      setAdvanceCountInput('0');
+    }
+  }, [loadQuery.data]);
+
+  const headingRef = usePageHeading<HTMLHeadingElement>(name || 'NPC Maker');
+
+  const booksQuery = useQuery({
+    queryKey: ['settings', 'books'],
+    queryFn: () => apiGet('/api/settings/books', z.array(bookSettingSchema)),
+    staleTime: 0,
+  });
+
+  const generate = useMutation({
+    mutationFn: (body: Record<string, unknown>) => apiPost('/api/npcs/generate', { draft, ...body }, npcDraftSchema),
+    onSuccess: setDraft,
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
+      const document = toCharacterDocument(draft, name || 'Unnamed NPC', books);
+      // Reopening a saved NPC (`/npcs/:id`) and clicking Save must update that same row, not fork
+      // a second character -- the matrix's own "Old v1 document reopened ... rewritten as v2 on
+      // next save" row only holds if the next save is a PUT to the row it was read from.
+      if (isExistingId) {
+        await apiPut(`/api/characters/${id}`, document);
+        return { id: id! };
+      }
+      return apiPost('/api/characters', document, characterResponseSchema);
+    },
+    onSuccess: (saved) => navigate(`/npcs/${saved.id}`),
+  });
+
+  if (isExistingId && loadQuery.isPending) {
+    return <p>Loading…</p>;
+  }
+
+  if (isExistingId && loadQuery.isError) {
+    return <p role="alert">Couldn&apos;t load this NPC.</p>;
+  }
+
+  const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
+  // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
+  const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
+
+  return (
+    <section aria-label="NPC Maker">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        {name || 'NPC Maker'}
+      </h1>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        {entryLabel ? <p className="text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
+        {onStartOver ? (
+          <button type="button" onClick={onStartOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">
+            Start over
+          </button>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <label className="flex min-h-11 items-center gap-2">
+              <span className="[font-variant-caps:all-small-caps]">Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="min-h-11 border border-woodcut bg-parchment-light px-2"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => generate.mutate({ randomiseAll: true })}
+              disabled={generate.isPending}
+              className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+            >
+              Randomise all
+            </button>
+            <button
+              type="button"
+              onClick={() => save.mutate()}
+              disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+              className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+            >
+              Save
+            </button>
+            <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">
+              Advances
+              <input
+                value={advanceCountInput}
+                onChange={(e) => setAdvanceCountInput(e.target.value)}
+                onBlur={() => generate.mutate({ advanceCount: Number(advanceCountInput) || 0 })}
+                inputMode="numeric"
+                className="min-h-11 w-12 border border-woodcut bg-parchment-light px-1 text-center"
+              />
+            </label>
+          </div>
+
+          {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
+
+          {draft.pendingShallyaMercyOffer ? (
+            <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
+              <p>
+                Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
+                {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
+                {draft.pendingShallyaMercyOffer.replacementValue}?
+              </p>
+              <button
+                type="button"
+                onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+              >
+                Accept
+              </button>
+            </div>
+          ) : null}
+
+          <div className="border-t border-parchment-shade">
+            <StepRow
+              number={1}
+              label="Sex"
+              value={draft.sex ?? ''}
+              isResolved={draft.sex !== null}
+              onRoll={() => generate.mutate({ steps: ['sex'] })}
+            />
+            <StepRow
+              number={2}
+              label="Race"
+              value={draft.race ?? ''}
+              isResolved={draft.race !== null}
+              onRoll={() => generate.mutate({ steps: ['race'] })}
+            />
+            <StepRow
+              number={3}
+              label="Characteristics"
+              value={formatCharacteristics(draft)}
+              isResolved={Boolean(draft.characteristics.ws)}
+              onRoll={() => generate.mutate({ steps: ['characteristics'] })}
+              rollDisabled={!draft.race}
+              stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
+            />
+            <StepRow
+              number={4}
+              label="Wounds & Fate"
+              value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
+              isResolved={draft.characteristics.w !== null}
+              onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
+              rollDisabled={!draft.race}
+              stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
+            />
+            <StepRow
+              number={5}
+              label="Random talents"
+              value={draft.randomTalents.join(', ')}
+              isResolved={draft.randomTalents.length > 0}
+              onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
+              rollDisabled={!draft.race}
+              stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
+            />
+            <StepRow
+              number={6}
+              label="Racial skills & talents"
+              value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
+              isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
+            />
+            <StepRow
+              number={7}
+              label="Starting career"
+              value={draft.careerName ?? ''}
+              isResolved={draft.careerSlug !== null}
+              onRoll={() => generate.mutate({ steps: ['career'] })}
+              rollDisabled={!draft.race}
+              stale={
+                draft.staleSteps.includes('career')
+                  ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
+                  : undefined
+              }
+            />
+            <StepRow
+              number={8}
+              label="Career choices"
+              value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
+              isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
+              onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
+              rollDisabled={!draft.careerSlug}
+            >
+              <ChoiceGroupPicker
+                groups={draft.careerChoiceGroups}
+                onPick={(kind, groupIndex, slug) =>
+                  generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+                }
+              />
+            </StepRow>
+            <StepRow
+              number={9}
+              label="Free Advance"
+              value={draft.freeAdvanceKey ?? ''}
+              isResolved={draft.freeAdvanceKey !== null}
+              onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
+              rollDisabled={!draft.careerSlug}
+            />
+          </div>
+
+          <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
+            Unresolved choices never block save, preview, print or export. An NPC with an open choice
+            is a legitimate thing to take to the table.
+          </p>
+        </div>
+
+        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+          <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+          <StatBlock data={previewData} />
+        </div>
+      </div>
+    </section>
+  );
+}

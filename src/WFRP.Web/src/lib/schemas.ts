@@ -178,3 +178,111 @@ export const careerDetailSchema = careerSummarySchema.extend({
   exits: z.array(careerRefSchema),
 });
 export type CareerDetail = z.infer<typeof careerDetailSchema>;
+
+// ---- NPC Maker (story 17) -------------------------------------------------------------------
+// `POST /api/npcs/generate`'s response. NOT the character document shape -- this carries
+// generation-only bookkeeping (stale steps, the pending Shallya's Mercy offer, the rolled-vs-
+// overridden career) that has no business in a saved character; `npcDraftAdapter.ts` maps it to
+// `character.v2` for Save.
+
+export const npcCharacteristicsSchema = z.object({
+  ws: z.number().nullable(),
+  bs: z.number().nullable(),
+  s: z.number().nullable(),
+  t: z.number().nullable(),
+  ag: z.number().nullable(),
+  int: z.number().nullable(),
+  wp: z.number().nullable(),
+  fel: z.number().nullable(),
+  a: z.number().nullable(),
+  w: z.number().nullable(),
+  sb: z.number().nullable(),
+  tb: z.number().nullable(),
+  m: z.number().nullable(),
+  mag: z.number().nullable(),
+  ip: z.number().nullable(),
+  fp: z.number().nullable(),
+});
+export type NpcCharacteristics = z.infer<typeof npcCharacteristicsSchema>;
+
+export const npcSkillSchema = z.object({
+  skillSlug: z.string(),
+  specialisation: z.string().nullable(),
+  mastery: z.number(),
+  source: z.string(),
+  characteristic: z.string(),
+  effectiveValue: z.number().nullable(),
+});
+export type NpcSkill = z.infer<typeof npcSkillSchema>;
+
+export const npcTalentSchema = z.object({
+  talentSlug: z.string(),
+  times: z.number(),
+  source: z.string(),
+});
+export type NpcTalent = z.infer<typeof npcTalentSchema>;
+
+export const npcChoiceGroupOptionSchema = z.object({
+  slug: z.string(),
+  label: z.string(),
+  // Only meaningful for a `kind: "skill"` group's options -- null for talent/trapping.
+  characteristic: z.string().nullable(),
+});
+
+/** `kind` + `groupIndex` is the group's identity -- skill/talent/trapping each restart their own
+ * `GroupIndex` at zero, so a bare number would collide across the three (AD-16: the client
+ * presents the shape, it never resolves the group itself). */
+export const npcChoiceGroupSchema = z.object({
+  kind: z.enum(['skill', 'talent', 'trapping']),
+  groupIndex: z.number(),
+  options: z.array(npcChoiceGroupOptionSchema),
+  chosenSlug: z.string().nullable(),
+  // The chosen skill's target number (base characteristic + mastery 0) -- null for a talent/
+  // trapping group or an unresolved skill group.
+  chosenEffectiveValue: z.number().nullable(),
+});
+export type NpcChoiceGroup = z.infer<typeof npcChoiceGroupSchema>;
+
+export const npcShallyaMercyOfferSchema = z.object({
+  characteristic: z.string(),
+  originalValue: z.number(),
+  replacementValue: z.number(),
+});
+export type NpcShallyaMercyOffer = z.infer<typeof npcShallyaMercyOfferSchema>;
+
+/** `CharacterResponseDto` -- the saved-document envelope `/api/characters/{id}` returns.
+ * `document` is deliberately untyped (`Record<string, unknown>`): it is whatever `schemaVersion`
+ * it carries (migrated up to v2 on read, §2.3), and the NPC maker only ever reads a handful of
+ * its fields back out (`npcDraftAdapter.ts`'s `fromCharacterDocument`). */
+export const characterResponseSchema = z.object({
+  id: z.string(),
+  schemaVersion: z.number(),
+  name: z.string(),
+  document: z.record(z.string(), z.unknown()),
+  createdUtc: z.string(),
+  updatedUtc: z.string(),
+});
+export type CharacterResponse = z.infer<typeof characterResponseSchema>;
+
+export const npcDraftSchema = z.object({
+  sex: z.string().nullable(),
+  race: z.string().nullable(),
+  characteristics: npcCharacteristicsSchema,
+  characteristicRolls: z.record(z.string(), z.number()),
+  randomTalents: z.array(z.string()),
+  racialSkills: z.array(npcSkillSchema),
+  racialTalents: z.array(npcTalentSchema),
+  careerSlug: z.string().nullable(),
+  careerName: z.string().nullable(),
+  rolledCareerSlug: z.string().nullable(),
+  careerChoiceGroups: z.array(npcChoiceGroupSchema),
+  unresolvedGroupCount: z.number(),
+  freeAdvanceKey: z.string().nullable(),
+  shallyaMercyUsed: z.boolean(),
+  pendingShallyaMercyOffer: npcShallyaMercyOfferSchema.nullable(),
+  advanceCount: z.number(),
+  advances: z.record(z.string(), z.number()),
+  staleSteps: z.array(z.string()),
+  staleReasons: z.record(z.string(), z.string()),
+});
+export type NpcDraft = z.infer<typeof npcDraftSchema>;

@@ -63,7 +63,7 @@ public static class CharacterEndpoints
             return TypedResults.Created($"/api/characters/{row.Id}", Project(row));
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
 
-        group.MapGet("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, NotFound, UnauthorizedHttpResult>>
+        group.MapGet("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -74,10 +74,17 @@ public static class CharacterEndpoints
             var row = await appDb.Characters.AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == id && c.OwnerId == userId, ct);
 
-            return row is null ? TypedResults.NotFound() : TypedResults.Ok(Project(row));
+            if (row is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            return TryProject(row, out var dto, out var error)
+                ? TypedResults.Ok(dto!)
+                : TypedResults.BadRequest(error!);
         });
 
-        group.MapGet("/", async Task<Results<Ok<List<CharacterResponseDto>>, UnauthorizedHttpResult>>
+        group.MapGet("/", async Task<Results<Ok<List<CharacterResponseDto>>, BadRequest<ErrorEnvelope>, UnauthorizedHttpResult>>
             (HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -90,7 +97,18 @@ public static class CharacterEndpoints
                 .OrderBy(c => c.Name)
                 .ToListAsync(ct);
 
-            return TypedResults.Ok(rows.Select(Project).ToList());
+            var projected = new List<CharacterResponseDto>();
+            foreach (var row in rows)
+            {
+                if (!TryProject(row, out var dto, out var error))
+                {
+                    return TypedResults.BadRequest(error!);
+                }
+
+                projected.Add(dto!);
+            }
+
+            return TypedResults.Ok(projected);
         });
 
         group.MapPut("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
@@ -179,8 +197,48 @@ public static class CharacterEndpoints
         return await CharacterReferenceValidator.ValidateAsync(rulesDb, body, ct);
     }
 
-    private static CharacterResponseDto Project(CharacterDocument row) => new(
-        row.Id, row.SchemaVersion, row.Name, JsonNode.Parse(row.Document), row.CreatedUtc, row.UpdatedUtc);
+    /// <summary>
+    /// Migrates a stale-version row up to <see cref="CharacterSchemaValidator.CurrentVersion"/> in
+    /// memory before returning it -- §2.3's "migrates on read via a pure v(n) → v(n+1) function;
+    /// the document is rewritten on next save. No in-place database migration of jsonb." The row
+    /// itself is untouched; only a subsequent PUT of this same (now v2) document persists it.
+    /// </summary>
+    private static CharacterResponseDto Project(CharacterDocument row)
+    {
+        var document = JsonNode.Parse(row.Document);
+        var schemaVersion = row.SchemaVersion;
+
+        if (document is not null && schemaVersion < CharacterSchemaValidator.CurrentVersion)
+        {
+            document = CharacterMigrations.Migrate(document, schemaVersion, CharacterSchemaValidator.CurrentVersion);
+            schemaVersion = CharacterSchemaValidator.CurrentVersion;
+        }
+
+        return new(row.Id, schemaVersion, row.Name, document, row.CreatedUtc, row.UpdatedUtc);
+    }
+
+    /// <summary>
+    /// <see cref="Project"/>, guarded: an unregistered migration version or a corrupted
+    /// non-object document (<c>CharacterMigrations.Migrate</c>/<c>JsonNode.AsObject()</c>'s
+    /// <see cref="InvalidOperationException"/>) is data corruption at read time, not a request this
+    /// caller can fix by retrying -- still an AD-3 <see cref="ErrorEnvelope"/>, never an unhandled
+    /// 500, consistent with every other write path in this file.
+    /// </summary>
+    private static bool TryProject(CharacterDocument row, out CharacterResponseDto? result, out ErrorEnvelope? error)
+    {
+        try
+        {
+            result = Project(row);
+            error = null;
+            return true;
+        }
+        catch (InvalidOperationException ex)
+        {
+            result = null;
+            error = new ErrorEnvelope("character_migration_failed", $"Couldn't read this character: {ex.Message}", null);
+            return false;
+        }
+    }
 
     private static bool TryGetUserId(HttpContext ctx, out Guid userId) =>
         Guid.TryParse(ctx.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId);
