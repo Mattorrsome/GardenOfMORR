@@ -52,6 +52,11 @@ public sealed record NpcChoiceGroupDto(
 
 public sealed record NpcShallyaMercyOfferDto(string Characteristic, int OriginalValue, int ReplacementValue);
 
+/// <summary>NDM Chapter VII's randomised-method overlay onto `character.v2`'s `vampire` block:
+/// the bloodline slug rolled on `NDM:7-1` (schema calls it "type") and the Blood Gift slugs
+/// fixed/rolled per `NpcGenerationContent.VampireFixedBloodGiftsFor`/`NDM:7-4`.</summary>
+public sealed record NpcVampireDto(string Type, IReadOnlyList<string> BloodGifts);
+
 public sealed record NpcDraftDto(
     string? Sex,
     string? Race,
@@ -78,7 +83,11 @@ public sealed record NpcDraftDto(
     /// <summary>Steps flagged by the fixed dependency table (Design Notes): invalidated by an
     /// upstream override, kept at their current value, offered a re-roll -- never auto-rerolled.</summary>
     IReadOnlyList<string> StaleSteps,
-    IReadOnlyDictionary<string, string> StaleReasons);
+    IReadOnlyDictionary<string, string> StaleReasons,
+    /// <summary>NDM Chapter VII's randomised-method overlay -- bloodline + Blood Gift slugs, or
+    /// null until the vampire steps roll it (always null for a non-vampire draft). Mapped straight
+    /// into `character.v2`'s `vampire` block by `npcDraftAdapter.ts` on Save.</summary>
+    NpcVampireDto? Vampire);
 
 public sealed record NpcGenerateRequest(
     NpcDraftDto? Draft,
@@ -96,7 +105,17 @@ public sealed record NpcGenerateRequest(
     /// independent `GroupIndex` sequences a career carries.</summary>
     IReadOnlyDictionary<string, string>? CareerChoiceSelections,
     int? AdvanceCount,
-    string? AcceptShallyaMercyCharacteristic);
+    string? AcceptShallyaMercyCharacteristic,
+    /// <summary>Routes generation through NDM Chapter VII's randomised method instead of
+    /// `WFRPCore` chargen (story 18). `false` for every ordinary NPC -- the frontend only ever
+    /// sends `true` once, on the seeding call; every later call in the same draft's lifetime is
+    /// recognised via <c>draft.Vampire is not null</c> instead, the same way `draft.Race` persists
+    /// without the caller resending it.</summary>
+    bool Vampire = false,
+    /// <summary>An explicit bloodline slug -- an override, never a roll, the same shape as
+    /// <see cref="Race"/>. Marks characteristics/wounds &amp; fate/Blood Gifts stale when it
+    /// actually changes an existing rolled bloodline.</summary>
+    string? VampireType = null);
 
 /// <summary>
 /// <c>POST /api/npcs/generate</c> (CAP-5): the nine WFRPCore generation steps wired to real data.
@@ -116,7 +135,8 @@ public sealed record NpcGenerateRequest(
 public static class NpcGenerationEndpoints
 {
     private static readonly string[] AllSteps =
-        ["sex", "race", "characteristics", "woundsFate", "randomTalents", "career", "careerChoices", "freeAdvance"];
+        ["sex", "race", "vampireType", "characteristics", "woundsFate", "randomTalents", "career",
+         "careerChoices", "freeAdvance", "vampireBloodGifts"];
 
     public static void MapNpcGenerationEndpoints(this IEndpointRouteBuilder app)
     {
@@ -130,6 +150,9 @@ public static class NpcGenerationEndpoints
             var draft = request.Draft ?? EmptyDraft();
             var dice = new RandomDieSource();
             var steps = new HashSet<string>(request.RandomiseAll ? AllSteps : request.Steps ?? []);
+            // `draft.Vampire` persisting across calls the same way `draft.Race` does -- the caller
+            // only ever sends `Vampire: true` on the seeding call (`NpcMakerStart.tsx`'s toggle).
+            var isVampire = request.Vampire || draft.Vampire is not null;
 
             // ---- 1. Sex --------------------------------------------------------------------
             if (request.Sex is not null)
@@ -161,7 +184,14 @@ public static class NpcGenerationEndpoints
             }
             else if (steps.Contains("race"))
             {
-                draft = draft with { Race = RandomTableRoll.Resolve(NpcGenerationContent.RaceTable, dice.Roll(100)) };
+                // NDM Table 7-1/7-2 never mention race, and "Vampires pass their curse on to
+                // Humans" (Vampire Rules.md:101) is the corpus's own precedent -- default to
+                // human rather than rolling Table 2-1's race table, but still overridable like
+                // any other NPC step via an explicit `request.Race` (handled above).
+                draft = draft with
+                {
+                    Race = isVampire ? "human" : RandomTableRoll.Resolve(NpcGenerationContent.RaceTable, dice.Roll(100))
+                };
             }
 
             if (draft.Race is not null && previousRace is not null && previousRace != draft.Race)
@@ -180,10 +210,70 @@ public static class NpcGenerationEndpoints
                     "unknown_race", $"'{draft.Race}' is not a playable race.", "race"));
             }
 
+            // ---- 2.5. Vampire type (NDM:7-1) -- must resolve before characteristics/woundsFate
+            // can key off the rolled bloodline's Table 7-2/7-3 columns -------------------------
+            var previousBloodline = draft.Vampire?.Type;
+            if (request.VampireType is not null)
+            {
+                if (!NpcGenerationContent.VampireBloodlineSlugs.Contains(request.VampireType))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope(
+                        "unknown_bloodline", $"'{request.VampireType}' is not a vampire bloodline.", "vampireType"));
+                }
+
+                draft = draft with { Vampire = new NpcVampireDto(request.VampireType, draft.Vampire?.BloodGifts ?? []) };
+            }
+            else if (isVampire && steps.Contains("vampireType"))
+            {
+                var typeEntries = await ProjectTableAsync(db, "NDM:7-1", null, ct);
+                var seededError = RequireSeeded(typeEntries, "NDM:7-1", "vampire", "vampireType");
+                if (seededError is not null)
+                {
+                    return TypedResults.BadRequest(seededError);
+                }
+
+                string bloodline;
+                try
+                {
+                    bloodline = NpcGenerationContent.VampireBloodlineSlugFor(RandomTableRoll.Resolve(typeEntries, dice.Roll(100)));
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                    // A rolled result text this method's own name->slug map doesn't recognise is a
+                    // corpus gap (NDM:7-1 seeded with an unexpected Type value), not a game outcome
+                    // this request should crash 500 over.
+                    return TypedResults.BadRequest(new ErrorEnvelope(
+                        "table_not_seeded", "NDM:7-1's rolled result isn't a known vampire bloodline.", "vampireType"));
+                }
+
+                draft = draft with { Vampire = new NpcVampireDto(bloodline, draft.Vampire?.BloodGifts ?? []) };
+            }
+
+            if (draft.Vampire is not null && previousBloodline is not null && previousBloodline != draft.Vampire.Type)
+            {
+                // Same shape as the race block just above: an upstream reroll/override marks its
+                // known downstream steps stale rather than leaving them silently out of sync.
+                draft = MarkStale(draft, ["characteristics", "woundsFate", "vampireBloodGifts"],
+                    $"Vampire bloodline changed from {previousBloodline} to {draft.Vampire.Type} on NDM:7-1.");
+            }
+
             // ---- 3. Characteristics ----------------------------------------------------------
             if (raceEnum is not null && steps.Contains("characteristics"))
             {
-                var profile = NpcGenerationContent.ProfileFor(raceEnum.Value);
+                RaceCharacteristicsProfile profile;
+                int attacks, magic;
+                if (isVampire && draft.Vampire is { } vampireForProfile)
+                {
+                    profile = NpcGenerationContent.VampireProfileFor(vampireForProfile.Type);
+                    (attacks, magic) = NpcGenerationContent.VampireSecondaryFor(vampireForProfile.Type);
+                }
+                else
+                {
+                    profile = NpcGenerationContent.ProfileFor(raceEnum.Value);
+                    attacks = CharacteristicGeneration.Attacks;
+                    magic = CharacteristicGeneration.Magic;
+                }
+
                 var rolled = CharacteristicGeneration.RollMainProfile(profile, dice);
                 var characteristics = draft.Characteristics with
                 {
@@ -197,8 +287,8 @@ public static class NpcGenerationEndpoints
                     Fel = rolled[Characteristic.Fel].Value,
                     SB = Characteristics.StrengthBonus(rolled[Characteristic.S].Value),
                     TB = Characteristics.ToughnessBonus(rolled[Characteristic.T].Value),
-                    A = CharacteristicGeneration.Attacks,
-                    Mag = CharacteristicGeneration.Magic,
+                    A = attacks,
+                    Mag = magic,
                     IP = CharacteristicGeneration.InsanityPoints,
                     M = profile.Movement,
                 };
@@ -209,23 +299,45 @@ public static class NpcGenerationEndpoints
             // ---- 4. Wounds & Fate -------------------------------------------------------------
             if (raceEnum is not null && steps.Contains("woundsFate"))
             {
-                var woundsEntries = await ProjectTableAsync(db, "WFRPCore:2-2", draft.Race!, ct);
-                var fateEntries = await ProjectTableAsync(db, "WFRPCore:2-3", draft.Race!, ct);
-                var seededError = RequireSeeded(woundsEntries, "WFRPCore:2-2", draft.Race!, "woundsFate")
-                    ?? RequireSeeded(fateEntries, "WFRPCore:2-3", draft.Race!, "woundsFate");
-                if (seededError is not null)
+                if (isVampire && draft.Vampire is { } vampireForWounds)
                 {
-                    return TypedResults.BadRequest(seededError);
-                }
+                    var vampireWoundsEntries = await ProjectTableAsync(db, "NDM:7-3", vampireForWounds.Type, ct);
+                    var vampireSeededError = RequireSeeded(vampireWoundsEntries, "NDM:7-3", vampireForWounds.Type, "woundsFate");
+                    if (vampireSeededError is not null)
+                    {
+                        return TypedResults.BadRequest(vampireSeededError);
+                    }
 
-                if (!int.TryParse(RandomTableRoll.Resolve(woundsEntries, dice.Roll(10)), out var wounds)
-                    || !int.TryParse(RandomTableRoll.Resolve(fateEntries, dice.Roll(10)), out var fate))
+                    if (!int.TryParse(RandomTableRoll.Resolve(vampireWoundsEntries, dice.Roll(10)), out var vampireWounds))
+                    {
+                        return TypedResults.BadRequest(new ErrorEnvelope(
+                            "table_not_seeded", $"NDM:7-3's result for bloodline '{vampireForWounds.Type}' isn't a number.", "woundsFate"));
+                    }
+
+                    // Table 7-2: Fate Points fixed at 0 for every bloodline -- no WFRPCore:2-3
+                    // roll for vampires (Vampire Rules.md:35, "beyond the favour of any Gods").
+                    draft = ClearStale(draft with { Characteristics = draft.Characteristics with { W = vampireWounds, FP = 0 } }, "woundsFate");
+                }
+                else
                 {
-                    return TypedResults.BadRequest(new ErrorEnvelope(
-                        "table_not_seeded", $"WFRPCore:2-2/2-3's result for race '{draft.Race}' isn't a number.", "woundsFate"));
-                }
+                    var woundsEntries = await ProjectTableAsync(db, "WFRPCore:2-2", draft.Race!, ct);
+                    var fateEntries = await ProjectTableAsync(db, "WFRPCore:2-3", draft.Race!, ct);
+                    var seededError = RequireSeeded(woundsEntries, "WFRPCore:2-2", draft.Race!, "woundsFate")
+                        ?? RequireSeeded(fateEntries, "WFRPCore:2-3", draft.Race!, "woundsFate");
+                    if (seededError is not null)
+                    {
+                        return TypedResults.BadRequest(seededError);
+                    }
 
-                draft = ClearStale(draft with { Characteristics = draft.Characteristics with { W = wounds, FP = fate } }, "woundsFate");
+                    if (!int.TryParse(RandomTableRoll.Resolve(woundsEntries, dice.Roll(10)), out var wounds)
+                        || !int.TryParse(RandomTableRoll.Resolve(fateEntries, dice.Roll(10)), out var fate))
+                    {
+                        return TypedResults.BadRequest(new ErrorEnvelope(
+                            "table_not_seeded", $"WFRPCore:2-2/2-3's result for race '{draft.Race}' isn't a number.", "woundsFate"));
+                    }
+
+                    draft = ClearStale(draft with { Characteristics = draft.Characteristics with { W = wounds, FP = fate } }, "woundsFate");
+                }
             }
 
             // ---- 5. Random talents --------------------------------------------------------
@@ -263,6 +375,101 @@ public static class NpcGenerationEndpoints
             {
                 var (skills, talents) = NpcGenerationContent.RacialGrantFor(raceEnum.Value);
                 draft = draft with { RacialSkills = await EnrichSkillsAsync(db, skills, draft.Characteristics, ct), RacialTalents = talents };
+            }
+
+            // ---- 6b. Vampire Common Traits (Vampire Rules.md:88-97) -- trait talents are
+            // automatic, no dice control, once the bloodline is known. Step 6 just above always
+            // overwrites `RacialTalents` from a fresh `RacialGrantFor` (vampires are always race
+            // "human", which grants none), so appending here is normally already a from-scratch
+            // add -- but merge-by-slug (skip a trait already present) makes it correct even in the
+            // edge case where this runs while `raceEnum` is null (step 6 skipped, so `RacialTalents`
+            // is still whatever the caller's prior draft carried), instead of duplicating.
+            // Blood Gifts need `NDM:7-4` dice, so they stay gated by the "vampireBloodGifts" step
+            // like any other roll. -----------------------------------
+            if (isVampire && draft.Vampire is { } vampireForTraits)
+            {
+                var existingTalentSlugs = new HashSet<string>(draft.RacialTalents.Select(t => t.TalentSlug));
+                var newTraitTalents = NpcGenerationContent.VampireTraitTalentsFor(vampireForTraits.Type)
+                    .Where(t => !existingTalentSlugs.Contains(t.TalentSlug));
+                draft = draft with { RacialTalents = [.. draft.RacialTalents, .. newTraitTalents] };
+
+                if (steps.Contains("vampireBloodGifts"))
+                {
+                    var ownColumn = await ProjectResultRefsAsync(db, "NDM:7-4", vampireForTraits.Type, ct);
+                    var ownSeededError = RequireResultRefsSeeded(ownColumn, vampireForTraits.Type);
+                    if (ownSeededError is not null)
+                    {
+                        return TypedResults.BadRequest(ownSeededError);
+                    }
+
+                    string ownGift;
+                    try
+                    {
+                        ownGift = ResolveGiftRef(ownColumn, dice.Roll(10));
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        return TypedResults.BadRequest(new ErrorEnvelope(
+                            "table_not_seeded",
+                            $"NDM:7-4's roll for bloodline '{vampireForTraits.Type}' didn't resolve to a Blood Gift.",
+                            "vampireBloodGifts"));
+                    }
+
+                    var gifts = new List<string>(NpcGenerationContent.VampireFixedBloodGiftsFor(vampireForTraits.Type)) { ownGift };
+
+                    // Independent Vampires additionally roll one Blood Gift from a uniformly-
+                    // random OTHER bloodline's column (Vampire Rules.md:131). "If rolling and you
+                    // get a duplicate Gift that cannot be taken more than once, roll again"
+                    // (Vampire Rules.md:129) -- several NDM:7-4 columns share gift names (e.g.
+                    // "Silvered Blood"), so retry with a freshly-rolled other column, bounded, an
+                    // exhausted collision is astronomically unlikely and just accepted rather than
+                    // looping forever.
+                    if (vampireForTraits.Type == "independent")
+                    {
+                        const int maxRerollAttempts = 5;
+                        var others = NpcGenerationContent.VampireBloodlineSlugs.Where(b => b != "independent").ToList();
+                        string otherGift;
+                        var attempt = 0;
+                        while (true)
+                        {
+                            var otherBloodline = others[dice.Roll(others.Count) - 1];
+                            var otherColumn = await ProjectResultRefsAsync(db, "NDM:7-4", otherBloodline, ct);
+                            var otherSeededError = RequireResultRefsSeeded(otherColumn, otherBloodline);
+                            if (otherSeededError is not null)
+                            {
+                                return TypedResults.BadRequest(otherSeededError);
+                            }
+
+                            try
+                            {
+                                otherGift = ResolveGiftRef(otherColumn, dice.Roll(10));
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                return TypedResults.BadRequest(new ErrorEnvelope(
+                                    "table_not_seeded",
+                                    $"NDM:7-4's roll for bloodline '{otherBloodline}' didn't resolve to a Blood Gift.",
+                                    "vampireBloodGifts"));
+                            }
+
+                            attempt++;
+                            if (otherGift != ownGift || attempt >= maxRerollAttempts)
+                            {
+                                break;
+                            }
+                        }
+
+                        gifts.Add(otherGift);
+                    }
+
+                    // `vampire.bloodGifts` is a SET (`character.v2.schema.json`: "the same gift
+                    // twice is not a thing") -- Distinct() is a final safety net (e.g. a fixed gift
+                    // coinciding with a rolled one), not the duplicate-avoidance mechanism itself;
+                    // the Independent reroll above is what implements the book's "roll again" rule.
+                    draft = ClearStale(
+                        draft with { Vampire = vampireForTraits with { BloodGifts = [.. gifts.Distinct()] } },
+                        "vampireBloodGifts");
+                }
             }
 
             // ---- 7. Starting career ---------------------------------------------------------
@@ -450,7 +657,14 @@ public static class NpcGenerationEndpoints
                 };
             }
 
-            draft = draft with { PendingShallyaMercyOffer = draft.ShallyaMercyUsed ? null : FindBestShallyaMercyOffer(draft) };
+            // Vampires never get Shallya's Mercy (Vampire Rules.md:35, "beyond the favour of any
+            // Gods") -- the vampire branch just never calls `FindBestShallyaMercyOffer`, rather
+            // than threading `CharacterKind.Vampire` through it; simpler, and `ShallyaMercy.Offer`
+            // already enforces the same guarantee structurally if it were called.
+            draft = draft with
+            {
+                PendingShallyaMercyOffer = draft.ShallyaMercyUsed || isVampire ? null : FindBestShallyaMercyOffer(draft)
+            };
 
             return TypedResults.Ok(draft);
         });
@@ -659,7 +873,7 @@ public static class NpcGenerationEndpoints
     // ---- Table projection / staleness / misc -----------------------------------------------
 
     private static async Task<IReadOnlyList<WFRP.Rules.Generation.RandomTableEntry>> ProjectTableAsync(
-        RulesDbContext db, string tableCode, string columnKey, CancellationToken ct) =>
+        RulesDbContext db, string tableCode, string? columnKey, CancellationToken ct) =>
         await db.RandomTableEntries
             .Where(e => e.Table.Code == tableCode && e.ColumnKey == columnKey)
             .OrderBy(e => e.RollMin)
@@ -674,6 +888,50 @@ public static class NpcGenerationEndpoints
         entries.Count == 0
             ? new ErrorEnvelope("table_not_seeded", $"No {tableCode} entries are seeded for race '{race}'.", field)
             : null;
+
+    // ---- NDM:7-4 Blood Gifts -- resolved by resultRef, not by name lookup -------------------
+    // `WFRP.Rules.Generation.RandomTableEntry` only carries `Result` (display text); `NDM:7-4`'s
+    // `resultRef` already holds the resolved `blood_gift` slug (the ingest's `name_to_slug`
+    // wiring), and no `BloodGift` DbSet exists in `RulesDbContext` to re-resolve a name against
+    // even if we wanted to (`CharacterReferenceValidator`'s own note -- not ingested there yet).
+    // So this reads `RandomTableEntry.ResultRef` straight off the row instead of going through
+    // `RandomTableRoll`/`ProjectTableAsync`.
+
+    private static async Task<IReadOnlyList<(int RollMin, int RollMax, string? ResultRef)>> ProjectResultRefsAsync(
+        RulesDbContext db, string tableCode, string columnKey, CancellationToken ct)
+    {
+        var rows = await db.RandomTableEntries
+            .Where(e => e.Table.Code == tableCode && e.ColumnKey == columnKey)
+            .OrderBy(e => e.RollMin)
+            .Select(e => new { e.RollMin, e.RollMax, e.ResultRef })
+            .ToListAsync(ct);
+
+        return [.. rows.Select(r => (r.RollMin, r.RollMax, r.ResultRef))];
+    }
+
+    private static ErrorEnvelope? RequireResultRefsSeeded(
+        IReadOnlyList<(int RollMin, int RollMax, string? ResultRef)> entries, string bloodline) =>
+        entries.Count == 0
+            ? new ErrorEnvelope("table_not_seeded", $"No NDM:7-4 entries are seeded for bloodline '{bloodline}'.", "vampireBloodGifts")
+            : null;
+
+    /// <summary>Same "throws rather than refuses" philosophy as <see cref="RandomTableRoll.Resolve"/>:
+    /// a roll matching no entry, or an entry whose resultRef is still null, is a corpus gap the
+    /// ingest's own `assert_result_refs_resolve` build check is supposed to make impossible for a
+    /// shipped corpus -- not a game outcome this request should have to handle gracefully.</summary>
+    private static string ResolveGiftRef(IReadOnlyList<(int RollMin, int RollMax, string? ResultRef)> entries, int roll)
+    {
+        foreach (var (rollMin, rollMax, resultRef) in entries)
+        {
+            if (roll >= rollMin && roll <= rollMax)
+            {
+                return resultRef ?? throw new InvalidOperationException(
+                    $"NDM:7-4 roll {roll} matched an entry with no resultRef -- corpus gap.");
+            }
+        }
+
+        throw new InvalidOperationException($"Roll {roll} matches no entry in this table.");
+    }
 
     private static bool TryParseAdvanceKey(string value, out AdvanceKey key) => Enum.TryParse(value, out key);
 
@@ -768,5 +1026,6 @@ public static class NpcGenerationEndpoints
         AdvanceCount: 0,
         Advances: new Dictionary<string, int>(),
         StaleSteps: [],
-        StaleReasons: new Dictionary<string, string>());
+        StaleReasons: new Dictionary<string, string>(),
+        Vampire: null);
 }

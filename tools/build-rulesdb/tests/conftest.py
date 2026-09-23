@@ -95,6 +95,12 @@ def synthetic_corpus() -> dict[str, dict]:
                 {"slug": "night-terrors", "name": "Night Terrors", "description": "Bad dreams.", "sourceBook": "WFRPCore"},
             ],
         },
+        "blood_gift": {
+            "family": "blood_gift",
+            "rows": [
+                {"slug": "blood-drain", "name": "Blood Drain", "text": "Drains blood.", "sourceBook": "WFRPCore"},
+            ],
+        },
         "lore": {
             "family": "lore",
             "rows": [

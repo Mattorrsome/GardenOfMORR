@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet, ApiError } from '../../lib/api-client';
-import { rulesListSchema, statBlockDetailSchema, statBlockSummarySchema, type StatBlockSummary } from '../../lib/schemas';
+import { apiGet, apiPost, ApiError } from '../../lib/api-client';
+import { npcDraftSchema, rulesListSchema, statBlockDetailSchema, statBlockSummarySchema, type StatBlockSummary } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { EMPTY_NPC_DRAFT, fromStatBlockDetail } from './npcDraftAdapter';
@@ -88,20 +88,40 @@ export function NpcMakerStart() {
   const headingRef = usePageHeading<HTMLHeadingElement>('NPC Maker');
   const [entryPath, setEntryPath] = useState<EntryPath | null>(null);
   const [vampire, setVampire] = useState(false);
-  const [vampireBlocked, setVampireBlocked] = useState(false);
+  const [vampireError, setVampireError] = useState<string | null>(null);
   const [seed, setSeed] = useState<{ draft: NpcDraft; label: string } | null>(null);
 
   const startOver = () => {
     setEntryPath(null);
     setSeed(null);
-    setVampireBlocked(false);
+    setVampireError(null);
   };
 
-  const pick = (path: EntryPath) => {
-    if (vampire) {
-      // "No generation call is made and the UI communicates the path isn't built yet" -- the
-      // toggle blocks *here*, before any draft or `/api/npcs/generate` call exists.
-      setVampireBlocked(true);
+  const pick = async (path: EntryPath) => {
+    // The vampire toggle only wires up the randomised path (NDM Chapter VII's customisation
+    // method has no designed UI entry point yet -- EXPERIENCE.md never covers it beyond the
+    // toggle, so it ships as an API capability only). "From scratch" + the toggle rolls a full
+    // vampire NPC up front, the same async-seed-then-enter-builder shape the other three entry
+    // cards already use via `StatBlockPicker`'s `load()`.
+    if (vampire && path === 'scratch') {
+      setVampireError(null);
+      try {
+        const draft = await apiPost('/api/npcs/generate', { draft: EMPTY_NPC_DRAFT, randomiseAll: true, vampire: true }, npcDraftSchema);
+        setEntryPath(path);
+        setSeed({ draft, label: 'From scratch — Vampire (NDM)' });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Something went wrong generating this vampire.';
+        setVampireError(message);
+      }
+      return;
+    }
+
+    // The three non-scratch paths seed from an existing stat block/template and have no vampire
+    // overlay wiring -- proceeding would silently drop the vampire choice and hand back an
+    // ordinary NPC. Cards are also `disabled` below for the same three paths; this is the
+    // defense-in-depth guard for a programmatic `pick()` call.
+    if (vampire && path !== 'scratch') {
+      setVampireError('Vampire (NDM) generation only supports "From scratch" -- pick that, or turn off the Vampire toggle.');
       return;
     }
 
@@ -143,17 +163,23 @@ export function NpcMakerStart() {
       </h1>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {ENTRY_CARDS.map((card) => (
-          <button
-            key={card.path}
-            type="button"
-            onClick={() => pick(card.path)}
-            className="min-h-11 border border-woodcut bg-parchment-light p-4 text-left hover:bg-parchment-mid"
-          >
-            <span className="block text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{card.title}</span>
-            <span className="block text-[length:var(--fs-small)] text-ink-muted">{card.cost}</span>
-          </button>
-        ))}
+        {ENTRY_CARDS.map((card) => {
+          const blocked = vampire && card.path !== 'scratch';
+          return (
+            <button
+              key={card.path}
+              type="button"
+              disabled={blocked}
+              onClick={() => void pick(card.path)}
+              className="min-h-11 border border-woodcut bg-parchment-light p-4 text-left hover:bg-parchment-mid disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-parchment-light"
+            >
+              <span className="block text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{card.title}</span>
+              <span className="block text-[length:var(--fs-small)] text-ink-muted">
+                {blocked ? 'Not available while Vampire (NDM) is selected' : card.cost}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
@@ -161,15 +187,17 @@ export function NpcMakerStart() {
       </p>
 
       <label className="mt-4 flex min-h-11 items-center gap-2">
-        <input type="checkbox" checked={vampire} onChange={(e) => { setVampire(e.target.checked); setVampireBlocked(false); }} />
+        <input type="checkbox" checked={vampire} onChange={(e) => { setVampire(e.target.checked); setVampireError(null); }} />
         Vampire (NDM)
       </label>
       {vampire ? (
-        <p className="text-[length:var(--fs-small)] text-blood">This path isn&apos;t built yet.</p>
+        <p className="text-[length:var(--fs-small)] text-ink-muted">
+          Rolls a full NDM Chapter VII vampire via &quot;From scratch&quot;.
+        </p>
       ) : null}
-      {vampireBlocked ? (
+      {vampireError ? (
         <p role="alert" className="text-[length:var(--fs-small)] text-blood">
-          Vampire generation is not available yet — no NPC was generated.
+          Couldn&apos;t generate a vampire: {vampireError}
         </p>
       ) : null}
     </section>

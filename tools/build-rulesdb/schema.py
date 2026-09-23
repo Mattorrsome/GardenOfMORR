@@ -363,6 +363,19 @@ CREATE TABLE SpecialRule (
 );
 CREATE UNIQUE INDEX UX_SpecialRule_Slug ON SpecialRule(Slug);
 
+-- Same shape as SpecialRule (`blood_gift.seed.schema.json` is a copy of
+-- `special_rule.seed.schema.json` with the family renamed) -- NDM:7-4's
+-- ResultRef points here (DEF-11: this table did not exist, so every
+-- NDM:7-4 resultRef was unresolved).
+CREATE TABLE BloodGift (
+    Id INTEGER PRIMARY KEY,
+    Slug TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Text TEXT NOT NULL,
+    SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
+);
+CREATE UNIQUE INDEX UX_BloodGift_Slug ON BloodGift(Slug);
+
 CREATE TABLE StatBlock (
     Id INTEGER PRIMARY KEY,
     Slug TEXT NOT NULL,

@@ -378,3 +378,63 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   summary: `character.v2.schema.json`'s `vampire.bloodGifts` (array of slug) had no backing entity family — the same "new content type, no schema" gap DW-18 already named for `magic_item` — leaving `NDM:7-4`'s `resultRef` null on every entry.
   evidence: Direct read of `Vampire Rules.md:150-301`; verified 49 extracted entries = 45 unique `NDM:7-4` roll results + `Blood Drain`/`Natural Necromancer`/`Vampires' Curse` (common bloodline grants never on the roll table) + `Pass for Human` (a compound bloodline-specific grant in prose). `Enhanced Senses` (`*(sub-trait of Bat Form)*` annotation breaks `_ENTRY_START` before the em dash) correctly stays unextracted, folded into Bat Form's own description.
   trigger: None — closed. `magic_item` (DW-18) is the one remaining family of this shape.
+
+- id: DW-50
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: `POST /api/characters/{id}/vampire-overlay` (NDM Chapter VII's customisation method) ships this story as an API capability only — `EXPERIENCE.md` never designed a UI entry point for it beyond the randomised method's toggle, so `NpcMakerStart.tsx`/`NpcMakerBuilder.tsx` have no button, form, or flow that calls it. A caller can exercise it directly today (tested via `CharacterVampireOverlayTests.cs`), but no player-facing path reaches it.
+  evidence: Story 18's own Intent: "Wire the NPC Maker toggle to the randomised path only -- the overlay method has no designed UI entry point yet... so it ships as an API capability this story, UI follow-up deferred." Confirmed against `EXPERIENCE.md`, which documents the toggle but nothing past it for the customisation method.
+  trigger: Whichever future story designs the customisation-method UX (likely: a "Turn into Vampire" action on an existing living NPC's detail/edit view, prompting for the sire's bloodline) — wire it to the already-shipped endpoint.
+
+- id: DW-51
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: The customisation method's Necrarch/Strigoi Fellowship modifier ("instead of adding +10%, reduce the Character's Fellowship by half (round up)", `Vampire Rules.md:113`) is not applied by `CharacterEndpoints.ApplyVampireOverlay` — a genuine decrease has no legal representation in `character.v2.schema.json`'s `advances` (`advanceValue` is `minimum: 1`), and `baseCharacteristics` is frozen/never touched (this story's own rule). The overlay simply omits the Fellowship advance for these two bloodlines rather than shipping a schema-illegal document or silently mutating the Starting Profile.
+  evidence: Direct schema read (`character.v2.schema.json`'s `$defs/advances`/`$defs/advanceValue`) plus `Vampire Rules.md:113`. `CharacterVampireOverlayTests.Overlay_NecrarchSire_SkipsFellowshipAdvance_AndGrantsTerrifyingAlongsideFrightening`/`Overlay_StrigoiSire_GrantsFrenzy_AndSkipsFellowshipAdvance` pin the current (partial) behaviour.
+  trigger: A future schema version (`character.v3.schema.json`) that adds a signed delta field, or a dedicated `vampire.fellowshipHalved` flag the reader applies at query/render time instead of baking it into `advances` -- either would let this half of the rule be represented at all.
+
+- id: DW-52
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: `POST /api/characters/{id}/vampire-overlay` has no rate-limiting, unlike the pattern this repo's own guidance calls out for "generation, simulation and roll endpoints."
+  evidence: Story 18's three-layer review (blind-hunter). Confirm against the existing ASP.NET Core rate-limiting policy registration and add the endpoint to it if missing.
+  trigger: Whichever story audits/wires rate-limit policies across all generation-shaped endpoints.
+
+- id: DW-53
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: `NpcMakerStart.tsx`'s vampire "From scratch" button has no loading/disabled state while the async `/api/npcs/generate` call is in flight -- a rapid double-click can fire two concurrent generate calls.
+  evidence: Story 18's three-layer review (blind-hunter).
+  trigger: A general pass over the NPC Maker's async buttons for in-flight disabling, not unique to the vampire path.
+
+- id: DW-54
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: No Playwright end-to-end test covers the vampire-toggle-then-"From scratch" flow against a real backend -- only a Vitest component test with stubbed fetch routes exists, despite this repo's stated practice of Playwright for "any critical end-to-end flow."
+  evidence: Story 18's three-layer review (blind-hunter).
+  trigger: Whichever story establishes the NPC Maker's Playwright coverage generally (none exists yet for any entry path, vampire or otherwise).
+
+- id: DW-55
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: `EXPERIENCE.md` still documents the vampire toggle's old inert "not built yet" behaviour; the shipped UI now performs a live generate call with different copy, so the UX doc and the real UI have drifted apart.
+  evidence: Story 18's three-layer review (blind-hunter), confirmed against `EXPERIENCE.md:61`.
+  trigger: A documentation pass alongside or after the story that builds the overlay method's UI (DW-50), so both toggle-adjacent behaviours get documented together.
+
+- id: DW-56
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: `tools/build-rulesdb/tests/conftest.py`'s synthetic `blood_gift` corpus entry has no `random_table` row whose `resultRef` actually points at it, so DEF-11's loader-ordering fix (blood_gift must load before random_table) isn't exercised end-to-end by a resultRef-resolution regression test in that suite.
+  evidence: Story 18's three-layer review (blind-hunter), confirmed against `tools/build-rulesdb/tests/conftest.py`'s new `blood_gift` fixture entry.
+  trigger: Whichever future change next touches `tools/build-rulesdb/tests/conftest.py`'s synthetic corpus -- add a `random_table` row with a `resultRef` pointing at the synthetic `blood-drain` slug.
+
+- id: DW-57
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: A direct `POST /api/npcs/generate` call with `vampire: true` but a `steps` list that excludes `"vampireType"` on a fresh draft silently produces ordinary race-based characteristics instead of an error. The shipped frontend can never construct this request (it always sends `randomiseAll: true`, which includes `vampireType`), but a defensive `isVampire && draft.Vampire is null` check would close the gap for any future or direct caller.
+  evidence: Story 18's three-layer review (edge-case-hunter).
+  trigger: Any future consumer of `/api/npcs/generate` that doesn't go through `NpcMakerStart.tsx`'s `randomiseAll: true` call shape.
+
+- id: DW-58
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: `POST /api/characters/{id}/vampire-overlay` has the same read-check-write race condition (two concurrent calls could both pass the "not already vampire" check before either saves) as the existing PUT/DELETE handlers in `CharacterEndpoints.cs` -- a pre-existing architectural characteristic across all three handlers, not unique to this story.
+  evidence: Story 18's three-layer review (edge-case-hunter), confirmed the same unguarded pattern exists in the pre-existing PUT/DELETE handlers.
+  trigger: Whichever story addresses `CharacterEndpoints.cs`'s concurrency posture generally -- fix all three handlers (PUT, DELETE, vampire-overlay) together, not this one in isolation.
+
+- id: DW-59
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
+  summary: Neither the existing PUT handler nor the new `/vampire-overlay` handler guards against `existing.SchemaVersion > CharacterSchemaValidator.CurrentVersion` (a future-versioned document written by a later app version) -- a pre-existing gap, not introduced by this story.
+  evidence: Story 18's three-layer review (edge-case-hunter), confirmed the PUT handler's migration guard only checks `schemaVersion < CurrentVersion`.
+  trigger: Whichever story next touches `CharacterEndpoints.cs`'s migration guard -- add the `>` case to both handlers together.

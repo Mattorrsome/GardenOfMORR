@@ -163,4 +163,20 @@ describe('toCharacterDocument', () => {
     expect(savvyRows).toHaveLength(1);
     expect(savvyRows[0].times).toBe(2);
   });
+
+  it('writes vampire: null for an ordinary (non-vampire) draft', () => {
+    const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
+
+    expect(doc.vampire).toBeNull();
+  });
+
+  it('maps draft.vampire straight into the document vampire block on Save', () => {
+    const doc = toCharacterDocument(
+      buildDraft({ vampire: { type: 'blood-dragon', bloodGifts: ['ndm:blood-drain', 'ndm:pass-for-human'] } }),
+      'Grethe Vogel',
+      ['WFRPCore'],
+    );
+
+    expect(doc.vampire).toEqual({ type: 'blood-dragon', bloodGifts: ['ndm:blood-drain', 'ndm:pass-for-human'] });
+  });
 });

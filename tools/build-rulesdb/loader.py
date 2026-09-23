@@ -606,6 +606,25 @@ def load_special_rule(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
     assert_family_count(conn, "SpecialRule", "special_rule", len(rows), errors)
 
 
+def load_blood_gift(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
+    """Same shape as `load_special_rule` (`blood_gift.seed.schema.json` is a
+    `special_rule.seed.schema.json` copy) -- must load before `random_table`
+    so `NDM:7-4`'s `resultRef` (ingest-resolved, story-18-adjacent) has a
+    real slug to resolve against (DEF-11: this loader did not exist, so
+    every one of `NDM:7-4`'s 60 entries was reported unresolved)."""
+    rows = doc["rows"]
+    for r in rows:
+        book_id = resolve_book(ids, r["sourceBook"], errors=errors, source="blood_gift", row=r["slug"])
+        if book_id is None:
+            continue
+        cur = conn.execute(
+            "INSERT INTO BloodGift (Slug, Name, Text, SourceBookId) VALUES (?,?,?,?)",
+            (r["slug"], r["name"], r["text"], book_id),
+        )
+        ids.put("blood_gift", r["slug"], cur.lastrowid)
+    assert_family_count(conn, "BloodGift", "blood_gift", len(rows), errors)
+
+
 def load_critical_effect(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
     """Unclaimed, no seed file yet (DW-12) -- present so a future seed file
     loads through the same path everything else does."""
@@ -783,6 +802,7 @@ REQUIRED_FAMILIES = [
     "talent",
     "weapon_quality",
     "insanity",
+    "blood_gift",
     "lore",
     "weapon",
     "armour",
@@ -804,6 +824,7 @@ LOADERS = {
     "talent": load_talent,
     "weapon_quality": load_weapon_quality,
     "insanity": load_insanity,
+    "blood_gift": load_blood_gift,
     "lore": load_lore,
     "weapon": load_weapon,
     "armour": load_armour,
@@ -825,6 +846,7 @@ TABLES = {
     "talent": "Talent",
     "weapon_quality": "WeaponQuality",
     "insanity": "Insanity",
+    "blood_gift": "BloodGift",
     "lore": "Lore",
     "weapon": "Weapon",
     "armour": "Armour",

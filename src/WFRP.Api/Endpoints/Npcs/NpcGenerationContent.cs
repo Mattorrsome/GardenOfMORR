@@ -127,4 +127,128 @@ internal static class NpcGenerationContent
 
         _ => throw new ArgumentOutOfRangeException(nameof(race), race, "Unknown race."),
     };
+
+    // ---- Vampires (NDM Chapter VII, story 18) -------------------------------------------------
+    // `NDM:7-2` (Vampire Characteristic Generation) has no roll dimension -- same DW-11 treatment
+    // as `WFRPCore:2-1` above: a formula-per-bloodline grid, hardcoded here, verbatim from
+    // `Vampire Rules.md:37-56`. `NDM:7-1`/`7-3`/`7-4` ARE real `RandomTable` rows and are read via
+    // `RulesDbContext` in `NpcGenerationEndpoints`, not duplicated here.
+
+    /// <summary>The six bloodline slugs `NDM:7-1`'s Type values slugify to -- pinned identical to
+    /// `NDM:7-3`/`7-4`'s column keys by the ingest's own cross-check assertion.</summary>
+    public static readonly IReadOnlyList<string> VampireBloodlineSlugs =
+        ["blood-dragon", "lahmian", "necrarch", "strigoi", "von-carstein", "independent"];
+
+    /// <summary>`NDM:7-1`'s `Result` is the bloodline's printed name, not a slug (unlike
+    /// `RaceTable`'s results) -- this is the one name-&gt;slug step the vampire branch needs that
+    /// no other step does.</summary>
+    public static string VampireBloodlineSlugFor(string typeName) => typeName switch
+    {
+        "Blood Dragon" => "blood-dragon",
+        "Lahmian" => "lahmian",
+        "Necrarch" => "necrarch",
+        "Strigoi" => "strigoi",
+        "Von Carstein" => "von-carstein",
+        "Independent" => "independent",
+        _ => throw new ArgumentOutOfRangeException(nameof(typeName), typeName, "Unknown NDM:7-1 vampire type."),
+    };
+
+    /// <summary>Table 7-2's Main Profile bases + Movement, by bloodline slug. `RollMainProfile`
+    /// (`CharacteristicGeneration`) is reused unchanged against this -- the record is structurally
+    /// "8 characteristic bases + Movement," nothing ties it to race semantically.</summary>
+    public static RaceCharacteristicsProfile VampireProfileFor(string bloodlineSlug) => bloodlineSlug switch
+    {
+        "blood-dragon" => new(new Dictionary<Characteristic, int>
+        {
+            [Characteristic.WS] = 60, [Characteristic.BS] = 30, [Characteristic.S] = 50, [Characteristic.T] = 50,
+            [Characteristic.Ag] = 50, [Characteristic.Int] = 30, [Characteristic.WP] = 60, [Characteristic.Fel] = 30,
+        }, Movement: 6),
+
+        "lahmian" => new(new Dictionary<Characteristic, int>
+        {
+            [Characteristic.WS] = 50, [Characteristic.BS] = 30, [Characteristic.S] = 50, [Characteristic.T] = 50,
+            [Characteristic.Ag] = 50, [Characteristic.Int] = 30, [Characteristic.WP] = 60, [Characteristic.Fel] = 50,
+        }, Movement: 6),
+
+        "necrarch" => new(new Dictionary<Characteristic, int>
+        {
+            [Characteristic.WS] = 40, [Characteristic.BS] = 30, [Characteristic.S] = 50, [Characteristic.T] = 50,
+            [Characteristic.Ag] = 50, [Characteristic.Int] = 40, [Characteristic.WP] = 60, [Characteristic.Fel] = 5,
+        }, Movement: 6),
+
+        "strigoi" => new(new Dictionary<Characteristic, int>
+        {
+            [Characteristic.WS] = 50, [Characteristic.BS] = 20, [Characteristic.S] = 50, [Characteristic.T] = 50,
+            [Characteristic.Ag] = 50, [Characteristic.Int] = 30, [Characteristic.WP] = 50, [Characteristic.Fel] = 10,
+        }, Movement: 6),
+
+        "von-carstein" => new(new Dictionary<Characteristic, int>
+        {
+            [Characteristic.WS] = 60, [Characteristic.BS] = 30, [Characteristic.S] = 50, [Characteristic.T] = 50,
+            [Characteristic.Ag] = 50, [Characteristic.Int] = 30, [Characteristic.WP] = 60, [Characteristic.Fel] = 40,
+        }, Movement: 6),
+
+        "independent" => new(new Dictionary<Characteristic, int>
+        {
+            [Characteristic.WS] = 40, [Characteristic.BS] = 20, [Characteristic.S] = 40, [Characteristic.T] = 40,
+            [Characteristic.Ag] = 40, [Characteristic.Int] = 30, [Characteristic.WP] = 50, [Characteristic.Fel] = 30,
+        }, Movement: 5),
+
+        _ => throw new ArgumentOutOfRangeException(nameof(bloodlineSlug), bloodlineSlug, "Unknown vampire bloodline."),
+    };
+
+    /// <summary>Table 7-2's Attacks/Magic row, by bloodline -- bloodline-VARIANT, unlike
+    /// <see cref="CharacteristicGeneration.Attacks"/>/<see cref="CharacteristicGeneration.Magic"/>,
+    /// which are race-invariant constants and must NOT be reused for vampires.</summary>
+    public static (int Attacks, int Magic) VampireSecondaryFor(string bloodlineSlug) => bloodlineSlug switch
+    {
+        "blood-dragon" => (3, 1),
+        "lahmian" => (2, 1),
+        "necrarch" => (2, 2),
+        "strigoi" => (2, 1),
+        "von-carstein" => (2, 1),
+        "independent" => (1, 0),
+        _ => throw new ArgumentOutOfRangeException(nameof(bloodlineSlug), bloodlineSlug, "Unknown vampire bloodline."),
+    };
+
+    // Blood Gift slugs cross-checked against `blood_gift.seed.json` -- some collided with an
+    // existing corpus slug and were AD-4-qualified `ndm:...` by the ingest; others weren't.
+    public const string VampireBloodDrainGift = "ndm:blood-drain";
+    public const string VampireNaturalNecromancerGift = "ndm:natural-necromancer";
+    public const string VampiresCurseGift = "vampires-curse";
+    public const string VampirePassForHumanGift = "ndm:pass-for-human";
+
+    /// <summary>`Vampire Rules.md:90-97`'s randomised-method "Common Traits" Blood Gift grant,
+    /// before any `NDM:7-4` roll: the 3 always-granted gifts, plus Blood Dragon/Lahmian/Von
+    /// Carstein's fixed Pass for Human (Necrarch/Strigoi/Independent get none fixed here -- theirs
+    /// is entirely the rolled column(s)).</summary>
+    public static IReadOnlyList<string> VampireFixedBloodGiftsFor(string bloodlineSlug)
+    {
+        List<string> gifts = [VampireBloodDrainGift, VampireNaturalNecromancerGift, VampiresCurseGift];
+        if (bloodlineSlug is "blood-dragon" or "lahmian" or "von-carstein")
+        {
+            gifts.Add(VampirePassForHumanGift);
+        }
+
+        return gifts;
+    }
+
+    /// <summary>`Vampire Rules.md:90`'s randomised-method "Common Traits" trait-TALENT grant (the
+    /// Blood Gifts are a separate, non-talent slug family -- see <see cref="VampireFixedBloodGiftsFor"/>):
+    /// Keen Senses/Natural Weapons/Night Vision/Undead always, plus Frightening for every bloodline
+    /// except Necrarch, which gets Terrifying instead. Slugs cross-checked against
+    /// `talent.seed.json`. Granted via the same <see cref="NpcTalentDto"/> shape
+    /// <see cref="RacialGrantFor"/> uses.</summary>
+    public static IReadOnlyList<NpcTalentDto> VampireTraitTalentsFor(string bloodlineSlug)
+    {
+        var source = $"vampire:{bloodlineSlug}";
+        return
+        [
+            new("keen-senses", 1, source),
+            new("natural-weapons", 1, source),
+            new("night-vision", 1, source),
+            new("undead", 1, source),
+            new(bloodlineSlug == "necrarch" ? "terrifying" : "frightening", 1, source),
+        ];
+    }
 }

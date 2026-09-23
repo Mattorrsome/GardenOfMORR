@@ -26,6 +26,7 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
   advances: {},
   staleSteps: [],
   staleReasons: {},
+  vampire: null,
 };
 
 /**
@@ -232,7 +233,7 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     talents,
     equipment: { weapons: [], armour: [], trappings, money: { gc: 0, s: 0, p: 0 } },
     spells: [],
-    vampire: null,
+    vampire: draft.vampire ? { type: draft.vampire.type, bloodGifts: draft.vampire.bloodGifts } : null,
     insanities: [],
     injuries: [],
     state: { wounds: c.w ?? 0, insanity: 0, fate: c.fp ?? 0, fortune: c.fp ?? 0 },

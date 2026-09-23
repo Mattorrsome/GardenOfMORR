@@ -250,6 +250,15 @@ export const npcShallyaMercyOfferSchema = z.object({
 });
 export type NpcShallyaMercyOffer = z.infer<typeof npcShallyaMercyOfferSchema>;
 
+/** NDM Chapter VII's randomised-method overlay onto `character.v2`'s `vampire` block -- bloodline
+ * slug (`NDM:7-1`, schema calls it "type") + Blood Gift slugs (`NDM:7-4`). Null on the draft until
+ * the vampire steps roll it. */
+export const npcVampireSchema = z.object({
+  type: z.string(),
+  bloodGifts: z.array(z.string()),
+});
+export type NpcVampire = z.infer<typeof npcVampireSchema>;
+
 /** `CharacterResponseDto` -- the saved-document envelope `/api/characters/{id}` returns.
  * `document` is deliberately untyped (`Record<string, unknown>`): it is whatever `schemaVersion`
  * it carries (migrated up to v2 on read, §2.3), and the NPC maker only ever reads a handful of
@@ -284,5 +293,6 @@ export const npcDraftSchema = z.object({
   advances: z.record(z.string(), z.number()),
   staleSteps: z.array(z.string()),
   staleReasons: z.record(z.string(), z.string()),
+  vampire: npcVampireSchema.nullable(),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;

@@ -40,6 +40,35 @@ const GIANT_RAT_DETAIL = {
   specialRules: [],
 };
 
+const VAMPIRE_DRAFT = {
+  sex: 'female',
+  race: 'human',
+  characteristics: {
+    ws: 65, bs: 30, s: 55, t: 55, ag: 55, int: 30, wp: 65, fel: 35,
+    a: 3, w: 24, sb: 5, tb: 5, m: 6, mag: 1, ip: 0, fp: 0,
+  },
+  characteristicRolls: {},
+  randomTalents: [],
+  racialSkills: [],
+  racialTalents: [{ talentSlug: 'keen-senses', times: 1, source: 'vampire:blood-dragon' }],
+  careerSlug: null,
+  careerName: null,
+  rolledCareerSlug: null,
+  careerChoiceGroups: [],
+  unresolvedGroupCount: 0,
+  freeAdvanceKey: null,
+  shallyaMercyUsed: false,
+  pendingShallyaMercyOffer: null,
+  advanceCount: 0,
+  advances: {},
+  staleSteps: [],
+  staleReasons: {},
+  vampire: {
+    type: 'blood-dragon',
+    bloodGifts: ['ndm:blood-drain', 'ndm:natural-necromancer', 'vampires-curse', 'ndm:pass-for-human'],
+  },
+};
+
 /** Routes each fetch by matching the request URL against a substring; a 404 route responds with
  * the same shape `apiGet` expects for `ApiError` (`{code, message}` body). */
 function stubFetchRoutes(routes: Record<string, unknown>) {
@@ -99,17 +128,60 @@ describe('NpcMakerStart — entry paths', () => {
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
   });
 
-  it('selecting the vampire toggle then a path communicates the path is not built yet, with no generate call', async () => {
-    stubFetch();
+  it('selecting the vampire toggle then "From scratch" rolls a full vampire via /generate and enters the builder', async () => {
+    stubFetchRoutes({
+      '/api/auth/antiforgery-token': { token: 'test-token' },
+      '/api/npcs/generate': VAMPIRE_DRAFT,
+      '/api/settings/books': [],
+    });
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
     await user.click(screen.getByRole('checkbox', { name: /Vampire/ }));
     await user.click(screen.getByRole('button', { name: /From scratch/ }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not available yet/i);
-    // Still on the entry-card screen -- no builder, no generate call was ever made.
+    // Entered the builder off the vampire draft `/api/npcs/generate` returned -- no "not built
+    // yet" block, no separate confirmation step.
+    expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+    expect(screen.getByText(/Vampire \(NDM\)/)).toBeInTheDocument(); // entryLabel
+  });
+
+  it('a failed vampire generate call surfaces an error and stays on the entry-card screen', async () => {
+    stubFetchRoutes({
+      '/api/auth/antiforgery-token': { token: 'test-token' },
+      '/api/npcs/generate': 404,
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerStart />);
+
+    await user.click(screen.getByRole('checkbox', { name: /Vampire/ }));
+    await user.click(screen.getByRole('button', { name: /From scratch/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn.t generate a vampire/i);
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+  });
+
+  it('checking the vampire toggle disables and blocks the three non-scratch entry cards', async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerStart />);
+
+    await user.click(screen.getByRole('checkbox', { name: /Vampire/ }));
+
+    const templateCard = screen.getByRole('button', { name: /Common NPC template/ });
+    const bestiaryCard = screen.getByRole('button', { name: /bestiary stat block/ });
+    const creatureCard = screen.getByRole('button', { name: /creature career/ });
+    expect(templateCard).toBeDisabled();
+    expect(bestiaryCard).toBeDisabled();
+    expect(creatureCard).toBeDisabled();
+    // "From scratch" is the only vampire-capable path -- stays enabled.
+    expect(screen.getByRole('button', { name: /From scratch/ })).not.toBeDisabled();
+
+    // Disabled buttons don't dispatch click handlers -- confirms it's genuinely blocked, not just
+    // styled, and never silently produces a non-vampire NPC.
+    await user.click(templateCard);
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Vampire/ })).toBeChecked();
   });
 
   it('picking "From a bestiary stat block" then a creature seeds the builder via fromStatBlockDetail', async () => {

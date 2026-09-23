@@ -249,6 +249,213 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task RandomiseAll_Vampire_UsesBloodlineCharacteristics_DefaultsRaceToHuman_NeverOffersShallyaMercy()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-vampire-randomise-all");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { randomiseAll = true, vampire = true });
+
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        // NDM Table 7-1/7-2 never mention race -- defaults to human (Vampire Rules.md:101).
+        Assert.Equal("human", draft.GetProperty("race").GetString());
+
+        var vampire = draft.GetProperty("vampire");
+        var bloodline = vampire.GetProperty("type").GetString()!;
+        Assert.Contains(bloodline, new[] { "blood-dragon", "lahmian", "necrarch", "strigoi", "von-carstein", "independent" });
+
+        var (wsBase, magicFixed, attacksFixed, movement) = bloodline switch
+        {
+            "blood-dragon" => (60, 1, 3, 6),
+            "lahmian" => (50, 1, 2, 6),
+            "necrarch" => (40, 2, 2, 6),
+            "strigoi" => (50, 1, 2, 6),
+            "von-carstein" => (60, 1, 2, 6),
+            "independent" => (40, 0, 1, 5),
+            _ => throw new InvalidOperationException($"Unexpected bloodline '{bloodline}'."),
+        };
+
+        var characteristics = draft.GetProperty("characteristics");
+        var ws = characteristics.GetProperty("ws").GetInt32();
+        Assert.InRange(ws, wsBase + 2, wsBase + 20); // 2d10
+        Assert.Equal(attacksFixed, characteristics.GetProperty("a").GetInt32());
+        Assert.Equal(magicFixed, characteristics.GetProperty("mag").GetInt32());
+        Assert.Equal(0, characteristics.GetProperty("ip").GetInt32());
+        Assert.Equal(movement, characteristics.GetProperty("m").GetInt32());
+        Assert.Equal(0, characteristics.GetProperty("fp").GetInt32()); // Table 7-2: FP fixed 0 for every bloodline
+        Assert.True(characteristics.GetProperty("w").GetInt32() > 0); // NDM:7-3 roll, keyed by bloodline
+
+        // Vampires never get Shallya's Mercy (Vampire Rules.md:35).
+        Assert.Equal(JsonValueKind.Null, draft.GetProperty("pendingShallyaMercyOffer").ValueKind);
+
+        var bloodGifts = vampire.GetProperty("bloodGifts").EnumerateArray().Select(g => g.GetString()).ToList();
+        Assert.Contains("ndm:blood-drain", bloodGifts);
+        Assert.Contains("ndm:natural-necromancer", bloodGifts);
+        Assert.Contains("vampires-curse", bloodGifts);
+
+        var talents = draft.GetProperty("racialTalents").EnumerateArray()
+            .Select(t => t.GetProperty("talentSlug").GetString()).ToList();
+        Assert.Contains("keen-senses", talents);
+        Assert.Contains("natural-weapons", talents);
+        Assert.Contains("night-vision", talents);
+        Assert.Contains("undead", talents);
+        Assert.Contains(bloodline == "necrarch" ? "terrifying" : "frightening", talents);
+    }
+
+    [Fact]
+    public async Task Vampire_SecondGenerateCallForAnUnrelatedStep_DoesNotDuplicateTraitTalents()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-vampire-no-dup-talents");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { randomiseAll = true, vampire = true });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var bloodline = draft.GetProperty("vampire").GetProperty("type").GetString()!;
+
+        // An unrelated follow-up call -- rerolling career only, never "vampireType" -- must not
+        // re-append the bloodline's trait talents onto what the first call already granted.
+        var second = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            steps = new[] { "career" },
+        });
+        second.EnsureSuccessStatusCode();
+        var updated = await second.Content.ReadFromJsonAsync<JsonElement>();
+
+        var talents = updated.GetProperty("racialTalents").EnumerateArray()
+            .Select(t => t.GetProperty("talentSlug").GetString()).ToList();
+        foreach (var expected in new[] { "keen-senses", "natural-weapons", "night-vision", "undead" })
+        {
+            Assert.Equal(1, talents.Count(t => t == expected));
+        }
+        var traitTalent = bloodline == "necrarch" ? "terrifying" : "frightening";
+        Assert.Equal(1, talents.Count(t => t == traitTalent));
+    }
+
+    [Fact]
+    public async Task RerollingVampireBloodline_MarksCharacteristicsWoundsFateAndBloodGiftsStale()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-vampire-bloodline-stale");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { randomiseAll = true, vampire = true });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var originalBloodline = draft.GetProperty("vampire").GetProperty("type").GetString()!;
+        var newBloodline = originalBloodline == "lahmian" ? "strigoi" : "lahmian";
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            vampireType = newBloodline,
+        });
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(newBloodline, updated.GetProperty("vampire").GetProperty("type").GetString());
+        var stale = updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("characteristics", stale);
+        Assert.Contains("woundsFate", stale);
+        Assert.Contains("vampireBloodGifts", stale);
+    }
+
+    [Fact]
+    public async Task VampireBloodGifts_Independent_RollsFromOwnColumn_AndOneOtherColumn_NoFixedPassForHuman()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-vampire-independent");
+        var draft = VampireDraftFor("independent");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft,
+            vampire = true,
+            steps = new[] { "vampireBloodGifts" },
+        });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var gifts = updated.GetProperty("vampire").GetProperty("bloodGifts").EnumerateArray()
+            .Select(g => g.GetString()).ToList();
+
+        Assert.Contains("ndm:blood-drain", gifts);
+        Assert.Contains("ndm:natural-necromancer", gifts);
+        Assert.Contains("vampires-curse", gifts);
+        Assert.DoesNotContain("ndm:pass-for-human", gifts); // Independent has no fixed Pass for Human
+        // 3 fixed + 2 rolled (own column + one uniformly-random other column) -- Distinct() only
+        // shrinks this if the two rolls happened to collide, which is legal per the schema's own
+        // "bloodGifts is a set" rule.
+        Assert.InRange(gifts.Count, 4, 5);
+    }
+
+    [Fact]
+    public async Task VampireBloodGifts_BloodDragon_GrantsFixedPassForHuman_PlusExactlyOneRolled()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-vampire-blood-dragon");
+        var draft = VampireDraftFor("blood-dragon");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft,
+            vampire = true,
+            steps = new[] { "vampireBloodGifts" },
+        });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var gifts = updated.GetProperty("vampire").GetProperty("bloodGifts").EnumerateArray()
+            .Select(g => g.GetString()).ToList();
+
+        Assert.Contains("ndm:blood-drain", gifts);
+        Assert.Contains("ndm:natural-necromancer", gifts);
+        Assert.Contains("vampires-curse", gifts);
+        Assert.Contains("ndm:pass-for-human", gifts);
+        Assert.Equal(5, gifts.Count); // 4 fixed + exactly 1 rolled from Blood Dragon's own column
+    }
+
+    [Fact]
+    public async Task VampireBloodGifts_NecrarchAndStrigoi_NoFixedPassForHuman_JustOneRolled()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-vampire-necrarch");
+        var draft = VampireDraftFor("necrarch");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft,
+            vampire = true,
+            steps = new[] { "vampireBloodGifts" },
+        });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var gifts = updated.GetProperty("vampire").GetProperty("bloodGifts").EnumerateArray()
+            .Select(g => g.GetString()).ToList();
+
+        Assert.DoesNotContain("ndm:pass-for-human", gifts);
+        Assert.Equal(4, gifts.Count); // 3 fixed + exactly 1 rolled from Necrarch's own column
+    }
+
+    /// <summary>A minimal draft with the vampire type already rolled (mirrors what the
+    /// "vampireType" step would have produced) -- deterministic bloodline for the Blood Gift
+    /// grant-rule tests, since a real `RandomiseAll` call's bloodline roll can't be pinned.</summary>
+    private static object VampireDraftFor(string bloodline) => new
+    {
+        race = "human",
+        characteristics = new { ws = 50, bs = 30, s = 50, t = 50, ag = 50, @int = 30, wp = 50, fel = 30, a = 1, w = 20, sb = 5, tb = 5, m = 5, mag = 0, ip = 0, fp = 0 },
+        characteristicRolls = new Dictionary<string, int>(),
+        randomTalents = Array.Empty<string>(),
+        racialSkills = Array.Empty<object>(),
+        racialTalents = Array.Empty<object>(),
+        careerChoiceGroups = Array.Empty<object>(),
+        unresolvedGroupCount = 0,
+        shallyaMercyUsed = false,
+        advanceCount = 0,
+        advances = new Dictionary<string, int>(),
+        staleSteps = Array.Empty<string>(),
+        staleReasons = new Dictionary<string, string>(),
+        vampire = new { type = bloodline, bloodGifts = Array.Empty<string>() },
+    };
+
+    [Fact]
     public async Task Career_UnknownSlug_Returns400()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-career-unknown");
