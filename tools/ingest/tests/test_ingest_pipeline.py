@@ -70,6 +70,8 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     assert source_book_slugs == {"wfrp-core", "nights-dark-masters", "old-world-bestiary"}
     insanity_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "insanity"}
     assert len(insanity_slugs) == 20  # story 3: the 20 disorders, real registry assignments
+    blood_gift_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "blood_gift"}
+    assert len(blood_gift_slugs) == 49  # blood-gift-ingest slice: the 49 Blood Gift Descriptions
     race_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "race"}
     assert race_slugs == {"dwarf", "wood-elf", "halfling", "human"}  # story 4
     career_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "career"}
@@ -99,11 +101,11 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     # An exact total, not just the per-family subsets above -- an assignment
     # landing under an unexpected family would otherwise pass.
     assert len(registry["assignments"]) == (
-        len(source_book_slugs) + len(insanity_slugs) + len(race_slugs) + len(career_slugs)
+        len(source_book_slugs) + len(insanity_slugs) + len(blood_gift_slugs) + len(race_slugs) + len(career_slugs)
         + len(creature_career_slugs) + len(skill_slugs) + len(talent_slugs) + len(weapon_quality_slugs)
         + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs) + len(lore_slugs) + len(spell_slugs)
         + len(stat_block_slugs) + len(special_rule_slugs)
-    ) == 942
+    ) == 991
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):

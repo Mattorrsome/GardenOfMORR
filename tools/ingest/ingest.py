@@ -47,6 +47,7 @@ from assertions import (  # noqa: E402
     validate_seed,
 )
 from parsers import (  # noqa: E402
+    blood_gift,
     career,
     creature_career,
     equipment,
@@ -102,7 +103,7 @@ def _die_bound(die_expression: str, code: str) -> int:
     return int(m.group(1))
 
 
-def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
+def _validate_random_table_rows(rows: list[dict], insanity_slugs, blood_gift_slugs=frozenset()) -> None:
     assert_unique_table_codes(row["code"] for row in rows)
 
     by_column: dict[tuple[str, str | None], list[tuple[int, int]]] = defaultdict(list)
@@ -122,9 +123,12 @@ def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
 
     # Generic, not 9-1-specific: every row's entries may carry a resultRef,
     # and any non-null one must resolve. Every other table in this batch
-    # carries resultRef: null uniformly, so this is a no-op for them.
+    # carries resultRef: null uniformly, so this is a no-op for them. Two
+    # tables now carry real references (WFRPCore:9-1 -> insanity, NDM:7-4 ->
+    # blood_gift), so the known set is the union of both families' slugs.
+    known_slugs = set(insanity_slugs) | set(blood_gift_slugs)
     for row in rows:
-        assert_result_refs_resolve(row["entries"], insanity_slugs, source=row["code"])
+        assert_result_refs_resolve(row["entries"], known_slugs, source=row["code"])
 
     # 9-1-specific, because only 9-1 has a known 1:1 correspondence with
     # insanity content: a null resultRef here means the printed disorder name
@@ -139,6 +143,13 @@ def _validate_random_table_rows(rows: list[dict], insanity_slugs) -> None:
                 f"WFRPCore:9-1: {len(unmapped)} entry(ies) have no resultRef -- the printed "
                 f"name and the extracted insanity name disagree: {unmapped}"
             )
+
+    # NDM:7-4-specific, belt-and-suspenders with build_grid's own name_to_slug
+    # miss check (which already raises at build time) -- mirrors the 9-1
+    # generic resolve check above, scoped to blood_gift_slugs specifically.
+    ndm_seven_four = next((row for row in rows if row["code"] == "NDM:7-4"), None)
+    if ndm_seven_four is not None:
+        assert_result_refs_resolve(ndm_seven_four["entries"], blood_gift_slugs, source="NDM:7-4")
 
 
 def run(*, check: bool, root: Path = REPO_ROOT) -> int:
@@ -164,7 +175,10 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     insanity_lines = insanity.read_lines(sources_dir / insanity.SOURCE_FILE)
     insanity_rows, name_to_slug = insanity.build(insanity_lines, "WFRPCore", registry, today)
 
-    random_table_rows = random_table.build_rows(sources_dir, corpus_books, name_to_slug)
+    blood_gift_lines = blood_gift.read_lines(sources_dir / blood_gift.SOURCE_FILE)
+    blood_gift_rows, blood_gift_name_to_slug = blood_gift.build(blood_gift_lines, "NDM", registry, today)
+
+    random_table_rows = random_table.build_rows(sources_dir, corpus_books, name_to_slug, blood_gift_name_to_slug)
 
     career_lines = career.read_lines(sources_dir / career.SOURCE_FILE)
     race_lines = career.read_lines(sources_dir / career.RACE_SOURCE_FILE)
@@ -222,6 +236,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     docs = {
         source_book.FAMILY: {"family": source_book.FAMILY, "rows": source_book_rows},
         insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
+        blood_gift.FAMILY: {"family": blood_gift.FAMILY, "rows": blood_gift_rows},
         random_table.FAMILY: {"family": random_table.FAMILY, "rows": random_table_rows},
         career.RACE_FAMILY: {"family": career.RACE_FAMILY, "rows": race_rows},
         career.FAMILY: {"family": career.FAMILY, "rows": career_rows},
@@ -241,7 +256,8 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         validate_seed(doc, schema_dir / f"{family}.seed.schema.json", schema_dir)
 
     insanity_slugs = {row["slug"] for row in insanity_rows}
-    _validate_random_table_rows(random_table_rows, insanity_slugs)
+    blood_gift_slugs = {row["slug"] for row in blood_gift_rows}
+    _validate_random_table_rows(random_table_rows, insanity_slugs, blood_gift_slugs)
     _assert_npc_only_lores_resolved(lore_rows)
 
     source_book_counts: dict[str, int] = {}
@@ -250,6 +266,9 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     insanity_counts: dict[str, int] = {}
     for row in insanity_rows:
         insanity_counts[row["sourceBook"]] = insanity_counts.get(row["sourceBook"], 0) + 1
+    blood_gift_counts: dict[str, int] = {}
+    for row in blood_gift_rows:
+        blood_gift_counts[row["sourceBook"]] = blood_gift_counts.get(row["sourceBook"], 0) + 1
     random_table_counts: dict[str, int] = {}
     for row in random_table_rows:
         random_table_counts[row["sourceBook"]] = random_table_counts.get(row["sourceBook"], 0) + 1
@@ -296,6 +315,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     for book in registry.precedence:
         assert_counts(manifest, book, source_book.FAMILY, live=source_book_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, insanity.FAMILY, live=insanity_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, blood_gift.FAMILY, live=blood_gift_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, random_table.FAMILY, live=random_table_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, career.RACE_FAMILY, live=race_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, career.FAMILY, live=career_counts.get(book, 0), retired=0)

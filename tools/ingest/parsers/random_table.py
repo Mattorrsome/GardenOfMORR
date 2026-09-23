@@ -124,11 +124,20 @@ def build_paired_percentile(
     return entries
 
 
-def build_grid(rows: list[list[str]], book: str, code: str, *, column_key=lambda h: h) -> list[dict]:
+def build_grid(
+    rows: list[list[str]], book: str, code: str, *, column_key=lambda h: h, name_to_slug: dict[str, str] | None = None
+) -> list[dict]:
     """`|D100 Roll|+1|+2|...|+10|` (WFRPCore:6-3) -- ``columnKey`` is the
     literal header text of each non-roll column by default. ``column_key``
     lets 2-2/2-3 pass ``assertions.slugify`` so ``columnKey`` is the race
-    slug instead (matches ``race.seed.json``'s existing slugs)."""
+    slug instead (matches ``race.seed.json``'s existing slugs). ``name_to_slug``
+    resolves each cell's result text to a real row (``NDM:7-4`` -> ``blood_gift``,
+    mirroring ``build_paired_percentile``'s ``insanity`` resolution) -- omitted,
+    every ``resultRef`` stays null as before. Unlike the paired-percentile case,
+    a miss here raises rather than leaving the ref null: every ``build_grid``
+    caller that passes a map expects every cell to resolve, so a miss is a real
+    defect (a typo in either the table or the description heading) worth naming
+    immediately rather than only via the generic post-hoc check."""
     columns = [column_key(h) for h in rows[0][1:]]
     entries = []
     for row in rows[1:]:
@@ -136,7 +145,12 @@ def build_grid(rows: list[list[str]], book: str, code: str, *, column_key=lambda
             raise IngestError(f"{code}: row {row!r} has {len(row) - 1} cell(s), expected {len(columns)}")
         lo, hi = _parse_roll(row[0])
         for col_key, cell in zip(columns, row[1:]):
-            entries.append(_entry(col_key, lo, hi, cell, None))
+            ref = None
+            if name_to_slug is not None:
+                ref = name_to_slug.get(cell)
+                if ref is None:
+                    raise IngestError(f"{code}: unresolved result {cell!r} (no matching name_to_slug entry)")
+            entries.append(_entry(col_key, lo, hi, cell, ref))
     return entries
 
 
@@ -242,7 +256,9 @@ def _table_at(lines: list[str], anchor: str, known_codes, file_label: str) -> tu
     return extract_pipe_table(lines, idx), book
 
 
-def build_rows(sources_dir: Path, known_codes, name_to_slug: dict[str, str]) -> list[dict]:
+def build_rows(
+    sources_dir: Path, known_codes, name_to_slug: dict[str, str], blood_gift_name_to_slug: dict[str, str]
+) -> list[dict]:
     """Every ``random_table`` row in this story's batch (story 3's Confirmed
     table shapes list), across the three source files that carry one."""
     rows: list[dict] = []
@@ -351,7 +367,7 @@ def build_rows(sources_dir: Path, known_codes, name_to_slug: dict[str, str]) -> 
     rows.append(table_row("NDM:7-3", "Starting Wounds", "1d10", ndm_wounds, book))
 
     table, book = _table_at(vampire_lines, "#### Table 7-4: Blood Gifts", known_codes, VAMPIRE_FILE)
-    ndm_gifts = build_grid(table, book, "NDM:7-4", column_key=slugify)
+    ndm_gifts = build_grid(table, book, "NDM:7-4", column_key=slugify, name_to_slug=blood_gift_name_to_slug)
     rows.append(table_row("NDM:7-4", "Blood Gifts", "1d10", ndm_gifts, book))
 
     assert_bloodline_slugs_match(ndm_types, ndm_wounds, ndm_gifts)

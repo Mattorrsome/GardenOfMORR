@@ -230,12 +230,42 @@ def test_ndm_starting_wounds_golden_file():
     assert entries == _expected("ndm_starting_wounds.expected.json")
 
 
+_BLOOD_GIFT_NAMES = [
+    "Blademaster", "Aethyric Cipher", "Blood-Sated", "Bat Form", "Call Forth Thunder", "Blood Burst",
+    "Furious Charge", "Corrupted Innocence", "Dark Majesty", "Carrier",
+    "Iron Sinews", "Defy the Dawn", "Deathsight", "Curse of the Revenant", "Host",
+    "Piercing Strike", "Domination", "Ethereal Mist", "Malformed",
+    "Quickblood", "Mastery Over Flesh", "Monstrous Mass", "Persistent Image", "Psychic Drain",
+    "Terrible Blows", "Familiar Form", "Nehekharan Scrolls", "Summon Ghouls", "Silvered Blood", "Ravenous",
+    "Unhallowed Soul", "Noble Blood", "Summon Vermin", "Summon Wolves", "Scent Blood",
+    "Unholy Regeneration", "Transfixing Gaze", "Stench",
+    "Waterwalker", "Summon Ancients", "Walking Death", "Swarm Form",
+    "Wolf Form", "Wellspring of Dhar", "Wings",
+]
+
+
 def test_ndm_blood_gifts_golden_file():
     lines = _lines("ndm_blood_gifts.md")
     idx = find_heading_less_table(lines, "#### Table 7-4: Blood Gifts")
     table = extract_pipe_table(lines, idx)
-    entries = build_grid(table, "NDM", "NDM:7-4", column_key=slugify)
+    name_to_slug = {name: slugify(name) for name in _BLOOD_GIFT_NAMES}
+    entries = build_grid(table, "NDM", "NDM:7-4", column_key=slugify, name_to_slug=name_to_slug)
     assert entries == _expected("ndm_blood_gifts.expected.json")
+    assert all(e["resultRef"] is not None for e in entries)
+
+
+def test_build_grid_without_a_name_to_slug_map_leaves_resultref_null():
+    lines = _lines("ndm_blood_gifts.md")
+    idx = find_heading_less_table(lines, "#### Table 7-4: Blood Gifts")
+    table = extract_pipe_table(lines, idx)
+    entries = build_grid(table, "NDM", "NDM:7-4", column_key=slugify)
+    assert all(e["resultRef"] is None for e in entries)
+
+
+def test_build_grid_with_a_name_to_slug_map_raises_on_an_unresolved_result():
+    rows = [["Roll", "Column"], ["1", "Mystery Gift"]]
+    with pytest.raises(IngestError, match="NDM:7-4.*Mystery Gift"):
+        build_grid(rows, "NDM", "NDM:7-4", name_to_slug={"Blademaster": "blademaster"})
 
 
 # --- bloodline slug cross-check (this slice's own new assertion) ------------

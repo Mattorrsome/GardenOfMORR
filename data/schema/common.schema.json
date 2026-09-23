@@ -84,7 +84,8 @@
         "insanity",
         "critical_effect",
         "permanent_injury",
-        "race"
+        "race",
+        "blood_gift"
       ]
     }
   }

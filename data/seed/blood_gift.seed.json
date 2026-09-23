@@ -1,0 +1,299 @@
+{
+  "family": "blood_gift",
+  "rows": [
+    {
+      "slug": "aethyric-cipher",
+      "name": "Aethyric Cipher",
+      "text": "Those with Witchsight observing you must make an opposed Will Power Test and achieve at least one degree of success to detect anything unusual about you. You are also immune to Daemonsroot, Witchbane, and any other similar wards.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:bat-form",
+      "name": "Bat Form",
+      "text": "As a half action, transform into a Vampire Bat. You gain the characteristics, skills, talents, and traits of the new form, but retain your own Intelligence, Will Power, Wounds, Magic, and Insanity Points, as well as all your own skills, talents, and traits. All weapons, armour, and trappings are absorbed into the new form and reappear on reverting. You can remain transformed as long as you wish; changing back is another half action. Usable as often as you wish.\n> Vampire Bat Statistics\n>\n> | WS | BS | S | T | Ag | Int | WP | Fel |\n> |---|---|---|---|---|---|---|---|\n> | 33% | 0% | 31% | 30% | 34% | \\* | \\* | \\* |\n>\n> | A | W | SB | TB | M | Mag | IP | FP |\n> |---|---|---|---|---|---|---|---|\n> | 2 | \\* | 3 | 3 | 2 (8) | \\* | \\* | 0 |\n>\n> \\* Use your own characteristics instead.\n>\n> - Skills: Dodge Blow, Perception +20%\n> - Talents: Strike Mighty Blow\n> - Traits: Enhanced Senses, Flier, Frightening, Keen Senses, Natural Weapons, Undead\n> - Armour: None \u00b7 Weapons: Teeth\nEnhanced Senses *(sub-trait of Bat Form)* \u2014 You can see in complete darkness out to 30 yards by echolocation. This ability is not silent \u2014 a Character within range may attempt a Perception Test to hear your high-pitched squeaks.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:blademaster",
+      "name": "Blademaster",
+      "text": "As a free action at the start of your turn each round, reduce the Attacks Characteristic of one opponent by 1 for 1 round. If this reduces Attacks to 0, the opponent may not make any attacks (standard, charge, and so on) but may still dodge, parry, and perform non-attack actions. Characters whose Attacks are reduced to 0 do not count towards any advantage gained from outnumbering you.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "blood-burst",
+      "name": "Blood Burst",
+      "text": "Whenever you lose at least 1 Wound from an attack, blood sacs burst, spraying all adjacent creatures. Such creatures must succeed on Agility Tests or take -20% to Weapon Skill and Ballistic Skill Tests for 1d5 rounds.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:blood-drain",
+      "name": "Blood Drain",
+      "text": "You may drain blood with your fangs. If you inflict at least 1 Wound on an enemy whilst grappling, the victim also loses 1d10% from his Strength Characteristic. If the victim survives the encounter, he regains 1% of his Strength each hour.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "blood-sated",
+      "name": "Blood-Sated",
+      "text": "You may abstain from drinking blood for twice the standard period. Beyond that limit you must make a Will Power Test to resist every second interval.\n> *Example:* Sir Kael is a thrall with Toughness Bonus 7. Normally he could go 7 days without feeding; with this trait he can go 14 before testing, and thereafter tests only every two days. Genevieve Dieudonne is a count with Toughness Bonus 6: she can abstain 12 weeks, then tests every fortnight.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "call-forth-thunder",
+      "name": "Call Forth Thunder",
+      "text": "Once per day, as a full action, call forth a terrible storm even from a clear sky. Flying becomes impossible and all Ballistic Skill Tests take -10%. The storm protects all Vampires within a mile of you from sun damage. If you are killed the storm quiets immediately; otherwise it lasts a number of hours equal to your Magic Characteristic.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "carrier",
+      "name": "Carrier",
+      "text": "Whenever you use Blood Drain, the target must also succeed on a Toughness Test or contract Scurvy Madness. Other diseases may be substituted at the GM's option.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "corrupted-innocence",
+      "name": "Corrupted Innocence",
+      "text": "You gain the Unsettling Talent.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "curse-of-the-revenant",
+      "name": "Curse of the Revenant",
+      "text": "All Critical Hits dealt to you have their Critical Value reduced by 2, to a minimum of 1.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "dark-majesty",
+      "name": "Dark Majesty",
+      "text": "You may control a number of creatures with the Undead Trait equal to your Will Power Characteristic plus thirty at any one time.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:deathsight",
+      "name": "Deathsight",
+      "text": "You can see spirits and souls normally invisible, as per the Lore of Death spell of the same name. This trait functions continuously.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "defy-the-dawn",
+      "name": "Defy the Dawn",
+      "text": "Pass a Will Power Test to walk in the sun without damage or penalty. Test again after each hour of exposure, at a cumulative -10% per hour. Failure halves your characteristics and you begin taking damage each minute as normal. Taken a second time, you gain complete immunity to sun damage.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:domination",
+      "name": "Domination",
+      "text": "Full action. Usable on any Human, Dwarf, Elf, Halfling, Orc, Skaven, Beastman, Goblin, or similar creature you can clearly see within 6 yards (3 squares). Opposed test: your Fellowship vs. the target's Will Power. Cannot be used in combat. On a win you gain complete control and can compel any action (a free action). After 1d10 rounds the victim may attempt another opposed test to break free. You may end the effect any time as a free action. If you attack the dominated target, the effect immediately ends.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ethereal-mist",
+      "name": "Ethereal Mist",
+      "text": "Once per day, as a full action, reduce your body (and all carried, worn, or held items) to vapour. Whilst in this state you gain the Ethereal and Hoverer Traits; fly speed equals your Movement Characteristic. After 1d10 hours make a Will Power Test \u2014 success means your body coalesces; on a failure wait another 1d10 hours before trying again. Whilst in mist form you do not truly exist in the world and are beyond all but magical effects.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "familiar-form",
+      "name": "Familiar Form",
+      "text": "As a half action, transform into any small animal of your choice. Same retention/absorption rules as Bat Form.\n> Familiar Statistics\n>\n> | WS | BS | S | T | Ag | Int | WP | Fel |\n> |---|---|---|---|---|---|---|---|\n> | 20% | 0% | 10% | 10% | 38% | \\* | \\* | \\* |\n>\n> | A | W | SB | TB | M | Mag | IP | FP |\n> |---|---|---|---|---|---|---|---|\n> | 1 | \\* | 1 | 1 | 6 | \\* | \\* | 0 |\n>\n> \\* Use your own characteristics instead.\n>\n> - Skills: Concealment, Perception +20%, Scale Sheer Surface, Silent Move, Swim\n> - Talents: Alley Cat, Flee!\n> - Traits: Keen Senses\n> - Armour: None \u00b7 Weapons: Teeth",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "furious-charge",
+      "name": "Furious Charge",
+      "text": "If you succeed on a Weapon Skill Test made as part of a Charge Action, your Damage Total ignores your opponent's armour.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "host",
+      "name": "Host",
+      "text": "Whenever you lose 2 or more Wounds from a single attack, your body haemorrhages biting beetles, roaches, and worms. The first time a mortal witnesses such an expulsion he must succeed on a Challenging (-10%) Will Power Test or gain 1 Insanity Point. After 1 round the vermin seal the wound.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "iron-sinews",
+      "name": "Iron Sinews",
+      "text": "You gain the Unstoppable Blows Trait.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "malformed",
+      "name": "Malformed",
+      "text": "Hard (-20%) Will Power Tests must be made to resist any fear or terror you cause.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "mastery-over-flesh",
+      "name": "Mastery Over Flesh",
+      "text": "When casting *curse of Vanhel*, *hellish vigour*, *raise the dead*, *re-animate*, or *spell of awakening*, you gain a +4 bonus on the Casting Roll. You must still meet all the usual requirements. This bonus also applies to Greater Necromancy.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "monstrous-mass",
+      "name": "Monstrous Mass",
+      "text": "When an opponent inflicts a Critical Hit on you, he rolls twice on the Critical Hits table and takes the higher roll.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:natural-necromancer",
+      "name": "Natural Necromancer",
+      "text": "You can control the Undead just as necromancers do. If you have the Dark Lore (Necromancy) Talent, you never gain side-effects from using Necromancy spells.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "nehekharan-scrolls",
+      "name": "Nehekharan Scrolls",
+      "text": "Select one spell from the Lore of Necromancy or the Lore of Death. You may cast it as if it were on your list. You gain an additional spell every time you gain this trait.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "noble-blood",
+      "name": "Noble Blood",
+      "text": "The range of your command over Undead extends to 200 yards (100 squares).",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:pass-for-human",
+      "name": "Pass for Human",
+      "text": "Retract your claws and fangs and soften your features to appear Human. In this form you lose the Frightening and Terrifying Talents if you have them. Switching back and forth is a free action.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "persistent-image",
+      "name": "Persistent Image",
+      "text": "Your image is reflected in mirrors and any other reflective surface, and you cast a normal shadow.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "piercing-strike",
+      "name": "Piercing Strike",
+      "text": "If you inflict a Critical Hit, you may roll twice on the Critical Hits table and take the lower roll.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "psychic-drain",
+      "name": "Psychic Drain",
+      "text": "All living creatures within 8 yards (4 squares) must succeed on Will Power Tests each round or take a cumulative -10% to all Main Profile characteristics. You cannot reduce a characteristic below 1%. Penalties fade at 10% each hour the Character is removed from you.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "quickblood",
+      "name": "Quickblood",
+      "text": "You may make Dodge Blow Tests to avoid missile attacks. You may still only dodge once per round.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ravenous",
+      "name": "Ravenous",
+      "text": "Gain the Frenzy Talent. You may only enter a Frenzy if you are within 16 yards of a bleeding creature (i.e. a lightly wounded Character).",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "scent-blood",
+      "name": "Scent Blood",
+      "text": "You smell the blood of living creatures within 16 yards. Concealment Tests made to hide from you automatically fail, as do spells that obscure a mortal's presence from sight such as *pall of darkness* or *shroud of invisibility*. You can pinpoint the presence of any living creature within range.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "silvered-blood",
+      "name": "Silvered Blood",
+      "text": "Silvered weapons behave as normal weapons when used on this Vampire.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "stench",
+      "name": "Stench",
+      "text": "All living creatures within 6 yards (3 squares) take -10% to all tests whilst within range and for 1d5 rounds thereafter.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "summon-ancients",
+      "name": "Summon Ancients",
+      "text": "When casting *re-animate* or *spell of awakening*, one more creature than normal is summoned. When casting *raise the dead*, you summon an extra 1d10 creatures.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "summon-ghouls",
+      "name": "Summon Ghouls",
+      "text": "Once per day, as a full action. Roll 1d10 on the Ghoul column of Table 7-5 for the number of Ghouls and their arrival time in rounds. They act on your Initiative and obey all your commands. They wander off after a number of hours equal to your Magic Characteristic (minimum 1 hour). This power assumes there are Ghouls nearby \u2014 if it is impossible for Ghouls to be in the vicinity, you may not use this Blood Gift.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "summon-vermin",
+      "name": "Summon Vermin",
+      "text": "Once per day, as a full action, call forth a tide of bats, rats, or other tiny creatures \u2014 or a crowd of giant vermin such as Vampire Bats or Giant Rats. Roll 1d10 on Table 7-5. They act on your Initiative and obey all your commands. These creatures are real, not summoned from the Aethyr, and must occur naturally in the environment. They disperse after a number of hours equal to your Magic Characteristic (minimum 1 hour).",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "summon-wolves",
+      "name": "Summon Wolves",
+      "text": "Once per day, as a full action, summon wolves or dire wolves. Roll 1d10 on Table 7-5. Same reality and duration caveats as Summon Vermin.\n##### Table 7-5: Summoned Creatures\n| Roll | Time (Rounds) | Ghouls or Vampire Bats | Dire Wolves | Wolves or Giant Rats | Rats, Bats, or Other Vermin |\n|---|---|---|---|---|---|\n| 1-3 | 2 | 3 | 4 | 5 | 14 |\n| 4-6 | 3 | 4 | 5 | 6 | 16 |\n| 7-9 | 4 | 5 | 6 | 7 | 18 |\n| 10 | 5 | 6 | 7 | 8 | 20 |",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "swarm-form",
+      "name": "Swarm Form",
+      "text": "As a half action, assume the form of a swarm of beetles, flies, ravens, or cockroaches (choose one when you gain this trait). Whilst in this form you may not attack, nor may you be injured. Your swarm form can move through any space one of your constituent creatures could fit through. You may remain in this form for a number of minutes equal to your Magic Characteristic (minimum one minute). Once you revert (a free action), you may not use this trait until the next sunset.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "terrible-blows",
+      "name": "Terrible Blows",
+      "text": "Whenever you make a melee attack using the Standard Attack or Charge actions, roll one extra damage die and take the higher result. If the weapon has the Impact Quality, roll three dice and choose the highest. If you also have Furious Charge, both benefits apply.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "ndm:transfixing-gaze",
+      "name": "Transfixing Gaze",
+      "text": "Half action, usable on any victim within 6 yards (3 squares). May be used in combat. The target may resist with a successful Will Power Test; failure means the target is transfixed, may take no action whatsoever, and is considered helpless for one round. You may maintain this as a free action. The target is freed any time you move out of his view or something comes between you.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "unhallowed-soul",
+      "name": "Unhallowed Soul",
+      "text": "You are immune to the repulsing powers of places or objects of faith, including those of the Chaos Gods. Magical weapons (including those blessed by someone with a Divine Lore) and objects retain their effectiveness.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "unholy-regeneration",
+      "name": "Unholy Regeneration",
+      "text": "At the start of your turn each round, you regain 1d5 Wounds. Wounds caused by silver weapons are not recovered by this trait. If you are slain, this trait ceases to function.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "vampires-curse",
+      "name": "Vampires' Curse",
+      "text": "Each Vampire gains six vulnerabilities. Unless specified otherwise, a Vampire is assumed to cast no reflection and be vulnerable to Daemonsroot and Witchbane, Religious Symbols, Running Water, Silver, and Sunlight. See Weaknesses below.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "walking-death",
+      "name": "Walking Death",
+      "text": "Gain the Terrifying Talent. If you already have this talent, Characters must succeed on Challenging (-10%) Will Power Tests to resist Terror caused by you.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "waterwalker",
+      "name": "Waterwalker",
+      "text": "Make a successful Will Power Test to cross running water without damage or penalty. Re-roll for each new body of water or for every hundred yards of travel. Taken a second time, you gain complete immunity to this aspect of the curse and may cross any body of water of any size.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "wellspring-of-dhar",
+      "name": "Wellspring of Dhar",
+      "text": "All wizards within 24 yards of you (including yourself) add your Magic Characteristic to their Casting Rolls when casting a spell using Dark Magic. Anyone within range casting a spell from another Lore acts as if they have the Dark Magic Talent and must roll the extra die. You may be affected by multiple instances of this trait at a time \u2014 three Vampires with Wellspring of Dhar within range of each other each get the benefit three times over. You may suppress and reactivate this ability as a free action.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "wings",
+      "name": "Wings",
+      "text": "Gain the Flier Talent. Whilst flying, your Movement Characteristic is twice your land speed.",
+      "sourceBook": "NDM"
+    },
+    {
+      "slug": "wolf-form",
+      "name": "Wolf Form",
+      "text": "As a half action, transform into a Doom Wolf. Same retention/absorption rules as Bat Form.\n> Knightly Virtues (optional): Knights who are turned lose the Virtue of Chivalry (and may nevermore call upon the Lady) and the Virtue of the Quest; all other Virtues remain active, including Grail Virtues. A Knight of the Realm or Questing Knight who becomes a Vampire will not find the Grail.\n---",
+      "sourceBook": "NDM"
+    }
+  ]
+}

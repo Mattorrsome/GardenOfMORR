@@ -73,6 +73,10 @@
       "race": {
         "live": 4,
         "retired": 0
+      },
+      "blood_gift": {
+        "live": 0,
+        "retired": 0
       }
     },
     "OWB": {
@@ -145,6 +149,10 @@
         "retired": 0
       },
       "race": {
+        "live": 0,
+        "retired": 0
+      },
+      "blood_gift": {
         "live": 0,
         "retired": 0
       }
@@ -220,6 +228,10 @@
       },
       "race": {
         "live": 0,
+        "retired": 0
+      },
+      "blood_gift": {
+        "live": 49,
         "retired": 0
       }
     }

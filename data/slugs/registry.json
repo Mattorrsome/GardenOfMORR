@@ -6599,6 +6599,349 @@
       "name": "Horn",
       "book": "OWB",
       "issued": "2026-09-07"
+    },
+    {
+      "slug": "ndm:bat-form",
+      "family": "blood_gift",
+      "name": "Bat Form",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:blademaster",
+      "family": "blood_gift",
+      "name": "Blademaster",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:blood-drain",
+      "family": "blood_gift",
+      "name": "Blood Drain",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:deathsight",
+      "family": "blood_gift",
+      "name": "Deathsight",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:domination",
+      "family": "blood_gift",
+      "name": "Domination",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:natural-necromancer",
+      "family": "blood_gift",
+      "name": "Natural Necromancer",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:pass-for-human",
+      "family": "blood_gift",
+      "name": "Pass for Human",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ndm:transfixing-gaze",
+      "family": "blood_gift",
+      "name": "Transfixing Gaze",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "aethyric-cipher",
+      "family": "blood_gift",
+      "name": "Aethyric Cipher",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "blood-burst",
+      "family": "blood_gift",
+      "name": "Blood Burst",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "blood-sated",
+      "family": "blood_gift",
+      "name": "Blood-Sated",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "call-forth-thunder",
+      "family": "blood_gift",
+      "name": "Call Forth Thunder",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "carrier",
+      "family": "blood_gift",
+      "name": "Carrier",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "corrupted-innocence",
+      "family": "blood_gift",
+      "name": "Corrupted Innocence",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "curse-of-the-revenant",
+      "family": "blood_gift",
+      "name": "Curse of the Revenant",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "dark-majesty",
+      "family": "blood_gift",
+      "name": "Dark Majesty",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "defy-the-dawn",
+      "family": "blood_gift",
+      "name": "Defy the Dawn",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ethereal-mist",
+      "family": "blood_gift",
+      "name": "Ethereal Mist",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "familiar-form",
+      "family": "blood_gift",
+      "name": "Familiar Form",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "furious-charge",
+      "family": "blood_gift",
+      "name": "Furious Charge",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "host",
+      "family": "blood_gift",
+      "name": "Host",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "iron-sinews",
+      "family": "blood_gift",
+      "name": "Iron Sinews",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "malformed",
+      "family": "blood_gift",
+      "name": "Malformed",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "mastery-over-flesh",
+      "family": "blood_gift",
+      "name": "Mastery Over Flesh",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "monstrous-mass",
+      "family": "blood_gift",
+      "name": "Monstrous Mass",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "nehekharan-scrolls",
+      "family": "blood_gift",
+      "name": "Nehekharan Scrolls",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "noble-blood",
+      "family": "blood_gift",
+      "name": "Noble Blood",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "persistent-image",
+      "family": "blood_gift",
+      "name": "Persistent Image",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "piercing-strike",
+      "family": "blood_gift",
+      "name": "Piercing Strike",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "psychic-drain",
+      "family": "blood_gift",
+      "name": "Psychic Drain",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "quickblood",
+      "family": "blood_gift",
+      "name": "Quickblood",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "ravenous",
+      "family": "blood_gift",
+      "name": "Ravenous",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "scent-blood",
+      "family": "blood_gift",
+      "name": "Scent Blood",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "silvered-blood",
+      "family": "blood_gift",
+      "name": "Silvered Blood",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "stench",
+      "family": "blood_gift",
+      "name": "Stench",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "summon-ancients",
+      "family": "blood_gift",
+      "name": "Summon Ancients",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "summon-ghouls",
+      "family": "blood_gift",
+      "name": "Summon Ghouls",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "summon-vermin",
+      "family": "blood_gift",
+      "name": "Summon Vermin",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "summon-wolves",
+      "family": "blood_gift",
+      "name": "Summon Wolves",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "swarm-form",
+      "family": "blood_gift",
+      "name": "Swarm Form",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "terrible-blows",
+      "family": "blood_gift",
+      "name": "Terrible Blows",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "unhallowed-soul",
+      "family": "blood_gift",
+      "name": "Unhallowed Soul",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "unholy-regeneration",
+      "family": "blood_gift",
+      "name": "Unholy Regeneration",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "vampires-curse",
+      "family": "blood_gift",
+      "name": "Vampires' Curse",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "walking-death",
+      "family": "blood_gift",
+      "name": "Walking Death",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "waterwalker",
+      "family": "blood_gift",
+      "name": "Waterwalker",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "wellspring-of-dhar",
+      "family": "blood_gift",
+      "name": "Wellspring of Dhar",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "wings",
+      "family": "blood_gift",
+      "name": "Wings",
+      "book": "NDM",
+      "issued": "2026-09-23"
+    },
+    {
+      "slug": "wolf-form",
+      "family": "blood_gift",
+      "name": "Wolf Form",
+      "book": "NDM",
+      "issued": "2026-09-23"
     }
   ],
   "tombstones": []

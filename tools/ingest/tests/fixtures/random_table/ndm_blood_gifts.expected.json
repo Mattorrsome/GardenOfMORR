@@ -4,419 +4,419 @@
     "rollMin": 1,
     "rollMax": 1,
     "result": "Blademaster",
-    "resultRef": null
+    "resultRef": "blademaster"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 1,
     "rollMax": 1,
     "result": "Aethyric Cipher",
-    "resultRef": null
+    "resultRef": "aethyric-cipher"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 1,
     "rollMax": 1,
     "result": "Blood-Sated",
-    "resultRef": null
+    "resultRef": "blood-sated"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 1,
     "rollMax": 1,
     "result": "Bat Form",
-    "resultRef": null
+    "resultRef": "bat-form"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 1,
     "rollMax": 1,
     "result": "Call Forth Thunder",
-    "resultRef": null
+    "resultRef": "call-forth-thunder"
   },
   {
     "columnKey": "independent",
     "rollMin": 1,
     "rollMax": 1,
     "result": "Blood Burst",
-    "resultRef": null
+    "resultRef": "blood-burst"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 2,
     "rollMax": 2,
     "result": "Furious Charge",
-    "resultRef": null
+    "resultRef": "furious-charge"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 2,
     "rollMax": 2,
     "result": "Corrupted Innocence",
-    "resultRef": null
+    "resultRef": "corrupted-innocence"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 2,
     "rollMax": 2,
     "result": "Dark Majesty",
-    "resultRef": null
+    "resultRef": "dark-majesty"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 2,
     "rollMax": 2,
     "result": "Blood-Sated",
-    "resultRef": null
+    "resultRef": "blood-sated"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 2,
     "rollMax": 2,
     "result": "Dark Majesty",
-    "resultRef": null
+    "resultRef": "dark-majesty"
   },
   {
     "columnKey": "independent",
     "rollMin": 2,
     "rollMax": 2,
     "result": "Carrier",
-    "resultRef": null
+    "resultRef": "carrier"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 3,
     "rollMax": 3,
     "result": "Iron Sinews",
-    "resultRef": null
+    "resultRef": "iron-sinews"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 3,
     "rollMax": 3,
     "result": "Defy the Dawn",
-    "resultRef": null
+    "resultRef": "defy-the-dawn"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 3,
     "rollMax": 3,
     "result": "Deathsight",
-    "resultRef": null
+    "resultRef": "deathsight"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 3,
     "rollMax": 3,
     "result": "Curse of the Revenant",
-    "resultRef": null
+    "resultRef": "curse-of-the-revenant"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 3,
     "rollMax": 3,
     "result": "Defy the Dawn",
-    "resultRef": null
+    "resultRef": "defy-the-dawn"
   },
   {
     "columnKey": "independent",
     "rollMin": 3,
     "rollMax": 3,
     "result": "Host",
-    "resultRef": null
+    "resultRef": "host"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 4,
     "rollMax": 4,
     "result": "Piercing Strike",
-    "resultRef": null
+    "resultRef": "piercing-strike"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 4,
     "rollMax": 4,
     "result": "Domination",
-    "resultRef": null
+    "resultRef": "domination"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 4,
     "rollMax": 4,
     "result": "Defy the Dawn",
-    "resultRef": null
+    "resultRef": "defy-the-dawn"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 4,
     "rollMax": 4,
     "result": "Iron Sinews",
-    "resultRef": null
+    "resultRef": "iron-sinews"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 4,
     "rollMax": 4,
     "result": "Ethereal Mist",
-    "resultRef": null
+    "resultRef": "ethereal-mist"
   },
   {
     "columnKey": "independent",
     "rollMin": 4,
     "rollMax": 4,
     "result": "Malformed",
-    "resultRef": null
+    "resultRef": "malformed"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 5,
     "rollMax": 5,
     "result": "Quickblood",
-    "resultRef": null
+    "resultRef": "quickblood"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 5,
     "rollMax": 5,
     "result": "Ethereal Mist",
-    "resultRef": null
+    "resultRef": "ethereal-mist"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 5,
     "rollMax": 5,
     "result": "Mastery Over Flesh",
-    "resultRef": null
+    "resultRef": "mastery-over-flesh"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 5,
     "rollMax": 5,
     "result": "Monstrous Mass",
-    "resultRef": null
+    "resultRef": "monstrous-mass"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 5,
     "rollMax": 5,
     "result": "Persistent Image",
-    "resultRef": null
+    "resultRef": "persistent-image"
   },
   {
     "columnKey": "independent",
     "rollMin": 5,
     "rollMax": 5,
     "result": "Psychic Drain",
-    "resultRef": null
+    "resultRef": "psychic-drain"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 6,
     "rollMax": 6,
     "result": "Terrible Blows",
-    "resultRef": null
+    "resultRef": "terrible-blows"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 6,
     "rollMax": 6,
     "result": "Familiar Form",
-    "resultRef": null
+    "resultRef": "familiar-form"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 6,
     "rollMax": 6,
     "result": "Nehekharan Scrolls",
-    "resultRef": null
+    "resultRef": "nehekharan-scrolls"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 6,
     "rollMax": 6,
     "result": "Summon Ghouls",
-    "resultRef": null
+    "resultRef": "summon-ghouls"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 6,
     "rollMax": 6,
     "result": "Silvered Blood",
-    "resultRef": null
+    "resultRef": "silvered-blood"
   },
   {
     "columnKey": "independent",
     "rollMin": 6,
     "rollMax": 6,
     "result": "Ravenous",
-    "resultRef": null
+    "resultRef": "ravenous"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 7,
     "rollMax": 7,
     "result": "Unhallowed Soul",
-    "resultRef": null
+    "resultRef": "unhallowed-soul"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 7,
     "rollMax": 7,
     "result": "Noble Blood",
-    "resultRef": null
+    "resultRef": "noble-blood"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 7,
     "rollMax": 7,
     "result": "Noble Blood",
-    "resultRef": null
+    "resultRef": "noble-blood"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 7,
     "rollMax": 7,
     "result": "Summon Vermin",
-    "resultRef": null
+    "resultRef": "summon-vermin"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 7,
     "rollMax": 7,
     "result": "Summon Wolves",
-    "resultRef": null
+    "resultRef": "summon-wolves"
   },
   {
     "columnKey": "independent",
     "rollMin": 7,
     "rollMax": 7,
     "result": "Scent Blood",
-    "resultRef": null
+    "resultRef": "scent-blood"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 8,
     "rollMax": 8,
     "result": "Unholy Regeneration",
-    "resultRef": null
+    "resultRef": "unholy-regeneration"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 8,
     "rollMax": 8,
     "result": "Quickblood",
-    "resultRef": null
+    "resultRef": "quickblood"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 8,
     "rollMax": 8,
     "result": "Silvered Blood",
-    "resultRef": null
+    "resultRef": "silvered-blood"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 8,
     "rollMax": 8,
     "result": "Unhallowed Soul",
-    "resultRef": null
+    "resultRef": "unhallowed-soul"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 8,
     "rollMax": 8,
     "result": "Transfixing Gaze",
-    "resultRef": null
+    "resultRef": "transfixing-gaze"
   },
   {
     "columnKey": "independent",
     "rollMin": 8,
     "rollMax": 8,
     "result": "Stench",
-    "resultRef": null
+    "resultRef": "stench"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 9,
     "rollMax": 9,
     "result": "Waterwalker",
-    "resultRef": null
+    "resultRef": "waterwalker"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 9,
     "rollMax": 9,
     "result": "Transfixing Gaze",
-    "resultRef": null
+    "resultRef": "transfixing-gaze"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 9,
     "rollMax": 9,
     "result": "Summon Ancients",
-    "resultRef": null
+    "resultRef": "summon-ancients"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 9,
     "rollMax": 9,
     "result": "Walking Death",
-    "resultRef": null
+    "resultRef": "walking-death"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 9,
     "rollMax": 9,
     "result": "Walking Death",
-    "resultRef": null
+    "resultRef": "walking-death"
   },
   {
     "columnKey": "independent",
     "rollMin": 9,
     "rollMax": 9,
     "result": "Swarm Form",
-    "resultRef": null
+    "resultRef": "swarm-form"
   },
   {
     "columnKey": "blood-dragon",
     "rollMin": 10,
     "rollMax": 10,
     "result": "Wolf Form",
-    "resultRef": null
+    "resultRef": "wolf-form"
   },
   {
     "columnKey": "lahmian",
     "rollMin": 10,
     "rollMax": 10,
     "result": "Unhallowed Soul",
-    "resultRef": null
+    "resultRef": "unhallowed-soul"
   },
   {
     "columnKey": "necrarch",
     "rollMin": 10,
     "rollMax": 10,
     "result": "Wellspring of Dhar",
-    "resultRef": null
+    "resultRef": "wellspring-of-dhar"
   },
   {
     "columnKey": "strigoi",
     "rollMin": 10,
     "rollMax": 10,
     "result": "Waterwalker",
-    "resultRef": null
+    "resultRef": "waterwalker"
   },
   {
     "columnKey": "von-carstein",
     "rollMin": 10,
     "rollMax": 10,
     "result": "Wolf Form",
-    "resultRef": null
+    "resultRef": "wolf-form"
   },
   {
     "columnKey": "independent",
     "rollMin": 10,
     "rollMax": 10,
     "result": "Wings",
-    "resultRef": null
+    "resultRef": "wings"
   }
 ]
