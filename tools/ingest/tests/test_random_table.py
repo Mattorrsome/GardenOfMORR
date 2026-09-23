@@ -19,6 +19,7 @@ from assertions import slugify
 from errors import IngestError
 from pipe_tables import extract_pipe_table
 from parsers.random_table import (
+    assert_bloodline_slugs_match,
     build_grid,
     build_label_lookup,
     build_paired_percentile,
@@ -208,6 +209,66 @@ def test_a_roll_against_a_lookup_table_is_refused_naming_the_code():
 def test_a_roll_against_the_stub_follows_the_redirect_and_returns_both_codes():
     row = stub_row("WFRPCore:11-1", "Chaos Mutations", "1d100", "OWB:2-1", "WFRPCore")
     assert _attempt_roll(row, {}) == ("WFRPCore:11-1", "OWB:2-1")
+
+
+# --- NDM Chapter VII (7-1/7-3/7-4) -------------------------------------------
+
+
+def test_ndm_types_of_vampires_golden_file():
+    lines = _lines("ndm_vampire_types.md")
+    idx = find_heading_less_table(lines, "#### Table 7-1: Types of Vampires")
+    table = extract_pipe_table(lines, idx)
+    entries = build_percentile(table, "NDM", "NDM:7-1")
+    assert entries == _expected("ndm_vampire_types.expected.json")
+
+
+def test_ndm_starting_wounds_golden_file():
+    lines = _lines("ndm_starting_wounds.md")
+    idx = find_heading_less_table(lines, "##### Table 7-3: Starting Wounds")
+    table = extract_pipe_table(lines, idx)
+    entries = build_grid(table, "NDM", "NDM:7-3", column_key=slugify)
+    assert entries == _expected("ndm_starting_wounds.expected.json")
+
+
+def test_ndm_blood_gifts_golden_file():
+    lines = _lines("ndm_blood_gifts.md")
+    idx = find_heading_less_table(lines, "#### Table 7-4: Blood Gifts")
+    table = extract_pipe_table(lines, idx)
+    entries = build_grid(table, "NDM", "NDM:7-4", column_key=slugify)
+    assert entries == _expected("ndm_blood_gifts.expected.json")
+
+
+# --- bloodline slug cross-check (this slice's own new assertion) ------------
+
+
+def _ndm_entries(gifts_file: str) -> tuple[list[dict], list[dict], list[dict]]:
+    types_lines = _lines("ndm_vampire_types.md")
+    idx = find_heading_less_table(types_lines, "#### Table 7-1: Types of Vampires")
+    types = build_percentile(extract_pipe_table(types_lines, idx), "NDM", "NDM:7-1")
+
+    wounds_lines = _lines("ndm_starting_wounds.md")
+    idx = find_heading_less_table(wounds_lines, "##### Table 7-3: Starting Wounds")
+    wounds = build_grid(extract_pipe_table(wounds_lines, idx), "NDM", "NDM:7-3", column_key=slugify)
+
+    gifts_lines = _lines(gifts_file)
+    idx = find_heading_less_table(gifts_lines, "#### Table 7-4: Blood Gifts")
+    gifts = build_grid(extract_pipe_table(gifts_lines, idx), "NDM", "NDM:7-4", column_key=slugify)
+
+    return types, wounds, gifts
+
+
+def test_bloodline_slugs_match_passes_against_the_real_tables():
+    types, wounds, gifts = _ndm_entries("ndm_blood_gifts.md")
+    assert_bloodline_slugs_match(types, wounds, gifts)  # must not raise
+
+
+def test_bloodline_slugs_match_raises_on_a_mismatched_header():
+    """`ndm_blood_gifts_mismatch.md` swaps 7-4's `Independent` column header
+    for `Free Company` -- a header typo/reword that only this cross-check
+    would catch (DW-41)."""
+    types, wounds, gifts = _ndm_entries("ndm_blood_gifts_mismatch.md")
+    with pytest.raises(IngestError, match="NDM vampire bloodline slug mismatch"):
+        assert_bloodline_slugs_match(types, wounds, gifts)
 
 
 # --- malformed input --------------------------------------------------------

@@ -23,6 +23,7 @@ COMBAT_FILE = "Combat.md"
 BESTIARY_FILE = "Bestiary Creature Descriptions.md"
 HIT_LOCATIONS_FILE = "Monster Optional Hit Location Tables.md"
 CHARGEN_FILE = "Character Rules Summary.md"
+VAMPIRE_FILE = "Vampire Rules.md"
 
 # Fix-pass addition (post-story-8, DW-13/DW-22's `hitLocationTableCode`
 # default): the six `AP-x` hit-location tables `stat_block.py` already
@@ -185,6 +186,24 @@ def stub_row(code: str, name: str, die_expression: str, superseded_by: str, book
     }
 
 
+def assert_bloodline_slugs_match(
+    type_entries: list[dict], starting_wounds_entries: list[dict], blood_gifts_entries: list[dict]
+) -> None:
+    """DW-41's named risk made concrete for NDM's `7-x` set: nothing else in
+    the schema registers "vampire bloodline" as a first-class slug, so the
+    six `NDM:7-1` Type values, slugified, are the only thing to cross-check
+    `NDM:7-3`'s and `NDM:7-4`'s grid column headers against. Raises naming
+    the mismatched table/header on any divergence."""
+    type_slugs = {slugify(e["result"]) for e in type_entries}
+    wounds_slugs = {e["columnKey"] for e in starting_wounds_entries}
+    gifts_slugs = {e["columnKey"] for e in blood_gifts_entries}
+    if not (type_slugs == wounds_slugs == gifts_slugs):
+        raise IngestError(
+            "NDM vampire bloodline slug mismatch: "
+            f"NDM:7-1={sorted(type_slugs)} NDM:7-3={sorted(wounds_slugs)} NDM:7-4={sorted(gifts_slugs)}"
+        )
+
+
 def table_row(
     code: str, name: str, die_expression: str | None, entries: list[dict], book: str, superseded_by: str | None = None
 ) -> dict:
@@ -320,6 +339,22 @@ def build_rows(sources_dir: Path, known_codes, name_to_slug: dict[str, str]) -> 
     for code, anchor, name in _AP_TABLES:
         table, book = _table_at(hit_location_lines, anchor, known_codes, HIT_LOCATIONS_FILE)
         rows.append(table_row(code, name, "1d100", build_percentile(table, book, code), book))
+
+    vampire_lines = _read_lines(sources_dir / VAMPIRE_FILE)
+
+    table, book = _table_at(vampire_lines, "#### Table 7-1: Types of Vampires", known_codes, VAMPIRE_FILE)
+    ndm_types = build_percentile(table, book, "NDM:7-1")
+    rows.append(table_row("NDM:7-1", "Types of Vampires", "1d100", ndm_types, book))
+
+    table, book = _table_at(vampire_lines, "##### Table 7-3: Starting Wounds", known_codes, VAMPIRE_FILE)
+    ndm_wounds = build_grid(table, book, "NDM:7-3", column_key=slugify)
+    rows.append(table_row("NDM:7-3", "Starting Wounds", "1d10", ndm_wounds, book))
+
+    table, book = _table_at(vampire_lines, "#### Table 7-4: Blood Gifts", known_codes, VAMPIRE_FILE)
+    ndm_gifts = build_grid(table, book, "NDM:7-4", column_key=slugify)
+    rows.append(table_row("NDM:7-4", "Blood Gifts", "1d10", ndm_gifts, book))
+
+    assert_bloodline_slugs_match(ndm_types, ndm_wounds, ndm_gifts)
 
     # ingestion.md §2.12: the stub names the book the *original* table
     # belonged to (WFRPCore), not the file its redirect explanation sits in

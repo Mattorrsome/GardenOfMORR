@@ -1,0 +1,170 @@
+[
+  {
+    "columnKey": "blood-dragon",
+    "rollMin": 1,
+    "rollMax": 3,
+    "result": "18",
+    "resultRef": null
+  },
+  {
+    "columnKey": "lahmian",
+    "rollMin": 1,
+    "rollMax": 3,
+    "result": "16",
+    "resultRef": null
+  },
+  {
+    "columnKey": "necrarch",
+    "rollMin": 1,
+    "rollMax": 3,
+    "result": "18",
+    "resultRef": null
+  },
+  {
+    "columnKey": "strigoi",
+    "rollMin": 1,
+    "rollMax": 3,
+    "result": "20",
+    "resultRef": null
+  },
+  {
+    "columnKey": "von-carstein",
+    "rollMin": 1,
+    "rollMax": 3,
+    "result": "18",
+    "resultRef": null
+  },
+  {
+    "columnKey": "independent",
+    "rollMin": 1,
+    "rollMax": 3,
+    "result": "18",
+    "resultRef": null
+  },
+  {
+    "columnKey": "blood-dragon",
+    "rollMin": 4,
+    "rollMax": 6,
+    "result": "22",
+    "resultRef": null
+  },
+  {
+    "columnKey": "lahmian",
+    "rollMin": 4,
+    "rollMax": 6,
+    "result": "20",
+    "resultRef": null
+  },
+  {
+    "columnKey": "necrarch",
+    "rollMin": 4,
+    "rollMax": 6,
+    "result": "20",
+    "resultRef": null
+  },
+  {
+    "columnKey": "strigoi",
+    "rollMin": 4,
+    "rollMax": 6,
+    "result": "24",
+    "resultRef": null
+  },
+  {
+    "columnKey": "von-carstein",
+    "rollMin": 4,
+    "rollMax": 6,
+    "result": "21",
+    "resultRef": null
+  },
+  {
+    "columnKey": "independent",
+    "rollMin": 4,
+    "rollMax": 6,
+    "result": "20",
+    "resultRef": null
+  },
+  {
+    "columnKey": "blood-dragon",
+    "rollMin": 7,
+    "rollMax": 9,
+    "result": "26",
+    "resultRef": null
+  },
+  {
+    "columnKey": "lahmian",
+    "rollMin": 7,
+    "rollMax": 9,
+    "result": "24",
+    "resultRef": null
+  },
+  {
+    "columnKey": "necrarch",
+    "rollMin": 7,
+    "rollMax": 9,
+    "result": "22",
+    "resultRef": null
+  },
+  {
+    "columnKey": "strigoi",
+    "rollMin": 7,
+    "rollMax": 9,
+    "result": "28",
+    "resultRef": null
+  },
+  {
+    "columnKey": "von-carstein",
+    "rollMin": 7,
+    "rollMax": 9,
+    "result": "26",
+    "resultRef": null
+  },
+  {
+    "columnKey": "independent",
+    "rollMin": 7,
+    "rollMax": 9,
+    "result": "22",
+    "resultRef": null
+  },
+  {
+    "columnKey": "blood-dragon",
+    "rollMin": 10,
+    "rollMax": 10,
+    "result": "30",
+    "resultRef": null
+  },
+  {
+    "columnKey": "lahmian",
+    "rollMin": 10,
+    "rollMax": 10,
+    "result": "28",
+    "resultRef": null
+  },
+  {
+    "columnKey": "necrarch",
+    "rollMin": 10,
+    "rollMax": 10,
+    "result": "24",
+    "resultRef": null
+  },
+  {
+    "columnKey": "strigoi",
+    "rollMin": 10,
+    "rollMax": 10,
+    "result": "32",
+    "resultRef": null
+  },
+  {
+    "columnKey": "von-carstein",
+    "rollMin": 10,
+    "rollMax": 10,
+    "result": "31",
+    "resultRef": null
+  },
+  {
+    "columnKey": "independent",
+    "rollMin": 10,
+    "rollMax": 10,
+    "result": "24",
+    "resultRef": null
+  }
+]

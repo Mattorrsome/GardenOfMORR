@@ -40,7 +40,7 @@
     "NDM": {
       "source_book": { "live": 1, "retired": 0 },
       "insanity": { "live": 0, "retired": 0 },
-      "random_table": { "live": 0, "retired": 0 },
+      "random_table": { "live": 3, "retired": 0 },
       "race": { "live": 0, "retired": 0 },
       "career": { "live": 0, "retired": 0 },
       "creature_career": { "live": 3, "retired": 0 },
