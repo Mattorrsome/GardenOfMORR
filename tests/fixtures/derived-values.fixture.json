@@ -30,5 +30,21 @@
   "tradeCharacteristic": [
     { "specialisation": "Gunsmith", "expectedCharacteristic": "Ag" },
     { "specialisation": "Cartographer", "expectRefusal": true }
+  ],
+  "hitLocationReversal": [
+    { "attackRoll": 25, "expected": 52, "note": "Ariel's worked example, Combat.md:113" },
+    { "attackRoll": 5, "expected": 50, "note": "single-digit roll padded 05 -> reversed 50" },
+    { "attackRoll": 100, "expected": 1, "note": "roll 100 special case, not 00" }
+  ],
+  "ulricsFury": [
+    { "flatDamage": 4, "toHitTargetPercent": 50, "dieQueue": [10, 10, 10, 20, 8], "expectedTotal": 32, "note": "Arnalf's worked example, Combat.md:181" }
+  ],
+  "criticalTrigger": [
+    { "damage": 9, "woundsRemaining": 2, "expectedIsCritical": true, "expectedCriticalValue": 7, "note": "Jean-Pierre's worked example, Combat.md:226" },
+    { "damage": 4, "woundsRemaining": 0, "expectedIsCritical": true, "expectedCriticalValue": 4, "note": "Sudden Death worked example, Combat.md:317" },
+    { "damage": 9, "woundsRemaining": 9, "expectedIsCritical": false, "expectedCriticalValue": null, "note": "critical boundary, exact -- damage equals wounds remaining, not critical" },
+    { "damage": 10, "woundsRemaining": 9, "expectedIsCritical": true, "expectedCriticalValue": 1, "note": "critical boundary, exceeds by 1" },
+    { "damage": 3, "woundsRemaining": 0, "expectedIsCritical": true, "expectedCriticalValue": 3, "note": "critical at 0 wounds -- clamp(3,1,10)=3" },
+    { "damage": 20, "woundsRemaining": 0, "expectedIsCritical": true, "expectedCriticalValue": 10, "note": "leftover damage 20 clamped to CriticalValue ceiling of 10" }
   ]
 }

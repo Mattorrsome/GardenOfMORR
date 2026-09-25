@@ -438,3 +438,9 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   summary: Neither the existing PUT handler nor the new `/vampire-overlay` handler guards against `existing.SchemaVersion > CharacterSchemaValidator.CurrentVersion` (a future-versioned document written by a later app version) -- a pre-existing gap, not introduced by this story.
   evidence: Story 18's three-layer review (edge-case-hunter), confirmed the PUT handler's migration guard only checks `schemaVersion < CurrentVersion`.
   trigger: Whichever story next touches `CharacterEndpoints.cs`'s migration guard -- add the `>` case to both handlers together.
+
+- id: DW-60
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/19-combat-resolution-engine.md`
+  summary: `AttackDamage.RollDamageWithUlricsFury`'s to-hit re-roll on a damage die of 10 uses a flat `roll <= toHitTargetPercent` success check, with no modelling of WFRP2e's standard percentile auto-fail/auto-success edge bands used elsewhere for basic Tests -- unclear whether the Fury re-roll is meant to bypass those bands or share them.
+  evidence: Raised by story 19's blind-hunter review. None of `Combat.md`'s four worked examples (the story's only fixtures) exercise a roll near either edge band, so the ambiguity is real but untested either way; the story's frozen Design Notes explicitly prescribed the simple `<=` check, so this is not a defect in the delivered code, just an unresolved rules question for whoever builds the full to-hit/attack-resolution path.
+  trigger: Whichever story wires a full attack resolution sequence (story 20's slaughter-margin simulator, or story 26's roll endpoints) -- confirm against `Combat.md`/the core rulebook whether auto-fail/auto-success bands apply to the Fury re-roll, and adjust `RollDamageWithUlricsFury`'s to-hit check if so.
