@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WFRP.Api\WFRP.Api.csproj" />
+    <ProjectReference Include="..\..\tools\build-rulesdb\MarginBake\MarginBake.csproj" />
   </ItemGroup>
 
 </Project>

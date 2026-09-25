@@ -35,6 +35,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -91,6 +92,34 @@ def _load_and_validate_all(seed_dir: Path, schema_dir: Path) -> dict[str, dict]:
     return docs
 
 
+def _run_margin_bake(sqlite_path: Path) -> None:
+    """Story 21's calibration gate: runs `MarginBake` against the just-loaded temp sqlite --
+    bakes every non-Benchmark `StatBlock.SlaughterMarginComputed` and re-checks the 80%-within-
+    one-step calibration against the values it just wrote. A regression (or any other non-zero
+    exit) raises `IngestError` with the tool's combined output; the caller's existing
+    except-BaseException block discards the temp file exactly as any other build failure does."""
+    project = REPO_ROOT / "tools" / "build-rulesdb" / "MarginBake"
+    try:
+        result = subprocess.run(
+            ["dotnet", "run", "--project", str(project), "--", str(sqlite_path)],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise IngestError(f"MarginBake timed out after {exc.timeout:.0f}s") from exc
+    except FileNotFoundError as exc:
+        raise IngestError(f"dotnet not found on PATH: {exc}") from exc
+
+    if result.returncode != 0:
+        raise IngestError(
+            f"MarginBake failed (exit {result.returncode}):\n{result.stdout}\n{result.stderr}"
+        )
+
+
 def build(*, seed_dir: Path, schema_dir: Path, out_path: Path) -> None:
     """Runs the full pipeline. Raises ``IngestError`` on any failure --
     schema-invalid seed, unresolved reference, or row-count mismatch -- and
@@ -121,6 +150,9 @@ def build(*, seed_dir: Path, schema_dir: Path, out_path: Path) -> None:
             conn.commit()
         finally:
             conn.close()
+
+        _run_margin_bake(tmp_path)
+
         os.replace(tmp_path, out_path)
     except BaseException:
         if tmp_path.exists():

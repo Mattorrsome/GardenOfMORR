@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WFRP.Api", "src\WFRP.Api\WF
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WFRP.Api.Tests", "tests\WFRP.Api.Tests\WFRP.Api.Tests.csproj", "{7100B07F-7373-44F7-9BFF-58B14E766DE2}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarginBake", "tools\build-rulesdb\MarginBake\MarginBake.csproj", "{4E935D79-48D6-4DFD-B116-170FD6BE39D0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -73,6 +75,18 @@ Global
 		{7100B07F-7373-44F7-9BFF-58B14E766DE2}.Release|x64.Build.0 = Release|Any CPU
 		{7100B07F-7373-44F7-9BFF-58B14E766DE2}.Release|x86.ActiveCfg = Release|Any CPU
 		{7100B07F-7373-44F7-9BFF-58B14E766DE2}.Release|x86.Build.0 = Release|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Debug|x64.Build.0 = Debug|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Debug|x86.Build.0 = Debug|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Release|x64.ActiveCfg = Release|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Release|x64.Build.0 = Release|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Release|x86.ActiveCfg = Release|Any CPU
+		{4E935D79-48D6-4DFD-B116-170FD6BE39D0}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

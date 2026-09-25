@@ -137,6 +137,18 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   evidence: Direct read -- verified this is the only occurrence of an `**Insanities:**` line across all four of this story's source files (`grep -rn "^\*\*Insanities:\*\*"` over `Bestiary Creature Descriptions.md`/`Common NPCs.md`/`Common Animals.md`/`Mounts.md` finds exactly one hit). A single occurrence, not a whole-family gap the way `Common NPCs.md`'s `Trappings:` line was (Intent) -- the schema was not reopened for it here.
   trigger: A human decision on whether `StatBlock` gains an `insanities` field (an array of `insanity` slugs, mirroring `specialRules`'s shape) the next time this file is touched, or whether one creature's one printed insanity stays permanently uningested as an acceptable loss.
 
+- id: DW-66
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/21-margin-bake-wired-into-the-build-calibration-gate-live.md`
+  summary: No CI workflow exists anywhere in this repo (no `.github/workflows` at all) -- there is no dedicated pipeline step that runs `build.py` against the real committed corpus on every push/PR to catch a calibration regression before merge.
+  evidence: Raised by story 21's blind-hunter review. `find .github -type f` returns nothing. The gap is partially, incidentally covered today -- `RulesDbArtifact.Build()` (`tests/WFRP.Api.Tests/Infrastructure/RulesDbArtifact.cs`) lazily runs the real `build.py` against the real seed data the first time any test touches `RulesDbArtifact.Path`, so `dotnet test` on a machine with `dotnet`+`uv` on `PATH` does exercise the real 80% gate as a side effect -- but nothing enforces that this happens before a merge, and a contributor who never runs the API test suite locally has no automated backstop at all.
+  trigger: Whichever story first sets up CI for this repo -- add a step that runs `uv run --with jsonschema --with referencing tools/build-rulesdb/build.py` (or `dotnet test`) as a required check, so a calibration regression fails the PR instead of relying on a developer's local test run.
+
+- id: DW-67
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/21-margin-bake-wired-into-the-build-calibration-gate-live.md`
+  summary: The calibration grading helper `WithinOneStep(a, b)` compares `Array.IndexOf(LabelOrder, a)` and `Array.IndexOf(LabelOrder, b)` with no guard for a label string that isn't one of the 8 known values -- two unrecognised labels both resolve to index `-1`, a diff of `0`, and are wrongly reported "within one step" instead of failing loud.
+  evidence: Raised by story 21's edge-case-hunter review. Pre-existing logic, unchanged from story 20's original `SlaughterMarginCalibrationTests.WithinOneStep` and now duplicated into `MarginBaker` (tracked for de-duplication as part of this story's own patch pass, not this entry). Only triggers if a printed `SlaughterMarginPrinted` value's leading label text (before any parenthetical) doesn't match one of the 8 fixed `LabelOrder` strings exactly -- a source-data typo, not a live issue in the current 84-row corpus.
+  trigger: If a future book ingest ever adds a stat block whose printed margin's label text doesn't match the fixed 8-label vocabulary, add an explicit `Array.IndexOf(...) < 0` guard that throws or fails loud instead of silently comparing `-1 == -1`.
+
 ## Defects found
 
 - id: DEF-2

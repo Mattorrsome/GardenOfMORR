@@ -141,7 +141,11 @@ def test_optional_families_with_no_seed_file_load_as_empty_not_as_an_error(tmp_p
         conn.close()
 
 
-def test_slaughter_margin_computed_is_always_null(tmp_path):
+def test_slaughter_margin_computed_is_baked_except_for_the_benchmark_row(tmp_path):
+    """Story 21: `build()` now shells out to `MarginBake` before the atomic rename, so
+    `SlaughterMarginComputed` is populated for every non-`Benchmark` `StatBlock` -- the
+    `Benchmark` row (`johann-schmidt`) doesn't duel itself and stays `NULL`, exactly as story 8
+    left it before this story wired the bake in."""
     corpus = deep_copy_corpus()
     seed_dir = write_seed_dir(tmp_path, corpus)
     out_path = tmp_path / "rules.sqlite"
@@ -150,14 +154,55 @@ def test_slaughter_margin_computed_is_always_null(tmp_path):
 
     conn = sqlite3.connect(str(out_path))
     try:
-        values = [row[0] for row in conn.execute("SELECT SlaughterMarginComputed FROM StatBlock").fetchall()]
-        assert values == [None, None]
+        rows = dict(conn.execute("SELECT Slug, SlaughterMarginComputed FROM StatBlock").fetchall())
+        assert rows["johann-schmidt"] is None  # Benchmark row: skipped, never duels itself
+        assert rows["bandit-chief-stat"] is not None  # baked by MarginBake
         printed = conn.execute(
             "SELECT SlaughterMarginPrinted FROM StatBlock WHERE Slug = 'bandit-chief-stat'"
         ).fetchone()[0]
-        assert printed == "Average"  # the printed value still loads; only Computed stays null
+        assert printed == "Average"  # MarginBake never writes SlaughterMarginPrinted
     finally:
         conn.close()
+
+
+def test_margin_bake_failure_aborts_the_build_with_no_artifact_written(tmp_path, monkeypatch):
+    """Story 21's I/O matrix "Calibration regresses" row: a non-zero `MarginBake` exit must raise
+    `IngestError` and leave `out_path` untouched, exactly like any other build failure -- covered
+    here via a stand-in for `_run_margin_bake` rather than forcing a real calibration regression."""
+    corpus = deep_copy_corpus()
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    def _fail(sqlite_path):
+        raise IngestError("MarginBake failed (exit 1):\nCalibration: 0/1 (0.0%) within one step.")
+
+    monkeypatch.setattr(build, "_run_margin_bake", _fail)
+
+    with pytest.raises(IngestError, match="MarginBake failed"):
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    assert not out_path.exists()
+
+
+def test_a_real_calibration_regression_aborts_the_build_via_the_actual_marginbake_subprocess(tmp_path):
+    """Unlike the test above, this drives the real `dotnet run ... MarginBake` subprocess end to
+    end -- no monkeypatching `_run_margin_bake` -- so the exit-code plumbing between
+    `MarginBaker.RunAsync`, `Program.Main`'s `return report.Passed ? 0 : 1`, and `build.py`'s
+    `subprocess.run(...).returncode` check is exercised for real, not just in two disconnected
+    halves. `bandit-chief-stat` (the corpus's one non-Benchmark stat block) duels the fixed-seed
+    soldier and deterministically computes to a `Routine`-ish win rate (measured ~0.82 -> `Routine`)
+    -- printing it as `Impossible` here puts it 5 label-steps away, well past the one-step
+    tolerance, so this single row alone drives the pass rate to 0% and the real `MarginBake`
+    process exits non-zero."""
+    corpus = deep_copy_corpus()
+    corpus["stat_block"]["rows"][1]["slaughterMarginPrinted"] = "Impossible"
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    with pytest.raises(IngestError, match="MarginBake failed"):
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    assert not out_path.exists()
 
 
 def test_a_null_vs_zero_characteristic_stays_distinct(tmp_path):
