@@ -21,6 +21,36 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   summary: True append-only enforcement for `data/slugs/registry.json` - compare the working copy against the committed baseline so an in-place edit of a single existing row is caught, not only a same-file duplicate.
   evidence: Story 1's validator detects reassignment within the file (the same slug carried by two different entities). An edit that rewrites one row in place leaves one occurrence and passes. Deferred because the committed registry holds zero assignments, so there is nothing yet to protect; the check becomes load-bearing the moment story 2's parser issues the first slug. Marked in `tools/contracts/validate_contracts.py` with a `ponytail:` comment.
 
+- id: DW-68
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
+  summary: Wire `CriticalHits.InsanityPointsGained` into a live combat/damage-application flow once one exists.
+  evidence: Raised by story 22's review. The hook function is added and unit-tested but no HTTP endpoint in this codebase applies combat damage to a stored character document yet - there is nothing to wire it into. Trigger: whichever future story adds a "character took a critical hit" write path.
+
+- id: DW-69
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
+  summary: Add an endpoint to actually apply a Surgery or Drugs cure roll (`InsanityCures.ApplySurgery`/`ApplyDrugs`), not just report eligibility.
+  evidence: Raised by story 22's review. The frozen spec scoped this story to a `cure-eligibility` (read-only) endpoint only; both cure primitives are implemented and unit-tested but unreachable via the API. Natural follow-on once the GM-facing flow needs to submit a roll rather than edit the character document by hand.
+
+- id: DW-70
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
+  summary: `WFRP.Rules.Tests` (the namespace holding `SkillTest`/`TestResult`, production rule-testing code) collides in name with the actual xUnit test project `tests/WFRP.Rules.Tests`.
+  evidence: Raised by story 22's review. Pre-existing - the namespace predates this story, which only added a new `using WFRP.Rules.Tests;` consumer. Confusing but not incorrect; a rename is a larger cross-cutting change best done deliberately rather than as a drive-by.
+
+- id: DW-71
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
+  summary: Apply ASP.NET Core rate limiting to the roll-resolving endpoints (`fear-test`, `terror-test`, `breaking-point-test`) once rate-limiting middleware exists in this codebase.
+  evidence: Raised by story 22's review. AGENTS.md calls out rate-limiting the generation/simulation/roll endpoints for stories 10/20/26, but no rate-limiting middleware exists anywhere in the API yet (not even on the existing generation endpoints) - out of scope for a single story to introduce unilaterally.
+
+- id: DW-72
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
+  summary: Move `CureMethodDto`'s multi-sentence Chapter IX rule-text descriptions out of literal C# strings in `CharacterEndpoints.cs` and into `WFRP.Rules` or a content seed.
+  evidence: Raised by story 22's review. Works correctly today but duplicates rules prose in the API layer, making it harder for `WFRP.Web` to reuse the same wording without re-copying it. A design question (where should rule prose live) rather than a bug.
+
+- id: DW-73
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
+  summary: `breaking-point-test`'s `path` query parameter silently defaults to `Ordinary` when omitted, and an unrecognized/misspelled path string produces the same generic `ineligible_breaking_point_path` error as a syntactically valid but currently-ineligible path.
+  evidence: Raised by story 22's review. Minor UX clarity gap for the GM-facing tool - a typo looks identical to legitimate fictional ineligibility. Acceptable for now since the endpoint is offer-only and low-stakes; revisit if this proves confusing in practice.
+
 ## Defects found
 
 - id: DEF-1

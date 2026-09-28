@@ -8,6 +8,10 @@ using WFRP.Api.Characters;
 using WFRP.Api.Data;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints.Npcs;
+using WFRP.Rules;
+using WFRP.Rules.Derived;
+using WFRP.Rules.Insanity;
+using WFRP.Rules.Tests;
 
 namespace WFRP.Api.Endpoints.Characters;
 
@@ -19,6 +23,39 @@ public record CharacterResponseDto(Guid Id, int SchemaVersion, string Name, Json
 /// `NDM:7-1`, so the caller names the bloodline (`character.v2`'s `vampire.type` requires one
 /// regardless, and the flat-modifier table's Necrarch/Strigoi exception needs it too).</summary>
 public sealed record VampireOverlayRequest(string? Bloodline);
+
+/// <summary>A resolved skill/characteristic test, wire shape for <see cref="TestResult"/>.</summary>
+public sealed record InsanityTestOffer(int Roll, int Target, bool Success, int Degrees);
+
+/// <summary>A resolved Terror test offer, including what a failure would cost and whether that
+/// gain lands the character at the breaking point (story 22's nested-offer rule).</summary>
+public sealed record TerrorTestOffer(
+    InsanityTestOffer Test, bool Terrified, int InsanityPointsGained, bool BreakingPointOffered, bool RetryAllowed);
+
+/// <summary>One breaking-point path eligible for the offer (story 22's per-disorder overrides).</summary>
+public sealed record BreakingPointPathDto(string Path, string? DisorderSlug);
+
+/// <summary>
+/// The breaking-point offer: every eligible path, whether Heart of Despair overrides the ordinary
+/// outcome with a suicide fixation, and -- only when the caller supplied a roll -- the resolved
+/// Will Power Test for the chosen path plus what its failure costs.
+/// </summary>
+public sealed record BreakingPointOfferDto(
+    IReadOnlyList<BreakingPointPathDto> EligiblePaths,
+    bool SuicideFixationOverride,
+    InsanityTestOffer? Test,
+    string? Path,
+    string? DisorderSlugOnFailure,
+    bool SuicideFixationOnFailure);
+
+/// <summary>One cure method's static rule facts (Chapter IX) plus whether it is even meaningful
+/// for this character right now (there is Insanity to cure). Neither method's die tables are
+/// rolled here -- see `InsanityCures.cs`'s own doc comments for why.</summary>
+public sealed record CureMethodDto(bool Available, string Description);
+
+/// <summary>Cure eligibility for every path this story models. Shallya is never available -- its
+/// two spell slugs are not yet identified in the magic seed (spec's own acknowledged gap).</summary>
+public sealed record CureEligibilityDto(int CurrentInsanityPoints, CureMethodDto Surgery, CureMethodDto Drugs, CureMethodDto Shallya);
 
 /// <summary>
 /// Owner-scoped CRUD over <see cref="CharacterDocument"/> (data-model.md §2.1, §2.5). Every write
@@ -263,6 +300,161 @@ public static class CharacterEndpoints
 
             return TypedResults.Ok(Project(existing));
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+
+        // Story 22: Chapter IX's Fear/Terror/breaking-point tests and cure eligibility. The FIRST
+        // offer-only shape in this codebase (AD-13: the app computes and offers, the GM applies the
+        // consequence via the PUT above) -- read-only GETs, no antiforgery filter, nothing ever
+        // written to `appDb`. The caller supplies the roll (already made, physically or by a future
+        // `/api/roll`, story 26) and this just resolves it against the named character's stored
+        // Will Power -- WFRP.Rules does the calculating (AD-13), this file only reads the document
+        // and shapes the response.
+        group.MapGet("/{id:guid}/insanity/fear-test",
+            async Task<Results<Ok<InsanityTestOffer>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, int roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
+        {
+            if (!TryGetUserId(ctx, out var userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var existing = await appDb.Characters.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id && c.OwnerId == userId, ct);
+            if (existing is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var willPower = ReadCharacteristic(MigratedDocument(existing), "WP");
+            var result = FearTerror.FearTest(willPower, modifier, roll);
+            if (!result.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(result.Refusal!));
+            }
+
+            return TypedResults.Ok(ToOffer(result.Value));
+        });
+
+        group.MapGet("/{id:guid}/insanity/terror-test",
+            async Task<Results<Ok<TerrorTestOffer>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, int roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
+        {
+            if (!TryGetUserId(ctx, out var userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var existing = await appDb.Characters.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id && c.OwnerId == userId, ct);
+            if (existing is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var document = MigratedDocument(existing);
+            var willPower = ReadCharacteristic(document, "WP");
+            var result = FearTerror.TerrorTest(willPower, modifier, roll);
+            if (!result.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(result.Refusal!));
+            }
+
+            var outcome = result.Value;
+            var currentInsanity = document["state"]?["insanity"]?.GetValue<int>() ?? 0;
+            var breakingPointOffered = InsanityPoints.IsBreakingPointOffered(currentInsanity, outcome.InsanityPointsGained);
+
+            return TypedResults.Ok(new TerrorTestOffer(
+                ToOffer(outcome.Test), outcome.Terrified, outcome.InsanityPointsGained,
+                breakingPointOffered, RetryAllowed: outcome.Terrified));
+        });
+
+        group.MapGet("/{id:guid}/insanity/breaking-point-test",
+            async Task<Results<Ok<BreakingPointOfferDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, string? path, int? roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
+        {
+            if (!TryGetUserId(ctx, out var userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var existing = await appDb.Characters.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id && c.OwnerId == userId, ct);
+            if (existing is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var document = MigratedDocument(existing);
+            var heldSlugs = (document["insanities"] as JsonArray ?? [])
+                .OfType<JsonObject>()
+                .Select(o => o["insanitySlug"]?.GetValue<string>())
+                .OfType<string>()
+                .ToList();
+
+            var eligible = InsanityPoints.EligibleBreakingPointPaths(heldSlugs);
+            var suicideOverride = InsanityPoints.OverridesWithSuicideFixation(heldSlugs);
+            var eligibleDtos = eligible.Select(o => new BreakingPointPathDto(o.Path.ToString(), o.DisorderSlug)).ToList();
+
+            if (roll is null)
+            {
+                // No roll yet -- just the eligibility, so the GM can see which paths the fiction
+                // could support before anyone rolls anything.
+                return TypedResults.Ok(new BreakingPointOfferDto(eligibleDtos, suicideOverride, null, null, null, false));
+            }
+
+            if (!Enum.TryParse<BreakingPointPath>(path ?? nameof(BreakingPointPath.Ordinary), ignoreCase: true, out var chosenPath)
+                || !eligible.Any(o => o.Path == chosenPath))
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope("ineligible_breaking_point_path",
+                    $"'{path}' is not an eligible breaking-point path for this character.", "path"));
+            }
+
+            var willPower = ReadCharacteristic(document, "WP");
+            var resolution = InsanityPoints.ResolveBreakingPointTest(willPower, chosenPath, heldSlugs, modifier, roll.Value);
+            if (!resolution.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(resolution.Refusal!));
+            }
+
+            return TypedResults.Ok(new BreakingPointOfferDto(
+                eligibleDtos, suicideOverride, ToOffer(resolution.Value.Test), chosenPath.ToString(),
+                resolution.Value.DisorderSlugOnFailure, resolution.Value.SuicideFixationOnFailure));
+        });
+
+        group.MapGet("/{id:guid}/insanity/cure-eligibility",
+            async Task<Results<Ok<CureEligibilityDto>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
+        {
+            if (!TryGetUserId(ctx, out var userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var existing = await appDb.Characters.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id && c.OwnerId == userId, ct);
+            if (existing is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var document = MigratedDocument(existing);
+            var currentInsanity = document["state"]?["insanity"]?.GetValue<int>() ?? 0;
+            var hasInsanityToCure = currentInsanity > 0;
+            var canAttemptSurgery = hasInsanityToCure && HasTrainedSkill(document, "heal", spec: null);
+            var canAttemptDrugs = hasInsanityToCure && HasTrainedSkill(document, "trade", "Apothecary");
+
+            return TypedResults.Ok(new CureEligibilityDto(
+                currentInsanity,
+                new CureMethodDto(canAttemptSurgery,
+                    "Heal (Int, Advanced) + Surgery talent, 1d10 hours; difficulty chosen from Table 9-2 " +
+                    "(Challenging/Hard/Very Hard); a failed test botches per Table 9-3; the patient is " +
+                    "reduced to 0 Wounds regardless of the test's outcome."),
+                new CureMethodDto(canAttemptDrugs,
+                    "Trade (Apothecary) at Very Hard (-30%); a failed test botches per Table 9-4 (Quack " +
+                    "Medicine); suppresses Insanity Points for one week -- never cures."),
+                new CureMethodDto(false,
+                    "Two Shallyan prayers cure Insanity Points, but their spell slugs are not yet " +
+                    "identified in the magic seed -- not offerable until that content is ingested.")));
+        });
     }
 
     /// <summary>
@@ -380,6 +572,60 @@ public static class CharacterEndpoints
 
         return await CharacterReferenceValidator.ValidateAsync(rulesDb, body, ct);
     }
+
+    /// <summary>
+    /// The story 22 offer endpoints' read path: migrates a stale-version row up to
+    /// <see cref="CharacterSchemaValidator.CurrentVersion"/> in memory, same as <see cref="Project"/>
+    /// below, but returned as the mutable <see cref="JsonObject"/> shape those endpoints need to
+    /// index into (<c>state.insanity</c>, <c>insanities[].insanitySlug</c>, ...) rather than the
+    /// wire DTO. Never persisted -- these endpoints never call <c>SaveChangesAsync</c>.
+    /// </summary>
+    private static JsonObject MigratedDocument(CharacterDocument row)
+    {
+        var document = JsonNode.Parse(row.Document)!;
+        if (row.SchemaVersion < CharacterSchemaValidator.CurrentVersion)
+        {
+            document = CharacterMigrations.Migrate(document, row.SchemaVersion, CharacterSchemaValidator.CurrentVersion);
+        }
+
+        return document.AsObject();
+    }
+
+    /// <summary>Current value of a Main Profile characteristic (`baseCharacteristics.{key}` +
+    /// `advances.{key}`) -- null propagates both a character who does not possess it (AD-14) and a
+    /// document too malformed to even have the container object straight into
+    /// <c>SkillTest.Test</c>'s own absent-characteristic refusal, rather than an unhandled NRE/500
+    /// (AD-3: a refusal is a returned value, never an unhandled exception).</summary>
+    private static int? ReadCharacteristic(JsonObject document, string key)
+    {
+        if (document["baseCharacteristics"] is not JsonObject baseCharacteristics)
+        {
+            return null;
+        }
+
+        var baseValue = baseCharacteristics[key];
+        if (baseValue is null || baseValue.GetValueKind() == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        var advance = (document["advances"] as JsonObject)?[key]?.GetValue<int>() ?? 0;
+        return Characteristics.CurrentCharacteristic(baseValue.GetValue<int>(), advance);
+    }
+
+    /// <summary>Whether the document carries a trained link to the named skill -- optionally with
+    /// a specialisation, matched the way a grouped skill's spec is always matched elsewhere in this
+    /// document (case-insensitive; `Trade (Apothecary)` is `skillSlug: "trade"`, `spec: "Apothecary"`).
+    /// Every skill link in a saved character is a link the owner holds, so presence alone is
+    /// "trained" -- there is no separate untrained/trained flag on the wire shape to check.</summary>
+    private static bool HasTrainedSkill(JsonObject document, string skillSlug, string? spec) =>
+        document["skills"] is JsonArray skills && skills.OfType<JsonObject>().Any(s =>
+            string.Equals(s["skillSlug"]?.GetValue<string>(), skillSlug, StringComparison.Ordinal)
+            && (spec is null || string.Equals(s["spec"]?.GetValue<string>(), spec, StringComparison.OrdinalIgnoreCase)));
+
+    private static InsanityTestOffer ToOffer(TestResult test) => new(test.Roll, test.Target, test.Success, test.Degrees);
+
+    private static ErrorEnvelope ToError(RuleRefusal refusal) => new(refusal.Code, refusal.Message, refusal.Field);
 
     /// <summary>
     /// Migrates a stale-version row up to <see cref="CharacterSchemaValidator.CurrentVersion"/> in

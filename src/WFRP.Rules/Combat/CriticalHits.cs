@@ -21,4 +21,12 @@ public static class CriticalHits
         var leftover = damage - woundsRemaining;
         return (true, Math.Clamp(leftover, 1, 10));
     }
+
+    /// <summary>
+    /// "1 Insanity Point per Critical Hit suffered" (Chapter IX) -- additive only, wiring
+    /// <see cref="EvaluateCritical"/>'s classification straight into the gain amount
+    /// <c>WFRP.Rules.Insanity.InsanityPoints.IsBreakingPointOffered</c> takes, without this file
+    /// needing to know anything about Insanity Points beyond the flat +1 a critical always offers.
+    /// </summary>
+    public static int InsanityPointsGained(bool isCritical) => isCritical ? 1 : 0;
 }
