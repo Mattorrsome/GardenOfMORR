@@ -1,0 +1,427 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate, useParams } from 'react-router';
+import { apiGet, apiPost, apiPut, ApiError } from '../../lib/api-client';
+import {
+  advanceResponseSchema,
+  bookSettingSchema,
+  characterDraftSchema,
+  characterResponseSchema,
+  type CharacterDraft,
+} from '../../lib/schemas';
+import { usePageHeading } from '../../lib/usePageHeading';
+import { StatBlock } from '../stat-block/StatBlock';
+import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
+import { z } from 'zod';
+import { documentToStatBlockData, EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
+
+function formatCharacteristics(draft: CharacterDraft): string {
+  const c = draft.characteristics;
+  const values = [c.ws, c.bs, c.s, c.t, c.ag, c.int, c.wp, c.fel];
+  return values.every((v) => v === null) ? '' : values.map((v) => v ?? '–').join(' ');
+}
+
+const ADVANCE_KEYS = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel', 'A', 'W', 'M', 'Mag'];
+
+type PurchaseKind = 'characteristic' | 'skill' | 'skillMastery' | 'talent' | 'careerEntry' | 'specialTraining' | 'freeAdvance';
+
+/**
+ * The post-save advancement panel: every `AdvancePurchase` kind against the live saved document
+ * (this story's Code Map). A `targetCareerSlug` is typed/pasted, never picked here -- the already-
+ * shipped `/careers` browse UI (story 12) is the picker (this story's own "Never" list).
+ */
+function AdvancementPanel({ id, document: doc, onAdvanced }: {
+  id: string;
+  document: Record<string, unknown>;
+  onAdvanced: (document: Record<string, unknown>) => void;
+}) {
+  const [kind, setKind] = useState<PurchaseKind>('characteristic');
+  const [key, setKey] = useState('WS');
+  const [skillSlug, setSkillSlug] = useState('');
+  const [talentSlug, setTalentSlug] = useState('');
+  const [targetCareerSlug, setTargetCareerSlug] = useState('');
+  const [specialTrainingKind, setSpecialTrainingKind] = useState<'skill' | 'talent'>('skill');
+  const [flags, setFlags] = useState<{ requiresGmApproval: boolean; isSpecialTraining: boolean; trappingsIncomplete: boolean; xpCost: number } | null>(null);
+
+  const careerHistory = (doc.careerHistory as { careerSlug: string }[] | undefined) ?? [];
+  const currentCareerSlug = careerHistory.at(-1)?.careerSlug ?? null;
+  const xp = (doc.xp as { total: number; spent: number } | undefined) ?? { total: 0, spent: 0 };
+
+  const advance = useMutation({
+    mutationFn: () => {
+      const body: Record<string, unknown> = { kind };
+      if (kind === 'characteristic' || kind === 'freeAdvance') body.key = key;
+      if (kind === 'skill' || kind === 'skillMastery') body.skillSlug = skillSlug;
+      if (kind === 'talent') body.talentSlug = talentSlug;
+      if (kind === 'careerEntry') body.targetCareerSlug = targetCareerSlug;
+      if (kind === 'specialTraining') {
+        body.specialTrainingKind = specialTrainingKind;
+        if (specialTrainingKind === 'skill') body.skillSlug = skillSlug;
+        else body.talentSlug = talentSlug;
+      }
+      return apiPost(`/api/characters/${id}/advance`, body, advanceResponseSchema);
+    },
+    onSuccess: (result) => {
+      setFlags({
+        requiresGmApproval: result.requiresGmApproval,
+        isSpecialTraining: result.isSpecialTraining,
+        trappingsIncomplete: result.trappingsIncomplete,
+        xpCost: result.xpCost,
+      });
+      onAdvanced(result.character.document);
+    },
+  });
+
+  return (
+    <div className="border-t border-parchment-shade pt-3">
+      <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Advancement</h2>
+      <p className="mb-2 text-[length:var(--fs-small)] text-ink-muted">
+        Current career: {currentCareerSlug ?? 'none'} · xp available: {xp.total - xp.spent}
+      </p>
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label className="flex min-h-11 items-center gap-2">
+          <span className="[font-variant-caps:all-small-caps]">Purchase</span>
+          <select value={kind} onChange={(e) => setKind(e.target.value as PurchaseKind)} className="min-h-11 border border-woodcut bg-parchment-light px-2">
+            <option value="characteristic">Characteristic advance</option>
+            <option value="skill">Skill purchase</option>
+            <option value="skillMastery">Skill mastery</option>
+            <option value="talent">Talent purchase</option>
+            <option value="careerEntry">Career entry</option>
+            <option value="specialTraining">Special training</option>
+            <option value="freeAdvance">Free Advance</option>
+          </select>
+        </label>
+
+        {(kind === 'characteristic' || kind === 'freeAdvance') && (
+          <label className="flex min-h-11 items-center gap-2">
+            <span className="[font-variant-caps:all-small-caps]">Characteristic</span>
+            <select value={key} onChange={(e) => setKey(e.target.value)} className="min-h-11 border border-woodcut bg-parchment-light px-2">
+              {ADVANCE_KEYS.map((k) => (
+                <option key={k} value={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {(kind === 'skill' || kind === 'skillMastery') && (
+          <label className="flex min-h-11 items-center gap-2">
+            <span className="[font-variant-caps:all-small-caps]">Skill slug</span>
+            <input value={skillSlug} onChange={(e) => setSkillSlug(e.target.value)} className="min-h-11 border border-woodcut bg-parchment-light px-2" />
+          </label>
+        )}
+
+        {kind === 'talent' && (
+          <label className="flex min-h-11 items-center gap-2">
+            <span className="[font-variant-caps:all-small-caps]">Talent slug</span>
+            <input value={talentSlug} onChange={(e) => setTalentSlug(e.target.value)} className="min-h-11 border border-woodcut bg-parchment-light px-2" />
+          </label>
+        )}
+
+        {kind === 'careerEntry' && (
+          <label className="flex min-h-11 items-center gap-2">
+            <span className="[font-variant-caps:all-small-caps]">Target career slug</span>
+            <input
+              value={targetCareerSlug}
+              onChange={(e) => setTargetCareerSlug(e.target.value)}
+              className="min-h-11 border border-woodcut bg-parchment-light px-2"
+            />
+          </label>
+        )}
+
+        {kind === 'specialTraining' && (
+          <>
+            <label className="flex min-h-11 items-center gap-2">
+              <span className="[font-variant-caps:all-small-caps]">Kind</span>
+              <select
+                value={specialTrainingKind}
+                onChange={(e) => setSpecialTrainingKind(e.target.value as 'skill' | 'talent')}
+                className="min-h-11 border border-woodcut bg-parchment-light px-2"
+              >
+                <option value="skill">Skill</option>
+                <option value="talent">Talent</option>
+              </select>
+            </label>
+            <label className="flex min-h-11 items-center gap-2">
+              <span className="[font-variant-caps:all-small-caps]">Slug</span>
+              <input
+                value={specialTrainingKind === 'skill' ? skillSlug : talentSlug}
+                onChange={(e) => (specialTrainingKind === 'skill' ? setSkillSlug(e.target.value) : setTalentSlug(e.target.value))}
+                className="min-h-11 border border-woodcut bg-parchment-light px-2"
+              />
+            </label>
+          </>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => advance.mutate()}
+        disabled={advance.isPending}
+        className="mt-3 min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+      >
+        Buy
+      </button>
+
+      {advance.isError ? (
+        <p role="alert" className="mt-2 text-[length:var(--fs-small)] text-blood">
+          {advance.error instanceof ApiError ? advance.error.message : 'Something went wrong buying this advance.'}
+        </p>
+      ) : null}
+
+      {flags ? (
+        <p role="status" className="mt-2 text-[length:var(--fs-small)] text-ink-muted">
+          Bought for {flags.xpCost} xp.
+          {flags.requiresGmApproval ? ' Requires GM approval.' : ''}
+          {flags.isSpecialTraining ? ' Special training.' : ''}
+          {flags.trappingsIncomplete ? ' Trappings incomplete.' : ''}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * `/characters/:id` (also used inline by `CharacterBuilderStart` for a not-yet-saved draft):
+ * dual-mode on the same route (this story's own rule) -- the from-scratch generation wizard
+ * pre-save (mirrors `NpcMakerBuilder.tsx`'s two-pane layout/`StepRow` stack exactly, minus the
+ * vampire/advance-count concerns NPCs have), and an advancement/spend panel post-save. Both modes
+ * render the live preview through the unmodified `StatBlock` component (AD-12).
+ */
+export function CharacterBuilder({
+  initialDraft,
+  initialName,
+}: {
+  initialDraft?: CharacterDraft;
+  initialName?: string;
+} = {}) {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
+
+  const loadQuery = useQuery({
+    queryKey: ['character', id],
+    queryFn: () => apiGet(`/api/characters/${id}`, characterResponseSchema),
+    enabled: isExistingId,
+  });
+
+  const [draft, setDraft] = useState<CharacterDraft>(initialDraft ?? EMPTY_CHARACTER_DRAFT);
+  const [name, setName] = useState(initialName ?? '');
+  const [document, setDocument] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    if (loadQuery.data) {
+      setName(loadQuery.data.name);
+      setDocument(loadQuery.data.document);
+    }
+  }, [loadQuery.data]);
+
+  const headingRef = usePageHeading<HTMLHeadingElement>(name || 'New Character');
+
+  const booksQuery = useQuery({
+    queryKey: ['settings', 'books'],
+    queryFn: () => apiGet('/api/settings/books', z.array(bookSettingSchema)),
+    staleTime: 0,
+  });
+
+  const generate = useMutation({
+    mutationFn: (body: Record<string, unknown>) => apiPost('/api/characters/generate', { draft, ...body }, characterDraftSchema),
+    onSuccess: setDraft,
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
+      const document = toCharacterDocument(draft, name || 'Unnamed Character', books);
+      return apiPost('/api/characters', document, characterResponseSchema);
+    },
+    onSuccess: (saved) => navigate(`/characters/${saved.id}`),
+  });
+
+  if (isExistingId && loadQuery.isPending) {
+    return <p>Loading…</p>;
+  }
+
+  if (isExistingId && loadQuery.isError) {
+    return <p role="alert">Couldn&apos;t load this character.</p>;
+  }
+
+  // ---- Post-save mode: the saved document drives the advancement panel + preview ------------
+  if (isExistingId && document) {
+    const previewData = documentToStatBlockData(document, name || 'Unnamed Character');
+    return (
+      <section aria-label="Character Builder">
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+          {name || 'Character'}
+        </h1>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            <AdvancementPanel id={id!} document={document} onAdvanced={setDocument} />
+          </div>
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+            <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+            <StatBlock data={previewData} />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // ---- Pre-save mode: the from-scratch generation wizard -------------------------------------
+  const previewData = toStatBlockData(draft, name || 'Unnamed Character');
+  const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
+
+  return (
+    <section aria-label="Character Builder">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        {name || 'New Character'}
+      </h1>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <label className="flex min-h-11 items-center gap-2">
+              <span className="[font-variant-caps:all-small-caps]">Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="min-h-11 border border-woodcut bg-parchment-light px-2"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => generate.mutate({ randomiseAll: true })}
+              disabled={generate.isPending}
+              className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+            >
+              Randomise all
+            </button>
+            <button
+              type="button"
+              onClick={() => save.mutate()}
+              disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+              className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+            >
+              Save
+            </button>
+          </div>
+
+          {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
+
+          {draft.pendingShallyaMercyOffer ? (
+            <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
+              <p>
+                Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
+                {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
+                {draft.pendingShallyaMercyOffer.replacementValue}?
+              </p>
+              <button
+                type="button"
+                onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+              >
+                Accept
+              </button>
+            </div>
+          ) : null}
+
+          <div className="border-t border-parchment-shade">
+            <StepRow
+              number={1}
+              label="Sex"
+              value={draft.sex ?? ''}
+              isResolved={draft.sex !== null}
+              onRoll={() => generate.mutate({ steps: ['sex'] })}
+            />
+            <StepRow
+              number={2}
+              label="Race"
+              value={draft.race ?? ''}
+              isResolved={draft.race !== null}
+              onRoll={() => generate.mutate({ steps: ['race'] })}
+            />
+            <StepRow
+              number={3}
+              label="Characteristics"
+              value={formatCharacteristics(draft)}
+              isResolved={Boolean(draft.characteristics.ws)}
+              onRoll={() => generate.mutate({ steps: ['characteristics'] })}
+              rollDisabled={!draft.race}
+              stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
+            />
+            <StepRow
+              number={4}
+              label="Wounds & Fate"
+              value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
+              isResolved={draft.characteristics.w !== null}
+              onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
+              rollDisabled={!draft.race}
+              stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
+            />
+            <StepRow
+              number={5}
+              label="Random talents"
+              value={draft.randomTalents.join(', ')}
+              isResolved={draft.randomTalents.length > 0}
+              onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
+              rollDisabled={!draft.race}
+              stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
+            />
+            <StepRow
+              number={6}
+              label="Racial skills & talents"
+              value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
+              isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
+            />
+            <StepRow
+              number={7}
+              label="Starting career"
+              value={draft.careerName ?? ''}
+              isResolved={draft.careerSlug !== null}
+              onRoll={() => generate.mutate({ steps: ['career'] })}
+              rollDisabled={!draft.race}
+              stale={
+                draft.staleSteps.includes('career')
+                  ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
+                  : undefined
+              }
+            />
+            <StepRow
+              number={8}
+              label="Career choices"
+              value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
+              isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
+              onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
+              rollDisabled={!draft.careerSlug}
+            >
+              <ChoiceGroupPicker
+                groups={draft.careerChoiceGroups}
+                onPick={(kind, groupIndex, slug) =>
+                  generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+                }
+              />
+            </StepRow>
+            <StepRow
+              number={9}
+              label="Free Advance"
+              value={draft.freeAdvanceKey ?? ''}
+              isResolved={draft.freeAdvanceKey !== null}
+              onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
+              rollDisabled={!draft.careerSlug}
+            />
+          </div>
+
+          <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
+            Unresolved choices never block save, preview, print or export. Saving opens the
+            advancement panel for spending xp against the live character.
+          </p>
+        </div>
+
+        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+          <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+          <StatBlock data={previewData} />
+        </div>
+      </div>
+    </section>
+  );
+}

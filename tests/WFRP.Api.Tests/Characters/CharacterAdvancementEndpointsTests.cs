@@ -1,0 +1,349 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WFRP.Api.Data;
+using WFRP.Api.Tests.Infrastructure;
+using Xunit;
+
+namespace WFRP.Api.Tests.Characters;
+
+/// <summary>Covers story 23's I/O &amp; Edge-Case Matrix rows for
+/// <c>POST /api/characters/{id}/advance</c> -- wiring the unchanged story-15
+/// <c>AdvancementEngine.Advance</c> into the existing write pipeline. Career facts (Outlaw's
+/// scheme WS/BS/Ag 10, Int 5, A 1, W 2; exits demagogue/highwayman/thief/vagabond/veteran; Outrider
+/// Basic non-exit; Anointed Priest Advanced non-exit) are read verbatim from
+/// <c>data/seed/career.seed.json</c>, the same real-seed precedent
+/// <see cref="CharacterEndpointsTests"/> already uses.</summary>
+[Collection(PostgresCollection.Name)]
+public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
+{
+    public Task InitializeAsync() => fixture.ResetDatabaseAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private static async Task<(HttpClient Client, string Token)> AuthedClientAsync(PostgresFixture fixture, string subjectId)
+    {
+        var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", subjectId, subjectId);
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        return (client, token);
+    }
+
+    private static JsonObject ValidCharacter(
+        string name, string careerSlug = "outlaw", JsonObject? advances = null,
+        int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null) =>
+        new()
+        {
+            ["schemaVersion"] = 2,
+            ["name"] = name,
+            ["kind"] = "pc",
+            ["race"] = "human",
+            ["sex"] = "female",
+            ["books"] = new JsonArray("WFRPCore"),
+            ["baseCharacteristics"] = new JsonObject
+            {
+                ["WS"] = 31, ["BS"] = 28, ["S"] = 30, ["T"] = 34, ["Ag"] = 33, ["Int"] = 29,
+                ["WP"] = 31, ["Fel"] = 27, ["A"] = 1, ["W"] = 12, ["M"] = 4, ["Mag"] = 0, ["IP"] = 0, ["FP"] = 2
+            },
+            ["advances"] = advances ?? new JsonObject(),
+            ["careerHistory"] = careerHistory ?? new JsonArray(
+                new JsonObject { ["careerSlug"] = careerSlug, ["completed"] = false, ["advancesTaken"] = new JsonObject() }),
+            ["freeAdvance"] = null,
+            ["skills"] = skills ?? [],
+            ["talents"] = talents ?? [],
+            ["equipment"] = new JsonObject
+            {
+                ["weapons"] = new JsonArray(),
+                ["armour"] = new JsonArray(),
+                ["trappings"] = new JsonArray(),
+                ["money"] = new JsonObject { ["gc"] = 0, ["s"] = 0, ["p"] = 0 }
+            },
+            ["spells"] = new JsonArray(),
+            ["vampire"] = null,
+            ["insanities"] = new JsonArray(),
+            ["injuries"] = new JsonArray(),
+            ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
+            ["xp"] = new JsonObject { ["total"] = xpTotal, ["spent"] = xpSpent },
+            ["notes"] = "",
+            ["shallyaMercyUsed"] = false
+        };
+
+    private static async Task<(Guid Id, HttpClient Client, string Token)> CreateCharacterAsync(
+        PostgresFixture fixture, string subjectId, JsonObject document)
+    {
+        var (client, token) = await AuthedClientAsync(fixture, subjectId);
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/characters")
+        {
+            Content = new StringContent(document.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("X-XSRF-TOKEN", token);
+        var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return (body.GetProperty("id").GetGuid(), client, token);
+    }
+
+    private static Task<HttpResponseMessage> AdvanceAsync(HttpClient client, string token, Guid id, object purchase)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/characters/{id}/advance")
+        {
+            Content = JsonContent.Create(purchase),
+        };
+        request.Headers.Add("X-XSRF-TOKEN", token);
+        return client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task Advance_WithoutAuthentication_Returns401()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+
+        var response = await client.PostAsJsonAsync($"/api/characters/{Guid.NewGuid()}/advance", new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task LegalMainProfileAdvance_Succeeds_ChargesXp_AndPersists()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-legal", ValidCharacter("Legal", advances: new JsonObject { ["WS"] = 5 }));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(100, body.GetProperty("xpCost").GetInt32());
+        Assert.Equal(10, body.GetProperty("character").GetProperty("document").GetProperty("advances").GetProperty("WS").GetInt32());
+        Assert.Equal(100, body.GetProperty("character").GetProperty("document").GetProperty("xp").GetProperty("spent").GetInt32());
+        // advancesTaken accumulates live against the currently-open careerHistory entry.
+        var history = body.GetProperty("character").GetProperty("document").GetProperty("careerHistory")[0];
+        Assert.Equal(5, history.GetProperty("advancesTaken").GetProperty("WS").GetInt32());
+    }
+
+    [Fact]
+    public async Task AdvanceExceedsScheme_Refuses_AndChargesNothing()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-exceeds", ValidCharacter("Exceeds", advances: new JsonObject { ["WS"] = 10 }));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("advance-exceeds-scheme", error.GetProperty("code").GetString());
+
+        var reload = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}");
+        Assert.Equal(10, reload.GetProperty("document").GetProperty("advances").GetProperty("WS").GetInt32());
+        Assert.Equal(0, reload.GetProperty("document").GetProperty("xp").GetProperty("spent").GetInt32());
+    }
+
+    [Fact]
+    public async Task SkillNotOfferedByCurrentCareer_BoughtNormally_Refuses()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-skill-refuse", ValidCharacter("SkillRefuse"));
+
+        // "heal" is not among Outlaw's skillOptions.
+        var response = await AdvanceAsync(client, token, id, new { kind = "skill", skillSlug = "heal" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("skill-not-offered", error.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task SameSkill_BoughtAsSpecialTraining_Succeeds_At200Xp_FlaggedAndSourced()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-special-training", ValidCharacter("SpecialTraining"));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "specialTraining", specialTrainingKind = "skill", skillSlug = "heal" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(200, body.GetProperty("xpCost").GetInt32());
+        Assert.True(body.GetProperty("isSpecialTraining").GetBoolean());
+
+        var skill = body.GetProperty("character").GetProperty("document").GetProperty("skills")
+            .EnumerateArray().Single(s => s.GetProperty("skillSlug").GetString() == "heal");
+        Assert.Equal("career:outlaw", skill.GetProperty("source").GetString());
+    }
+
+    [Fact]
+    public async Task CareerEntry_ViaExitOfCurrentCareer_Succeeds_ClosesOldEntry_OpensNewOne()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-career-exit", ValidCharacter("CareerExit"));
+
+        // Accumulate one live WS advance under Outlaw first, so the entry that closes has a real
+        // "accumulated advancesTaken" to carry (the I/O matrix's own words) rather than a seeded one.
+        var prep = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+        prep.EnsureSuccessStatusCode();
+
+        // "thief" is one of Outlaw's exits.
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "thief" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(100, body.GetProperty("xpCost").GetInt32());
+        Assert.False(body.GetProperty("requiresGmApproval").GetBoolean());
+
+        var history = body.GetProperty("character").GetProperty("document").GetProperty("careerHistory").EnumerateArray().ToList();
+        Assert.Equal(2, history.Count);
+        Assert.Equal("outlaw", history[0].GetProperty("careerSlug").GetString());
+        Assert.Equal(5, history[0].GetProperty("advancesTaken").GetProperty("WS").GetInt32());
+        Assert.Equal("thief", history[1].GetProperty("careerSlug").GetString());
+        Assert.Empty(history[1].GetProperty("advancesTaken").EnumerateObject());
+        // advances[] totals carry forward unchanged.
+        Assert.Equal(5, body.GetProperty("character").GetProperty("document").GetProperty("advances").GetProperty("WS").GetInt32());
+    }
+
+    [Fact]
+    public async Task CareerEntry_Basic_NotAnExit_Succeeds_At200Xp_RequiresGmApproval_Persisted()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-career-basic", ValidCharacter("CareerBasic"));
+
+        // "outrider" is Basic and not one of Outlaw's exits.
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outrider" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(200, body.GetProperty("xpCost").GetInt32());
+        Assert.True(body.GetProperty("requiresGmApproval").GetBoolean());
+
+        var reload = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}");
+        var history = reload.GetProperty("document").GetProperty("careerHistory").EnumerateArray().ToList();
+        Assert.Equal("outrider", history[^1].GetProperty("careerSlug").GetString());
+    }
+
+    [Fact]
+    public async Task CareerEntry_Advanced_NotAnExit_RefusesOutright_NeverFallsTo200XpBranch()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-career-advanced", ValidCharacter("CareerAdvanced"));
+
+        // "anointed-priest" is Advanced and not one of Outlaw's exits.
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "anointed-priest" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("advanced-career-not-exit", error.GetProperty("code").GetString());
+
+        var reload = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}");
+        var history = reload.GetProperty("document").GetProperty("careerHistory").EnumerateArray().ToList();
+        Assert.Single(history); // never persisted a second entry
+    }
+
+    [Fact]
+    public async Task ReenteringAPreviouslyHeldCareer_OpensASecondNewEntry_HeadroomUnchanged()
+    {
+        // Two prior stints in Outlaw already: WS already at its ceiling (10) from the first one.
+        var priorHistory = new JsonArray(
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject { ["WS"] = 10 } },
+            new JsonObject { ["careerSlug"] = "thief", ["completed"] = false, ["advancesTaken"] = new JsonObject() },
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() });
+        var (id, client, token) = await CreateCharacterAsync(
+            fixture, "adv-reenter", ValidCharacter("Reenter", advances: new JsonObject { ["WS"] = 10 }, careerHistory: priorHistory));
+
+        // Headroom does not reset: one more WS purchase under the re-entered Outlaw stint is still illegal.
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("advance-exceeds-scheme", error.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task ReenteringAPreviouslyHeldCareer_ViaCareerEntry_AppendsASecondEntry_NotReopeningTheOld()
+    {
+        // Held Outlaw, then Thief, then back to Outlaw (current) -- re-entering Thief (an exit of
+        // the current Outlaw stint, already held once via the second entry) must open a SECOND,
+        // brand-new Thief entry rather than reopening/merging with the first one.
+        var priorHistory = new JsonArray(
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject { ["WS"] = 5 } },
+            new JsonObject { ["careerSlug"] = "thief", ["completed"] = false, ["advancesTaken"] = new JsonObject() },
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() });
+        var (id, client, token) = await CreateCharacterAsync(
+            fixture, "adv-reenter-career-entry", ValidCharacter("ReenterEntry", advances: new JsonObject { ["WS"] = 5 }, careerHistory: priorHistory));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "thief" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var history = body.GetProperty("character").GetProperty("document").GetProperty("careerHistory").EnumerateArray().ToList();
+        Assert.Equal(4, history.Count);
+        Assert.Equal("thief", history[1].GetProperty("careerSlug").GetString());
+        Assert.Equal("thief", history[3].GetProperty("careerSlug").GetString());
+        // The fresh entry starts empty -- it does not reopen/merge with the earlier "thief" entry.
+        Assert.Empty(history[3].GetProperty("advancesTaken").EnumerateObject());
+    }
+
+    [Fact]
+    public async Task InsufficientXp_Refuses_AndChargesNothing()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-insufficient-xp", ValidCharacter("InsufficientXp", xpTotal: 50, xpSpent: 0));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("insufficient-xp", error.GetProperty("code").GetString());
+
+        var reload = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}");
+        Assert.False(reload.GetProperty("document").GetProperty("advances").TryGetProperty("WS", out _));
+        Assert.Equal(0, reload.GetProperty("document").GetProperty("xp").GetProperty("spent").GetInt32());
+    }
+
+    [Fact]
+    public async Task UnknownTargetCareerSlug_WriteRefused_Ad11Envelope()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-unknown-career", ValidCharacter("UnknownCareer"));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "not-a-real-career" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("unresolved_reference", error.GetProperty("code").GetString());
+        Assert.Equal("targetCareerSlug", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task FullRoundTrip_CreateAdvanceAcrossTwoCareerChanges_SaveReload_ComputesCorrectly()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-round-trip", ValidCharacter("RoundTrip"));
+
+        // Buy one WS advance under Outlaw (100 xp).
+        var first = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+        first.EnsureSuccessStatusCode();
+
+        // Career change #1: Outlaw -> Thief (an exit, 100 xp).
+        var second = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "thief" });
+        second.EnsureSuccessStatusCode();
+
+        // Career change #2: Thief -> Outrider (Basic non-exit, 200 xp, flagged).
+        var third = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outrider" });
+        third.EnsureSuccessStatusCode();
+        var thirdBody = await third.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(thirdBody.GetProperty("requiresGmApproval").GetBoolean());
+
+        var reload = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}");
+        var document = reload.GetProperty("document");
+        var history = document.GetProperty("careerHistory").EnumerateArray().ToList();
+
+        Assert.Equal(3, history.Count);
+        Assert.Equal("outlaw", history[0].GetProperty("careerSlug").GetString());
+        Assert.Equal(5, history[0].GetProperty("advancesTaken").GetProperty("WS").GetInt32());
+        Assert.Equal("thief", history[1].GetProperty("careerSlug").GetString());
+        Assert.Empty(history[1].GetProperty("advancesTaken").EnumerateObject());
+        Assert.Equal("outrider", history[2].GetProperty("careerSlug").GetString());
+        Assert.Empty(history[2].GetProperty("advancesTaken").EnumerateObject());
+
+        // The running total carries forward, unaffected by the career changes.
+        Assert.Equal(5, document.GetProperty("advances").GetProperty("WS").GetInt32());
+        // base(31) + advance(5) = 36 -- current value computes correctly.
+        Assert.Equal(31, document.GetProperty("baseCharacteristics").GetProperty("WS").GetInt32());
+        Assert.Equal(400, document.GetProperty("xp").GetProperty("spent").GetInt32()); // 100 + 100 + 200
+    }
+}

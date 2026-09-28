@@ -273,6 +273,48 @@ export const characterResponseSchema = z.object({
 });
 export type CharacterResponse = z.infer<typeof characterResponseSchema>;
 
+// ---- Character Builder (story 23, CAP-8) --------------------------------------------------
+// `POST /api/characters/generate`'s response. Reuses the NPC Maker's sub-schemas verbatim
+// (`npcCharacteristicsSchema`/`npcSkillSchema`/`npcTalentSchema`/`npcChoiceGroupSchema`/
+// `npcShallyaMercyOfferSchema`) -- the wire shapes are the same on the backend
+// (`WFRP.Api.Endpoints.Npcs.NpcCharacteristicsDto` etc., reused directly by
+// `CharacterGenerationEndpoints.cs`) -- but NOT `npcDraftSchema` itself: a PC draft has no
+// `vampire`/`advanceCount` field.
+
+export const characterDraftSchema = z.object({
+  sex: z.string().nullable(),
+  race: z.string().nullable(),
+  characteristics: npcCharacteristicsSchema,
+  characteristicRolls: z.record(z.string(), z.number()),
+  randomTalents: z.array(z.string()),
+  racialSkills: z.array(npcSkillSchema),
+  racialTalents: z.array(npcTalentSchema),
+  careerSlug: z.string().nullable(),
+  careerName: z.string().nullable(),
+  rolledCareerSlug: z.string().nullable(),
+  careerChoiceGroups: z.array(npcChoiceGroupSchema),
+  unresolvedGroupCount: z.number(),
+  freeAdvanceKey: z.string().nullable(),
+  shallyaMercyUsed: z.boolean(),
+  pendingShallyaMercyOffer: npcShallyaMercyOfferSchema.nullable(),
+  advances: z.record(z.string(), z.number()),
+  staleSteps: z.array(z.string()),
+  staleReasons: z.record(z.string(), z.string()),
+});
+export type CharacterDraft = z.infer<typeof characterDraftSchema>;
+
+/** `POST /api/characters/{id}/advance`'s success response: the freshly-persisted character plus
+ * the three "permitted and flagged, never gated" markers `AdvanceOutcome` carries -- never written
+ * to the document itself. */
+export const advanceResponseSchema = z.object({
+  character: characterResponseSchema,
+  xpCost: z.number(),
+  requiresGmApproval: z.boolean(),
+  isSpecialTraining: z.boolean(),
+  trappingsIncomplete: z.boolean(),
+});
+export type AdvanceResponse = z.infer<typeof advanceResponseSchema>;
+
 export const npcDraftSchema = z.object({
   sex: z.string().nullable(),
   race: z.string().nullable(),

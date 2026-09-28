@@ -1,0 +1,189 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WFRP.Api.Data;
+using WFRP.Api.Tests.Infrastructure;
+using Xunit;
+
+namespace WFRP.Api.Tests.Characters;
+
+/// <summary>Covers story 23's I/O &amp; Edge-Case Matrix rows for <c>POST /api/characters/generate</c>
+/// -- the PC-only "from scratch" path, mirroring the fixture idiom
+/// <see cref="Npcs.NpcGenerationEndpointsTests"/> established for its NPC counterpart.</summary>
+[Collection(PostgresCollection.Name)]
+public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
+{
+    public Task InitializeAsync() => fixture.ResetDatabaseAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private static async Task<HttpClient> AuthedClientAsync(PostgresFixture fixture, string subjectId)
+    {
+        var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", subjectId, subjectId);
+        return client;
+    }
+
+    [Fact]
+    public async Task Generate_WithoutAuthentication_Returns401()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { randomiseAll = true });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RandomiseAll_FromScratch_ProducesALegalPcDraft_WithFreeAdvanceAvailable()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-randomise-all");
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { randomiseAll = true });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.False(string.IsNullOrEmpty(draft.GetProperty("sex").GetString()));
+        Assert.False(string.IsNullOrEmpty(draft.GetProperty("race").GetString()));
+
+        var characteristics = draft.GetProperty("characteristics");
+        Assert.True(characteristics.GetProperty("ws").GetInt32() > 0);
+        Assert.True(characteristics.GetProperty("w").GetInt32() > 0);
+
+        Assert.False(string.IsNullOrEmpty(draft.GetProperty("careerSlug").GetString()));
+
+        // Free Advance is granted within the starting career's scheme (this story's own I/O row).
+        Assert.False(string.IsNullOrEmpty(draft.GetProperty("freeAdvanceKey").GetString()));
+        Assert.True(draft.GetProperty("advances").EnumerateObject().Any());
+
+        // This draft is structurally PC-only: no vampire/advanceCount field exists on the wire
+        // shape at all (never generalised from the NPC draft, this story's own "Never" rule).
+        Assert.False(draft.TryGetProperty("vampire", out _));
+        Assert.False(draft.TryGetProperty("advanceCount", out _));
+
+        // Every choice group has an opinion (chosen or genuinely left open), never invented.
+        foreach (var group in draft.GetProperty("careerChoiceGroups").EnumerateArray())
+        {
+            Assert.True(group.TryGetProperty("chosenSlug", out _));
+        }
+    }
+
+    [Fact]
+    public async Task SavePcWithUnresolvedChoiceGroup_PersistsThroughTheUnchangedPipeline_WithNoUnresolvedDataWritten()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-save-unresolved");
+
+        // Seed sex + race + career without rolling careerChoices -- leaves every group unresolved.
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "female", race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(draft.GetProperty("unresolvedGroupCount").GetInt32() > 0);
+
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var document = ToCharacterDocument(draft, "Test PC");
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/characters")
+        {
+            Content = new StringContent(document.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("X-XSRF-TOKEN", token);
+        var saveResponse = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Created, saveResponse.StatusCode);
+        var saved = await saveResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pc", saved.GetProperty("document").GetProperty("kind").GetString());
+        // Unresolved groups contribute nothing to skills/talents -- never blocks, never invents.
+        Assert.DoesNotContain(saved.GetProperty("document").GetProperty("skills").EnumerateArray(),
+            s => s.GetProperty("source").GetString() == "career:outlaw");
+    }
+
+    [Fact]
+    public async Task UnknownRace_Returns400_NeverA500()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-unknown-race");
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { race = "not-a-real-race" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("unknown_race", error.GetProperty("code").GetString());
+    }
+
+    /// <summary>Minimal draft -> `character.v2` mapper for this test file only -- the frontend's
+    /// `characterDraftAdapter.ts` is the real one; this just needs enough of the shape to exercise
+    /// the write pipeline. Built as an explicit <see cref="JsonObject"/> (not an anonymous C#
+    /// object) so the wire casing (`WS`, not `ws`) is exact, the same precedent every other test
+    /// file's `ValidCharacter()` helper already follows.</summary>
+    private static JsonObject ToCharacterDocument(JsonElement draft, string name)
+    {
+        var c = draft.GetProperty("characteristics");
+        JsonNode? Get(string key) => c.GetProperty(key).ValueKind == JsonValueKind.Null ? null : c.GetProperty(key).GetInt32();
+
+        var skills = new JsonArray([.. draft.GetProperty("racialSkills").EnumerateArray().Select(s => (JsonNode)new JsonObject
+        {
+            ["skillSlug"] = s.GetProperty("skillSlug").GetString(),
+            ["spec"] = null,
+            ["mastery"] = s.GetProperty("mastery").GetInt32(),
+            ["source"] = s.GetProperty("source").GetString(),
+        })]);
+
+        var talents = new JsonArray([.. draft.GetProperty("racialTalents").EnumerateArray().Select(t => (JsonNode)new JsonObject
+        {
+            ["talentSlug"] = t.GetProperty("talentSlug").GetString(),
+            ["times"] = t.GetProperty("times").GetInt32(),
+            ["source"] = t.GetProperty("source").GetString(),
+        })]);
+
+        int GetInt(string key) => c.GetProperty(key).ValueKind == JsonValueKind.Null ? 0 : c.GetProperty(key).GetInt32();
+        var careerSlug = draft.GetProperty("careerSlug").ValueKind == JsonValueKind.Null ? null : draft.GetProperty("careerSlug").GetString();
+        var advances = new JsonObject([.. draft.GetProperty("advances").EnumerateObject()
+            .Select(p => new KeyValuePair<string, JsonNode?>(p.Name, p.Value.GetInt32()))]);
+        var advancesForHistory = new JsonObject([.. draft.GetProperty("advances").EnumerateObject()
+            .Select(p => new KeyValuePair<string, JsonNode?>(p.Name, p.Value.GetInt32()))]);
+        var freeAdvance = draft.GetProperty("freeAdvanceKey").ValueKind == JsonValueKind.Null ? null : draft.GetProperty("freeAdvanceKey").GetString();
+
+        return new JsonObject
+        {
+            ["schemaVersion"] = 2,
+            ["name"] = name,
+            ["kind"] = "pc",
+            ["race"] = draft.GetProperty("race").GetString(),
+            ["sex"] = draft.GetProperty("sex").GetString(),
+            ["books"] = new JsonArray("WFRPCore"),
+            ["baseCharacteristics"] = new JsonObject
+            {
+                ["WS"] = Get("ws"), ["BS"] = Get("bs"), ["S"] = Get("s"), ["T"] = Get("t"), ["Ag"] = Get("ag"), ["Int"] = Get("int"),
+                ["WP"] = Get("wp"), ["Fel"] = Get("fel"), ["A"] = Get("a"), ["W"] = Get("w"), ["M"] = Get("m"), ["Mag"] = Get("mag"),
+                ["IP"] = Get("ip"), ["FP"] = Get("fp"),
+            },
+            ["advances"] = advances,
+            ["careerHistory"] = careerSlug is null
+                ? new JsonArray()
+                : new JsonArray(new JsonObject { ["careerSlug"] = careerSlug, ["completed"] = false, ["advancesTaken"] = advancesForHistory }),
+            ["freeAdvance"] = freeAdvance,
+            ["skills"] = skills,
+            ["talents"] = talents,
+            ["equipment"] = new JsonObject
+            {
+                ["weapons"] = new JsonArray(), ["armour"] = new JsonArray(), ["trappings"] = new JsonArray(),
+                ["money"] = new JsonObject { ["gc"] = 0, ["s"] = 0, ["p"] = 0 },
+            },
+            ["spells"] = new JsonArray(),
+            ["vampire"] = null,
+            ["insanities"] = new JsonArray(),
+            ["injuries"] = new JsonArray(),
+            ["state"] = new JsonObject { ["wounds"] = GetInt("w"), ["insanity"] = 0, ["fate"] = GetInt("fp"), ["fortune"] = GetInt("fp") },
+            ["xp"] = new JsonObject { ["total"] = 0, ["spent"] = 0 },
+            ["notes"] = "",
+            ["shallyaMercyUsed"] = draft.GetProperty("shallyaMercyUsed").GetBoolean(),
+        };
+    }
+}

@@ -145,6 +145,7 @@ app.MapAdminEndpoints();
 app.MapSettingsEndpoints();
 app.MapRulesEndpoints();
 app.MapCharacterEndpoints();
+app.MapCharacterGenerationEndpoints();
 app.MapNpcGenerationEndpoints();
 
 // Test-only seam: simulates a provider handing back a verified (Provider, ProviderSubjectId)

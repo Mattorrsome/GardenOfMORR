@@ -5,6 +5,8 @@ import { BestiaryDetail } from './features/bestiary/BestiaryDetail';
 import { BestiaryList } from './features/bestiary/BestiaryList';
 import { CareerDetail } from './features/careers/CareerDetail';
 import { CareerList } from './features/careers/CareerList';
+import { CharacterBuilder } from './features/character-builder/CharacterBuilder';
+import { CharacterBuilderStart } from './features/character-builder/CharacterBuilderStart';
 import { NpcMakerBuilder } from './features/npc-maker/NpcMakerBuilder';
 import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
@@ -27,6 +29,7 @@ function Home() {
       </h1>
       <nav className="flex gap-4 p-6 text-[length:var(--fs-body)]">
         <Link to="/npcs/new">New NPC</Link>
+        <Link to="/characters/new">New Character</Link>
         <Link to="/bestiary">Bestiary</Link>
         <Link to="/careers">Careers</Link>
         <Link to="/settings">Settings</Link>
@@ -106,6 +109,8 @@ export function App() {
             <Route path="/" element={<Home />} />
             <Route path="/npcs/new" element={<NpcMakerStart />} />
             <Route path="/npcs/:id" element={<NpcMakerBuilder />} />
+            <Route path="/characters/new" element={<CharacterBuilderStart />} />
+            <Route path="/characters/:id" element={<CharacterBuilder />} />
             <Route path="/bestiary" element={<BestiaryList />} />
             <Route path="/bestiary/:slug" element={<BestiaryDetail />} />
             <Route path="/careers" element={<CareerList />} />
