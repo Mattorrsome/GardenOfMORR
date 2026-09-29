@@ -1,0 +1,95 @@
+import type { CharacterStatBlock } from '../../lib/schemas';
+import type { StatBlockData } from '../stat-block/types';
+
+/** `Name` or `Name (Craftsmanship)` -- Common is the unmarked default. */
+function withCraftsmanship(name: string, craftsmanship: string): string {
+  return craftsmanship === 'Common' ? name : `${name} (${craftsmanship})`;
+}
+
+/**
+ * `GET /api/characters/{id}/statblock` -> `StatBlockData` (AD-12): the ONE mapping for a saved
+ * character, shared by the builder's post-save preview and the print route (`export.md` reads the
+ * same projection server-side). Pure and total -- a null characteristic or effective value stays
+ * absent, never `0` (AD-14); the server has already resolved every slug (or kept a title-cased
+ * name for one that no longer resolves), so nothing here invents a name.
+ *
+ * Row ids are the slug, made unique across the whole block: the same skill taken with two
+ * specialisations, or two identical daggers, must not share a disclosure id.
+ */
+export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData {
+  const c = dto.characteristics;
+  const seen = new Map<string, number>();
+  const uid = (slug: string) => {
+    const n = (seen.get(slug) ?? 0) + 1;
+    seen.set(slug, n);
+    return n === 1 ? slug : `${slug}-${n}`;
+  };
+  const flag = (code: string | null) => ({ disabledBookCode: code ?? undefined });
+
+  return {
+    slug: 'character',
+    name: dto.name,
+    mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
+    secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
+    skills: dto.skills.map((s) => ({
+      slug: uid(s.slug),
+      name: s.name,
+      specialisation: s.specialisation ?? undefined,
+      characteristic: s.characteristic,
+      mastery: s.mastery > 0 ? `+${s.mastery}%` : undefined,
+      effectiveValue: s.effectiveValue ?? undefined,
+      description: s.description,
+      ...flag(s.disabledBookCode),
+    })),
+    talents: dto.talents.map((t) => ({
+      slug: uid(t.slug),
+      name: t.times > 1 ? `${t.name} ×${t.times}` : t.name,
+      description: t.description,
+      ...flag(t.disabledBookCode),
+    })),
+    specialRules: [],
+    armour: dto.armour.map((a) => ({
+      slug: uid(a.slug),
+      name: withCraftsmanship(a.name, a.craftsmanship),
+      description: [a.type, a.locationsCovered && `Covers ${a.locationsCovered}`, a.armourPoints !== null && `Armour Points ${a.armourPoints}`]
+        .filter(Boolean)
+        .join('. '),
+      ...flag(a.disabledBookCode),
+    })),
+    weapons: dto.weapons.map((w) => ({
+      slug: uid(w.slug),
+      name: withCraftsmanship(w.name, w.craftsmanship),
+      damage: w.damageFormula,
+      qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
+      reload: w.reload ?? undefined,
+      range: w.range ?? undefined,
+      description: w.qualities.map((q) => `${q.name}: ${q.description}`).join(' ') || undefined,
+      ...flag(w.disabledBookCode),
+    })),
+    spells: dto.spells.map((s) => ({
+      slug: uid(s.slug),
+      name: s.name,
+      description: s.description,
+      details: [
+        s.castingNumber !== null && `CN ${s.castingNumber}`,
+        s.castingTime && `Casting time ${s.castingTime}`,
+        s.range && `Range ${s.range}`,
+        s.target && `Target ${s.target}`,
+        s.duration && `Duration ${s.duration}`,
+        s.ingredient && `Ingredient ${s.ingredient}${s.ingredientBonus !== null ? ` (+${s.ingredientBonus})` : ''}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      ...flag(s.disabledBookCode),
+    })),
+    trappings: dto.trappings.map((t) => ({ slug: uid(t.slug), name: t.name, quantity: t.quantity, ...flag(t.disabledBookCode) })),
+    money: dto.money,
+    insanities: dto.insanities.map((i) => ({
+      slug: uid(i.slug),
+      name: i.name,
+      description: i.description,
+      details: i.gainedFrom ? `Gained from: ${i.gainedFrom}` : undefined,
+      ...flag(i.disabledBookCode),
+    })),
+  };
+}

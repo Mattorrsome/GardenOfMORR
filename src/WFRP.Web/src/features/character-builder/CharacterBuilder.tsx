@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router';
-import { apiGet, apiPost, apiPut, ApiError } from '../../lib/api-client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router';
+import { apiGet, apiPost, ApiError } from '../../lib/api-client';
 import {
   advanceResponseSchema,
   bookSettingSchema,
@@ -13,7 +13,8 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { StatBlock } from '../stat-block/StatBlock';
 import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
 import { z } from 'zod';
-import { documentToStatBlockData, EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
+import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
+import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 
 function formatCharacteristics(draft: CharacterDraft): string {
   const c = draft.characteristics;
@@ -197,6 +198,7 @@ export function CharacterBuilder({
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
 
   const loadQuery = useQuery({
@@ -208,6 +210,8 @@ export function CharacterBuilder({
   const [draft, setDraft] = useState<CharacterDraft>(initialDraft ?? EMPTY_CHARACTER_DRAFT);
   const [name, setName] = useState(initialName ?? '');
   const [document, setDocument] = useState<Record<string, unknown> | null>(null);
+  // The post-save preview is the server's projection (`/statblock`), the same one print and export read.
+  const previewQuery = useCharacterStatBlock(isExistingId ? id : undefined);
 
   useEffect(() => {
     if (loadQuery.data) {
@@ -248,7 +252,6 @@ export function CharacterBuilder({
 
   // ---- Post-save mode: the saved document drives the advancement panel + preview ------------
   if (isExistingId && document) {
-    const previewData = documentToStatBlockData(document, name || 'Unnamed Character');
     return (
       <section aria-label="Character Builder">
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
@@ -256,11 +259,21 @@ export function CharacterBuilder({
         </h1>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-            <AdvancementPanel id={id!} document={document} onAdvanced={setDocument} />
+            <AdvancementPanel id={id!} document={document} onAdvanced={(next) => {
+                setDocument(next);
+                void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
+              }} />
           </div>
           <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
             <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-            <StatBlock data={previewData} />
+            <nav aria-label="Export" className="mb-2 flex flex-wrap gap-4 text-[length:var(--fs-small)]">
+              <a href={`/api/characters/${id}/export.md`} className="inline-flex min-h-11 items-center">Export Markdown</a>
+              <a href={`/api/characters/${id}/export.pdf`} className="inline-flex min-h-11 items-center">Export PDF</a>
+              <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">Print view</Link>
+            </nav>
+            {previewQuery.isError ? <p role="alert">Couldn&apos;t load the preview.</p> : null}
+            {previewQuery.isPending ? <p>Loading preview…</p> : null}
+            {previewQuery.data ? <StatBlock data={previewQuery.data} /> : null}
           </div>
         </div>
       </section>

@@ -1,0 +1,502 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using WFRP.Api.Data;
+using WFRP.Api.Endpoints.Characters;
+using WFRP.Api.Export;
+using WFRP.Api.Tests.Infrastructure;
+using Xunit;
+
+namespace WFRP.Api.Tests.Characters;
+
+/// <summary>Never launches a browser: returns a canned outcome and records what it was asked for.</summary>
+public sealed class FakePdfRenderer(PdfOutcome outcome) : IPdfRenderer
+{
+    public int Calls { get; private set; }
+    public Guid? LastId { get; private set; }
+    public KeyValuePair<string, string>? LastCookie { get; private set; }
+
+    public Task<PdfOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+    {
+        Calls++;
+        LastId = characterId;
+        LastCookie = sessionCookie;
+        return Task.FromResult(outcome);
+    }
+}
+
+/// <summary>Story 24's I/O & Edge-Case Matrix for `/statblock`, `/export.md` and `/export.pdf`.</summary>
+[Collection(PostgresCollection.Name)]
+public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
+{
+    public Task InitializeAsync() => fixture.ResetDatabaseAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private static readonly byte[] FakePdf = Encoding.ASCII.GetBytes("%PDF-fake");
+
+    /// <summary>A signed-in client, its user id and a scope for inserting rows directly.</summary>
+    private static async Task<(HttpClient Client, Guid UserId, AppDbContext Db)> SignInAsync(
+        Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> factory, string subject)
+    {
+        var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false,
+        });
+        var db = factory.Services.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>();
+        var userId = await TestAuth.CompleteFirstLoginAsync(client, db, "Google", subject, subject);
+        return (client, userId, db);
+    }
+
+    private static async Task<Guid> InsertAsync(AppDbContext db, Guid ownerId, JsonObject document)
+    {
+        var row = new CharacterDocument
+        {
+            Id = Guid.NewGuid(), OwnerId = ownerId, SchemaVersion = 2, Name = document["name"]!.GetValue<string>(),
+            Document = document.ToJsonString(), CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow,
+        };
+        db.Characters.Add(row);
+        await db.SaveChangesAsync();
+        return row.Id;
+    }
+
+    private static async Task<JsonElement> GetJsonAsync(HttpClient client, string url)
+    {
+        var response = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    // ---- /statblock ----------------------------------------------------------------------
+
+    [Fact]
+    public async Task Statblock_OwnedPc_EnrichesSkillsWeaponsArmourAndProfile()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-pc");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var profile = body.GetProperty("characteristics");
+        Assert.Equal(41, profile.GetProperty("ws").GetInt32()); // base 31 + advance 10
+        Assert.Equal(38, profile.GetProperty("ag").GetInt32()); // base 33 + advance 5
+        Assert.Equal(3, profile.GetProperty("sb").GetInt32());
+        Assert.Equal(3, profile.GetProperty("tb").GetInt32());
+
+        var skill = body.GetProperty("skills")[0];
+        Assert.Equal("Ag", skill.GetProperty("characteristic").GetString());
+        Assert.Equal(48, skill.GetProperty("effectiveValue").GetInt32()); // Ag 38 + mastery 10
+        Assert.NotEmpty(skill.GetProperty("description").GetString()!);
+
+        var weapon = body.GetProperty("weapons")[0];
+        Assert.Equal("SB-4", weapon.GetProperty("damageFormula").GetString());
+        Assert.Equal(3, weapon.GetProperty("qualities").GetArrayLength());
+        Assert.All(weapon.GetProperty("qualities").EnumerateArray(),
+            q => Assert.NotEmpty(q.GetProperty("description").GetString()!));
+
+        Assert.Equal("Leather Jack", body.GetProperty("armour")[0].GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, skill.GetProperty("disabledBookCode").ValueKind);
+    }
+
+    [Fact]
+    public async Task Statblock_NullCharacteristic_StaysNull_AndItsSkillsHaveNoEffectiveValue()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-null");
+        var doc = ExportFixtures.Character();
+        doc["baseCharacteristics"]!["Int"] = null;
+        ((JsonArray)doc["skills"]!).Add(new JsonObject
+        {
+            ["skillSlug"] = "evaluate", ["spec"] = null, ["mastery"] = 0, ["source"] = "career:outlaw",
+        });
+        var id = await InsertAsync(db, userId, doc);
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("characteristics").GetProperty("int").ValueKind);
+        var evaluate = body.GetProperty("skills").EnumerateArray().Single(s => s.GetProperty("slug").GetString() == "evaluate");
+        Assert.Equal(JsonValueKind.Null, evaluate.GetProperty("effectiveValue").ValueKind);
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        Assert.Equal("| 41% | 28% | 30% | 34% | 38% | – | 31% | 27% |", md.Split('\n')[6]); // the absent Int is an en dash, not 0%
+        Assert.Contains("–", md);
+    }
+
+    [Fact]
+    public async Task Statblock_SlugFromADisabledBook_IsStillReturned_WithDisabledBookCode()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-disabled");
+        var doc = ExportFixtures.Character();
+        ((JsonArray)doc["talents"]!).Add(new JsonObject { ["talentSlug"] = "focussed-strike", ["times"] = 1, ["source"] = "x" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var put = new HttpRequestMessage(HttpMethod.Put, "/api/settings/books")
+        {
+            Content = JsonContent.Create(new { books = new[] { new { code = "WFRPCore", enabled = true }, new { code = "NDM", enabled = false } } }),
+        };
+        put.Headers.Add("X-XSRF-TOKEN", token);
+        (await client.SendAsync(put)).EnsureSuccessStatusCode();
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var talent = body.GetProperty("talents").EnumerateArray().Single(t => t.GetProperty("slug").GetString() == "focussed-strike");
+        Assert.Equal("NDM", talent.GetProperty("disabledBookCode").GetString());
+        Assert.NotEmpty(talent.GetProperty("description").GetString()!);
+        var rover = body.GetProperty("talents").EnumerateArray().Single(t => t.GetProperty("slug").GetString() == "rover");
+        Assert.Equal(JsonValueKind.Null, rover.GetProperty("disabledBookCode").ValueKind);
+    }
+
+    [Fact]
+    public async Task Statblock_Caster_CarriesSpellsInsanityTrappingsAndMoney()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-caster");
+        var id = await InsertAsync(db, userId, ExportFixtures.Caster());
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var spells = body.GetProperty("spells");
+        Assert.Equal(2, spells.GetArrayLength());
+        Assert.Equal(6, spells[0].GetProperty("castingNumber").GetInt32());
+        Assert.Contains("magic missile", spells[0].GetProperty("description").GetString());
+
+        var insanity = body.GetProperty("insanities")[0];
+        Assert.Equal("Saw the Ruinous Powers", insanity.GetProperty("gainedFrom").GetString());
+        Assert.NotEmpty(insanity.GetProperty("description").GetString()!);
+
+        Assert.Equal(2, body.GetProperty("trappings")[0].GetProperty("quantity").GetInt32());
+        Assert.Equal(3, body.GetProperty("money").GetProperty("gc").GetInt32());
+        Assert.Equal(5, body.GetProperty("money").GetProperty("s").GetInt32());
+        Assert.Equal(0, body.GetProperty("money").GetProperty("p").GetInt32());
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        Assert.Contains("## Spells", md);
+        Assert.Contains("## Insanities", md);
+        Assert.Contains("Rags ×2", md);
+        Assert.Contains("**Money:** 3 gc, 5 s, 0 p", md);
+        Assert.Contains("Gained from: Saw the Ruinous Powers", md);
+    }
+
+    [Fact]
+    public async Task EmptySections_AreAbsentFromMarkdown_ButMoneyStillPrints()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-empty");
+        var doc = ExportFixtures.Character();
+        doc["spells"] = new JsonArray();
+        doc["insanities"] = new JsonArray();
+        doc["equipment"]!["trappings"] = new JsonArray();
+        doc["equipment"]!["money"] = new JsonObject { ["gc"] = 0, ["s"] = 0, ["p"] = 0 };
+        var id = await InsertAsync(db, userId, doc);
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+
+        Assert.DoesNotContain("## Spells", md);
+        Assert.DoesNotContain("## Insanities", md);
+        Assert.DoesNotContain("## Trappings", md);
+        Assert.Contains("**Money:** 0 gc, 0 s, 0 p", md);
+    }
+
+    [Fact]
+    public async Task Statblock_SlugThatNoLongerResolves_IsKeptWithTitleCasedNameAndEmptyDescription()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-unresolved");
+        var doc = ExportFixtures.Character();
+        ((JsonArray)doc["talents"]!).Add(new JsonObject { ["talentSlug"] = "long-retired-talent", ["times"] = 1, ["source"] = "x" });
+        ((JsonArray)doc["spells"]!).Add(new JsonObject { ["spellSlug"] = "gone-spell" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var response = await client.GetAsync($"/api/characters/{id}/statblock");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var talent = body.GetProperty("talents").EnumerateArray().Single(t => t.GetProperty("slug").GetString() == "long-retired-talent");
+        Assert.Equal("Long Retired Talent", talent.GetProperty("name").GetString());
+        Assert.Equal("", talent.GetProperty("description").GetString());
+        Assert.Contains(body.GetProperty("spells").EnumerateArray(), s => s.GetProperty("name").GetString() == "Gone Spell");
+    }
+
+    // ---- export.md -----------------------------------------------------------------------
+
+    [Fact]
+    public async Task ExportMd_OwnedCharacter_IsMarkdownAttachment_WithEveryDescriptionInline()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-md");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character("Grethe Vogel"));
+
+        var response = await client.GetAsync($"/api/characters/{id}/export.md");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/markdown; charset=utf-8", response.Content.Headers.ContentType!.ToString());
+        Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);
+        Assert.Equal("grethe-vogel.md", response.Content.Headers.ContentDisposition.FileName);
+
+        var md = await response.Content.ReadAsStringAsync();
+        Assert.Contains("# Grethe Vogel", md);
+        Assert.DoesNotContain("expand", md, StringComparison.OrdinalIgnoreCase);
+
+        var statblock = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+        ExportFixtures.AssertMarkdownCarriesProjection(statblock, md);
+    }
+
+    [Fact]
+    public async Task ExportMd_NeverCallsThePdfRenderer()
+    {
+        var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
+        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
+        var (client, userId, db) = await SignInAsync(factory, "exp-md-norender");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+
+        (await client.GetAsync($"/api/characters/{id}/export.md")).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, renderer.Calls);
+    }
+
+    [Theory]
+    [InlineData("Grethe Vogel", "grethe-vogel.md")]
+    [InlineData("../../x\"; \r\n", "x.md")]
+    [InlineData("???", "character.md")]
+    [InlineData("", "character.md")]
+    public void FileName_IsReducedToSlugCharacters_WithAFixedFallback(string name, string expected) =>
+        Assert.Equal(expected, CharacterExportEndpoints.FileName(name, "md"));
+
+    [Fact]
+    public async Task ExportMd_HostileName_YieldsSanitisedFilename_AndNoHeaderInjection()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-hostile");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character("../../x\"; \r\n"));
+
+        var response = await client.GetAsync($"/api/characters/{id}/export.md");
+
+        Assert.Equal("x.md", response.Content.Headers.ContentDisposition!.FileName);
+        Assert.False(response.Headers.Contains("Injected"));
+        var md = await response.Content.ReadAsStringAsync();
+        Assert.StartsWith("# ../../x\"; ", md); // the name is one line; a newline cannot start a new block
+    }
+
+    // ---- export.pdf (fake renderer) -------------------------------------------------------
+
+    [Fact]
+    public async Task ExportPdf_ReturnsPdfAttachment_AndHandsTheRendererTheCharacterIdAndSessionCookie()
+    {
+        var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
+        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
+        var (client, userId, db) = await SignInAsync(factory, "exp-pdf");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character("Grethe Vogel"));
+
+        var response = await client.GetAsync($"/api/characters/{id}/export.pdf");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("grethe-vogel.pdf", response.Content.Headers.ContentDisposition!.FileName);
+        Assert.Equal(FakePdf, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(id, renderer.LastId);
+        Assert.NotNull(renderer.LastCookie);
+        Assert.StartsWith(".AspNetCore.Session", renderer.LastCookie!.Value.Key);
+    }
+
+    [Fact]
+    public async Task ExportPdf_RendererFailure_Is503PdfUnavailable_WhileMarkdownStillWorks()
+    {
+        var renderer = new FakePdfRenderer(PdfOutcome.Fail("no chromium"));
+        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
+        var (client, userId, db) = await SignInAsync(factory, "exp-503");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+
+        var pdf = await client.GetAsync($"/api/characters/{id}/export.pdf");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, pdf.StatusCode);
+        var envelope = await pdf.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pdf_unavailable", envelope.GetProperty("code").GetString());
+        Assert.Contains("Markdown", envelope.GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/characters/{id}/export.md")).StatusCode);
+    }
+
+    // ---- ownership / auth / routing -------------------------------------------------------
+
+    [Theory]
+    [InlineData("statblock")]
+    [InlineData("export.md")]
+    [InlineData("export.pdf")]
+    public async Task AnotherUsersCharacter_Is404_OnEveryExportRoute(string route)
+    {
+        var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
+        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
+        var (_, ownerId, db) = await SignInAsync(factory, $"exp-owner-{route}");
+        var id = await InsertAsync(db, ownerId, ExportFixtures.Character());
+        var (intruder, _, _) = await SignInAsync(factory, $"exp-intruder-{route}");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await intruder.GetAsync($"/api/characters/{id}/{route}")).StatusCode);
+        Assert.Equal(0, renderer.Calls);
+    }
+
+    [Theory]
+    [InlineData("statblock")]
+    [InlineData("export.md")]
+    [InlineData("export.pdf")]
+    public async Task Unauthenticated_Is401_OnEveryExportRoute(string route)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"/api/characters/{Guid.NewGuid()}/{route}")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("statblock")]
+    [InlineData("export.md")]
+    [InlineData("export.pdf")]
+    public async Task UnknownAndMalformedIds_Are404(string route)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, _, _) = await SignInAsync(factory, $"exp-404-{route}");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/characters/{Guid.NewGuid()}/{route}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/characters/abc/{route}")).StatusCode);
+    }
+
+    // ---- static hosting -------------------------------------------------------------------
+
+    [Fact]
+    public async Task SpaDeepLink_ServesIndexHtml_ButUnknownApiPathStaysA404NotIndexHtml()
+    {
+        var spa = Directory.CreateTempSubdirectory("wfrp-spa-");
+        File.WriteAllText(Path.Combine(spa.FullName, "index.html"), "<!doctype html><title>SPA-INDEX</title>");
+        try
+        {
+            await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+            await using var factory = baseFactory.WithWebHostBuilder(b =>
+                b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Spa:Directory"] = spa.FullName })));
+            var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+            var deepLink = await client.GetAsync($"/characters/{Guid.NewGuid()}/print");
+            Assert.Equal(HttpStatusCode.OK, deepLink.StatusCode);
+            Assert.Contains("SPA-INDEX", await deepLink.Content.ReadAsStringAsync());
+
+            var root = await client.GetAsync("/");
+            Assert.Contains("SPA-INDEX", await root.Content.ReadAsStringAsync());
+
+            var api = await client.GetAsync("/api/nope");
+            Assert.Equal(HttpStatusCode.NotFound, api.StatusCode);
+            Assert.DoesNotContain("SPA-INDEX", await api.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            spa.Delete(recursive: true);
+        }
+    }
+
+    // ---- AD-10: the filter-ignoring seam is centralised -----------------------------------
+
+    [Fact]
+    public void Handlers_NeverTouchIgnoreQueryFilters_TheResolverOwnsIt()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            RulesDbArtifact.RepoRoot, "src", "WFRP.Api", "Endpoints", "Characters", "CharacterExportEndpoints.cs"));
+        Assert.DoesNotContain("IgnoreQueryFilters", source);
+    }
+}
+
+internal static class ExportFixtures
+{
+    /// <summary>Built only from slugs in the real seed: concealment/rover/buckler/leather-jack/rags/magic-dart/the-beast-within.</summary>
+    public static JsonObject Character(string name = "Grethe Vogel") => JsonNode.Parse($$$"""
+        {
+          "schemaVersion": 2, "name": {{{JsonSerializer.Serialize(name)}}}, "kind": "pc", "race": "human", "sex": "female",
+          "books": ["WFRPCore"],
+          "baseCharacteristics": {"WS":31,"BS":28,"S":30,"T":34,"Ag":33,"Int":29,"WP":31,"Fel":27,"A":1,"W":12,"M":4,"Mag":0,"IP":0,"FP":2},
+          "advances": {"WS":10,"Ag":5,"W":2},
+          "careerHistory": [{"careerSlug":"outlaw","completed":false,"advancesTaken":{}}],
+          "freeAdvance": null,
+          "skills": [{"skillSlug":"concealment","spec":null,"mastery":10,"source":"career:outlaw"}],
+          "talents": [{"talentSlug":"rover","times":1,"source":"career:outlaw"}],
+          "equipment": {
+            "weapons": [{"weaponSlug":"buckler","craftsmanship":"Common","equipped":true}],
+            "armour": [{"armourSlug":"leather-jack","craftsmanship":"Common"}],
+            "trappings": [{"trappingSlug":"rags","quantity":1}],
+            "money": {"gc":3,"s":12,"p":4}
+          },
+          "spells": [], "vampire": null, "insanities": [], "injuries": [],
+          "state": {"wounds":12,"insanity":0,"fate":2,"fortune":2},
+          "xp": {"total":400,"spent":300}, "notes": "", "shallyaMercyUsed": false
+        }
+        """)!.AsObject();
+
+    public static JsonObject Caster()
+    {
+        var doc = Character();
+        doc["spells"] = JsonNode.Parse("""[{"spellSlug":"magic-dart"},{"spellSlug":"sleep"}]""");
+        doc["insanities"] = JsonNode.Parse("""[{"insanitySlug":"the-beast-within","gainedFrom":"Saw the Ruinous Powers"}]""");
+        doc["equipment"]!["trappings"] = JsonNode.Parse("""[{"trappingSlug":"rags","quantity":2}]""");
+        doc["equipment"]!["money"] = JsonNode.Parse("""{"gc":3,"s":5,"p":0}""");
+        return doc;
+    }
+
+    private static readonly string[] TextProperties =
+    [
+        "name", "description", "characteristic", "specialisation", "damageFormula", "range", "reload",
+        "type", "locationsCovered", "castingTime", "target", "duration", "ingredient", "gainedFrom",
+    ];
+
+    /// <summary>The drift guard: every name, description and value in the projection shows up in the
+    /// Markdown. Numbers are checked in the form the writer prints them.</summary>
+    public static void AssertMarkdownCarriesProjection(JsonElement projection, string markdown)
+    {
+        void Walk(JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    foreach (var p in e.EnumerateObject())
+                    {
+                        if (p.Value.ValueKind == JsonValueKind.String && TextProperties.Contains(p.Name) && p.Value.GetString()!.Length > 0)
+                        {
+                            Assert.True(markdown.Contains(p.Value.GetString()!), $"Markdown is missing {p.Name}='{p.Value.GetString()}'");
+                        }
+                        else if (p.Name == "effectiveValue" && p.Value.ValueKind == JsonValueKind.Number)
+                        {
+                            Assert.Contains($"{p.Value.GetInt32()}%", markdown);
+                        }
+                        else if (p.Name == "castingNumber" && p.Value.ValueKind == JsonValueKind.Number)
+                        {
+                            Assert.Contains($"CN {p.Value.GetInt32()}", markdown);
+                        }
+                        else if (p.Name == "money")
+                        {
+                            Assert.Contains($"{p.Value.GetProperty("gc").GetInt32()} gc, {p.Value.GetProperty("s").GetInt32()} s, {p.Value.GetProperty("p").GetInt32()} p", markdown);
+                        }
+
+                        Walk(p.Value);
+                    }
+
+                    break;
+                case JsonValueKind.Array:
+                    foreach (var item in e.EnumerateArray())
+                    {
+                        Walk(item);
+                    }
+
+                    break;
+            }
+        }
+
+        Walk(projection);
+    }
+}

@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { characterStatBlockToData } from '../../src/features/character-builder/characterStatBlockAdapter';
+import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
+
+describe('characterStatBlockToData', () => {
+  it('passes the server-derived profile through untouched (no client arithmetic)', () => {
+    const data = characterStatBlockToData(casterStatBlock());
+
+    expect(data.mainProfile.ws).toBe(41);
+    expect(data.mainProfile.ag).toBe(38);
+    expect(data.secondaryProfile.sb).toBe(3);
+    expect(data.skills[0]).toMatchObject({ slug: 'concealment', mastery: '+10%', effectiveValue: 48, characteristic: 'Ag' });
+  });
+
+  it('keeps a characteristic the character does not possess null, and its skill value absent, never 0', () => {
+    const base = casterStatBlock();
+    const data = characterStatBlockToData({
+      ...base,
+      characteristics: { ...base.characteristics, int: null, mag: null },
+      skills: [{ ...base.skills[0], effectiveValue: null, mastery: 0 }],
+    });
+
+    expect(data.mainProfile.int).toBeNull();
+    expect(data.secondaryProfile.mag).toBeNull();
+    expect(data.skills[0].effectiveValue).toBeUndefined();
+    expect(data.skills[0].mastery).toBeUndefined();
+  });
+
+  it('carries descriptions, talent counts and the disabled-book flag', () => {
+    const data = characterStatBlockToData(casterStatBlock());
+
+    expect(data.talents[0]).toMatchObject({ name: 'Rover ×2', description: 'At home in the wild.' });
+    expect(data.talents[1]).toMatchObject({ slug: 'focussed-strike', disabledBookCode: 'NDM' });
+    expect(data.talents[0].disabledBookCode).toBeUndefined();
+  });
+
+  it('maps weapons with qualities and craftsmanship, and armour with a composed description', () => {
+    const data = characterStatBlockToData(casterStatBlock());
+
+    expect(data.weapons[0]).toMatchObject({
+      name: 'Buckler (Best)', damage: 'SB-4', description: 'Defensive: Parries well.',
+    });
+    expect(data.weapons[0].qualities).toEqual([{ name: 'Defensive', description: 'Parries well.' }]);
+    expect(data.armour[0].description).toBe('Light. Covers Body, Arms. Armour Points 1');
+  });
+
+  it('maps the four saved-character sections', () => {
+    const data = characterStatBlockToData(casterStatBlock());
+
+    expect(data.spells).toHaveLength(2);
+    expect(data.spells![0].details).toBe('CN 6 · Casting time Half action · Ingredient A small dart (+1)');
+    expect(data.insanities![0]).toMatchObject({ name: 'The Beast Within', details: 'Gained from: Saw the Ruinous Powers' });
+    expect(data.trappings).toEqual([
+      { slug: 'rags', name: 'Rags', quantity: 2 },
+      { slug: 'rope', name: 'Rope', quantity: 1 },
+    ]);
+    expect(data.money).toEqual({ gc: 3, s: 5, p: 0 });
+  });
+
+  it('gives every row a unique id even when a slug repeats (two specialisations, two identical daggers)', () => {
+    const base = casterStatBlock();
+    const data = characterStatBlockToData({
+      ...base,
+      skills: [
+        { ...base.skills[0], slug: 'academic-knowledge', specialisation: 'History' },
+        { ...base.skills[0], slug: 'academic-knowledge', specialisation: 'Law' },
+      ],
+    });
+
+    expect(data.skills.map((s) => s.slug)).toEqual(['academic-knowledge', 'academic-knowledge-2']);
+  });
+});

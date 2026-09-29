@@ -9,7 +9,7 @@ namespace WFRP.Api.Tests.Infrastructure;
 /// Points the real app at the shared Testcontainers Postgres instance and enables the
 /// Testing-only `/__test/simulate-login` seam in place of a real Google/Discord round-trip.
 /// </summary>
-public class ApiFactory(string connectionString, string? buildId = null) : WebApplicationFactory<Program>
+public class ApiFactory(string connectionString, string? buildId = null, IReadOnlyDictionary<string, string?>? extraConfig = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,6 +22,10 @@ public class ApiFactory(string connectionString, string? buildId = null) : WebAp
                 ["Rules:DatabasePath"] = RulesDbArtifact.Path,
                 ["Rules:BuildId"] = buildId ?? "test-build"
             });
+            if (extraConfig is not null)
+            {
+                config.AddInMemoryCollection(extraConfig);
+            }
         });
     }
 

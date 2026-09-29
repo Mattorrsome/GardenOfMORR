@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
 import { EMPTY_CHARACTER_DRAFT } from '../../src/features/character-builder/characterDraftAdapter';
+import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -59,6 +60,7 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     const existingId = 'existing-pc-id';
     stubFetch({
       '/api/settings/books': [],
+      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
       [`/api/characters/${existingId}`]: {
         id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument(),
         createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
@@ -96,6 +98,7 @@ describe('CharacterBuilder -- advancement panel', () => {
         xpCost: 100, requiresGmApproval: false, isSpecialTraining: false, trappingsIncomplete: false,
       },
       '/api/auth/antiforgery-token': { token: 'test-token' },
+      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
       [`/api/characters/${existingId}`]: {
         id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: startingDocument,
         createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
@@ -137,6 +140,9 @@ describe('CharacterBuilder -- advancement panel', () => {
         if (url.includes('/api/settings/books')) {
           return { ok: true, status: 200, json: async () => [] };
         }
+        if (url.includes('/statblock')) {
+          return { ok: true, status: 200, json: async () => casterStatBlock() };
+        }
         return {
           ok: true, status: 200,
           json: async () => ({
@@ -154,5 +160,64 @@ describe('CharacterBuilder -- advancement panel', () => {
     await user.click(screen.getByRole('button', { name: 'Buy' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/advance scheme allows WS/);
+  });
+});
+
+describe('CharacterBuilder -- post-save preview reads the /statblock projection', () => {
+  const existingId = 'existing-pc-id';
+  const savedCharacter = (document = validCharacterDocument()) => ({
+    id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document,
+    createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+  });
+
+  it('renders the enriched projection (descriptions, spells, money), not a title-cased slug', async () => {
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
+      [`/api/characters/${existingId}`]: savedCharacter(),
+    });
+
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
+
+    expect(await screen.findByRole('button', { name: 'Magic Dart' })).toBeInTheDocument();
+    expect(screen.getByText('Hide yourself or an object.')).toBeInTheDocument();
+    expect(screen.getByText('Money:').parentElement).toHaveTextContent('Money: 3 gc, 5 s, 0 p');
+    expect(calls.some((c) => c.url === `/api/characters/${existingId}/statblock`)).toBe(true);
+  });
+
+  it('offers Export Markdown, Export PDF and a print view for the saved character', async () => {
+    stubFetch({
+      '/api/settings/books': [],
+      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
+      [`/api/characters/${existingId}`]: savedCharacter(),
+    });
+
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
+
+    expect(await screen.findByRole('link', { name: 'Export Markdown' })).toHaveAttribute('href', `/api/characters/${existingId}/export.md`);
+    expect(screen.getByRole('link', { name: 'Export PDF' })).toHaveAttribute('href', `/api/characters/${existingId}/export.pdf`);
+    expect(screen.getByRole('link', { name: 'Print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+  });
+
+  it('refetches the projection after a purchase so the preview follows the document', async () => {
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 'test-token' },
+      [`/api/characters/${existingId}/advance`]: {
+        character: savedCharacter(validCharacterDocument({ xp: { total: 400, spent: 350 } })),
+        xpCost: 50, requiresGmApproval: false, isSpecialTraining: false, trappingsIncomplete: false,
+      },
+      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
+      [`/api/characters/${existingId}`]: savedCharacter(),
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
+    await screen.findByRole('button', { name: 'Magic Dart' });
+    const before = calls.filter((c) => c.url.endsWith('/statblock')).length;
+
+    await user.click(screen.getByRole('button', { name: 'Buy' }));
+
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/statblock')).length).toBeGreaterThan(before));
   });
 });

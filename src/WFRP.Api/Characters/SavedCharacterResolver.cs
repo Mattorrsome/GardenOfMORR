@@ -1,0 +1,68 @@
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Data.Rules;
+using WFRP.Api.Data.Rules.Entities;
+
+namespace WFRP.Api.Characters;
+
+/// <summary>The rules rows a saved document points at, by slug. A slug absent from a dictionary no
+/// longer resolves (a row retired after a redeploy) -- the caller decides how to degrade.</summary>
+public sealed record ResolvedRules(
+    IReadOnlyDictionary<string, Skill> Skills,
+    IReadOnlyDictionary<string, Talent> Talents,
+    IReadOnlyDictionary<string, Weapon> Weapons,
+    IReadOnlyDictionary<string, Armour> Armour,
+    IReadOnlyDictionary<string, Trapping> Trappings,
+    IReadOnlyDictionary<string, Spell> Spells,
+    IReadOnlyDictionary<string, Insanity> Insanities);
+
+/// <summary>
+/// AD-10: the ONE place a saved character's rules rows are read for display. A saved character
+/// resolves its content regardless of the caller's current book selection (§2.6), so every query
+/// here ignores the book filter -- centralised beside <see cref="CharacterReferenceValidator"/>
+/// (the write-side precedent) so no character handler ever touches <c>IgnoreQueryFilters()</c>
+/// itself. Rows carry their <c>SourceBook</c> so the caller can flag a disabled book inline
+/// instead of silently dropping the entry.
+/// </summary>
+public static class SavedCharacterResolver
+{
+    public static async Task<ResolvedRules> ResolveAsync(RulesDbContext db, JsonObject document, CancellationToken ct = default)
+    {
+        var equipment = document["equipment"] as JsonObject;
+
+        var skills = Slugs(document, "skills", "skillSlug");
+        var talents = Slugs(document, "talents", "talentSlug");
+        var weapons = Slugs(equipment, "weapons", "weaponSlug");
+        var armour = Slugs(equipment, "armour", "armourSlug");
+        var trappings = Slugs(equipment, "trappings", "trappingSlug");
+        var spells = Slugs(document, "spells", "spellSlug");
+        var insanities = Slugs(document, "insanities", "insanitySlug");
+
+        return new ResolvedRules(
+            await Load(skills, s => db.Skills.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(talents, s => db.Talents.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(weapons, s => db.Weapons.IgnoreQueryFilters().Include(x => x.SourceBook)
+                .Include(x => x.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
+                .Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(armour, s => db.Armour.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(trappings, s => db.Trappings.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(spells, s => db.Spells.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(insanities, s => db.Insanities.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct));
+    }
+
+    private static async Task<Dictionary<string, T>> Load<T>(
+        List<string> slugs, Func<List<string>, IQueryable<T>> query, Func<T, string> slugOf, CancellationToken ct)
+    {
+        if (slugs.Count == 0)
+        {
+            return [];
+        }
+
+        return (await query(slugs).ToListAsync(ct)).ToDictionary(slugOf, StringComparer.Ordinal);
+    }
+
+    private static List<string> Slugs(JsonObject? container, string array, string property) =>
+        container?[array] is JsonArray items
+            ? [.. items.OfType<JsonObject>().Select(i => i[property]?.GetValue<string>()).OfType<string>().Distinct()]
+            : [];
+}

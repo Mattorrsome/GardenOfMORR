@@ -7,6 +7,7 @@ import { CareerDetail } from './features/careers/CareerDetail';
 import { CareerList } from './features/careers/CareerList';
 import { CharacterBuilder } from './features/character-builder/CharacterBuilder';
 import { CharacterBuilderStart } from './features/character-builder/CharacterBuilderStart';
+import { CharacterPrint } from './features/character-builder/CharacterPrint';
 import { NpcMakerBuilder } from './features/npc-maker/NpcMakerBuilder';
 import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
@@ -104,13 +105,14 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <GoShortcuts />
-        <main className="min-h-screen bg-parchment p-6">
+        <main className="min-h-screen bg-parchment p-6 print:min-h-0 print:bg-white print:p-0">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/npcs/new" element={<NpcMakerStart />} />
             <Route path="/npcs/:id" element={<NpcMakerBuilder />} />
             <Route path="/characters/new" element={<CharacterBuilderStart />} />
             <Route path="/characters/:id" element={<CharacterBuilder />} />
+            <Route path="/characters/:id/print" element={<CharacterPrint />} />
             <Route path="/bestiary" element={<BestiaryList />} />
             <Route path="/bestiary/:slug" element={<BestiaryDetail />} />
             <Route path="/careers" element={<CareerList />} />

@@ -559,6 +559,8 @@ public static class CharacterEndpoints
                     "Two Shallyan prayers cure Insanity Points, but their spell slugs are not yet " +
                     "identified in the magic seed -- not offerable until that content is ingested.")));
         });
+
+        group.MapCharacterExportEndpoints();
     }
 
     /// <summary>
@@ -975,7 +977,7 @@ public static class CharacterEndpoints
     /// index into (<c>state.insanity</c>, <c>insanities[].insanitySlug</c>, ...) rather than the
     /// wire DTO. Never persisted -- these endpoints never call <c>SaveChangesAsync</c>.
     /// </summary>
-    private static JsonObject MigratedDocument(CharacterDocument row)
+    internal static JsonObject MigratedDocument(CharacterDocument row)
     {
         var document = JsonNode.Parse(row.Document)!;
         if (row.SchemaVersion < CharacterSchemaValidator.CurrentVersion)
@@ -1065,6 +1067,6 @@ public static class CharacterEndpoints
         }
     }
 
-    private static bool TryGetUserId(HttpContext ctx, out Guid userId) =>
+    internal static bool TryGetUserId(HttpContext ctx, out Guid userId) =>
         Guid.TryParse(ctx.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId);
 }

@@ -81,6 +81,26 @@ export interface EnrichedSpecialRule extends DisabledBookFlag {
   description: string;
 }
 
+/** A spell or insanity: a disclosable row. `details` is the pre-joined facts line shown under the description. */
+export interface EnrichedDetailEntry extends DisabledBookFlag {
+  slug: string;
+  name: string;
+  description: string;
+  details?: string;
+}
+
+export interface EnrichedTrapping extends DisabledBookFlag {
+  slug: string;
+  name: string;
+  quantity: number;
+}
+
+export interface Money {
+  gc: number;
+  s: number;
+  p: number;
+}
+
 export interface StatBlockData {
   slug: string;
   name: string;
@@ -92,4 +112,11 @@ export interface StatBlockData {
   armour: EnrichedArmour[];
   armourPoints?: string;
   weapons: EnrichedWeapon[];
+
+  // Saved-character sections (story 24). Optional so bestiary and combatant callers render unchanged.
+  spells?: EnrichedDetailEntry[];
+  trappings?: EnrichedTrapping[];
+  /** Printed as stored in the three denominations, even when all zero -- no carry or conversion. */
+  money?: Money;
+  insanities?: EnrichedDetailEntry[];
 }

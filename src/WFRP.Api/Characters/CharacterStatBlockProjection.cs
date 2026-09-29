@@ -1,0 +1,184 @@
+using System.Text.Json.Nodes;
+using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Api.Filtering;
+using WFRP.Rules.Derived;
+
+namespace WFRP.Api.Characters;
+
+// Field names/shapes match StatBlockDetailDto's wherever a field means the same thing (skill,
+// talent, weapon, quality); `DisabledBookCode` is the only addition (AD-10's inline flag).
+public sealed record CharacterSkillDto(
+    string Slug, string Name, string? Specialisation, string Characteristic, int Mastery,
+    int? EffectiveValue, string Description, string? DisabledBookCode);
+
+public sealed record CharacterTalentDto(
+    string Slug, string Name, int Times, string Description, string? DisabledBookCode);
+
+public sealed record CharacterWeaponDto(
+    string Slug, string Name, string Class, string DamageFormula, string? Range, string? Reload,
+    bool TwoHanded, string Craftsmanship, bool Equipped,
+    IReadOnlyList<WeaponQualityDto> Qualities, string? DisabledBookCode);
+
+public sealed record CharacterArmourDto(
+    string Slug, string Name, string Type, string LocationsCovered, int? ArmourPoints,
+    string Craftsmanship, string? DisabledBookCode);
+
+public sealed record CharacterSpellDto(
+    string Slug, string Name, int? CastingNumber, string? CastingTime, string? Range, string? Target,
+    string? Duration, string? Ingredient, int? IngredientBonus, string Description, string? DisabledBookCode);
+
+public sealed record CharacterTrappingDto(string Slug, string Name, int Quantity, string? DisabledBookCode);
+
+public sealed record CharacterInsanityDto(
+    string Slug, string Name, string Description, string? GainedFrom, string? DisabledBookCode);
+
+public sealed record CharacterMoneyDto(int Gc, int S, int P);
+
+public sealed record CharacterStatBlockDto(
+    Guid Id, string Name, CharacteristicsDto Characteristics,
+    IReadOnlyList<CharacterSkillDto> Skills,
+    IReadOnlyList<CharacterTalentDto> Talents,
+    IReadOnlyList<CharacterWeaponDto> Weapons,
+    IReadOnlyList<CharacterArmourDto> Armour,
+    IReadOnlyList<CharacterSpellDto> Spells,
+    IReadOnlyList<CharacterTrappingDto> Trappings,
+    CharacterMoneyDto Money,
+    IReadOnlyList<CharacterInsanityDto> Insanities);
+
+/// <summary>
+/// The enriched projection of a saved <c>character.v2</c> document: the one shape the builder
+/// preview, the print route and <c>export.md</c> all read (AD-12). **Assembled here, never
+/// calculated here** (AD-13): every derived value is a <c>WFRP.Rules.Derived.Characteristics</c>
+/// call, and a characteristic that is null on the document stays null (AD-14). A slug that no
+/// longer resolves keeps its entry with a title-cased name and no description, and is logged --
+/// never dropped, never a 500.
+/// </summary>
+public static class CharacterStatBlockProjection
+{
+    public static CharacterStatBlockDto Build(
+        Guid id, string name, JsonObject document, ResolvedRules rules, IBookFilter books, ILogger log)
+    {
+        var baseValues = document["baseCharacteristics"] as JsonObject;
+        var advances = document["advances"] as JsonObject;
+        var equipment = document["equipment"] as JsonObject;
+
+        int? Current(string key) =>
+            baseValues?[key] is JsonValue b && b.TryGetValue<int>(out var start)
+                ? Characteristics.CurrentCharacteristic(start, advances?[key]?.GetValue<int>() ?? 0)
+                : null;
+
+        string? Disabled(string bookCode) =>
+            books.IsUnrestricted || books.BookCodes.Contains(bookCode) ? null : bookCode;
+
+        T? Resolve<T>(IReadOnlyDictionary<string, T> rows, string kind, string slug) where T : class
+        {
+            if (rows.TryGetValue(slug, out var row))
+            {
+                return row;
+            }
+
+            log.LogWarning("Saved character {CharacterId} references {Kind} '{Slug}' which no longer resolves", id, kind, slug);
+            return null;
+        }
+
+        var strength = Current("S");
+        var toughness = Current("T");
+        var characteristics = new CharacteristicsDto(
+            Current("WS"), Current("BS"), strength, toughness, Current("Ag"), Current("Int"), Current("WP"), Current("Fel"),
+            Current("A"), Current("W"),
+            strength is int s ? Characteristics.StrengthBonus(s) : null,
+            toughness is int t ? Characteristics.ToughnessBonus(t) : null,
+            Current("M"), Current("Mag"), Current("IP"), Current("FP"));
+
+        var skills = Items(document, "skills").Select(i =>
+        {
+            var slug = Str(i, "skillSlug")!;
+            var mastery = i["mastery"]?.GetValue<int>() ?? 0;
+            var row = Resolve(rules.Skills, "skill", slug);
+            return new CharacterSkillDto(
+                slug, row?.Name ?? TitleCase(slug), Str(i, "spec"), row?.Characteristic ?? "", mastery,
+                row is not null && Current(row.Characteristic) is int value
+                    ? Characteristics.EffectiveSkillValue(value, mastery)
+                    : null,
+                row?.Description ?? "", row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var talents = Items(document, "talents").Select(i =>
+        {
+            var slug = Str(i, "talentSlug")!;
+            var row = Resolve(rules.Talents, "talent", slug);
+            return new CharacterTalentDto(
+                slug, row?.Name ?? TitleCase(slug), i["times"]?.GetValue<int>() ?? 1, row?.Description ?? "",
+                row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var weapons = Items(equipment, "weapons").Select(i =>
+        {
+            var slug = Str(i, "weaponSlug")!;
+            var row = Resolve(rules.Weapons, "weapon", slug);
+            return new CharacterWeaponDto(
+                slug, row?.Name ?? TitleCase(slug), row?.Class ?? "", row?.DamageFormula ?? "", row?.Range, row?.Reload,
+                row?.TwoHanded ?? false, Str(i, "craftsmanship") ?? "Common", i["equipped"]?.GetValue<bool>() ?? false,
+                row is null
+                    ? []
+                    : [.. row.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)],
+                row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var armour = Items(equipment, "armour").Select(i =>
+        {
+            var slug = Str(i, "armourSlug")!;
+            var row = Resolve(rules.Armour, "armour", slug);
+            return new CharacterArmourDto(
+                slug, row?.Name ?? TitleCase(slug), row?.Type ?? "", row?.LocationsCovered ?? "", row?.ArmourPoints,
+                Str(i, "craftsmanship") ?? "Common", row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var spells = Items(document, "spells").Select(i =>
+        {
+            var slug = Str(i, "spellSlug")!;
+            var row = Resolve(rules.Spells, "spell", slug);
+            return new CharacterSpellDto(
+                slug, row?.Name ?? TitleCase(slug), row?.CastingNumber, row?.CastingTime, row?.Range, row?.Target,
+                row?.Duration, row?.Ingredient, row?.IngredientBonus, row?.Description ?? "",
+                row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var trappings = Items(equipment, "trappings").Select(i =>
+        {
+            var slug = Str(i, "trappingSlug")!;
+            var row = Resolve(rules.Trappings, "trapping", slug);
+            return new CharacterTrappingDto(
+                slug, row?.Name ?? TitleCase(slug), i["quantity"]?.GetValue<int>() ?? 1,
+                row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var insanities = Items(document, "insanities").Select(i =>
+        {
+            var slug = Str(i, "insanitySlug")!;
+            var row = Resolve(rules.Insanities, "insanity", slug);
+            return new CharacterInsanityDto(
+                slug, row?.Name ?? TitleCase(slug), row?.Description ?? "", Str(i, "gainedFrom"),
+                row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
+        var money = equipment?["money"] as JsonObject;
+        return new CharacterStatBlockDto(
+            id, name, characteristics, skills, talents, weapons, armour, spells, trappings,
+            new CharacterMoneyDto(
+                money?["gc"]?.GetValue<int>() ?? 0, money?["s"]?.GetValue<int>() ?? 0, money?["p"]?.GetValue<int>() ?? 0),
+            insanities);
+    }
+
+    /// <summary>`slug-case` to `Title Case` -- same convention the client's draft adapters use for a
+    /// slug with no row behind it.</summary>
+    internal static string TitleCase(string slug) =>
+        string.Join(' ', slug.Split('-', StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+
+    private static IEnumerable<JsonObject> Items(JsonObject? container, string array) =>
+        container?[array] is JsonArray items ? items.OfType<JsonObject>() : [];
+
+    private static string? Str(JsonObject o, string key) =>
+        o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+}

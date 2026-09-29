@@ -338,3 +338,93 @@ export const npcDraftSchema = z.object({
   vampire: npcVampireSchema.nullable(),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;
+
+// ---- Character export (story 24, CAP-11) --------------------------------------------------
+// `GET /api/characters/{id}/statblock`: the ONE enriched projection of a saved character. The
+// builder's post-save preview, the print route and `export.md` all read this shape. Characteristics
+// reuse the corpus schema (null stays null, AD-14); `disabledBookCode` drives the stat block's
+// existing inline "from a disabled book" flag.
+
+const disabledBook = z.string().nullable();
+
+export const characterStatBlockSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  characteristics: characteristicsSchema,
+  skills: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      specialisation: z.string().nullable(),
+      characteristic: z.string(),
+      mastery: z.number(),
+      effectiveValue: z.number().nullable(),
+      description: z.string(),
+      disabledBookCode: disabledBook,
+    }),
+  ),
+  talents: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      times: z.number(),
+      description: z.string(),
+      disabledBookCode: disabledBook,
+    }),
+  ),
+  weapons: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      class: z.string(),
+      damageFormula: z.string(),
+      range: z.string().nullable(),
+      reload: z.string().nullable(),
+      twoHanded: z.boolean(),
+      craftsmanship: z.string(),
+      equipped: z.boolean(),
+      qualities: z.array(weaponQualitySchema),
+      disabledBookCode: disabledBook,
+    }),
+  ),
+  armour: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      type: z.string(),
+      locationsCovered: z.string(),
+      armourPoints: z.number().nullable(),
+      craftsmanship: z.string(),
+      disabledBookCode: disabledBook,
+    }),
+  ),
+  spells: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      castingNumber: z.number().nullable(),
+      castingTime: z.string().nullable(),
+      range: z.string().nullable(),
+      target: z.string().nullable(),
+      duration: z.string().nullable(),
+      ingredient: z.string().nullable(),
+      ingredientBonus: z.number().nullable(),
+      description: z.string(),
+      disabledBookCode: disabledBook,
+    }),
+  ),
+  trappings: z.array(
+    z.object({ slug: z.string(), name: z.string(), quantity: z.number(), disabledBookCode: disabledBook }),
+  ),
+  money: z.object({ gc: z.number(), s: z.number(), p: z.number() }),
+  insanities: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      description: z.string(),
+      gainedFrom: z.string().nullable(),
+      disabledBookCode: disabledBook,
+    }),
+  ),
+});
+export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;

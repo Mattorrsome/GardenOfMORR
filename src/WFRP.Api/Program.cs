@@ -14,7 +14,9 @@ using WFRP.Api.Endpoints.Characters;
 using WFRP.Api.Endpoints.Npcs;
 using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Settings;
+using WFRP.Api.Export;
 using WFRP.Api.Filtering;
+using Microsoft.Extensions.FileProviders;
 
 // §2.3/AD-6: the migration chain's registration point. One call per new version; the chain
 // runner (CharacterMigrations) stays generic and knows nothing about any one version's shape.
@@ -122,6 +124,10 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 
+// CAP-11: one lazily launched Chromium for export.pdf, disposed with the host.
+builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection("Export"));
+builder.Services.AddSingleton<IPdfRenderer, PdfRenderer>();
+
 var app = builder.Build();
 
 var rulesDbPath = RulesDbPath(app.Services);
@@ -147,6 +153,20 @@ app.MapRulesEndpoints();
 app.MapCharacterEndpoints();
 app.MapCharacterGenerationEndpoints();
 app.MapNpcGenerationEndpoints();
+
+// Static hosting of the built SPA (the spine's single-service runtime). After every endpoint, so it
+// changes no existing route; the fallback serves index.html for deep links like
+// /characters/:id/print but never for /api/*, where an unknown path stays a plain 404. Paths with a file
+// extension are excluded too: a matched fallback endpoint makes UseStaticFiles step aside, so it must
+// not match the real assets (and a missing asset should 404, not return index.html).
+var spaDirectory = app.Configuration["Spa:Directory"] ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+if (Directory.Exists(spaDirectory))
+{
+    var spaFiles = new PhysicalFileProvider(spaDirectory);
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = spaFiles });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = spaFiles });
+    app.MapFallbackToFile("{**path:regex(^(?!api(/|$))[^.]*$)}", "index.html", new StaticFileOptions { FileProvider = spaFiles });
+}
 
 // Test-only seam: simulates a provider handing back a verified (Provider, ProviderSubjectId)
 // without a real Google/Discord round-trip. Never mapped outside the "Testing" environment.

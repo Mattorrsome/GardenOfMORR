@@ -173,6 +173,8 @@ export function StatBlock({ data }: StatBlockProps) {
     ...data.specialRules.map((r) => r.slug),
     ...data.armour.filter((a) => a.description).map((a) => a.slug),
     ...data.weapons.map((w) => w.slug),
+    ...(data.spells ?? []).filter((s) => s.description).map((s) => s.slug),
+    ...(data.insanities ?? []).filter((i) => i.description).map((i) => i.slug),
   ];
   const allOpen = disclosableIds.length > 0 && disclosableIds.every((id) => openIds.has(id));
 
@@ -241,6 +243,31 @@ export function StatBlock({ data }: StatBlockProps) {
               .join(' · ');
           }}
         />
+        <LabelRow
+          label="Spells"
+          entries={data.spells ?? []}
+          openIds={openIds}
+          onToggle={toggle}
+          meta={(entry) => data.spells?.find((s) => s.slug === entry.slug)?.details}
+        />
+        <LabelRow
+          label="Insanities"
+          entries={data.insanities ?? []}
+          openIds={openIds}
+          onToggle={toggle}
+          meta={(entry) => data.insanities?.find((i) => i.slug === entry.slug)?.details}
+        />
+        <LabelRow
+          label="Trappings"
+          entries={(data.trappings ?? []).map((t) => ({ slug: t.slug, name: `${t.name} ×${t.quantity}`, disabledBookCode: t.disabledBookCode }))}
+          openIds={openIds}
+          onToggle={toggle}
+        />
+        {data.money ? (
+          <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
+            <b>Money:</b> {data.money.gc} gc, {data.money.s} s, {data.money.p} p
+          </div>
+        ) : null}
       </div>
     </section>
   );

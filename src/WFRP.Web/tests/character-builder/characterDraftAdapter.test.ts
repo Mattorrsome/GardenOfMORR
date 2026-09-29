@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterDraft } from '../../src/lib/schemas';
 import {
-  documentToStatBlockData,
   EMPTY_CHARACTER_DRAFT,
   toCharacterDocument,
   toStatBlockData,
@@ -97,38 +96,5 @@ describe('toCharacterDocument', () => {
     expect(doc.skills.some((s) => s.skillSlug === 'animal-care')).toBe(true);
     expect(doc.talents.some((t) => t.talentSlug === 'rover')).toBe(false);
     expect(doc.talents.some((t) => t.talentSlug === 'streetwise')).toBe(false);
-  });
-});
-
-describe('documentToStatBlockData', () => {
-  it('computes current values as base + advance, never coalescing a null base', () => {
-    const document = {
-      baseCharacteristics: { WS: 31, BS: 28, S: 30, T: 34, Ag: 33, Int: 29, WP: 31, Fel: 27, A: 1, W: 12, M: 4, Mag: 0, IP: 0, FP: 2 },
-      advances: { WS: 10, Ag: 5 },
-      skills: [{ skillSlug: 'concealment', specialisation: null, mastery: 10, source: 'career:outlaw' }],
-      talents: [{ talentSlug: 'rover', times: 1, source: 'career:outlaw' }],
-    };
-
-    const data = documentToStatBlockData(document, 'Grethe Vogel');
-
-    expect(data.mainProfile.ws).toBe(41); // 31 + 10
-    expect(data.mainProfile.ag).toBe(38); // 33 + 5
-    expect(data.mainProfile.bs).toBe(28); // no advance -- base only
-    expect(data.secondaryProfile.sb).toBe(3); // strength bonus of current S (30)
-    expect(data.skills[0]).toMatchObject({ slug: 'concealment', mastery: '+10%' });
-    expect(data.talents[0]).toMatchObject({ slug: 'rover', name: 'Rover' });
-  });
-
-  it('leaves a characteristic the character does not possess as null, never a fabricated 0', () => {
-    const document = {
-      baseCharacteristics: { WS: 31, BS: 28, S: 30, T: 34, Ag: 33, Int: 29, WP: 31, Fel: 27, A: 1, W: 12, M: 4, Mag: null, IP: 0, FP: 2 },
-      advances: {},
-      skills: [],
-      talents: [],
-    };
-
-    const data = documentToStatBlockData(document, 'Grethe Vogel');
-
-    expect(data.secondaryProfile.mag).toBeNull();
   });
 });
