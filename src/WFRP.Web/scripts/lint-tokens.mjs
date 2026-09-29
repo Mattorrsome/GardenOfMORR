@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Enforced gate: fails the build/test run if a hex literal, rgb(), or hsl()
 // value shows up anywhere outside src/styles/tokens.css. Tailwind's default
 // colour palette is wiped, so an unnamed colour has nowhere else to come
