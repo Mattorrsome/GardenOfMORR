@@ -821,8 +821,8 @@
     structure is needed.
 
     "Path from X to Y" is a shortest path over the exit edges and is the question a
-    player actually asks. Report honestly when no path exists - "No path from Rat
-    Catcher to Witch Hunter." is a fact about the game, not a failure message.
+    player actually asks. Report honestly when no path exists - "No path from Daemon
+    Slayer to Peasant." is a fact about the game, not a failure message.
 - id: "26"
   title: Roll endpoints
   description: >-
@@ -841,9 +841,10 @@
     padding rule story 19 settled.
 
     Rolling on an entry-less stub table (WFRPCore:11-1) or one with a null
-    DieExpression (9-2, 9-5) has no defined result - the spec flags it. Return a
-    conflict naming SupersededBy for a stub, and reject a roll against a null
-    DieExpression, rather than returning an empty result.
+    DieExpression (9-2, 9-5) has no defined result - the spec flags it. For a stub,
+    follow SupersededBy and roll the successor (response names requested and rolled
+    codes); reject a roll against a null DieExpression, rather than returning an
+    empty result.
 - id: "27"
   title: Encounter Runner
   description: >-
