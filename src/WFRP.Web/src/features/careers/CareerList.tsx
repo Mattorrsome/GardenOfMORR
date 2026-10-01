@@ -4,6 +4,7 @@ import { apiGet } from '../../lib/api-client';
 import { rulesListSchema, careerSummarySchema, type CareerSummary } from '../../lib/schemas';
 import { RulesListPage, type FacetSpec } from '../shared/RulesListPage';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { CareerGraphPanel } from './CareerGraphPanel';
 
 const listSchema = rulesListSchema(careerSummarySchema);
 
@@ -17,26 +18,29 @@ export function CareerList() {
   });
 
   return (
-    <RulesQueryBoundary query={query}>
-      {(data) => (
-        <RulesListPage
-          heading="Careers"
-          items={data.items}
-          booksExplicitlyEmpty={data.booksExplicitlyEmpty}
-          facets={facets}
-          columns={[
-            { header: 'Name', cell: (c: CareerSummary) => c.name },
-            { header: 'Type', cell: (c: CareerSummary) => c.type },
-            { header: 'Book', cell: (c: CareerSummary) => c.book },
-          ]}
-          rowHref={(c) => `/careers/${c.slug}`}
-          rowKey={(c) => c.slug}
-          noMatchesText="No careers match."
-          searchLabel="Search"
-          search={search}
-          onSearchChange={setSearch}
-        />
-      )}
-    </RulesQueryBoundary>
+    <>
+      <RulesQueryBoundary query={query}>
+        {(data) => (
+          <RulesListPage
+            heading="Careers"
+            items={data.items}
+            booksExplicitlyEmpty={data.booksExplicitlyEmpty}
+            facets={facets}
+            columns={[
+              { header: 'Name', cell: (c: CareerSummary) => c.name },
+              { header: 'Type', cell: (c: CareerSummary) => c.type },
+              { header: 'Book', cell: (c: CareerSummary) => c.book },
+            ]}
+            rowHref={(c) => `/careers/${c.slug}`}
+            rowKey={(c) => c.slug}
+            noMatchesText="No careers match."
+            searchLabel="Search"
+            search={search}
+            onSearchChange={setSearch}
+          />
+        )}
+      </RulesQueryBoundary>
+      <CareerGraphPanel />
+    </>
   );
 }

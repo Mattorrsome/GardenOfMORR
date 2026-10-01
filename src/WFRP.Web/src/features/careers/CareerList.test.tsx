@@ -9,10 +9,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** `body` answers the list; the exit-graph panel hosted on the same page gets an empty graph. */
 function mockFetchOnce(body: unknown) {
+  const graph = { nodes: [], edges: [], booksExplicitlyEmpty: false };
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => body }),
+    vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => (url.includes('/api/careers/graph') ? graph : body),
+    })),
   );
 }
 

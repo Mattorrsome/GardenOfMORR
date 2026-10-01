@@ -58,6 +58,26 @@ function describeTalentOption(o: {
   return 'Unknown';
 }
 
+function CareerLinks({ title, careers }: { title: string; careers: { slug: string; name: string }[] }) {
+  const id = `career-${title.toLowerCase()}`;
+  return (
+    <>
+      <h2 id={id}>{title}</h2>
+      {careers.length === 0 ? (
+        <p>None.</p>
+      ) : (
+        <ul aria-labelledby={id}>
+          {careers.map((c) => (
+            <li key={c.slug}>
+              <Link to={`/careers/${encodeURIComponent(c.slug)}`}>{c.name}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 export function CareerDetail() {
   const { slug } = useParams<{ slug: string }>();
   const query = useQuery({
@@ -103,18 +123,8 @@ export function CareerDetail() {
           <ChoiceGroups title="Talents" groups={career.talents} render={describeTalentOption} />
           <ChoiceGroups title="Trappings" groups={career.trappings} render={(o) => o.text} />
 
-          <h2>Exits</h2>
-          {career.exits.length === 0 ? (
-            <p>None.</p>
-          ) : (
-            <ul>
-              {career.exits.map((e) => (
-                <li key={e.slug}>
-                  <Link to={`/careers/${encodeURIComponent(e.slug)}`}>{e.slug}</Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CareerLinks title="Entries" careers={career.entries} />
+          <CareerLinks title="Exits" careers={career.exits} />
         </section>
       )}
     </RulesQueryBoundary>
