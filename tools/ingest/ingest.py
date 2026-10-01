@@ -50,6 +50,7 @@ from parsers import (  # noqa: E402
     blood_gift,
     career,
     creature_career,
+    critical_effect,
     equipment,
     insanity,
     magic,
@@ -179,6 +180,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     blood_gift_rows, blood_gift_name_to_slug = blood_gift.build(blood_gift_lines, "NDM", registry, today)
 
     random_table_rows = random_table.build_rows(sources_dir, corpus_books, name_to_slug, blood_gift_name_to_slug)
+    critical_effect_rows = critical_effect.build_rows(sources_dir)
 
     career_lines = career.read_lines(sources_dir / career.SOURCE_FILE)
     race_lines = career.read_lines(sources_dir / career.RACE_SOURCE_FILE)
@@ -238,6 +240,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         insanity.FAMILY: {"family": insanity.FAMILY, "rows": insanity_rows},
         blood_gift.FAMILY: {"family": blood_gift.FAMILY, "rows": blood_gift_rows},
         random_table.FAMILY: {"family": random_table.FAMILY, "rows": random_table_rows},
+        critical_effect.FAMILY: {"family": critical_effect.FAMILY, "rows": critical_effect_rows},
         career.RACE_FAMILY: {"family": career.RACE_FAMILY, "rows": race_rows},
         career.FAMILY: {"family": career.FAMILY, "rows": career_rows},
         creature_career.FAMILY: {"family": creature_career.FAMILY, "rows": creature_career_rows},
@@ -272,6 +275,9 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     random_table_counts: dict[str, int] = {}
     for row in random_table_rows:
         random_table_counts[row["sourceBook"]] = random_table_counts.get(row["sourceBook"], 0) + 1
+    critical_effect_counts: dict[str, int] = {}
+    for row in critical_effect_rows:
+        critical_effect_counts[row["sourceBook"]] = critical_effect_counts.get(row["sourceBook"], 0) + 1
     race_counts: dict[str, int] = {}
     for row in race_rows:
         race_counts[row["sourceBook"]] = race_counts.get(row["sourceBook"], 0) + 1
@@ -317,6 +323,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         assert_counts(manifest, book, insanity.FAMILY, live=insanity_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, blood_gift.FAMILY, live=blood_gift_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, random_table.FAMILY, live=random_table_counts.get(book, 0), retired=0)
+        assert_counts(manifest, book, critical_effect.FAMILY, live=critical_effect_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, career.RACE_FAMILY, live=race_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, career.FAMILY, live=career_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, creature_career.FAMILY, live=creature_career_counts.get(book, 0), retired=0)

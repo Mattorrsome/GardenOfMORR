@@ -22,18 +22,39 @@ public static class AttackDamage
     /// success = roll &lt;= <paramref name="toHitTargetPercent"/>); on success, roll and add
     /// another 1d10, repeating while the new die reads 10.
     /// </summary>
-    public static int RollDamageWithUlricsFury(int flatDamage, int toHitTargetPercent, IDieSource dice)
-    {
-        var total = flatDamage;
-        var d = dice.Roll(10);
-        total += d;
+    public static int RollDamageWithUlricsFury(int flatDamage, int toHitTargetPercent, IDieSource dice) =>
+        RollUlricsFury(flatDamage, toHitTargetPercent, dice).Total;
 
-        while (d == 10 && dice.Roll(100) <= toHitTargetPercent)
+    /// <summary>
+    /// <see cref="RollDamageWithUlricsFury"/> with its working kept: every damage die in order, and
+    /// every confirm roll with whether it passed (a failed confirm ends the chain and is still shown).
+    /// Dice are consumed in exactly the same order.
+    /// </summary>
+    public static UlricsFuryWorking RollUlricsFury(int flatDamage, int toHitTargetPercent, IDieSource dice)
+    {
+        var damageDice = new List<int> { dice.Roll(10) };
+        var confirms = new List<UlricsFuryConfirm>();
+
+        while (damageDice[^1] == 10)
         {
-            d = dice.Roll(10);
-            total += d;
+            var confirm = dice.Roll(100);
+            var passed = confirm <= toHitTargetPercent;
+            confirms.Add(new UlricsFuryConfirm(confirm, passed));
+            if (!passed)
+            {
+                break;
+            }
+
+            damageDice.Add(dice.Roll(10));
         }
 
-        return total;
+        return new UlricsFuryWorking(damageDice, confirms, flatDamage + damageDice.Sum());
     }
 }
+
+/// <summary>One Ulric's Fury confirm: the fresh to-hit roll and whether it succeeded.</summary>
+public sealed record UlricsFuryConfirm(int Roll, bool Passed);
+
+/// <summary>An Ulric's Fury damage roll's full working: every d10 in order, every confirm roll,
+/// and the total including the flat damage.</summary>
+public sealed record UlricsFuryWorking(IReadOnlyList<int> DamageDice, IReadOnlyList<UlricsFuryConfirm> Confirms, int Total);

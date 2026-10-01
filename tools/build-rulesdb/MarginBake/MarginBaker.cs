@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Data.Rules.Entities;
 using WFRP.Api.Filtering;
+using WFRP.Rules.Combat;
 using WFRP.Rules.Derived;
 using WFRP.Rules.Dice;
 using WFRP.Rules.Simulation;
@@ -177,9 +178,10 @@ public static class MarginBaker
     {
         var c = block.Characteristics;
         var sb = c?.SB ?? 0;
+        var pieces = block.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs)).ToList();
 
         var bands = hitLocationTables.TryGetValue(block.HitLocationTableCode, out var table)
-            ? table.Entries.Select(e => new HitLocationBand(e.RollMin, e.RollMax, ArmourAt(e.Result, block.Armour))).ToList()
+            ? table.Entries.Select(e => new HitLocationBand(e.RollMin, e.RollMax, HitLocation.ArmourAt(e.Result, pieces), e.Result)).ToList()
             : [];
 
         var meleeWeapons = block.Weapons.Select(w => w.Weapon).Where(w => w.Class == "Melee").ToList();
@@ -204,17 +206,4 @@ public static class MarginBaker
             DodgeBlowBonus: dodgeBlow?.Mastery);
     }
 
-    /// <summary>Maps a hit-location table's result text to the armour it draws on. Moved verbatim
-    /// from <c>SlaughterMarginCalibrationTests.ArmourAt</c> (story 21). Wings have no
-    /// <c>APWing</c> column in the data model -- treated as Arms (the closest analogue); only the
-    /// winged-creature tables (AP-2/4/6) ever reach this branch.</summary>
-    private static int ArmourAt(string location, IReadOnlyList<StatBlockArmour> armour)
-    {
-        if (location.Contains("Head")) return armour.Sum(a => a.APHead);
-        if (location.Contains("Wing")) return armour.Sum(a => a.APArms);
-        if (location.Contains("Arm")) return armour.Sum(a => a.APArms);
-        if (location.Contains("Body")) return armour.Sum(a => a.APBody);
-        if (location.Contains("Leg")) return armour.Sum(a => a.APLegs);
-        return 0;
-    }
 }

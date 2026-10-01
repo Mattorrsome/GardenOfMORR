@@ -11,7 +11,12 @@ public sealed record RandomTableEntry(int RollMin, int RollMax, string Result);
 /// game outcome -- it throws rather than returning a <see cref="Result{T}"/> refusal.</summary>
 public static class RandomTableRoll
 {
-    public static string Resolve(IReadOnlyList<RandomTableEntry> entries, int roll)
+    public static string Resolve(IReadOnlyList<RandomTableEntry> entries, int roll) =>
+        TryResolve(entries, roll) ?? throw new InvalidOperationException($"Roll {roll} matches no entry in this table.");
+
+    /// <summary><see cref="Resolve"/> for a roll the caller did not produce (a GM-supplied value):
+    /// <c>null</c> when it lands on no entry, so the boundary can refuse it.</summary>
+    public static string? TryResolve(IReadOnlyList<RandomTableEntry> entries, int roll)
     {
         foreach (var entry in entries)
         {
@@ -21,6 +26,6 @@ public static class RandomTableRoll
             }
         }
 
-        throw new InvalidOperationException($"Roll {roll} matches no entry in this table.");
+        return null;
     }
 }

@@ -9,9 +9,10 @@ namespace WFRP.Rules.Simulation;
 /// One band of a hit-location table (`Combat.md` "Making an Attack" step 2), pre-resolved to the
 /// armour points that apply at that band. The caller (a test, or DW-61's endpoint) resolves this
 /// from the StatBlock's <c>HitLocationTableCode</c> table before constructing a <see cref="Combatant"/>
-/// -- <c>WFRP.Rules</c> never touches EF/StatBlock entities (AD-1).
+/// -- <c>WFRP.Rules</c> never touches EF/StatBlock entities (AD-1). <c>Location</c> is the band's
+/// result text (`Left Arm`), carried for the attack working <c>/api/roll/attack</c> returns.
 /// </summary>
-public sealed record HitLocationBand(int RollMin, int RollMax, int ArmourPoints);
+public sealed record HitLocationBand(int RollMin, int RollMax, int ArmourPoints, string? Location = null);
 
 /// <summary>
 /// One melee combatant in a <see cref="DuelSimulator"/> duel -- pre-resolved, DB-free data. The
@@ -139,31 +140,19 @@ public static class DuelSimulator
             locationRoll = attackRoll;
         }
 
-        var location = HitLocation.ReverseRoll(locationRoll);
-        var armourPoints = ArmourAt(defender.HitLocations, location);
-        var isUnarmed = attacker.DamageFormula is null;
-        var effectiveArmourPoints = AttackDamage.EffectiveArmourPoints(armourPoints, isUnarmed);
+        // Location -> armour -> damage + Ulric's Fury -> helpless bonus -> reduction -> critical:
+        // the shared per-hit sequence (story 26), same dice in the same order as ever.
+        var resolved = AttackResolution.ResolveHit(
+            locationRoll, defender.HitLocations, attacker.DamageFormula, attacker.SB, attacker.WS ?? 0,
+            defender.TB, helpless, defenderWounds, dice);
 
-        var flatDamage = isUnarmed
-            ? AttackDamage.UnarmedDamage(attacker.SB)
-            : Damage.EvaluateDamageFormula(attacker.DamageFormula!, attacker.SB);
-
-        var totalDamage = AttackDamage.RollDamageWithUlricsFury(flatDamage, attacker.WS ?? 0, dice);
-        if (helpless)
+        if (resolved.IsCritical)
         {
-            totalDamage += dice.Roll(10); // helpless bonus (`rules-engine.md` §4)
-        }
-
-        var damageTaken = Damage.DamageTaken(totalDamage, defender.TB, effectiveArmourPoints);
-        var (isCritical, criticalValue) = CriticalHits.EvaluateCritical(damageTaken, defenderWounds);
-
-        if (isCritical)
-        {
-            ResolveSuddenDeath(state, defenderIsSoldier, criticalValue!.Value, dice);
+            ResolveSuddenDeath(state, defenderIsSoldier, resolved.CriticalValue!.Value, dice);
         }
         else
         {
-            state.SetWounds(defenderIsSoldier, defenderWounds - damageTaken);
+            state.SetWounds(defenderIsSoldier, defenderWounds - resolved.DamageAfterReduction!.Value);
         }
     }
 
@@ -212,19 +201,6 @@ public static class DuelSimulator
         {
             state.SetWounds(defenderIsSoldier, 0); // survives, helpless, fight continues
         }
-    }
-
-    private static int ArmourAt(IReadOnlyList<HitLocationBand> bands, int location)
-    {
-        foreach (var band in bands)
-        {
-            if (location >= band.RollMin && location <= band.RollMax)
-            {
-                return band.ArmourPoints;
-            }
-        }
-
-        return 0; // no band covers this roll -- data gap, not a game outcome; treat as unarmoured
     }
 
     private sealed class DuelState(int soldierWounds, int creatureWounds)

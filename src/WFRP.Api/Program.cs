@@ -12,6 +12,9 @@ using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
 using WFRP.Api.Endpoints.Characters;
 using WFRP.Api.Endpoints.Npcs;
+using WFRP.Api.Endpoints.Roll;
+using WFRP.Api.Generation;
+using WFRP.Rules.Dice;
 using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Settings;
 using WFRP.Api.Export;
@@ -128,6 +131,9 @@ builder.Services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection("Export"));
 builder.Services.AddSingleton<IPdfRenderer, PdfRenderer>();
 
+// CAP-14: one die source per request, injected so tests can replay the book's worked examples.
+builder.Services.AddScoped<IDieSource, RandomDieSource>();
+
 var app = builder.Build();
 
 var rulesDbPath = RulesDbPath(app.Services);
@@ -153,6 +159,7 @@ app.MapRulesEndpoints();
 app.MapCharacterEndpoints();
 app.MapCharacterGenerationEndpoints();
 app.MapNpcGenerationEndpoints();
+app.MapRollEndpoints();
 
 // Static hosting of the built SPA (the spine's single-service runtime). After every endpoint, so it
 // changes no existing route; the fallback serves index.html for deep links like
