@@ -156,6 +156,8 @@ The 20 disorders from `Table 9-1: Insanities` are content rows; the table itself
 
 `CriticalEffect` covers Tables 6-4 through 6-7 plus AP-7 (wing), keyed by location and effect number 1–10. Table 6-3 maps `(d100, CriticalValue 1..10) → EffectNumber` and is a `RandomTable` with `ColumnKey = "+1".."+10"`.
 
+**`IsPermanent` means an UNCONDITIONAL permanent loss** (decided 2026-10-02). An effect that reads "if he survives this combat, a successful Toughness Test is required or he loses X permanently" is `false`: the loss follows a failed test, which is the GM's call. In the current corpus only AP-7 Wing #8 is `true`.
+
 The rest of Chapter IX needs **no new schema** — every table is an ordinary `RandomTable`:
 
 | Code | Table | Notes |

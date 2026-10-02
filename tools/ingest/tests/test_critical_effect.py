@@ -31,12 +31,22 @@ def test_a_table_yields_ten_rows_keyed_by_location_and_effect_number():
     }
 
 
-def test_is_permanent_follows_the_printed_permanently_wording():
+def test_is_permanent_follows_unconditional_permanently_wording():
     ten = _ten()
-    ten[6] = ("7", "Hand ruined. A Toughness Test is required or he loses the hand permanently.")
+    ten[6] = ("7", "Hand severed. He loses the hand permanently.")
     rows = build_table(_table(*ten), "Arm", "WFRPCore")
 
     assert [r["effectNumber"] for r in rows if r["isPermanent"]] == [7]
+
+
+def test_a_loss_conditional_on_a_failed_test_is_not_permanent():
+    # "Toughness Test ... or he loses X permanently" is the GM's call after a test, not a
+    # guaranteed loss (Matthew, 2026-10-02).
+    ten = _ten()
+    ten[6] = ("7", "Hand ruined. A successful Toughness Test is required or he loses the hand permanently.")
+    rows = build_table(_table(*ten), "Arm", "WFRPCore")
+
+    assert not any(r["isPermanent"] for r in rows)
 
 
 def test_a_missing_effect_number_fails():
@@ -105,6 +115,4 @@ def test_the_real_corpus_yields_every_core_location_and_the_resolvable_wing_rows
     assert by_key[("Head", 7)]["text"] == (
         "Knocked out for 1d10 minutes. Use Sudden Death rules for any further Critical Hits on this character."
     )
-    assert sorted(k for k, r in by_key.items() if r["isPermanent"]) == [
-        ("Arm", 7), ("Arm", 8), ("Body", 8), ("Head", 8), ("Leg", 7), ("Leg", 8), ("Wing", 7), ("Wing", 8),
-    ]
+    assert sorted(k for k, r in by_key.items() if r["isPermanent"]) == [("Wing", 8)]
