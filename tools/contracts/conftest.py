@@ -40,7 +40,11 @@ DIALECT = "https://json-schema.org/draft/2020-12/schema"
 # The committed versioned user documents. One place names them, because the
 # partition check asserts set equality against it: a third document is one line
 # here rather than one line in every module that sweeps the directory.
-USER_DOCUMENTS = ("character.v1.schema.json", "encounter.v1.schema.json")
+USER_DOCUMENTS = (
+    "character.v1.schema.json",
+    "character.v2.schema.json",
+    "encounter.v1.schema.json",
+)
 # A duplicated entry would collapse in the `set()` the partition check compares
 # against and pass while naming one file twice.
 assert len(USER_DOCUMENTS) == len(set(USER_DOCUMENTS)), USER_DOCUMENTS
