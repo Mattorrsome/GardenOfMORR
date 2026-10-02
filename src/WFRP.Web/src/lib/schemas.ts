@@ -18,6 +18,7 @@ export type BookSetting = z.infer<typeof bookSettingSchema>;
 
 const raceRefSchema = z.object({ slug: z.string(), name: z.string() });
 const careerRefSchema = z.object({ slug: z.string(), kind: z.enum(['career', 'creature-career']) });
+const careerLinkSchema = z.object({ slug: z.string(), name: z.string() });
 const talentRefSchema = z.object({ slug: z.string(), name: z.string() });
 const trappingRefSchema = z.object({ slug: z.string(), name: z.string() });
 
@@ -175,9 +176,30 @@ export const careerDetailSchema = careerSummarySchema.extend({
   skills: z.array(choiceGroupSchema(careerSkillOptionSchema)),
   talents: z.array(choiceGroupSchema(careerTalentOptionSchema)),
   trappings: z.array(choiceGroupSchema(careerTrappingOptionSchema)),
-  exits: z.array(careerRefSchema),
+  entries: z.array(careerLinkSchema),
+  exits: z.array(careerLinkSchema),
 });
 export type CareerDetail = z.infer<typeof careerDetailSchema>;
+
+// ---- Career viewer exit graph (story 25) ------------------------------------------------------
+// The client only looks edges up for highlighting; shortest path is served (AD-13).
+
+const careerGraphNodeSchema = z.object({ slug: z.string(), name: z.string(), type: z.string() });
+export type CareerGraphNode = z.infer<typeof careerGraphNodeSchema>;
+
+export const careerGraphSchema = z.object({
+  nodes: z.array(careerGraphNodeSchema),
+  edges: z.array(z.object({ from: z.string(), to: z.string() })),
+  booksExplicitlyEmpty: z.boolean(),
+});
+
+/** `path` null = no route exists; `from`/`to` are null only when books are explicitly empty. */
+export const careerPathSchema = z.object({
+  from: careerLinkSchema.nullable(),
+  to: careerLinkSchema.nullable(),
+  path: z.array(careerGraphNodeSchema).nullable(),
+  booksExplicitlyEmpty: z.boolean(),
+});
 
 // ---- NPC Maker (story 17) -------------------------------------------------------------------
 // `POST /api/npcs/generate`'s response. NOT the character document shape -- this carries

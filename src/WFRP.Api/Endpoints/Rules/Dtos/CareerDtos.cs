@@ -33,9 +33,20 @@ public record CareerDetailDto(
     IReadOnlyList<ChoiceGroupDto<CareerSkillOptionDto>> Skills,
     IReadOnlyList<ChoiceGroupDto<CareerTalentOptionDto>> Talents,
     IReadOnlyList<ChoiceGroupDto<CareerTrappingOptionDto>> Trappings,
-    IReadOnlyList<CareerRef> Exits);
+    IReadOnlyList<CareerLinkDto> Entries,
+    IReadOnlyList<CareerLinkDto> Exits);
+
+public record CareerLinkDto(string Slug, string Name);
 
 public record CareerGraphNodeDto(string Slug, string Name, string Type);
+
+/// <summary>
+/// <c>Path</c> is null when no route exists. Under an explicitly-empty book selection nothing is
+/// visible, so <c>From</c>/<c>To</c> are null too and the client shows "No books selected".
+/// </summary>
+public record CareerPathDto(
+    CareerLinkDto? From, CareerLinkDto? To,
+    IReadOnlyList<CareerGraphNodeDto>? Path, bool BooksExplicitlyEmpty);
 
 public record CareerGraphEdgeDto(string From, string To);
 

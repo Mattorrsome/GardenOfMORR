@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -37,7 +37,8 @@ const detail = {
     { groupIndex: 0, options: [{ talent: { slug: 'rover', name: 'Rover' }, wildcardFamily: null, wildcardCount: null, chooseN: null, from: [] }] },
   ],
   trappings: [{ groupIndex: 0, options: [{ text: 'Hand weapon', trapping: null, quantity: 1 }] }],
-  exits: [{ slug: 'soldier', kind: 'career' }],
+  entries: [{ slug: 'peasant', name: 'Peasant' }],
+  exits: [{ slug: 'soldier', name: 'Soldier' }],
 };
 
 describe('CareerDetail', () => {
@@ -50,7 +51,18 @@ describe('CareerDetail', () => {
     expect(screen.getByText('Concealment')).toBeInTheDocument();
     expect(screen.getByText('Rover')).toBeInTheDocument();
     expect(screen.getByText('Hand weapon')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'soldier' })).toHaveAttribute('href', '/careers/soldier');
+    const exits = screen.getByRole('list', { name: 'Exits' });
+    expect(within(exits).getByRole('link', { name: 'Soldier' })).toHaveAttribute('href', '/careers/soldier');
+    const entries = screen.getByRole('list', { name: 'Entries' });
+    expect(within(entries).getByRole('link', { name: 'Peasant' })).toHaveAttribute('href', '/careers/peasant');
+  });
+
+  it('states "None." under Entries and under Exits when a career has neither', async () => {
+    mockFetchOnce({ ...detail, entries: [], exits: [] });
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    await screen.findByRole('heading', { level: 1, name: 'Outlaw' });
+    expect(screen.getAllByText('None.')).toHaveLength(2);
   });
 
   it('renders a named error instead of a blank screen when the response fails Zod validation', async () => {

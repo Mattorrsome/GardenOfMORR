@@ -83,7 +83,7 @@ public class RulesDbContext(DbContextOptions<RulesDbContext> options, IBookFilte
         }
 
         b.Entity<Career>().HasMany(c => c.Exits).WithOne(e => e.FromCareer).HasForeignKey(e => e.FromCareerId);
-        b.Entity<CareerExit>().HasOne(e => e.ToCareer).WithMany().HasForeignKey(e => e.ToCareerId);
+        b.Entity<CareerExit>().HasOne(e => e.ToCareer).WithMany(c => c.Entries).HasForeignKey(e => e.ToCareerId);
         b.Entity<CreatureCareer>().HasMany(c => c.Exits).WithOne(e => e.FromCreatureCareer).HasForeignKey(e => e.FromCreatureCareerId);
         b.Entity<CreatureCareerExit>().HasOne(e => e.ToCreatureCareer).WithMany().HasForeignKey(e => e.ToCreatureCareerId);
         b.Entity<RandomTable>().HasOne(t => t.Successor).WithMany().HasForeignKey(t => t.SupersededBy);

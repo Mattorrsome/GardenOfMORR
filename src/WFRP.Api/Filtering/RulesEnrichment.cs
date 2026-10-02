@@ -71,8 +71,12 @@ public static class RulesEnrichment
                 new CareerTrappingOptionDto(o.Text,
                     o.Trapping is null ? null : new TrappingRef(o.Trapping.Slug, o.Trapping.Name),
                     o.Quantity)),
-            [.. c.Exits.Select(e => new CareerRef(e.ToCareer.Slug, CareerRef.Career))
-                       .OrderBy(e => e.Slug, StringComparer.Ordinal)]);
+            Links(c.Entries.Select(e => e.FromCareer)),
+            Links(c.Exits.Select(e => e.ToCareer)));
+
+    private static List<CareerLinkDto> Links(IEnumerable<Career> careers) =>
+        [.. careers.OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Slug, StringComparer.Ordinal)
+                   .Select(c => new CareerLinkDto(c.Slug, c.Name))];
 
     private static List<ChoiceGroupDto<TDto>> Grouped<TRow, TDto>(
         IEnumerable<TRow> rows, Func<TRow, int> groupIndex, Func<TRow, TDto> project) =>

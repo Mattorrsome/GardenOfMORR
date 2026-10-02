@@ -193,6 +193,95 @@ public class CareersTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Null(response.Headers.CacheControl);
     }
 
+    [Fact]
+    public async Task CareerPath_OneExitApart_ListsBothCareersWithNamesAndTypes()
+    {
+        var body = await GetAsync("/api/careers/path?from=peasant&to=bone-picker");
+
+        Assert.Equal("Peasant", body.GetProperty("from").GetProperty("name").GetString());
+        Assert.Equal("Bone Picker", body.GetProperty("to").GetProperty("name").GetString());
+        var path = body.GetProperty("path").EnumerateArray().ToList();
+        Assert.Equal(["peasant", "bone-picker"], path.Select(p => p.GetProperty("slug").GetString()));
+        Assert.Equal("Bone Picker", path[1].GetProperty("name").GetString());
+        Assert.Equal("Basic", path[0].GetProperty("type").GetString());
+        Assert.False(body.GetProperty("booksExplicitlyEmpty").GetBoolean());
+    }
+
+    [Fact]
+    public async Task CareerPath_TiedPair_ReturnsTheOrdinalBfsRouteEveryTime()
+    {
+        string[] expected = ["rat-catcher", "shieldbreaker", "sergeant", "judicial-champion", "witch-hunter"];
+
+        for (var i = 0; i < 2; i++)
+        {
+            var body = await GetAsync("/api/careers/path?from=rat-catcher&to=witch-hunter");
+            Assert.Equal(expected, body.GetProperty("path").EnumerateArray().Select(p => p.GetProperty("slug").GetString()));
+        }
+    }
+
+    [Theory]
+    [InlineData("daemon-slayer", "soldier")]
+    [InlineData("outlaw", "peasant")]
+    public async Task CareerPath_NoRoute_IsOkWithANullPath(string from, string to)
+    {
+        var body = await GetAsync($"/api/careers/path?from={from}&to={to}");
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("path").ValueKind);
+        Assert.Equal(from, body.GetProperty("from").GetProperty("slug").GetString());
+        Assert.Equal(to, body.GetProperty("to").GetProperty("slug").GetString());
+    }
+
+    [Fact]
+    public async Task CareerPath_SameCareer_IsTheOneElementPath()
+    {
+        var body = await GetAsync("/api/careers/path?from=outlaw&to=outlaw");
+
+        Assert.Equal(["outlaw"], body.GetProperty("path").EnumerateArray().Select(p => p.GetProperty("slug").GetString()));
+    }
+
+    [Theory]
+    [InlineData("/api/careers/path?from=nope&to=soldier", HttpStatusCode.NotFound, "career_not_found", "from")]
+    [InlineData("/api/careers/path?from=soldier&to=nope", HttpStatusCode.NotFound, "career_not_found", "to")]
+    [InlineData("/api/careers/path?from=soldier&to=outlaw&books=NOPE", HttpStatusCode.NotFound, "career_not_found", "from")]
+    [InlineData("/api/careers/path?from=soldier", HttpStatusCode.BadRequest, "parameter_required", "to")]
+    [InlineData("/api/careers/path?to=soldier", HttpStatusCode.BadRequest, "parameter_required", "from")]
+    public async Task CareerPath_BadEndpoint_IsTheErrorEnvelope(string route, HttpStatusCode status, string code, string field)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var response = await factory.CreateClient().GetAsync(route);
+
+        Assert.Equal(status, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(code, body.GetProperty("code").GetString());
+        Assert.Equal(field, body.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task CareerPath_BooksExplicitlyEmpty_SaysSoInsteadOfNoPath()
+    {
+        var body = await GetAsync("/api/careers/path?from=outlaw&to=soldier&books=");
+
+        Assert.True(body.GetProperty("booksExplicitlyEmpty").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("path").ValueKind);
+    }
+
+    [Fact]
+    public async Task CareerDetail_EntriesAndExits_CarryNames_OrderedByName()
+    {
+        var outlaw = await GetAsync("/api/careers/outlaw");
+
+        var exits = outlaw.GetProperty("exits").EnumerateArray().ToList();
+        var entries = outlaw.GetProperty("entries").EnumerateArray().ToList();
+        Assert.Contains(exits, e => e.GetProperty("slug").GetString() == "thief" && e.GetProperty("name").GetString() == "Thief");
+        Assert.Contains(entries, e => e.GetProperty("slug").GetString() == "peasant" && e.GetProperty("name").GetString() == "Peasant");
+        Assert.Equal(15, entries.Count);
+        var names = entries.Select(e => e.GetProperty("name").GetString()!).ToList();
+        Assert.Equal(names.Order(StringComparer.Ordinal), names);
+
+        Assert.Empty((await GetAsync("/api/careers/peasant")).GetProperty("entries").EnumerateArray());
+        Assert.Empty((await GetAsync("/api/careers/daemon-slayer")).GetProperty("exits").EnumerateArray());
+    }
+
     private async Task<JsonElement> GetAsync(string route)
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

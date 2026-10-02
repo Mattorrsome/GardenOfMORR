@@ -20,6 +20,9 @@ public class Career : IBookScoped
     public List<CareerTalentOption> TalentOptions { get; set; } = [];
     public List<CareerTrappingOption> TrappingOptions { get; set; } = [];
     public List<CareerExit> Exits { get; set; } = [];
+
+    /// <summary>The reverse of <see cref="Exits"/>: edges whose <c>ToCareer</c> is this one.</summary>
+    public List<CareerExit> Entries { get; set; } = [];
 }
 
 public class CareerAdvance
