@@ -353,11 +353,12 @@ def _family_list(common: dict | None) -> tuple[list | None, str]:
     return enum, ""
 
 
-# random_table is the one family the registry never assigns a slug for
-# (data-model.md §1.7: a table is keyed by its book-namespaced `code`), so its
+# random_table and critical_effect are the two families the registry never
+# assigns a slug for (data-model.md §1.7: a table is keyed by its book-namespaced
+# `code`; §1.8: a critical effect by `(location, effectNumber)`), so their
 # manifest counts cannot be reconciled against registry assignments the way
 # every slug-addressed family's can.
-_UNSLUGGED_FAMILIES = {"random_table"}
+_UNSLUGGED_FAMILIES = {"random_table", "critical_effect"}
 
 
 def _check_manifest(

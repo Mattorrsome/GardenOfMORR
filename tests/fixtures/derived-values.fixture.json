@@ -37,7 +37,29 @@
     { "attackRoll": 100, "expected": 1, "note": "roll 100 special case, not 00" }
   ],
   "ulricsFury": [
-    { "flatDamage": 4, "toHitTargetPercent": 50, "dieQueue": [10, 10, 10, 20, 8], "expectedTotal": 32, "note": "Arnalf's worked example, Combat.md:181" }
+    { "flatDamage": 4, "toHitTargetPercent": 50, "dieQueue": [10, 10, 10, 20, 8], "expectedTotal": 32, "expectedDamageDice": [10, 10, 8], "expectedConfirmRolls": [10, 20], "note": "Arnalf's worked example, Combat.md:181" }
+  ],
+  "attackResolution": [
+    {
+      "note": "Ariel's worked example, Combat.md:113 -- Leather Jerkin covers the body only",
+      "toHitCharacteristic": 42, "modifier": 0, "attackRoll": 25, "damageFormula": "3", "strengthBonus": 3,
+      "targetToughnessBonus": 2,
+      "locations": [
+        { "rollMin": 1, "rollMax": 15, "armourPoints": 0, "location": "Head" },
+        { "rollMin": 16, "rollMax": 35, "armourPoints": 0, "location": "Right Arm" },
+        { "rollMin": 36, "rollMax": 55, "armourPoints": 0, "location": "Left Arm" },
+        { "rollMin": 56, "rollMax": 80, "armourPoints": 1, "location": "Body" },
+        { "rollMin": 81, "rollMax": 90, "armourPoints": 0, "location": "Right Leg" },
+        { "rollMin": 91, "rollMax": 100, "armourPoints": 0, "location": "Left Leg" }
+      ],
+      "dieQueue": [8],
+      "expectedLocationRoll": 52, "expectedLocation": "Left Arm", "expectedDamageBeforeReduction": 11,
+      "expectedArmourPoints": 0, "expectedDamageAfterReduction": 9
+    }
+  ],
+  "criticalTableRoll": [
+    { "criticalValue": 7, "roll": 85, "expectedEffect": 7, "expectedSuddenDeath": true, "note": "Jean-Pierre's worked example, Combat.md:226 -- Table 6-6 #7, knocked out; were Sudden Death in use, CV +7 (>= +5) would slay regardless" },
+    { "criticalValue": 4, "roll": 78, "expectedEffect": 6, "expectedSuddenDeath": true, "note": "Sudden Death worked example, Combat.md:317 -- 6 under +4 slays" }
   ],
   "criticalTrigger": [
     { "damage": 9, "woundsRemaining": 2, "expectedIsCritical": true, "expectedCriticalValue": 7, "note": "Jean-Pierre's worked example, Combat.md:226" },

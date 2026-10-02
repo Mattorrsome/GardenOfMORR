@@ -1,0 +1,355 @@
+{
+  "family": "critical_effect",
+  "rows": [
+    {
+      "location": "Arm",
+      "effectNumber": 1,
+      "text": "Drops anything held in that hand. A shield, if worn, is not affected, since it's strapped on.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 2,
+      "text": "Arm struck numb and cannot be used for 1 round.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 3,
+      "text": "Hand incapacitated until medical attention is received. Anything held in this hand is dropped (excepting a shield).",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 4,
+      "text": "Armour damaged. Armour Points on this location are reduced by 1 until repaired with a successful Trade (Armourer) Skill Test. If unarmoured, or using the Basic Armour system, use result #2 instead.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 5,
+      "text": "Arm incapacitated until medical attention is received. Anything held in this hand is dropped (excepting a shield).",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 6,
+      "text": "Arm demolished by attack. Anything held is dropped (excepting a shield). 20% chance of dying each round until medical attention is received (test at the start of the victim's turn). Use Sudden Death rules for any further Critical Hits on this character.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 7,
+      "text": "Hand turned into a bloody ruin. Anything held is dropped (excepting a shield). 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the hand permanently.",
+      "isPermanent": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 8,
+      "text": "Arm is now a dangling mass of bloody meat. Anything held is dropped (excepting a shield). 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the arm from the elbow down permanently.",
+      "isPermanent": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 9,
+      "text": "Major artery severed. Character collapses; death from shock and blood loss is almost instantaneous.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Arm",
+      "effectNumber": 10,
+      "text": "Killed in whatever spectacular and gore-drenched fashion the player or GM cares to describe.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 1,
+      "text": "Stumbles. Character can only take a half action on his next turn.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 2,
+      "text": "Leg struck numb. Movement Characteristic reduced to 1 for one round; cannot dodge and suffers -20% on related Agility Tests.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 3,
+      "text": "Leg incapacitated until medical attention is received. Movement Characteristic reduced to 1; cannot dodge; related Agility Tests suffer -20%.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 4,
+      "text": "Armour damaged. Armour Points on this location reduced by 1 until repaired with a successful Trade (Armourer) Skill Test. If unarmoured, or using the Basic Armour system, use result #2 instead.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 5,
+      "text": "Knocked to the ground and dazed. All tests and attacks suffer -30% for one round; must use the stand action to regain his feet.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 6,
+      "text": "Leg demolished; character is considered helpless. 20% chance of dying each round until medical attention is received (test at start of turn). Use Sudden Death rules for further Critical Hits.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 7,
+      "text": "Leg turned into a bloody ruin; character is considered helpless. 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the foot permanently.",
+      "isPermanent": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 8,
+      "text": "Leg turned into a dangling mass of bloody meat; character is considered helpless. 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the leg from the knee down permanently.",
+      "isPermanent": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 9,
+      "text": "Major artery severed. Character collapses; death from shock and blood loss is almost instantaneous.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Leg",
+      "effectNumber": 10,
+      "text": "Killed in whatever spectacular and gore-drenched fashion the player or GM cares to describe.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 1,
+      "text": "Disoriented by the blow. Character can only take a half action on his next turn.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 2,
+      "text": "Ears bashed, causing ringing and dizziness. Character cannot take any actions for 1 round.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 3,
+      "text": "Nasty scalp wound; blood in eyes causes -10% WS penalty until medical attention is received.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 4,
+      "text": "Armour damaged. Armour Points on this location reduced by 1 until repaired with a successful Trade (Armourer) Skill Test. If unarmoured, or using the Basic Armour system, use result #2 instead.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 5,
+      "text": "Knocked to the ground and dazed. All tests and attacks suffer -30% for one round; must use the stand action to regain his feet.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 6,
+      "text": "Stunned for 1d10 rounds.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 7,
+      "text": "Knocked out for 1d10 minutes. Use Sudden Death rules for any further Critical Hits on this character.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 8,
+      "text": "Face shattered; knocked to the ground and considered helpless. 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses an eye permanently.",
+      "isPermanent": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 9,
+      "text": "Skull pierced by a mighty blow. Death is instantaneous.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Head",
+      "effectNumber": 10,
+      "text": "Killed in whatever spectacular and gore-drenched fashion the player or GM cares to describe.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 1,
+      "text": "Wind knocked out of the character. All tests and attacks suffer -20% for one round.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 2,
+      "text": "Struck in the groin. Cannot take any actions for one round.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 3,
+      "text": "Ribs busted; -10% WS penalty until medical attention is received.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 4,
+      "text": "Armour damaged. Armour Points on this location reduced by 1 until repaired with a successful Trade (Armourer) Skill Test. If unarmoured, or using the Basic Armour system, use result #2 instead.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 5,
+      "text": "Knocked to the ground and badly winded. All tests and attacks suffer -30% for one round; must use the stand action to regain his feet.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 6,
+      "text": "Stunned for 1d10 rounds.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 7,
+      "text": "Serious internal bleeding; character is helpless. 20% chance of dying each round until medical attention is received (test at start of turn). Use Sudden Death rules for further Critical Hits.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 8,
+      "text": "Spine pulverized; knocked to the ground. Can do nothing until medical attention is received and is considered helpless. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he is permanently paralyzed from the waist down.",
+      "isPermanent": true,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 9,
+      "text": "Internal organs ruptured; death in a matter of seconds.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Body",
+      "effectNumber": 10,
+      "text": "Killed in whatever spectacular and gore-drenched fashion the player or GM cares to describe.",
+      "isPermanent": false,
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 1,
+      "text": "**Wing buffeted.** All the creature's tests take a \u201310% penalty for 1 round.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 2,
+      "text": "**Glancing blow.** A flying creature must make a Routine (+10%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off on its next turn.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 3,
+      "text": "**Wing damaged.** The creature's Flying Movement is reduced by 2. A flying creature must make a Challenging (-10%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off on its next turn.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 4,
+      "text": "**Wing savaged.** The creature's Flying Movement is reduced by 4. A flying creature must make a Very Hard (-30%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off for 1d10 rounds.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 5,
+      "text": "**Wing incapacitated.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 6,
+      "text": "**Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 7,
+      "text": "**Wing is turned into a bloody ruin and the creature is considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. if the creature survives this combat, it must make a successful Toughness Test or lose the ability to fly permanently.",
+      "isPermanent": true,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 8,
+      "text": "**Wing severed and creature considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. the creature loses the ability to fly permanently.",
+      "isPermanent": true,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 9,
+      "text": "**Major artery severed.** After a fraction of a second, character collapses with blood pouring out of the ruins of his leg. Death from shock and blood loss is almost instantaneous.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 10,
+      "text": "Killed in whatever spectacular and gore-drenched fashion the player or GM cares to describe.",
+      "isPermanent": false,
+      "sourceBook": "OWB"
+    }
+  ]
+}
