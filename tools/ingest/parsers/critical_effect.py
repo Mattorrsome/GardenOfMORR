@@ -5,7 +5,8 @@ Keyed by ``(location, effectNumber)``, never by slug -- the schema's own
 ``$comment`` -- so this module never touches the slug registry. Text is the
 cell as printed (bold markup kept, the same verbatim convention ``insanity``
 and ``spell`` follow). ``isPermanent`` is the printed "permanent(ly)" wording:
-the six core effects that end in a lost hand/arm/foot/leg/eye or paralysis.
+the six core effects that end in a lost hand/arm/foot/leg/eye or paralysis,
+plus the two wing effects that end flight for good.
 """
 
 from __future__ import annotations
@@ -30,14 +31,12 @@ _TABLES = [
     (WING_FILE, "Table AP-7: Critical Effects—Wing", "Wing", "OWB"),
 ]
 
-# "As result #6, but ..." -- a pointer at another entry, which the schema forbids ("resolved --
-# never a pointer"), and the book prints no resolved text to replace it with. AP-7 #7/#8 are the
-# only two in the corpus; they are withheld rather than composed by hand (story 26 conflict,
-# reported to the human). Any OTHER pointer, or either of these losing its pointer, fails the
-# ingest so the list can never drift silently.
+# "**Heading.** As result #6, but <rider>" -- AP-7 #7/#8 print a pointer at #6, which the schema
+# forbids ("resolved -- never a pointer"). Resolved deterministically (decided 2026-10-02): the
+# row's own bold heading, then #6's full text verbatim, then the rider as printed. Only a pointer
+# at #6 in exactly that shape is composed; any other pointer fails the ingest.
 _POINTER = re.compile(r"\bAs result #\d+")
-_WITHHELD_POINTERS = {("Wing", 7), ("Wing", 8)}
-
+_COMPOSABLE = re.compile(r"^(\*\*[^*]+\*\*) As result #6, but (.+)$")
 
 def read_lines(path: Path) -> list[str]:
     try:
@@ -52,23 +51,27 @@ def build_table(rows: list[list[str]], location: str, book: str) -> list[dict]:
     if len(rows[0]) != 2:
         raise IngestError(f"{location}: expected a 2-column effect table, got header {rows[0]!r}")
 
+    texts: dict[int, str] = {}
     numbers = []
-    out = []
     for number_cell, text in rows[1:]:
         try:
             number = int(number_cell)
         except ValueError as exc:
             raise IngestError(f"{location}: {number_cell!r} is not an effect number") from exc
         numbers.append(number)
+        texts[number] = text
 
-        key = (location, number)
-        has_pointer = bool(_POINTER.search(text))
-        if has_pointer and key not in _WITHHELD_POINTERS:
-            raise IngestError(f"{location} #{number}: unresolved pointer in effect text: {text!r}")
-        if key in _WITHHELD_POINTERS:
-            if not has_pointer:
-                raise IngestError(f"{location} #{number}: no longer a pointer -- stop withholding it")
-            continue
+    if sorted(numbers) != list(range(1, 11)):
+        raise IngestError(f"{location}: expected effect numbers 1..10 exactly once, got {numbers}")
+
+    out = []
+    for number in numbers:
+        text = texts[number]
+        if _POINTER.search(text):
+            composable = _COMPOSABLE.match(text)
+            if composable is None or _POINTER.search(texts[6]):
+                raise IngestError(f"{location} #{number}: unresolvable pointer in effect text: {text!r}")
+            text = f"{composable.group(1)} {texts[6]} {composable.group(2)}"
 
         out.append({
             "location": location,
@@ -77,11 +80,7 @@ def build_table(rows: list[list[str]], location: str, book: str) -> list[dict]:
             "isPermanent": "permanent" in text.lower(),
             "sourceBook": book,
         })
-
-    if sorted(numbers) != list(range(1, 11)):
-        raise IngestError(f"{location}: expected effect numbers 1..10 exactly once, got {numbers}")
     return out
-
 
 def build_rows(sources_dir: Path) -> list[dict]:
     rows: list[dict] = []

@@ -471,6 +471,22 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(7, 85, 7, "**Wing is turned into a bloody ruin and the creature is considered helpless.** **Base of wing cut open.**")]
+    [InlineData(8, 75, 8, "**Wing severed and creature considered helpless.** **Base of wing cut open.**")]
+    public async Task Critical_WingSevenAndEight_ReturnTheirComposedText(int criticalValue, int roll, int expectedEffect, string expectedStart)
+    {
+        var client = await SignInAsync($"wing-{expectedEffect}");
+        Dice();
+
+        // Table 6-3: +7 81-90 -> 7, +8 71-80 -> 8.
+        var body = await PostOk(client, "/api/roll/critical", new { location = "Left Wing", criticalValue, roll });
+
+        Assert.Equal(expectedEffect, body.GetProperty("effectNumber").GetInt32());
+        Assert.StartsWith(expectedStart, body.GetProperty("effectText").GetString());
+        Assert.True(body.GetProperty("isPermanent").GetBoolean());
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(11)]
     public async Task Critical_ValueOutOfRange_Is400(int criticalValue)

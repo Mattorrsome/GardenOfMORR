@@ -325,6 +325,20 @@
     },
     {
       "location": "Wing",
+      "effectNumber": 7,
+      "text": "**Wing is turned into a bloody ruin and the creature is considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. if the creature survives this combat, it must make a successful Toughness Test or lose the ability to fly permanently.",
+      "isPermanent": true,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
+      "effectNumber": 8,
+      "text": "**Wing severed and creature considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. the creature loses the ability to fly permanently.",
+      "isPermanent": true,
+      "sourceBook": "OWB"
+    },
+    {
+      "location": "Wing",
       "effectNumber": 9,
       "text": "**Major artery severed.** After a fraction of a second, character collapses with blood pouring out of the ruins of his leg. Death from shock and blood loss is almost instantaneous.",
       "isPermanent": false,

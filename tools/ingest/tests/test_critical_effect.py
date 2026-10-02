@@ -44,13 +44,40 @@ def test_a_missing_effect_number_fails():
         build_table(_table(*_ten()[:9]), "Arm", "WFRPCore")
 
 
-def test_an_unexpected_as_result_pointer_fails_rather_than_shipping_a_pointer():
+def test_an_as_result_6_pointer_is_composed_from_heading_then_6_verbatim_then_the_rider():
     ten = _ten()
-    ten[2] = ("3", "As result #2, but worse.")
+    ten[5] = ("6", "**Six.** Six body.")
+    ten[6] = ("7", "**Seven.** As result #6, but worse, permanently.")
+    rows = {r["effectNumber"]: r for r in build_table(_table(*ten), "Wing", "OWB")}
+
+    assert rows[7]["text"] == "**Seven.** **Six.** Six body. worse, permanently."
+    assert rows[7]["isPermanent"] is True
+    assert rows[6]["text"] == "**Six.** Six body."
+
+
+def test_a_pointer_at_any_result_other_than_6_fails():
+    ten = _ten()
+    ten[2] = ("3", "**Three.** As result #2, but worse.")
 
     with pytest.raises(IngestError, match="pointer"):
         build_table(_table(*ten), "Head", "WFRPCore")
 
+
+def test_a_pointer_without_its_own_bold_heading_fails():
+    ten = _ten()
+    ten[6] = ("7", "As result #6, but worse.")
+
+    with pytest.raises(IngestError, match="pointer"):
+        build_table(_table(*ten), "Wing", "OWB")
+
+
+def test_a_pointer_at_6_when_6_is_missing_fails():
+    ten = _ten()
+    ten[6] = ("7", "**Seven.** As result #6, but worse.")
+    del ten[5]
+
+    with pytest.raises(IngestError):
+        build_table(_table(*ten), "Wing", "OWB")
 
 def test_the_real_corpus_yields_every_core_location_and_the_resolvable_wing_rows():
     rows = build_rows(REPO_ROOT / "Sources")
@@ -60,15 +87,24 @@ def test_the_real_corpus_yields_every_core_location_and_the_resolvable_wing_rows
         assert [n for (loc, n) in by_key if loc == location] == list(range(1, 11)), location
         assert all(by_key[(location, n)]["sourceBook"] == "WFRPCore" for n in range(1, 11))
 
-    # AP-7 #7 and #8 print "As result #6, but ..." -- a pointer the schema forbids and the
-    # source gives no resolved text for. Withheld (story 26 conflict, reported), never guessed.
-    assert sorted(n for (loc, n) in by_key if loc == "Wing") == [1, 2, 3, 4, 5, 6, 9, 10]
+    assert [n for (loc, n) in by_key if loc == "Wing"] == list(range(1, 11))
     assert all(r["sourceBook"] == "OWB" for r in rows if r["location"] == "Wing")
-    assert len(rows) == 48
+    assert len(rows) == 50
 
+    six = by_key[("Wing", 6)]["text"]
+    assert six.startswith("**Base of wing cut open.** ")
+    assert by_key[("Wing", 7)]["text"] == (
+        "**Wing is turned into a bloody ruin and the creature is considered helpless.** " + six
+        + " if the creature survives this combat, it must make a successful Toughness Test or lose the "
+        "ability to fly permanently."
+    )
+    assert by_key[("Wing", 8)]["text"] == (
+        "**Wing severed and creature considered helpless.** " + six
+        + " the creature loses the ability to fly permanently."
+    )
     assert by_key[("Head", 7)]["text"] == (
         "Knocked out for 1d10 minutes. Use Sudden Death rules for any further Critical Hits on this character."
     )
     assert sorted(k for k, r in by_key.items() if r["isPermanent"]) == [
-        ("Arm", 7), ("Arm", 8), ("Body", 8), ("Head", 8), ("Leg", 7), ("Leg", 8),
+        ("Arm", 7), ("Arm", 8), ("Body", 8), ("Head", 8), ("Leg", 7), ("Leg", 8), ("Wing", 7), ("Wing", 8),
     ]
