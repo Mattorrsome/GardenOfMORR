@@ -727,11 +727,11 @@ def test_a_user_document_lying_about_its_version_is_caught(tmp_path):
 
 
 def test_a_version_gap_leaves_the_migration_chain_unwritable(tmp_path):
-    """v(n) -> v(n+1) is applied on read, so a v3 with no v2 has a missing link."""
+    """v(n) -> v(n+1) is applied on read, so a v4 with no v3 has a missing link."""
     errors = broken(
-        tmp_path, name="character.v3.schema.json", properties__schemaVersion={"const": 3}
+        tmp_path, name="character.v4.schema.json", properties__schemaVersion={"const": 4}
     )
-    assert any("no v2" in e for e in errors), joined(errors)
+    assert any("no v3" in e for e in errors), joined(errors)
 
 
 def test_two_files_cannot_own_one_version(tmp_path):

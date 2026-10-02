@@ -252,6 +252,14 @@ VALID_ROWS: dict[str, list[dict]] = {
             "sourceBook": BOOK,
         }
     ],
+    "blood_gift": [
+        {
+            "slug": "blood-sense",
+            "name": "Blood Sense",
+            "text": "The vampire can smell fresh blood within 100 yards.",
+            "sourceBook": BOOK,
+        }
+    ],
     "insanity": [
         {
             "slug": "the-fear",
