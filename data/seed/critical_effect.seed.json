@@ -47,14 +47,14 @@
       "location": "Arm",
       "effectNumber": 7,
       "text": "Hand turned into a bloody ruin. Anything held is dropped (excepting a shield). 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the hand permanently.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "WFRPCore"
     },
     {
       "location": "Arm",
       "effectNumber": 8,
       "text": "Arm is now a dangling mass of bloody meat. Anything held is dropped (excepting a shield). 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the arm from the elbow down permanently.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "WFRPCore"
     },
     {
@@ -117,14 +117,14 @@
       "location": "Leg",
       "effectNumber": 7,
       "text": "Leg turned into a bloody ruin; character is considered helpless. 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the foot permanently.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "WFRPCore"
     },
     {
       "location": "Leg",
       "effectNumber": 8,
       "text": "Leg turned into a dangling mass of bloody meat; character is considered helpless. 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses the leg from the knee down permanently.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "WFRPCore"
     },
     {
@@ -194,7 +194,7 @@
       "location": "Head",
       "effectNumber": 8,
       "text": "Face shattered; knocked to the ground and considered helpless. 20% chance of dying each round until medical attention is received. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he loses an eye permanently.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "WFRPCore"
     },
     {
@@ -264,7 +264,7 @@
       "location": "Body",
       "effectNumber": 8,
       "text": "Spine pulverized; knocked to the ground. Can do nothing until medical attention is received and is considered helpless. Use Sudden Death rules for further Critical Hits. If he survives this combat, a successful Toughness Test is required or he is permanently paralyzed from the waist down.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "WFRPCore"
     },
     {
@@ -327,7 +327,7 @@
       "location": "Wing",
       "effectNumber": 7,
       "text": "**Wing is turned into a bloody ruin and the creature is considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. if the creature survives this combat, it must make a successful Toughness Test or lose the ability to fly permanently.",
-      "isPermanent": true,
+      "isPermanent": false,
       "sourceBook": "OWB"
     },
     {

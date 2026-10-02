@@ -4,9 +4,11 @@ Monster Optional Hit Location Tables.md), story 26, data-model.md §1.8.
 Keyed by ``(location, effectNumber)``, never by slug -- the schema's own
 ``$comment`` -- so this module never touches the slug registry. Text is the
 cell as printed (bold markup kept, the same verbatim convention ``insanity``
-and ``spell`` follow). ``isPermanent`` is the printed "permanent(ly)" wording:
-the six core effects that end in a lost hand/arm/foot/leg/eye or paralysis,
-plus the two wing effects that end flight for good.
+and ``spell`` follow). ``isPermanent`` is an UNCONDITIONAL "permanent(ly)" loss:
+only AP-7 Wing #8 today. The six core effects (lost hand/arm/foot/leg/eye,
+paralysis) and Wing #7 make the loss conditional on a failed Toughness Test
+("Test ... or he loses X permanently"); that is the GM's call, so they are
+false (Matthew, 2026-10-02).
 """
 
 from __future__ import annotations
@@ -37,6 +39,8 @@ _TABLES = [
 # at #6 in exactly that shape is composed; any other pointer fails the ingest.
 _POINTER = re.compile(r"\bAs result #\d+")
 _COMPOSABLE = re.compile(r"^(\*\*[^*]+\*\*) As result #6, but (.+)$")
+# "Test ... or ... permanent" inside one sentence: the loss only follows a failed test.
+_CONDITIONAL_LOSS = re.compile(r"\bTest\b[^.]*\bor\b[^.]*permanent", re.IGNORECASE)
 
 def read_lines(path: Path) -> list[str]:
     try:
@@ -77,7 +81,7 @@ def build_table(rows: list[list[str]], location: str, book: str) -> list[dict]:
             "location": location,
             "effectNumber": number,
             "text": text,
-            "isPermanent": "permanent" in text.lower(),
+            "isPermanent": "permanent" in text.lower() and not _CONDITIONAL_LOSS.search(text),
             "sourceBook": book,
         })
     return out
