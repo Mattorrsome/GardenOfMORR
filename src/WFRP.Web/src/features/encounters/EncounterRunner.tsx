@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { usePageHeading } from '../../lib/usePageHeading';
+import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { AddCombatantPanel } from './AddCombatantPanel';
+import { CombatantRow } from './CombatantRow';
+import { CriticalOffer } from './CriticalOffer';
+import { EncounterLog } from './EncounterLog';
+import { appendLog, dropCombatant, moveCombatant, nextTurn, patchCombatant } from './encounterOps';
+import { RollPanel, type ApplyDamageRequest } from './RollPanel';
+import type { Combatant, DamageResult, EncounterResponse } from './schemas';
+import { useEncounter, useEncounterWriter } from './useEncounter';
+
+const TABLET = '(min-width: 48rem)';
+
+/** Below tablet the runner shows one combatant at a time. Falls back to wide where matchMedia is absent. */
+export function useIsTablet() {
+  const query = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(TABLET) : null;
+  const [wide, setWide] = useState(query ? query.matches : true);
+  useEffect(() => {
+    if (!query) return;
+    const onChange = () => setWide(query.matches);
+    onChange();
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, [query]);
+  return wide;
+}
+
+const isTypingTarget = (el: EventTarget | null) =>
+  el instanceof HTMLElement &&
+  (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+
+export function EncounterRunner() {
+  const { id } = useParams<{ id: string }>();
+  const query = useEncounter(id);
+  const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Encounter');
+
+  return (
+    <RulesQueryBoundary query={query}>
+      {(data) => <Runner encounter={data} headingRef={headingRef} />}
+    </RulesQueryBoundary>
+  );
+}
+
+function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+  const writer = useEncounterWriter(encounter.id);
+  const doc = encounter.document;
+  const wide = useIsTablet();
+  const [announcement, setAnnouncement] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [offer, setOffer] = useState<DamageResult | null>(null);
+  const [amount, setAmount] = useState('');
+  const [location, setLocation] = useState('');
+  const [ignoreArmour, setIgnoreArmour] = useState(false);
+
+  const active = doc.combatants[doc.activeIndex];
+  const selected = doc.combatants.find((c) => c.id === selectedId) ?? active ?? null;
+  const resolutionOf = (c: Combatant) => encounter.resolutions[c.id];
+
+  const announce = (text: string) => setAnnouncement(text);
+
+  const applyDamage = async (req: ApplyDamageRequest & { ignoreArmour?: boolean }) => {
+    try {
+      const result = await writer.applyDamage({
+        combatantId: req.combatantId,
+        amount: req.amount,
+        location: req.location,
+        ignoreArmour: req.ignoreArmour ?? false,
+        unarmed: req.unarmed,
+      });
+      announce(result.working);
+      setOffer(result.criticalOffered ? result : null);
+    } catch (e) {
+      announce(e instanceof Error ? e.message : 'Damage could not be applied');
+    }
+  };
+
+  const characterIdOf = (c: Combatant) => (c.ref.type === 'character' ? c.ref.id : null);
+
+  const spendFortune = (c: Combatant, reason: string) => {
+    const cid = characterIdOf(c);
+    if (!cid) return;
+    void writer
+      .writeCharacterState(cid, (s) => {
+        s.fortune = Math.max(0, Number(s.fortune) - 1);
+      })
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} spends a Fortune Point: ${reason}`, 'rolled')));
+    announce(`${c.label} spends a Fortune Point: ${reason}.`);
+  };
+
+  const restoreFortune = (c: Combatant) => {
+    const cid = characterIdOf(c);
+    if (!cid) return;
+    void writer
+      .writeCharacterState(cid, (s) => {
+        s.fortune = s.fate;
+      })
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} restores Fortune to their Fate Points`, 'rolled')));
+    announce(`${c.label} restores Fortune.`);
+  };
+
+  const acceptInsanity = (c: Combatant) => {
+    const cid = characterIdOf(c);
+    if (!cid) return;
+    void writer
+      .writeCharacterState(cid, (s) => {
+        s.insanity = Number(s.insanity) + 1;
+      })
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} gains 1 Insanity Point`, 'rolled')));
+    announce(`${c.label} gains 1 Insanity Point.`);
+  };
+
+  const lastKey = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const handlers = useRef({ next: () => {}, activeId: '' });
+  handlers.current = {
+    next: () => void writer.edit(nextTurn),
+    activeId: active?.id ?? '',
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const previous = lastKey.current;
+      lastKey.current = { key: e.key, at: Date.now() };
+      const focus = (selector: string) => document.querySelector<HTMLElement>(selector)?.focus();
+      switch (e.key) {
+        case 'n':
+          // `g n` is the navigation shortcut; do not also advance the turn.
+          if (previous.key === 'g' && Date.now() - previous.at < 1000) return;
+          handlers.current.next();
+          break;
+        case 'r':
+          focus('[data-roll-primary]');
+          break;
+        case 'd':
+          focus('[data-damage-amount]');
+          break;
+        case 'w':
+          focus(`input[data-wounds-input="${handlers.current.activeId}"]`);
+          break;
+        case '/':
+          e.preventDefault();
+          focus('[data-log-input]');
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const rows = wide ? doc.combatants : selected ? [selected] : [];
+  const selectedIndex = selected ? doc.combatants.findIndex((c) => c.id === selected.id) : -1;
+  const step = (delta: number) => {
+    const n = doc.combatants.length;
+    if (n > 0) setSelectedId(doc.combatants[(selectedIndex + delta + n) % n]!.id);
+  };
+  const offerTarget = offer ? doc.combatants.find((c) => c.id === offer.combatantId) : undefined;
+
+  return (
+    <section className="mx-auto max-w-5xl">
+      <h1 ref={headingRef} tabIndex={-1}>
+        {doc.name}
+      </h1>
+      <p>
+        Round {doc.round}.{active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}{' '}
+        <Link to="/encounters">All encounters</Link>
+      </p>
+      <div role="status" aria-live="polite" aria-atomic="true" data-testid="live-region" className="sr-only">
+        {announcement}
+      </div>
+      {announcement ? (
+        <p className="border border-ink bg-parchment-light p-2" data-testid="working">
+          <strong>Latest: </strong>
+          {announcement}
+        </p>
+      ) : null}
+      {writer.error ? (
+        <p role="alert">
+          {writer.error instanceof Error ? writer.error.message : 'That change was not saved.'}
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="min-h-11 px-3" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
+          Next turn
+        </button>
+        {!wide && doc.combatants.length > 1 ? (
+          <>
+            <button type="button" className="min-h-11 px-3" onClick={() => step(-1)}>
+              Previous combatant
+            </button>
+            <button type="button" className="min-h-11 px-3" onClick={() => step(1)}>
+              Next combatant
+            </button>
+          </>
+        ) : null}
+      </div>
+      <p className="text-[length:var(--fs-small)]">
+        Keys: n next turn, r roll, d damage, w edit wounds, / log entry.
+      </p>
+
+      <h2 className="sr-only">Combatants</h2>
+      <ol className="m-0 list-none p-0" aria-label="Turn order">
+        {rows.map((c) => (
+          <CombatantRow
+            key={c.id}
+            combatant={c}
+            resolution={resolutionOf(c)}
+            isActive={active?.id === c.id}
+            index={doc.combatants.indexOf(c)}
+            count={doc.combatants.length}
+            selected={selected?.id === c.id}
+            onSelect={() => setSelectedId(c.id)}
+            onChange={(patch) => void writer.edit((d) => patchCombatant(d, c.id, patch))}
+            onMove={(delta) => void writer.edit((d) => moveCombatant(d, c.id, delta))}
+            onDrop={() => void writer.edit((d) => dropCombatant(d, c.id))}
+          />
+        ))}
+      </ol>
+
+      {offer && offerTarget ? (
+        <CriticalOffer
+          result={offer}
+          label={offerTarget.label}
+          isCharacter={offerTarget.ref.type === 'character'}
+          announce={announce}
+          onAcceptInsanity={() => acceptInsanity(offerTarget)}
+          onClearCritical={() => {
+            void writer.edit((d) => patchCombatant(d, offerTarget.id, { criticalValue: 0 }));
+            setOffer(null);
+          }}
+        />
+      ) : null}
+
+      {selected ? (
+        <>
+          <RollPanel
+            subject={selected}
+            resolution={resolutionOf(selected)}
+            others={doc.combatants.filter((c) => c.id !== selected.id).map((c) => ({ combatant: c, resolution: resolutionOf(c) }))}
+            announce={announce}
+            onApplyDamage={(r) => void applyDamage(r)}
+            onSpendFortune={(reason) => spendFortune(selected, reason)}
+            onRestoreFortune={() => restoreFortune(selected)}
+          />
+          <form
+            aria-label={`Apply damage to ${selected.label}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const raw = Number(amount);
+              if (!Number.isInteger(raw) || raw < 0) return;
+              void applyDamage({
+                combatantId: selected.id,
+                amount: raw,
+                location: ignoreArmour ? null : location.trim() || null,
+                unarmed: false,
+                ignoreArmour,
+              });
+              setAmount('');
+            }}
+          >
+            <h2>Apply damage to {selected.label}</h2>
+            <label className="mr-3">
+              <span className="mr-1">Raw damage</span>
+              <input data-damage-amount value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" className="w-16 border border-ink bg-parchment-light px-1" />
+            </label>
+            <label className="mr-3">
+              <span className="mr-1">Hit location</span>
+              <input value={location} onChange={(e) => setLocation(e.target.value)} className="w-32 border border-ink bg-parchment-light px-1" />
+            </label>
+            <label className="mr-3">
+              <input type="checkbox" checked={ignoreArmour} onChange={(e) => setIgnoreArmour(e.target.checked)} /> Ignore armour
+            </label>
+            <button type="submit" className="min-h-11 px-3">
+              Apply damage
+            </button>
+          </form>
+        </>
+      ) : null}
+
+      <AddCombatantPanel
+        onAdd={(body) => void writer.addCombatant(body).catch((e: unknown) => announce(e instanceof Error ? e.message : 'Could not add'))}
+      />
+      <EncounterLog log={doc.log} onAdd={(text) => void writer.edit((d) => appendLog(d, text, 'manual'))} />
+    </section>
+  );
+}

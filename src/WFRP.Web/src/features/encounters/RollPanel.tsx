@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { apiPost } from '../../lib/api-client';
+import { FortuneControl } from './FortuneControl';
+import {
+  attackRollSchema,
+  expressionRollSchema,
+  fearRollSchema,
+  type AttackRoll,
+  type Combatant,
+  type FearRoll,
+  type Resolution,
+} from './schemas';
+
+export interface ApplyDamageRequest {
+  combatantId: string;
+  amount: number;
+  location: string | null;
+  unarmed: boolean;
+}
+
+interface Props {
+  subject: Combatant;
+  resolution: Resolution | undefined;
+  others: { combatant: Combatant; resolution: Resolution | undefined }[];
+  announce: (text: string) => void;
+  onApplyDamage: (request: ApplyDamageRequest) => void;
+  onSpendFortune: (reason: string) => void;
+  onRestoreFortune: () => void;
+}
+
+/** The working, as text: every die, the target, the outcome. Display only -- the server did the sums. */
+export function describeAttack(r: AttackRoll): string {
+  const head = `${r.attacker.name} attacks with ${r.weapon.name} (${r.characteristic} ${r.target}): rolled ${r.attackRoll}, ${
+    r.hit ? (r.autoHit ? 'auto-hit' : `hit, ${r.degrees} degrees`) : 'miss'
+  }.`;
+  const h = r.hitResult;
+  if (!h) return head;
+  const dice = `damage dice ${h.damageDice.join(', ') || 'none'}${
+    h.furyConfirms.length ? `, Ulric's Fury confirms ${h.furyConfirms.map((c) => `${c.roll} ${c.passed ? 'passed' : 'failed'}`).join(', ')}` : ''
+  }`;
+  const reduction =
+    h.damageAfterReduction === null
+      ? ''
+      : ` Target TB ${h.targetToughnessBonus}, armour ${h.effectiveArmourPoints}: ${h.damageAfterReduction} after reduction.`;
+  return `${head} Location roll ${h.locationRoll}: ${h.location ?? 'none'}. Flat damage ${h.flatDamage}, ${dice}; ${h.damageBeforeReduction} before reduction.${reduction}`;
+}
+
+export function describeFear(r: FearRoll): string {
+  const outcome =
+    r.kind === 'fear' ? (r.success ? 'passed' : 'failed, frightened') : r.success ? 'passed' : 'failed, terrified';
+  return `${r.subject.name} ${r.kind} test (target ${r.target}): rolled ${r.roll}, ${outcome}.${
+    r.insanityPointOffered ? ` Offers ${r.insanityPointOffered} Insanity Point${r.breakingPointOffered ? ' (breaking point reached)' : ''}.` : ''
+  }`;
+}
+
+export function RollPanel({ subject, resolution, others, announce, onApplyDamage, onSpendFortune, onRestoreFortune }: Props) {
+  const [weaponSlug, setWeaponSlug] = useState('');
+  const [targetId, setTargetId] = useState('');
+  const [expression, setExpression] = useState('1d10');
+  const [attack, setAttack] = useState<AttackRoll | null>(null);
+  const [last, setLast] = useState<(() => Promise<void>) | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const rollRef = resolution?.status === 'resolved' ? resolution.rollRef : null;
+  const disabledReason = rollRef ? null : 'This combatant no longer resolves, so it cannot roll. Wounds stay editable.';
+  const weapons = resolution?.character?.weapons ?? resolution?.statBlock?.weapons ?? [];
+  const target = others.find((o) => o.combatant.id === targetId);
+
+  const run = async (fn: () => Promise<void>) => {
+    setLast(() => fn);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Roll failed');
+    }
+  };
+
+  const doAttack = () =>
+    run(async () => {
+      const result = await apiPost(
+        '/api/roll/attack',
+        {
+          attackerRef: rollRef,
+          weaponSlug: weaponSlug || null,
+          targetRef: target?.resolution?.rollRef ?? null,
+          targetWoundsRemaining: target ? target.combatant.wounds.current : null,
+        },
+        attackRollSchema,
+      );
+      setAttack(result);
+      announce(describeAttack(result));
+    });
+
+  const doFear = (kind: 'fear' | 'terror') =>
+    run(async () => {
+      const result: FearRoll = await apiPost('/api/roll/fear', { targetRef: rollRef, kind }, fearRollSchema);
+      announce(describeFear(result));
+    });
+
+  const doExpression = (expr: string) =>
+    run(async () => {
+      const result = await apiPost('/api/roll', { expression: expr }, expressionRollSchema);
+      announce(`${subject.label} rolls ${result.expression}: dice ${result.dice.join(', ')}, total ${result.total}.`);
+    });
+
+  const hit = attack?.hitResult;
+  const canApply = Boolean(attack?.hit && hit && target?.resolution?.status === 'resolved');
+
+  return (
+    <section aria-labelledby="roll-heading">
+      <h2 id="roll-heading">Roll for {subject.label}</h2>
+      {disabledReason ? <p>{disabledReason}</p> : null}
+      <div className="flex flex-wrap items-end gap-3">
+        <label>
+          <span className="mr-1">Weapon</span>
+          <select value={weaponSlug} onChange={(e) => setWeaponSlug(e.target.value)} className="border border-ink bg-parchment-light">
+            <option value="">Unarmed</option>
+            {weapons.map((w) => (
+              <option key={w.slug} value={w.slug}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="mr-1">Target</span>
+          <select value={targetId} onChange={(e) => setTargetId(e.target.value)} className="border border-ink bg-parchment-light">
+            <option value="">No target</option>
+            {others.map((o) => (
+              <option key={o.combatant.id} value={o.combatant.id}>
+                {o.combatant.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" data-roll-primary disabled={!rollRef} className="min-h-11 px-3" onClick={doAttack}>
+          Roll attack
+        </button>
+        <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('fear')}>
+          Fear test
+        </button>
+        <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('terror')}>
+          Terror test
+        </button>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label>
+          <span className="mr-1">Dice expression</span>
+          <input value={expression} onChange={(e) => setExpression(e.target.value)} className="w-28 border border-ink bg-parchment-light px-1" />
+        </label>
+        <button type="button" className="min-h-11 px-3" onClick={() => doExpression(expression)}>
+          Roll dice
+        </button>
+      </div>
+      {canApply && hit ? (
+        <button
+          type="button"
+          className="min-h-11 px-3"
+          onClick={() =>
+            onApplyDamage({
+              combatantId: targetId,
+              amount: hit.damageBeforeReduction,
+              location: hit.location,
+              unarmed: hit.unarmed,
+            })
+          }
+        >
+          Apply damage to {target?.combatant.label}
+        </button>
+      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {resolution?.characterState ? (
+        <FortuneControl
+          label={subject.label}
+          state={resolution.characterState}
+          canReroll={last !== null}
+          onReroll={() => last && void run(last)}
+          onSpend={(reason, extraRoll) => {
+            onSpendFortune(reason);
+            if (extraRoll) void doExpression('1d10');
+          }}
+          onRestore={onRestoreFortune}
+        />
+      ) : null}
+    </section>
+  );
+}
+

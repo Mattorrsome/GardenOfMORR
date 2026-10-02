@@ -1,0 +1,47 @@
+const SPENDS = [
+  { reason: 'Re-roll a failed test', reroll: true, extraRoll: false },
+  { reason: 'Extra parry or dodge', reroll: false, extraRoll: false },
+  { reason: 'Extra 1d10 on Initiative', reroll: false, extraRoll: true },
+  { reason: 'Extra half action', reroll: false, extraRoll: false },
+] as const;
+
+interface Props {
+  label: string;
+  state: { fortune: number; fate: number };
+  canReroll: boolean;
+  onReroll: () => void;
+  onSpend: (reason: string, extraRoll: boolean) => void;
+  onRestore: () => void;
+}
+
+/** Offers only: a spend writes `state.fortune - 1` to the character (never below 0) when the GM chooses it. */
+export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onRestore }: Props) {
+  const none = state.fortune <= 0;
+  return (
+    <fieldset>
+      <legend>
+        Fortune for {label}: {state.fortune} of {state.fate}
+      </legend>
+      {none ? <p className="m-0">No Fortune Points left to spend.</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {SPENDS.map((s) => (
+          <button
+            key={s.reason}
+            type="button"
+            disabled={none || (s.reroll && !canReroll)}
+            className="min-h-11 px-2"
+            onClick={() => {
+              if (s.reroll) onReroll();
+              onSpend(s.reason, s.extraRoll);
+            }}
+          >
+            Spend Fortune: {s.reason}
+          </button>
+        ))}
+        <button type="button" className="min-h-11 px-2" onClick={onRestore}>
+          Restore Fortune
+        </button>
+      </div>
+    </fieldset>
+  );
+}

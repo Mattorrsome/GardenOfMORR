@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBookPreference> UserBookPreferences => Set<UserBookPreference>();
     public DbSet<CharacterDocument> Characters => Set<CharacterDocument>();
+    public DbSet<EncounterDocument> Encounters => Set<EncounterDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             // jsonb, not text: real Postgres JSON storage, matching data-model.md §2's
             // `Character(... Data jsonb ...)` — a GIN index is future work, no query needs one yet.
+            e.Property(x => x.Document).HasColumnType("jsonb");
+            e.HasIndex(x => x.OwnerId);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EncounterDocument>(e =>
+        {
+            e.ToTable("Encounters");
             e.Property(x => x.Document).HasColumnType("jsonb");
             e.HasIndex(x => x.OwnerId);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
