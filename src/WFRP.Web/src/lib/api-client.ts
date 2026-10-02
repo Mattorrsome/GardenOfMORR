@@ -75,6 +75,12 @@ export async function apiPut(path: string, body: unknown): Promise<void> {
   });
 }
 
+/** DELETEs `path` with a freshly-fetched anti-forgery token attached (204, no body). */
+export async function apiDelete(path: string): Promise<void> {
+  const token = await fetchAntiforgeryToken();
+  await request(path, { method: 'DELETE', headers: { 'X-XSRF-TOKEN': token } });
+}
+
 /** POSTs `body` to `path` with a freshly-fetched anti-forgery token attached, and validates the
  * response against `schema` -- same shape as `apiPut`, the story-17 note's own words ("mirrors
  * apiPut's antiforgery-token-fetch-then-request shape"), plus the Zod boundary `apiGet` has. */

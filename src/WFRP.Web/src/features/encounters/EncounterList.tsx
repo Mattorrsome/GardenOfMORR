@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
+import { apiDelete, apiGet, apiPost } from '../../lib/api-client';
+import { usePageHeading } from '../../lib/usePageHeading';
+import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { encounterListSchema, encounterResponseSchema } from './schemas';
+
+export function EncounterList() {
+  const headingRef = usePageHeading<HTMLHeadingElement>('Encounters');
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const query = useQuery({
+    queryKey: ['encounters'],
+    queryFn: () => apiGet('/api/encounters', encounterListSchema),
+    staleTime: 0,
+  });
+  const create = useMutation({
+    mutationFn: (n: string) => apiPost('/api/encounters', { name: n }, encounterResponseSchema),
+    onSuccess: (created) => {
+      void qc.invalidateQueries({ queryKey: ['encounters'] });
+      navigate(`/encounters/${created.id}`);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => apiDelete(`/api/encounters/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['encounters'] }),
+  });
+
+  return (
+    <section className="mx-auto max-w-4xl">
+      <h1 ref={headingRef} tabIndex={-1}>
+        Encounters
+      </h1>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) create.mutate(name.trim());
+        }}
+      >
+        <label>
+          <span className="mr-2">Encounter name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="border border-ink bg-parchment-light px-1" />
+        </label>
+        <button type="submit" className="ml-2 min-h-11 px-3">
+          New encounter
+        </button>
+      </form>
+      {create.isError ? <p role="alert">{create.error.message}</p> : null}
+      <RulesQueryBoundary query={query}>
+        {(items) =>
+          items.length === 0 ? (
+            <p>No encounters yet.</p>
+          ) : (
+            <ul className="list-none p-0">
+              {items.map((e) => (
+                <li key={e.id} className="py-1">
+                  <Link to={`/encounters/${e.id}`}>{e.name}</Link>: round {e.round}, {e.combatantCount} combatants{' '}
+                  <button type="button" className="min-h-11 px-2" onClick={() => remove.mutate(e.id)}>
+                    Delete {e.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </RulesQueryBoundary>
+    </section>
+  );
+}

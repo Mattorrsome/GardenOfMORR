@@ -115,6 +115,39 @@ namespace WFRP.Api.Migrations
                     b.ToTable("Characters");
                 });
 
+            modelBuilder.Entity("WFRP.Api.Data.EncounterDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("Encounters", (string)null);
+                });
+
             modelBuilder.Entity("WFRP.Api.Data.UserBookPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -140,6 +173,15 @@ namespace WFRP.Api.Migrations
                 });
 
             modelBuilder.Entity("WFRP.Api.Data.CharacterDocument", b =>
+                {
+                    b.HasOne("WFRP.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WFRP.Api.Data.EncounterDocument", b =>
                 {
                     b.HasOne("WFRP.Api.Data.AppUser", null)
                         .WithMany()

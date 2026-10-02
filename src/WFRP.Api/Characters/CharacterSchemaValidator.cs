@@ -27,64 +27,8 @@ public static class CharacterSchemaValidator
     public static ErrorEnvelope? Validate(JsonElement document)
     {
         var results = V2Schema.Value.Evaluate(document, new EvaluationOptions { OutputFormat = OutputFormat.Hierarchical });
-        return results.IsValid ? null : PickError(results);
+        return results.IsValid ? null : SchemaErrors.Pick(results, "character.v2.schema.json");
     }
 
-    private static JsonSchema LoadV2Schema()
-    {
-        var schemaDir = Path.Combine(AppContext.BaseDirectory, "data", "schema");
-        var common = JsonSchema.FromText(File.ReadAllText(Path.Combine(schemaDir, "common.schema.json")));
-        SchemaRegistry.Global.Register(common);
-
-        return JsonSchema.FromText(File.ReadAllText(Path.Combine(schemaDir, "character.v2.schema.json")));
-    }
-
-    /// <summary>
-    /// Evaluation returns one tree of pass/fail nodes, not one error — a failing nested `$ref` also
-    /// fails every ancestor `properties`/`allOf` wrapping it. The deepest failing node (most path
-    /// segments) is the one that actually names what is wrong; the shallow ones are rollups.
-    /// </summary>
-    private static ErrorEnvelope PickError(EvaluationResults root)
-    {
-        var candidates = new List<EvaluationResults>();
-        Collect(root, candidates);
-
-        var best = candidates
-            .OrderByDescending(c => c.InstanceLocation.ToString().Count(ch => ch == '/'))
-            .FirstOrDefault();
-
-        if (best is null)
-        {
-            return new ErrorEnvelope("schema_validation_failed", "The document does not match character.v2.schema.json.", null);
-        }
-
-        var pointer = best.InstanceLocation.ToString().Trim('/');
-        var field = string.IsNullOrEmpty(pointer) ? null : pointer.Replace('/', '.');
-        return new ErrorEnvelope("schema_validation_failed", best.Errors!.Values.First(), field);
-    }
-
-    private static void Collect(EvaluationResults node, List<EvaluationResults> into)
-    {
-        // A valid node's failing children are noise, not signal: e.g. `anySlug` is `anyOf` [slug,
-        // qualifiedSlug], and a bare slug legitimately fails the `qualifiedSlug` branch while the
-        // `anyOf` itself passes. Stop descending the moment a node is valid, or that non-match
-        // outranks the real failure elsewhere by sitting deeper in the instance.
-        if (node.IsValid)
-        {
-            return;
-        }
-
-        if (node.Errors is { Count: > 0 })
-        {
-            into.Add(node);
-        }
-
-        if (node.Details is not null)
-        {
-            foreach (var child in node.Details)
-            {
-                Collect(child, into);
-            }
-        }
-    }
+    private static JsonSchema LoadV2Schema() => SchemaErrors.Load("character.v2.schema.json");
 }

@@ -1,0 +1,240 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { EncounterRunner } from './EncounterRunner';
+import type { EncounterResponse } from './schemas';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.documentElement.removeAttribute('data-theme');
+});
+
+const characteristics = {
+  ws: 30, bs: 30, s: 30, t: 30, ag: 30, int: 30, wp: 30, fel: 30, a: 1, w: 12, sb: 3, tb: 3, m: 4, mag: 0, ip: 0, fp: 0,
+};
+
+const banditBlock = {
+  slug: 'bandit', name: 'Bandit', kind: 'NPC', description: null, faction: null, race: null, career: null,
+  slaughterMarginPrinted: null, hitLocationTableCode: 'OWB:AP-1', book: 'WFRPCore', characteristics,
+  skills: [], talents: [], weapons: [], armour: [], trappings: [], specialRules: [],
+};
+
+function combatant(id: string, label: string, current: number, max = 12, ref: object = { type: 'statblock', slug: 'bandit' }) {
+  return { id, label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '' };
+}
+
+function resolved(woundState: string, extra: object = {}) {
+  return {
+    status: 'resolved', kind: 'statBlock', name: 'Bandit', rollRef: { kind: 'statBlock', id: null, slug: 'bandit' },
+    character: null, statBlock: banditBlock, disabledBookCode: null, characterState: null, woundState, missingId: null, ...extra,
+  };
+}
+
+const unresolved = {
+  status: 'unresolved', kind: null, name: null, rollRef: null, character: null, statBlock: null,
+  disabledBookCode: null, characterState: null, woundState: 'HeavilyWounded', missingId: 'gone-id',
+};
+
+function encounter(): EncounterResponse {
+  return {
+    id: 'e1', schemaVersion: 1, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x',
+    document: {
+      schemaVersion: 1, name: 'Ambush', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
+      combatants: [
+        combatant('c1', 'Bandit A', 12),
+        combatant('c2', 'Bandit B', 5),
+        combatant('c3', 'Bandit C', 0),
+        combatant('c4', 'Ghost', 2, 12, { type: 'character', id: 'gone-id' }),
+      ],
+    },
+    resolutions: {
+      c1: resolved('Unhurt'), c2: resolved('LightlyWounded'), c3: resolved('AtZero'), c4: unresolved,
+    },
+  } as EncounterResponse;
+}
+
+function damageResult(criticalOffered: boolean) {
+  return {
+    combatantId: 'c1', raw: 11, toughnessBonus: 3, armourPoints: 0, location: 'Left Leg', ignoreArmour: false,
+    reduced: 8, woundsBefore: 12, woundsAfter: 4, criticalOffered, criticalValue: criticalOffered ? 4 : null,
+    criticalLocation: 'Leg', insanityPointOffered: criticalOffered ? 1 : 0, breakingPointOffered: criticalOffered ? false : null,
+    working: 'Bandit A takes 11 damage at Left Leg: 8 after TB 3 + AP 0; wounds 12 to 4',
+    encounter: encounter(),
+  };
+}
+
+function stubApi(options: { damage?: object } = {}) {
+  const calls: { method: string; url: string; body?: unknown }[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(init.body as string) : undefined;
+    calls.push({ method, url, body });
+    const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+    if (url.endsWith('/api/auth/antiforgery-token')) return ok({ token: 't' });
+    if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
+    if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
+    if (url.endsWith('/api/encounters/e1')) return ok(encounter());
+    if (url.endsWith('/api/characters')) return ok([]);
+    if (url.includes('/api/statblocks')) return ok({ items: [], booksExplicitlyEmpty: false });
+    if (url.endsWith('/api/roll/critical'))
+      return ok({ roll: 85, criticalValue: 4, effectNumber: 7, location: 'Left Leg', criticalLocation: 'Leg', effectText: 'Knocked down.', isPermanent: false, insanityPointOffered: 1 });
+    throw new Error(`unexpected fetch: ${method} ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+function stubMatchMedia(wide: boolean) {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: wide, media: q, addEventListener: () => {}, removeEventListener: () => {},
+  }));
+}
+
+const renderRunner = () => renderWithProviders(<EncounterRunner />, { route: '/encounters/e1', path: '/encounters/:id' });
+
+describe('EncounterRunner', () => {
+  it('shows current / max, a text label and an icon for every wound state', async () => {
+    stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    const rows = screen.getAllByRole('listitem').filter((li) => li.querySelector('h3'));
+    const text = (i: number) => rows[i]!.textContent ?? '';
+    expect(text(0)).toContain('12 / 12');
+    expect(text(0)).toContain('Unhurt');
+    expect(text(1)).toContain('5 / 12');
+    expect(text(1)).toContain('Lightly Wounded');
+    expect(text(1)).toContain('◐');
+    expect(text(2)).toContain('0 / 12');
+    expect(text(2)).toContain('At 0 wounds');
+    expect(text(2)).toContain('✕');
+  });
+
+  it('offers a critical only when the server says criticalOffered, and announces the full working', async () => {
+    const user = userEvent.setup();
+    stubApi({ damage: damageResult(true) });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Raw damage'), '11');
+    await user.type(screen.getByLabelText('Hit location'), 'Left Leg');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+
+    expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Roll critical effect' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear Critical Value' })).toBeInTheDocument();
+    expect(screen.getByTestId('live-region')).toHaveTextContent('8 after TB 3 + AP 0; wounds 12 to 4');
+  });
+
+  it('shows no critical offer for a plain hit but still announces the working', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    await user.type(screen.getByLabelText('Raw damage'), '11');
+    await user.type(screen.getByLabelText('Hit location'), 'Left Leg');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+
+    await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('wounds 12 to 4'));
+    expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+  });
+
+  it('disables rolls for an unresolved combatant, says why, and keeps wounds editable', async () => {
+    const user = userEvent.setup();
+    const calls = stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    const ghost = screen.getByRole('heading', { name: 'Ghost' }).closest('li')!;
+    await user.click(within(ghost).getByRole('button', { name: 'Roll for this one' }));
+
+    expect(screen.getByText(/no longer resolves, so it cannot roll/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Roll attack' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fear test' })).toBeDisabled();
+    expect(within(ghost).getByText(/gone-id/)).toBeInTheDocument();
+
+    const wounds = within(ghost).getByLabelText('Wounds for Ghost');
+    await user.clear(wounds);
+    await user.type(wounds, '1');
+    await user.tab();
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1'))).toBe(true));
+    const put = calls.find((c) => c.method === 'PUT')!.body as { combatants: { id: string; wounds: { current: number } }[] };
+    expect(put.combatants.find((c) => c.id === 'c4')!.wounds.current).toBe(1);
+  });
+
+  it('n advances the turn; r, d, w and / move focus; typing in a field ignores them', async () => {
+    const user = userEvent.setup();
+    const calls = stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    await user.keyboard('d');
+    expect(screen.getByLabelText('Raw damage')).toHaveFocus();
+    await user.keyboard('1'); // typing target: shortcuts must not fire
+    await user.keyboard('n');
+    expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+    (document.activeElement as HTMLElement).blur();
+
+    await user.keyboard('r');
+    expect(screen.getByRole('button', { name: 'Roll attack' })).toHaveFocus();
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('w');
+    expect(screen.getByLabelText('Wounds for Bandit A')).toHaveFocus();
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('/');
+    expect(screen.getByLabelText('Log entry')).toHaveFocus();
+    (document.activeElement as HTMLElement).blur();
+
+    await user.keyboard('n');
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1));
+    const put = calls.find((c) => c.method === 'PUT')!.body as { activeIndex: number };
+    expect(put.activeIndex).toBe(1);
+  });
+
+  it('shows a single-combatant focus view below tablet', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    stubMatchMedia(false);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => /Bandit|Ghost/.test(h.textContent ?? ''))).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Next combatant' }));
+    expect(screen.getByRole('heading', { name: 'Bandit B' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Bandit A' })).not.toBeInTheDocument();
+  });
+
+  it('keeps stat blocks closed until the disclosure button is pressed', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    const toggle = screen.getByRole('button', { name: 'Stat block for Bandit A' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByText('Bandit').length).toBeGreaterThan(0);
+  });
+
+  it.each(['light', 'dark'])('has no axe violations in the %s theme', async (theme) => {
+    document.documentElement.setAttribute('data-theme', theme);
+    stubApi();
+    stubMatchMedia(true);
+    const { container } = renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
+  });
+});

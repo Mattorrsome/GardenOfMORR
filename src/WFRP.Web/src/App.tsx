@@ -5,6 +5,8 @@ import { BestiaryDetail } from './features/bestiary/BestiaryDetail';
 import { BestiaryList } from './features/bestiary/BestiaryList';
 import { CareerDetail } from './features/careers/CareerDetail';
 import { CareerList } from './features/careers/CareerList';
+import { EncounterList } from './features/encounters/EncounterList';
+import { EncounterRunner } from './features/encounters/EncounterRunner';
 import { CharacterBuilder } from './features/character-builder/CharacterBuilder';
 import { CharacterBuilderStart } from './features/character-builder/CharacterBuilderStart';
 import { CharacterPrint } from './features/character-builder/CharacterPrint';
@@ -33,6 +35,7 @@ function Home() {
         <Link to="/characters/new">New Character</Link>
         <Link to="/bestiary">Bestiary</Link>
         <Link to="/careers">Careers</Link>
+        <Link to="/encounters">Encounters</Link>
         <Link to="/settings">Settings</Link>
       </nav>
     </>
@@ -117,6 +120,8 @@ export function App() {
             <Route path="/bestiary/:slug" element={<BestiaryDetail />} />
             <Route path="/careers" element={<CareerList />} />
             <Route path="/careers/:slug" element={<CareerDetail />} />
+            <Route path="/encounters" element={<EncounterList />} />
+            <Route path="/encounters/:id" element={<EncounterRunner />} />
             <Route path="/settings" element={<BookSettings />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

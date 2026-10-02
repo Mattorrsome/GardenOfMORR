@@ -1,0 +1,110 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using WFRP.Api.Endpoints;
+
+namespace WFRP.Api.Encounters;
+
+/// <summary>
+/// The five write-time invariants <c>encounter.v1.schema.json</c> cannot express (data-model.md §2.4),
+/// all the writer's. Runs AFTER the schema, so the shape is known; each check is still defensive.
+/// </summary>
+public static partial class EncounterInvariants
+{
+    /// <summary>Wound-derived state is never stored in conditions[] (`Combat.md:210-213`). Stunned and Helpless come
+    /// from critical effects and circumstance, cannot be derived, and are legal free text (decided 2026-10-02).</summary>
+    private static readonly string[] DerivedConditions = ["lightly wounded", "heavily wounded"];
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]00:?00)$")]
+    private static partial Regex Iso8601Utc();
+
+    public static IReadOnlyList<ErrorEnvelope> Validate(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        var errors = new List<ErrorEnvelope>();
+        var combatants = root.TryGetProperty("combatants", out var c) && c.ValueKind == JsonValueKind.Array ? c : default;
+        var count = combatants.ValueKind == JsonValueKind.Array ? combatants.GetArrayLength() : 0;
+
+        // (b) combatants non-empty implies activeIndex < length (empty with 0 is legal).
+        if (count > 0 && root.TryGetProperty("activeIndex", out var active) && active.TryGetInt32(out var index) && index >= count)
+        {
+            errors.Add(new ErrorEnvelope("active_index_out_of_range",
+                $"activeIndex {index} must be below the number of combatants ({count}).", "activeIndex"));
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var i = 0;
+        foreach (var combatant in combatants.ValueKind == JsonValueKind.Array ? combatants.EnumerateArray() : [])
+        {
+            var at = $"combatants[{i}]";
+
+            // (c) ids unique within the document.
+            if (combatant.TryGetProperty("id", out var idElement) && idElement.GetString() is { } id && !ids.Add(id))
+            {
+                errors.Add(new ErrorEnvelope("duplicate_combatant_id", $"Combatant id '{id}' is used more than once.", $"{at}.id"));
+            }
+
+            // (a) 0 <= wounds.current <= wounds.max (the lower bound is the schema's `minimum: 0`; re-checked here).
+            if (combatant.TryGetProperty("wounds", out var wounds)
+                && wounds.TryGetProperty("current", out var current) && current.TryGetInt32(out var cur)
+                && wounds.TryGetProperty("max", out var max) && max.TryGetInt32(out var mx)
+                && (cur < 0 || cur > mx))
+            {
+                errors.Add(new ErrorEnvelope("wounds_out_of_bounds",
+                    $"wounds.current must be between 0 and wounds.max ({mx}); got {cur}.", $"{at}.wounds.current"));
+            }
+
+            // (d) no wound-derived state in conditions[].
+            if (combatant.TryGetProperty("conditions", out var conditions) && conditions.ValueKind == JsonValueKind.Array)
+            {
+                var j = 0;
+                foreach (var condition in conditions.EnumerateArray())
+                {
+                    if (condition.ValueKind == JsonValueKind.String
+                        && DerivedConditions.Contains(Normalise(condition.GetString()!), StringComparer.Ordinal))
+                    {
+                        errors.Add(new ErrorEnvelope("derived_condition",
+                            $"'{condition.GetString()!.Trim()}' is derived from wounds and is never written into conditions[].",
+                            $"{at}.conditions[{j}]"));
+                    }
+
+                    j++;
+                }
+            }
+
+            i++;
+        }
+
+        // (e) every log[].ts is an ISO-8601 UTC instant. Order and append-only are deliberately NOT enforced.
+        if (root.TryGetProperty("log", out var log) && log.ValueKind == JsonValueKind.Array)
+        {
+            var k = 0;
+            foreach (var line in log.EnumerateArray())
+            {
+                if (line.TryGetProperty("ts", out var ts) && ts.ValueKind == JsonValueKind.String
+                    && !IsUtcInstant(ts.GetString()!))
+                {
+                    errors.Add(new ErrorEnvelope("invalid_log_timestamp",
+                        $"log[{k}].ts must be an ISO-8601 UTC instant (e.g. 2026-10-02T21:14:00Z).", $"log[{k}].ts"));
+                }
+
+                k++;
+            }
+        }
+
+        return errors;
+    }
+
+    private static string Normalise(string value) => Whitespace().Replace(value.Trim(), " ").ToLowerInvariant();
+
+    private static bool IsUtcInstant(string value) =>
+        Iso8601Utc().IsMatch(value)
+        && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+}

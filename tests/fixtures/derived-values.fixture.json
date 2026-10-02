@@ -18,6 +18,25 @@
     { "formula": "SB+1", "strengthBonus": 4, "expected": 5 },
     { "formula": "3", "strengthBonus": 0, "expected": 3, "note": "Bow — flat missile-weapon shape" }
   ],
+  "woundState": [
+    { "current": 12, "max": 12, "expected": "Unhurt" },
+    { "current": 11, "max": 12, "expected": "LightlyWounded" },
+    { "current": 3, "max": 12, "expected": "HeavilyWounded" },
+    { "current": 0, "max": 12, "expected": "AtZero" },
+    { "current": 3, "max": 3, "expected": "Unhurt" },
+    { "current": 2, "max": 3, "expected": "HeavilyWounded" },
+    { "current": 0, "max": 0, "expected": "Unhurt" }
+  ],
+  "damageApplication": [
+    { "raw": 11, "tb": 3, "armourPoints": 0, "woundsBefore": 12, "expectedReduced": 8, "expectedWoundsAfter": 4, "expectedCritical": false, "expectedCriticalValue": null, "note": "hit, no crit" },
+    { "raw": 7, "tb": 3, "armourPoints": 0, "woundsBefore": 4, "expectedReduced": 4, "expectedWoundsAfter": 0, "expectedCritical": false, "expectedCriticalValue": null, "note": "lands exactly on 0 -> nothing offered" },
+    { "raw": 11, "tb": 3, "armourPoints": 0, "woundsBefore": 4, "expectedReduced": 8, "expectedWoundsAfter": 0, "expectedCritical": true, "expectedCriticalValue": 4, "note": "exceeds by 4" },
+    { "raw": 5, "tb": 0, "armourPoints": 0, "woundsBefore": 4, "expectedReduced": 5, "expectedWoundsAfter": 0, "expectedCritical": true, "expectedCriticalValue": 1, "note": "one more than remaining -> CV 1" },
+    { "raw": 8, "tb": 3, "armourPoints": 0, "woundsBefore": 0, "expectedReduced": 5, "expectedWoundsAfter": 0, "expectedCritical": true, "expectedCriticalValue": 5, "note": "at 0, CV = full reduced damage" },
+    { "raw": 17, "tb": 3, "armourPoints": 0, "woundsBefore": 0, "expectedReduced": 14, "expectedWoundsAfter": 0, "expectedCritical": true, "expectedCriticalValue": 10, "note": "clamped to 10" },
+    { "raw": 3, "tb": 3, "armourPoints": 2, "woundsBefore": 9, "expectedReduced": 0, "expectedWoundsAfter": 9, "expectedCritical": false, "expectedCriticalValue": null, "note": "fully absorbed" },
+    { "raw": 0, "tb": 3, "armourPoints": 0, "woundsBefore": 0, "expectedReduced": 0, "expectedWoundsAfter": 0, "expectedCritical": false, "expectedCriticalValue": null, "note": "nothing through at 0 -> no crit" }
+  ],
   "damageTaken": [
     { "damage": 11, "tb": 2, "armourPoints": 0, "expected": 9, "note": "Ariel's worked example, Combat.md:110-113" }
   ],

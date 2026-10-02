@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
+using WFRP.Api.Data.Rules.Entities;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
 
@@ -47,19 +48,7 @@ public static class StatBlocksEndpoints
         {
             var rows = await RulesQuery.ResolveAsync(
                 db.StatBlocks.Where(s => s.Slug == slug),
-                db.StatBlocks.IgnoreQueryFilters()
-                    .Include(s => s.SourceBook)
-                    .Include(s => s.Race)
-                    .Include(s => s.Characteristics)
-                    .Include(s => s.Skills).ThenInclude(x => x.Skill)
-                    .Include(s => s.Talents).ThenInclude(x => x.Talent)
-                    .Include(s => s.Weapons).ThenInclude(x => x.Weapon)
-                        .ThenInclude(w => w.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
-                    .Include(s => s.Armour)
-                    .Include(s => s.Trappings).ThenInclude(x => x.Trapping)
-                    // Joined to the rule's full text: the response carries the rule, never the
-                    // `See X for rules` pointer the book prints.
-                    .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule),
+                db.StatBlocks.IgnoreQueryFilters().WithDetail(),
                 ct);
 
             if (rows.Count == 0)
@@ -71,5 +60,38 @@ public static class StatBlocksEndpoints
             var careers = await CareerReferences.ResolveAsync(db, [rows[0].CareerSlug], ct);
             return TypedResults.Ok(rows[0].ToDetail(careers.For(rows[0].CareerSlug)));
         });
+    }
+}
+
+/// <summary>The one include-and-map for a stat block's detail, shared by the bestiary and the encounter runner.</summary>
+public static class StatBlockDetails
+{
+    public static IQueryable<StatBlock> WithDetail(this IQueryable<StatBlock> query) => query
+        .Include(s => s.SourceBook)
+        .Include(s => s.Race)
+        .Include(s => s.Characteristics)
+        .Include(s => s.Skills).ThenInclude(x => x.Skill)
+        .Include(s => s.Talents).ThenInclude(x => x.Talent)
+        .Include(s => s.Weapons).ThenInclude(x => x.Weapon)
+            .ThenInclude(w => w.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
+        .Include(s => s.Armour)
+        .Include(s => s.Trappings).ThenInclude(x => x.Trapping)
+        // Joined to the rule's full text: the response carries the rule, never the
+        // `See X for rules` pointer the book prints.
+        .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule);
+
+    /// <summary>A referenced stat block regardless of the caller's book selection (a reference keeps
+    /// working when its book is toggled off); null when the slug no longer exists.</summary>
+    public static async Task<StatBlockDetailDto?> LoadIgnoringFilterAsync(RulesDbContext db, string slug, CancellationToken ct)
+    {
+        var row = await db.StatBlocks.IgnoreQueryFilters().WithDetail().AsSplitQuery()
+            .FirstOrDefaultAsync(s => s.Slug == slug, ct);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var careers = await CareerReferences.ResolveAsync(db, [row.CareerSlug], ct);
+        return row.ToDetail(careers.For(row.CareerSlug));
     }
 }
