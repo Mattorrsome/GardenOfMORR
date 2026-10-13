@@ -916,3 +916,54 @@
     Matthew, 2026-10-13), closes DW-66. rules.sqlite is built inside docker build from the
     committed seed, so a calibration regression fails the image (AD-8, AD-9). Free-tier
     memory vs Chromium stays an open question: measure and report, don't decide.
+- id: "29a"
+  title: Rate limiting, slaughter-margin endpoint and choice-group specialisation
+  description: >-
+    The first rate limiter in the API (generation 30/min, slaughter-margin 5/min per user),
+    POST /api/slaughter-margin for user-built characters, and specialisation carried through
+    career choice-group options. Closes DW-52, DW-61, DW-46; DW-71 closed as won't-do.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Spec: stories/29a-rate-limiting-margin-endpoint-and-specialisation.md. ROLLS STAY
+    UNLIMITED (DECIDED, Matthew, 2026-10-13): /api/roll*, fear-test, terror-test and
+    breaking-point-test get no policy, consistent with story 26. Built-in ASP.NET Core rate
+    limiting only, partitioned per user. The combat projection MarginBake uses moves into
+    WFRP.Rules so the endpoint and the build share it (AD-13).
+- id: "29b"
+  title: Optimistic concurrency and schema-version guards
+  description: >-
+    xmin concurrency on character and encounter writes with a version field + If-Match,
+    409 on a stale write with a banner-and-reload client UX, and the migration read path
+    hardened: future-version and downgrade guards, re-validation of migrated documents, and
+    no 500 from a failed migration. Closes DW-37, DW-58, DW-59, DW-40, DW-45.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Spec: stories/29b-concurrency-and-schema-version-guards.md. DECIDED (Matthew,
+    2026-10-13): token is Postgres xmin; version travels as a JSON field and comes back as
+    If-Match; a write WITHOUT If-Match is accepted (last write wins); a stale one is 409; the
+    client shows a banner with Reload and discards local edits; Steps becomes a
+    ConcurrentDictionary. Every DbUpdateConcurrencyException catch currently returns 404 -
+    split it into 404 (row gone) and 409 (stale).
+- id: "30a"
+  title: Permanent injuries - ingest and display
+  description: >-
+    Ingest the five printed permanent injuries and show a character's injuries on the
+    character stat block, print view and export. Closes DW-12.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Spec: stories/30a-permanent-injuries.md. DECIDED (Matthew, 2026-10-13): only the five
+    printed injuries; Lost Arm and Lost Leg resolved through a committed map built only from
+    printed fragments (Lost Arm drops Lost Hand's shield sentence, Lost Leg drops Lost Foot's
+    "(including Dodge)"), with an ingest check against source drift; no injury/location
+    pairing check; display follows the insanities pattern.
+- id: "30b"
+  title: Stat-block lores and spells
+  description: >-
+    Link stat blocks to the lores and Lesser Magic spells their talents grant, and show them
+    in the bestiary stat block. Closes DW-29 (Horrors sidebar spells split out as DW-74).
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Spec: stories/30b-stat-block-lores-and-spells.md. DECIDED (Matthew, 2026-10-13):
+    StatBlockLore + StatBlockSpell, not an expanded spell list; Blood Dragon and Strigoi cast
+    nothing; Horrors of Tzeentch sidebar spells deferred (DW-74); bestiary shows flat spell
+    rows with the lore name leading each row's details (one renderer, AD-12).
