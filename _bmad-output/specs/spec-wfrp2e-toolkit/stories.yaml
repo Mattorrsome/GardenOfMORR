@@ -900,3 +900,19 @@
     every roll result to a screen-reader live region. Never convey wound or critical
     state by colour alone - always a number or an icon too. Below tablet, degrade to a
     single-combatant focus view rather than a squeezed table.
+- id: "28"
+  title: Deployment image, CI and the migration-gated deploy
+  description: >-
+    Ship it. One Docker image (SPA + rules.sqlite built from seed + API + Chromium), one
+    GitHub Actions workflow (every suite on every PR; on main, image check -> EF migration
+    bundle against Neon -> Render deploy hook), and the two production fixes tests can't see:
+    forwarded headers behind Render's TLS proxy, and Data Protection keys persisted in Postgres.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Spec: stories/28-deployment-and-ci.md. MIGRATIONS GATE THE DEPLOY (DECIDED, Matthew,
+    2026-10-13): Render free has no pre-deploy command, so the GitHub Actions deploy job runs
+    the migration bundle and only then calls the deploy hook; Render auto-deploy is off. A
+    failed migration never deploys. Never migrate on startup (AD-15). CI INCLUDED (DECIDED,
+    Matthew, 2026-10-13), closes DW-66. rules.sqlite is built inside docker build from the
+    committed seed, so a calibration regression fails the image (AD-8, AD-9). Free-tier
+    memory vs Chromium stays an open question: measure and report, don't decide.
