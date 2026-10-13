@@ -28,8 +28,8 @@ function buildDraft(overrides: Partial<CharacterDraft> = {}): CharacterDraft {
         kind: 'skill',
         groupIndex: 0,
         options: [
-          { slug: 'animal-care', label: 'Animal Care', characteristic: 'Int' },
-          { slug: 'common-knowledge', label: 'Common Knowledge (the Empire)', characteristic: 'Int' },
+          { slug: 'animal-care', label: 'Animal Care', characteristic: 'Int', specialisation: null },
+          { slug: 'common-knowledge', label: 'Common Knowledge (the Empire)', characteristic: 'Int', specialisation: 'the Empire' },
         ],
         chosenSlug: 'animal-care',
         chosenEffectiveValue: 30,
@@ -38,8 +38,8 @@ function buildDraft(overrides: Partial<CharacterDraft> = {}): CharacterDraft {
         kind: 'talent',
         groupIndex: 0,
         options: [
-          { slug: 'rover', label: 'Rover', characteristic: null },
-          { slug: 'streetwise', label: 'Streetwise', characteristic: null },
+          { slug: 'rover', label: 'Rover', characteristic: null, specialisation: null },
+          { slug: 'streetwise', label: 'Streetwise', characteristic: null, specialisation: null },
         ],
         chosenSlug: null, // left unresolved on purpose
         chosenEffectiveValue: null,
@@ -96,5 +96,20 @@ describe('toCharacterDocument', () => {
     expect(doc.skills.some((s) => s.skillSlug === 'animal-care')).toBe(true);
     expect(doc.talents.some((t) => t.talentSlug === 'rover')).toBe(false);
     expect(doc.talents.some((t) => t.talentSlug === 'streetwise')).toBe(false);
+  });
+
+  it('saves a career skill pick with the chosen option\'s specialisation, and null when it has none', () => {
+    const [skillGroup, ...rest] = buildDraft().careerChoiceGroups;
+    const withSpec = toCharacterDocument(
+      buildDraft({ careerChoiceGroups: [{ ...skillGroup, chosenSlug: 'common-knowledge' }, ...rest] }),
+      'Grethe Vogel',
+      ['WFRPCore'],
+    );
+    expect(withSpec.skills).toContainEqual(
+      expect.objectContaining({ skillSlug: 'common-knowledge', spec: 'the Empire', source: 'career:outlaw' }),
+    );
+
+    const withoutSpec = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
+    expect(withoutSpec.skills).toContainEqual(expect.objectContaining({ skillSlug: 'animal-care', spec: null }));
   });
 });

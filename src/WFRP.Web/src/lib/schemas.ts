@@ -249,6 +249,8 @@ export const npcChoiceGroupOptionSchema = z.object({
   label: z.string(),
   // Only meaningful for a `kind: "skill"` group's options -- null for talent/trapping.
   characteristic: z.string().nullable(),
+  // The skill option's own specialisation ("History"), null when it has none -- saved as spec.
+  specialisation: z.string().nullable(),
 });
 
 /** `kind` + `groupIndex` is the group's identity -- skill/talent/trapping each restart their own
