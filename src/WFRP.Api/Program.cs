@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using WFRP.Api.Auth;
@@ -58,6 +60,25 @@ builder.Services.AddOutputCache(options => options.AddPolicy(
         // UserBookPreference rows and no ?books= must not share a cache entry.
         .VaryByValue(ctx => new KeyValuePair<string, string>(
             "books", ctx.RequestServices.GetRequiredService<IBookFilter>().CacheKey))));
+
+// Render terminates TLS and forwards plain HTTP; without this the OAuth handlers build an http://
+// redirect_uri that Google/Discord reject. Render's proxy addresses are not published, so the known
+// networks/proxies lists are cleared and any sender is trusted. That is safe only because the container
+// is reachable solely through Render's proxy, which overwrites these headers; never copy this to a host
+// whose port is exposed directly.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// Every cold start and redeploy replaces the container, so file-system keys would sign everyone out and
+// invalidate every antiforgery token. Postgres is the one durable store on the free tier.
+// ponytail: keys at rest are unencrypted (no key vault on the free tier); add ProtectKeysWith* when one exists.
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<AppDbContext>()
+    .SetApplicationName("GardenOfMORR");
 
 builder.Services.AddAntiforgery(options =>
 {
@@ -145,6 +166,8 @@ if (!File.Exists(rulesDbPath))
         "with tools/build-rulesdb before starting the API.");
 }
 
+// First, so the scheme every later middleware (auth challenges, cookies, redirects) sees is the client's.
+app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
 

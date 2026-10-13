@@ -85,6 +85,13 @@ dotnet run --project src/WFRP.Api --no-launch-profile --urls http://localhost:51
 
 Open `http://localhost:5109/__test/simulate-login/Google/gm1`, then set a display name.
 
+## Deploy
+
+Render (free web service, `render.yaml` + `Dockerfile`) and Neon Postgres. CI
+(`.github/workflows/ci.yml`) runs every suite on each PR; a push to `main` builds the image,
+migrates Neon with an EF Core bundle, then calls Render's deploy hook. Setup and rollback:
+[docs/runbook-deploy.md](docs/runbook-deploy.md).
+
 ## Tests
 
 ```bash
