@@ -2,7 +2,8 @@
 
 `GET /api/characters/{id}/export.pdf` renders the SPA's `/characters/:id/print` route in headless
 Chromium (Playwright .NET). `export.md` needs none of this and keeps working when it does not.
-There is no Dockerfile in the repo yet; whoever writes the deploy image must add the steps below.
+The repo-root `Dockerfile` implements the steps below (story 28); deploy flow is in
+[runbook-deploy.md](runbook-deploy.md).
 
 ## Image build steps
 
@@ -10,7 +11,10 @@ There is no Dockerfile in the repo yet; whoever writes the deploy image must add
    the directory `Spa:Directory` points to (default: `wwwroot` next to the API binaries).
 2. `dotnet publish src/WFRP.Api`. The publish output contains `playwright.ps1`.
 3. Install Chromium and its OS libraries into the image, once, at build time:
-   `pwsh playwright.ps1 install --with-deps chromium` (run from the publish output).
+   `pwsh playwright.ps1 install --with-deps chromium` (run from the publish output). The
+   `Dockerfile` runs the same install through the publish output's bundled driver
+   (`.playwright/node/linux-x64/node .playwright/package/cli.js install --with-deps --only-shell chromium`),
+   because the runtime image has no `pwsh`; headless launches only need the headless shell.
    Costs roughly 300MB of image. Never install at container start.
 
 ## Configuration (environment variables, `__` for `:`)

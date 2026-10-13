@@ -184,6 +184,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: A human decision on whether `StatBlock` gains an `insanities` field (an array of `insanity` slugs, mirroring `specialRules`'s shape) the next time this file is touched, or whether one creature's one printed insanity stays permanently uningested as an acceptable loss.
 
 - id: DW-66
+  status: CLOSED 2026-10-13 - story 28 (b4dcc76); `.github/workflows/ci.yml` runs the rules build (calibration gate) and every test suite on each PR.
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/21-margin-bake-wired-into-the-build-calibration-gate-live.md`
   summary: No CI workflow exists anywhere in this repo (no `.github/workflows` at all) -- there is no dedicated pipeline step that runs `build.py` against the real committed corpus on every push/PR to catch a calibration regression before merge.
   evidence: Raised by story 21's blind-hunter review. `find .github -type f` returns nothing. The gap is partially, incidentally covered today -- `RulesDbArtifact.Build()` (`tests/WFRP.Api.Tests/Infrastructure/RulesDbArtifact.cs`) lazily runs the real `build.py` against the real seed data the first time any test touches `RulesDbArtifact.Path`, so `dotnet test` on a machine with `dotnet`+`uv` on `PATH` does exercise the real 80% gate as a side effect -- but nothing enforces that this happens before a merge, and a contributor who never runs the API test suite locally has no automated backstop at all.

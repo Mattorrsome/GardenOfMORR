@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Every PR and push: every suite the repo has, plus the rules build. Reads no secrets.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: src/WFRP.Web/package.json
+          cache: npm
+          cache-dependency-path: src/WFRP.Web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+
+      # Calibration gate (AD-8): a seed change that regresses the margin calibration fails here.
+      - name: Rules build
+        run: uv run --with jsonschema --with referencing tools/build-rulesdb/build.py
+
+      - name: Web (lint, test, build)
+        working-directory: src/WFRP.Web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      # Chromium and the built SPA must exist before dotnet test, or the ChromiumFact PDF tests skip.
+      - name: Build .NET
+        run: dotnet build WFRP.sln
+      - name: Install Chromium
+        run: pwsh src/WFRP.Api/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+      - name: .NET tests
+        run: dotnet test WFRP.sln --no-build --logger trx --results-directory TestResults
+      # ChromiumFact is the only skipping test; a skip here means the PDF path went untested.
+      - name: PDF tests ran
+        run: |
+          if grep -l 'outcome="NotExecuted"' TestResults/*.trx; then
+            echo "::error::Tests were skipped (Chromium or built SPA missing)"; exit 1
+          fi
+
+      - name: Python tests
+        run: uv run --with pytest --with jsonschema --with referencing pytest -q
+
+  # Push to main only. Each step gates the next: the hook is never called after a failure, and the
+  # app never migrates itself (AD-15). Render auto-deploy is off; this hook is the only deploy path.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # Render rebuilds after the hook; building here first catches a broken image before Neon is touched.
+      - name: Image builds
+        run: docker build .
+
+      - name: Build migration bundle
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.12
+          dotnet ef migrations bundle --project src/WFRP.Api --context AppDbContext -o efbundle --self-contained -r linux-x64
+
+      - name: Migrate Neon
+        env:
+          NEON_CONNECTION_STRING: ${{ secrets.NEON_CONNECTION_STRING }}
+        run: ./efbundle --connection "$NEON_CONNECTION_STRING"
+
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"

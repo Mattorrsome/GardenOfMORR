@@ -1,0 +1,35 @@
+# Render Blueprint: one free web service (spine runtime diagram). Setup: docs/runbook-deploy.md.
+# Deploys come only from the CI deploy job's hook, after migrations succeed, so auto-deploy is off.
+services:
+  - type: web
+    name: gardenofmorr
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: off
+    # Anonymous, cached, and touches rules.sqlite (RulesEndpoints.cs).
+    healthCheckPath: /api/books
+    envVars:
+      # Render routes to PORT; the image's Kestrel listens on ASPNETCORE_HTTP_PORTS. Keep them equal,
+      # and Export__PrintBaseUrl pointing at the same port (Chromium renders from inside the container).
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_HTTP_PORTS
+        value: "8080"
+      - key: Export__PrintBaseUrl
+        value: http://localhost:8080
+      # Export__NoSandbox deliberately unset: Chromium launched sandboxed in this image locally.
+      # If export.pdf returns 503 pdf_unavailable on Render with a sandbox error in the logs, add
+      # Export__NoSandbox=true here.
+      # Secrets: prompted once at Blueprint creation, never stored here.
+      - key: ConnectionStrings__AppDb
+        sync: false
+      - key: Authentication__Google__ClientId
+        sync: false
+      - key: Authentication__Google__ClientSecret
+        sync: false
+      - key: Authentication__Discord__ClientId
+        sync: false
+      - key: Authentication__Discord__ClientSecret
+        sync: false
