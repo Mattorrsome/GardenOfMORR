@@ -294,6 +294,8 @@ export const characterResponseSchema = z.object({
   document: z.record(z.string(), z.unknown()),
   createdUtc: z.string(),
   updatedUtc: z.string(),
+  /** The row's concurrency token (story 29b): sent back as `If-Match` on PUT/DELETE. */
+  version: z.number(),
 });
 export type CharacterResponse = z.infer<typeof characterResponseSchema>;
 

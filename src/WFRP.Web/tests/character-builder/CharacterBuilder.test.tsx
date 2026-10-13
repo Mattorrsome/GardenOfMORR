@@ -63,7 +63,7 @@ describe('CharacterBuilder -- dual-mode routing', () => {
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
       [`/api/characters/${existingId}`]: {
         id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument(),
-        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
       },
     });
 
@@ -93,7 +93,7 @@ describe('CharacterBuilder -- advancement panel', () => {
       [`/api/characters/${existingId}/advance`]: {
         character: {
           id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: advancedDocument,
-          createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-02T00:00:00Z',
+          createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-02T00:00:00Z', version: 1,
         },
         xpCost: 100, requiresGmApproval: false, isSpecialTraining: false, trappingsIncomplete: false,
       },
@@ -101,7 +101,7 @@ describe('CharacterBuilder -- advancement panel', () => {
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
       [`/api/characters/${existingId}`]: {
         id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: startingDocument,
-        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
       },
     });
 
@@ -147,7 +147,7 @@ describe('CharacterBuilder -- advancement panel', () => {
           ok: true, status: 200,
           json: async () => ({
             id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument(),
-            createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+            createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
           }),
         };
       }),
@@ -167,7 +167,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
   const existingId = 'existing-pc-id';
   const savedCharacter = (document = validCharacterDocument()) => ({
     id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document,
-    createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+    createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
   });
 
   it('renders the enriched projection (descriptions, spells, money), not a title-cased slug', async () => {

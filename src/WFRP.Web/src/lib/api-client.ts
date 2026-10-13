@@ -18,6 +18,15 @@ export class ApiError extends Error {
   }
 }
 
+/** A 409 `edit_conflict`: someone else's write landed since this copy was read (story 29b). The
+ * only fix is to reload the server copy; nothing is retried or merged. */
+export class ConflictError extends ApiError {
+  constructor(message: string) {
+    super(409, 'edit_conflict', message, null);
+    this.name = 'ConflictError';
+  }
+}
+
 /** A 2xx response whose body didn't match the expected shape — seed regression or contract drift. */
 export class ResponseShapeError extends Error {
   constructor(path: string, issues: string) {
@@ -37,6 +46,9 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
     const body = (await response.json().catch(() => null)) as
       | { code?: string; message?: string; field?: string | null }
       | null;
+    if (response.status === 409 && body?.code === 'edit_conflict') {
+      throw new ConflictError(body.message ?? response.statusText);
+    }
     throw new ApiError(
       response.status,
       body?.code ?? 'unknown_error',
@@ -65,20 +77,27 @@ export async function fetchAntiforgeryToken(): Promise<string> {
   return (await apiGet('/api/auth/antiforgery-token', antiforgeryTokenSchema)).token;
 }
 
+/** `ifMatch`: the `version` the caller read. The write is then refused with a {@link ConflictError}
+ * if the document changed since; omitted, the write is last-write-wins. */
+type WriteOptions = { ifMatch?: number };
+
+const writeHeaders = (token: string, options?: WriteOptions): Record<string, string> =>
+  options?.ifMatch === undefined ? { 'X-XSRF-TOKEN': token } : { 'X-XSRF-TOKEN': token, 'If-Match': `"${options.ifMatch}"` };
+
 /** PUTs `body` to `path` with a freshly-fetched anti-forgery token attached. */
-export async function apiPut(path: string, body: unknown): Promise<void> {
+export async function apiPut(path: string, body: unknown, options?: WriteOptions): Promise<void> {
   const token = await fetchAntiforgeryToken();
   await request(path, {
     method: 'PUT',
-    headers: { 'X-XSRF-TOKEN': token },
+    headers: writeHeaders(token, options),
     body: JSON.stringify(body),
   });
 }
 
 /** DELETEs `path` with a freshly-fetched anti-forgery token attached (204, no body). */
-export async function apiDelete(path: string): Promise<void> {
+export async function apiDelete(path: string, options?: WriteOptions): Promise<void> {
   const token = await fetchAntiforgeryToken();
-  await request(path, { method: 'DELETE', headers: { 'X-XSRF-TOKEN': token } });
+  await request(path, { method: 'DELETE', headers: writeHeaders(token, options) });
 }
 
 /** POSTs `body` to `path` with a freshly-fetched anti-forgery token attached, and validates the

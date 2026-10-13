@@ -46,12 +46,15 @@ export function useEncounterWriter(id: string) {
     onError: () => void qc.invalidateQueries({ queryKey: key }),
   });
 
-  /** Whole-document PUT of `edit(latestDocument)`. */
+  /** Whole-document PUT of `edit(latestDocument)`. Never rejects: a failure (a 409 included) is
+   * surfaced through `error`, which the runner renders. */
   const edit = (change: (doc: EncounterDocument) => EncounterDocument) =>
-    mutation.mutateAsync(async (current) => {
-      await apiPut(`/api/encounters/${id}`, change(current.document));
-      return apiGet(`/api/encounters/${id}`, encounterResponseSchema);
-    });
+    mutation
+      .mutateAsync(async (current) => {
+        await apiPut(`/api/encounters/${id}`, change(current.document), { ifMatch: current.version });
+        return apiGet(`/api/encounters/${id}`, encounterResponseSchema);
+      })
+      .catch(() => undefined);
 
   const addCombatant = (body: unknown) =>
     mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/combatants`, body, encounterResponseSchema));
@@ -60,14 +63,21 @@ export function useEncounterWriter(id: string) {
     mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/damage`, body, damageResultSchema)) as Promise<DamageResult>;
 
   /** Fortune spends and accepted Insanity Points: re-fetch the character, change one field, PUT it
-   * through its own schema (no new character endpoint). Queued behind encounter writes. */
+   * through its own schema (no new character endpoint). Queued behind encounter writes. If-Match is the
+   * GET's version, so a builder save in between is a 409, never silently overwritten. */
   const writeCharacterState = (characterId: string, change: (state: Record<string, unknown>) => void) =>
     mutation.mutateAsync(async () => {
       const response = await apiGet(`/api/characters/${characterId}`, characterResponseSchema);
       const document = structuredClone(response.document);
       change(document.state as Record<string, unknown>);
-      await apiPut(`/api/characters/${characterId}`, document);
+      await apiPut(`/api/characters/${characterId}`, document, { ifMatch: response.version });
     });
 
-  return { edit, addCombatant, applyDamage, writeCharacterState, error: mutation.error, isPending: mutation.isPending };
+  /** The 409 banner's Reload: drop the error and replace local state with the server copy. */
+  const reload = () => {
+    mutation.reset();
+    return qc.refetchQueries({ queryKey: key });
+  };
+
+  return { edit, addCombatant, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
 }

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
@@ -58,7 +58,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
       '/api/settings/books': [],
       '/api/auth/antiforgery-token': { token: 'test-token' },
       '/api/characters': {
-        id: 'new-id', schemaVersion: 2, name: 'Grethe', document: {}, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+        id: 'new-id', schemaVersion: 2, name: 'Grethe', document: {}, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
       },
     });
     const user = userEvent.setup();
@@ -91,7 +91,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
       '/api/settings/books': [],
       '/api/auth/antiforgery-token': { token: 'test-token' },
       [`/api/characters/${existingId}`]: {
-        id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+        id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
       },
     });
     const user = userEvent.setup();
@@ -106,5 +106,59 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     );
     // Never a second, brand-new character forked off the one being edited.
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/characters')).toBe(false);
+  });
+});
+
+describe('NpcMakerBuilder -- 409 edit_conflict (story 29b)', () => {
+  it('a stale save shows an alert; Reload replaces the local draft with the server copy', async () => {
+    const existingId = 'conflict-npc-id';
+    const document = (name: string) => ({
+      schemaVersion: 2, name, kind: 'npc', race: 'human', sex: 'female', books: ['WFRPCore'],
+      baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+      advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+      spells: [], vampire: null, insanities: [], injuries: [],
+      state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 }, notes: '', shallyaMercyUsed: false,
+    });
+    const row = (name: string, version: number) => ({
+      id: existingId, schemaVersion: 2, name, document: document(name),
+      createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
+    });
+    const puts: Record<string, string>[] = [];
+    let gets = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+      if (url.includes('/api/settings/books')) return ok([]);
+      if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+      if (url.endsWith(`/api/characters/${existingId}`) && method === 'PUT') {
+        puts.push(init!.headers as Record<string, string>);
+        return { ok: false, status: 409, statusText: 'Conflict', json: async () => ({ code: 'edit_conflict', message: 'Changed elsewhere.', field: null }) };
+      }
+      if (url.endsWith(`/api/characters/${existingId}`)) {
+        gets += 1;
+        return ok(gets === 1 ? row('Grethe Vogel', 3) : row('Grethe Elsewhere', 4));
+      }
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`);
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+
+    const nameInput = await screen.findByDisplayValue('Grethe Vogel');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'My local edit');
+    const saveButton = screen.getByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    await user.click(saveButton);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/changed somewhere else/);
+    expect(puts[0]!['If-Match']).toBe('"3"');
+
+    await user.click(within(alert).getByRole('button', { name: 'Reload' }));
+
+    expect(await screen.findByDisplayValue('Grethe Elsewhere')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('My local edit')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
