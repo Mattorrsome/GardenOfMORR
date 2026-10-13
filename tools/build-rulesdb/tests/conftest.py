@@ -216,6 +216,19 @@ def synthetic_corpus() -> dict[str, dict]:
                 },
             ],
         },
+        "critical_effect": {
+            "family": "critical_effect",
+            "rows": [
+                {"location": "Arm", "effectNumber": 1, "text": "Arm effect.", "isPermanent": False,
+                 "sourceBook": "WFRPCore"},
+            ],
+        },
+        "permanent_injury": {
+            "family": "permanent_injury",
+            "rows": [
+                {"slug": "lost-hand", "name": "Lost Hand", "description": "Hand gone.", "sourceBook": "WFRPCore"},
+            ],
+        },
         "special_rule": {
             "family": "special_rule",
             "rows": [

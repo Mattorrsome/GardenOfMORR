@@ -67,9 +67,9 @@ def _read_json(path: Path) -> dict:
 def _load_and_validate_all(seed_dir: Path, schema_dir: Path) -> dict[str, dict]:
     """Phase 1: read + schema-validate every seed file, before any table is
     touched (I/O matrix: "Exit non-zero before any table is touched"). A
-    required family's seed file must exist; the two unclaimed families
-    (`critical_effect`, `permanent_injury`, DW-12) may be absent -- schema-
-    complete tables with zero rows is the correct, non-error outcome."""
+    required family's seed file must exist. `OPTIONAL_FAMILIES` is empty since
+    story 30a (`critical_effect`, `permanent_injury` both seeded); an optional
+    family's absent file would load as an empty table."""
     docs: dict[str, dict] = {}
 
     for family in loader.REQUIRED_FAMILIES:

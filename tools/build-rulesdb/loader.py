@@ -626,8 +626,7 @@ def load_blood_gift(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
 
 
 def load_critical_effect(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
-    """Unclaimed, no seed file yet (DW-12) -- present so a future seed file
-    loads through the same path everything else does."""
+    """Tables 6-4..6-7 plus AP-7 (story 26)."""
     rows = doc["rows"]
     for r in rows:
         row_label = f"{r['location']}-{r['effectNumber']}"
@@ -643,8 +642,7 @@ def load_critical_effect(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
 
 
 def load_permanent_injury(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
-    """Unclaimed, no seed file yet (DW-12) -- same rationale as
-    `load_critical_effect`."""
+    """The five printed injuries (Combat.md Permanent Effects, story 30a)."""
     rows = doc["rows"]
     for r in rows:
         book_id = resolve_book(ids, r["sourceBook"], errors=errors, source="permanent_injury", row=r["slug"])
@@ -813,9 +811,11 @@ REQUIRED_FAMILIES = [
     "random_table",
     "special_rule",
     "stat_block",
+    "critical_effect",
+    "permanent_injury",
 ]
 
-OPTIONAL_FAMILIES = ["critical_effect", "permanent_injury"]
+OPTIONAL_FAMILIES: list[str] = []
 
 LOADERS = {
     "source_book": load_source_book,
