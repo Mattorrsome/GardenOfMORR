@@ -130,7 +130,15 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
       mastery: s.mastery,
       source: s.source,
     })),
-    ...chosen('skill').map((slug) => ({ skillSlug: slug, spec: null, mastery: 0, source: `career:${draft.careerSlug}` })),
+    // The option carries its own specialisation (DW-46) -- the client copies it, never guesses one.
+    ...draft.careerChoiceGroups
+      .filter((g) => g.kind === 'skill' && g.chosenSlug)
+      .map((g) => ({
+        skillSlug: g.chosenSlug!,
+        spec: g.options.find((o) => o.slug === g.chosenSlug)?.specialisation ?? null,
+        mastery: 0,
+        source: `career:${draft.careerSlug}`,
+      })),
   ];
 
   const talents = dedupeTalents([

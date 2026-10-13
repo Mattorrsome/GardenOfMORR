@@ -36,8 +36,9 @@ public sealed record NpcTalentDto(string TalentSlug, int Times, string Source);
 
 /// <summary><c>Characteristic</c> is the skill's own (only meaningful for <c>Kind: "skill"</c>
 /// groups); it rides along on every option, free, since <c>ResolveCareerChoicesAsync</c> already
-/// has <c>o.Skill.Characteristic</c> loaded via the existing <c>Include</c>.</summary>
-public sealed record NpcChoiceGroupOptionDto(string Slug, string Label, string? Characteristic = null);
+/// has <c>o.Skill.Characteristic</c> loaded via the existing <c>Include</c>. <c>Specialisation</c>
+/// (story 29a, DW-46) is the skill option's own, so the client saves it instead of guessing.</summary>
+public sealed record NpcChoiceGroupOptionDto(string Slug, string Label, string? Characteristic = null, string? Specialisation = null);
 
 /// <summary>One career choice group, projected fresh from the current career every time the
 /// career changes. <c>Kind</c> plus <c>GroupIndex</c> is the group's identity on the wire, because
@@ -667,7 +668,7 @@ public static class NpcGenerationEndpoints
             };
 
             return TypedResults.Ok(draft);
-        });
+        }).RequireRateLimiting("generation");
     }
 
     // ---- Choice groups ---------------------------------------------------------------------
@@ -696,7 +697,7 @@ public static class NpcGenerationEndpoints
             Kind: "skill", GroupIndex: g.Key,
             Options: g.Select(o => new NpcChoiceGroupOptionDto(
                 o.Skill.Slug, o.Specialisation is null ? o.Skill.Name : $"{o.Skill.Name} ({o.Specialisation})",
-                o.Skill.Characteristic)).ToList())));
+                o.Skill.Characteristic, o.Specialisation)).ToList())));
 
         specs.AddRange(career.TalentOptions.Where(o => o.Talent is not null).GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "talent", GroupIndex: g.Key,

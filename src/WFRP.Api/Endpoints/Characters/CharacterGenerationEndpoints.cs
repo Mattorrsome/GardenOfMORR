@@ -351,7 +351,7 @@ public static class CharacterGenerationEndpoints
             };
 
             return TypedResults.Ok(draft);
-        });
+        }).RequireRateLimiting("generation");
     }
 
     // ---- Choice groups (re-implemented: `NpcGenerationEndpoints.ResolveCareerChoicesAsync` is
@@ -381,7 +381,7 @@ public static class CharacterGenerationEndpoints
             Kind: "skill", GroupIndex: g.Key,
             Options: g.Select(o => new NpcChoiceGroupOptionDto(
                 o.Skill.Slug, o.Specialisation is null ? o.Skill.Name : $"{o.Skill.Name} ({o.Specialisation})",
-                o.Skill.Characteristic)).ToList())));
+                o.Skill.Characteristic, o.Specialisation)).ToList())));
 
         specs.AddRange(career.TalentOptions.Where(o => o.Talent is not null).GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "talent", GroupIndex: g.Key,

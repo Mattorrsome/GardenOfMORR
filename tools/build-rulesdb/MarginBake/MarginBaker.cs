@@ -4,8 +4,7 @@ using WFRP.Api.Data.Rules;
 using WFRP.Api.Data.Rules.Entities;
 using WFRP.Api.Filtering;
 using WFRP.Rules.Combat;
-using WFRP.Rules.Derived;
-using WFRP.Rules.Dice;
+using WFRP.Api.Generation;
 using WFRP.Rules.Simulation;
 
 [assembly: InternalsVisibleTo("WFRP.Api.Tests")]
@@ -55,16 +54,6 @@ public static class MarginBaker
     internal static readonly string[] LabelOrder =
         ["Very Easy", "Easy", "Routine", "Average", "Challenging", "Hard", "Very Hard", "Impossible"];
 
-    /// <summary>Same shape as <c>WFRP.Rules.Tests.FixedSeedDieSource</c> -- duplicated here because
-    /// this console project doesn't reference the Rules test project (same reasoning as the test
-    /// this logic was moved out of).</summary>
-    private sealed class FixedSeedDieSource(int seed) : IDieSource
-    {
-        private readonly Random _random = new(seed);
-
-        public int Roll(int sides) => _random.Next(1, sides + 1);
-    }
-
     private sealed class UnrestrictedBooks : IBookFilter
     {
         public bool IsUnrestricted => true;
@@ -101,7 +90,7 @@ public static class MarginBaker
         var soldier = ToCombatant(soldierBlock, hitLocationTables);
 
         var blocks = await LoadForCombat(db).Where(s => s.Kind != "Benchmark").ToListAsync();
-        var dice = new FixedSeedDieSource(Seed);
+        var dice = new SeededDieSource(Seed);
 
         var baked = 0;
         var graded = new List<(string Expected, string Actual)>();
@@ -167,43 +156,20 @@ public static class MarginBaker
     internal static bool WithinOneStep(string a, string b) =>
         Math.Abs(Array.IndexOf(LabelOrder, a) - Array.IndexOf(LabelOrder, b)) <= 1;
 
-    /// <summary>
-    /// Resolves a <see cref="StatBlock"/> into the DB-free <see cref="Combatant"/>
-    /// <c>WFRP.Rules</c> needs (AD-1). Moved verbatim from
-    /// <c>SlaughterMarginCalibrationTests.ToCombatant</c> (story 21). Attack weapon = best-damage
-    /// melee weapon carried (unarmed if none); Parry available iff any melee weapon is carried;
-    /// Dodge Blow available iff the skill is trained.
-    /// </summary>
+    /// <summary>Loads a <see cref="StatBlock"/>'s primitives into <see cref="Combatant.ForDuel"/>
+    /// (AD-1: <c>WFRP.Rules</c> never sees an entity). Weapon choice and reactions live there now
+    /// (story 29a), shared with <c>POST /api/slaughter-margin</c>.</summary>
     private static Combatant ToCombatant(StatBlock block, IReadOnlyDictionary<string, RandomTable> hitLocationTables)
     {
         var c = block.Characteristics;
-        var sb = c?.SB ?? 0;
-        var pieces = block.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs)).ToList();
-
-        var bands = hitLocationTables.TryGetValue(block.HitLocationTableCode, out var table)
-            ? table.Entries.Select(e => new HitLocationBand(e.RollMin, e.RollMax, HitLocation.ArmourAt(e.Result, pieces), e.Result)).ToList()
-            : [];
-
-        var meleeWeapons = block.Weapons.Select(w => w.Weapon).Where(w => w.Class == "Melee").ToList();
-        var bestWeapon = meleeWeapons
-            .Select(w => (Weapon: w, Damage: Damage.EvaluateDamageFormula(w.DamageFormula, sb)))
-            .OrderByDescending(x => x.Damage)
-            .Select(x => x.Weapon)
-            .FirstOrDefault();
-
-        var dodgeBlow = block.Skills.FirstOrDefault(s => s.Skill.Slug == "dodge-blow");
-
-        return new Combatant(
-            WS: c?.WS,
-            Ag: c?.Ag,
-            SB: sb,
-            TB: c?.TB ?? 0,
-            MaxWounds: c?.W ?? 1,
-            Attacks: c?.A ?? 1,
-            DamageFormula: bestWeapon?.DamageFormula,
-            HitLocations: bands,
-            CanParry: meleeWeapons.Count > 0,
-            DodgeBlowBonus: dodgeBlow?.Mastery);
+        return Combatant.ForDuel(
+            c?.WS, c?.Ag, c?.SB, c?.TB, c?.W, c?.A,
+            block.Weapons.Select(w => (w.Weapon.Class, w.Weapon.DamageFormula)),
+            [.. block.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))],
+            hitLocationTables.TryGetValue(block.HitLocationTableCode, out var table)
+                ? table.Entries.Select(e => (e.RollMin, e.RollMax, e.Result))
+                : [],
+            block.Skills.FirstOrDefault(s => s.Skill.Slug == "dodge-blow")?.Mastery);
     }
 
 }

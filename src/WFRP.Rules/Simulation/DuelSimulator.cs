@@ -30,7 +30,43 @@ public sealed record Combatant(
     string? DamageFormula,
     IReadOnlyList<HitLocationBand> HitLocations,
     bool CanParry,
-    int? DodgeBlowBonus);
+    int? DodgeBlowBonus)
+{
+    /// <summary>
+    /// The one projection from sheet primitives to a duel <see cref="Combatant"/> (story 29a, moved
+    /// from MarginBake so the margin endpoint and the bake share it -- AD-13). Attack weapon =
+    /// best-damage melee weapon carried (first wins a tie; unarmed if none); Parry iff any melee
+    /// weapon is carried; Dodge Blow iff the skill is trained (its mastery). Each hit-location row
+    /// is pre-resolved to the armour at that location. Missing SB/TB default 0, W/A default 1.
+    /// </summary>
+    public static Combatant ForDuel(
+        int? ws, int? ag, int? sb, int? tb, int? wounds, int? attacks,
+        IEnumerable<(string Class, string DamageFormula)> weapons,
+        IReadOnlyList<LocationArmour> armour,
+        IEnumerable<(int RollMin, int RollMax, string Location)> hitLocations,
+        int? dodgeBlowMastery)
+    {
+        var strengthBonus = sb ?? 0;
+        var melee = weapons.Where(w => w.Class == "Melee").ToList();
+        var best = melee
+            .Select(w => (w.DamageFormula, Damage: Damage.EvaluateDamageFormula(w.DamageFormula, strengthBonus)))
+            .OrderByDescending(x => x.Damage)
+            .Select(x => x.DamageFormula)
+            .FirstOrDefault();
+
+        return new Combatant(
+            WS: ws,
+            Ag: ag,
+            SB: strengthBonus,
+            TB: tb ?? 0,
+            MaxWounds: wounds ?? 1,
+            Attacks: attacks ?? 1,
+            DamageFormula: best,
+            HitLocations: [.. hitLocations.Select(h => new HitLocationBand(h.RollMin, h.RollMax, HitLocation.ArmourAt(h.Location, armour), h.Location))],
+            CanParry: melee.Count > 0,
+            DodgeBlowBonus: dodgeBlowMastery);
+    }
+}
 
 public enum Winner
 {

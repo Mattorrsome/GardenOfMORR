@@ -16,6 +16,7 @@ using WFRP.Api.Endpoints.Characters;
 using WFRP.Api.Endpoints.Encounters;
 using WFRP.Api.Endpoints.Npcs;
 using WFRP.Api.Endpoints.Roll;
+using WFRP.Api.Endpoints.Simulation;
 using WFRP.Api.Generation;
 using WFRP.Rules.Dice;
 using WFRP.Api.Endpoints.Rules;
@@ -23,6 +24,7 @@ using WFRP.Api.Endpoints.Settings;
 using WFRP.Api.Export;
 using WFRP.Api.Filtering;
 using Microsoft.Extensions.FileProviders;
+using System.Threading.RateLimiting;
 
 // §2.3/AD-6: the migration chain's registration point. One call per new version; the chain
 // runner (CharacterMigrations) stays generic and knows nothing about any one version's shape.
@@ -156,6 +158,31 @@ builder.Services.AddSingleton<IPdfRenderer, PdfRenderer>();
 // CAP-14: one die source per request, injected so tests can replay the book's worked examples.
 builder.Services.AddScoped<IDieSource, RandomDieSource>();
 
+// Story 29a (DW-52): per-user fixed windows on the expensive routes only. Roll and insanity-test routes
+// are deliberately absent (DW-71 won't-do: the GM spams them mid-fight). In-memory is enough on one instance.
+builder.Services.AddRateLimiter(options =>
+{
+    void Policy(string name, int defaultPermits) => options.AddPolicy(name, ctx =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue($"RateLimits:{name}", defaultPermits),
+                Window = TimeSpan.FromMinutes(1),
+            }));
+
+    Policy("generation", 30); // config keys are case-insensitive: RateLimits:Generation
+    Policy("simulation", 5);
+    options.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        var retryAfter = ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait) ? wait : TimeSpan.FromMinutes(1);
+        ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new ErrorEnvelope(
+            "rate_limited", $"Too many requests. Try again in {(int)Math.Ceiling(retryAfter.TotalSeconds)} seconds.", null), ct);
+    };
+});
+
 var app = builder.Build();
 
 var rulesDbPath = RulesDbPath(app.Services);
@@ -170,6 +197,7 @@ if (!File.Exists(rulesDbPath))
 app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter(); // after auth: partitions read the signed-in user
 
 // Before UseOutputCache, so the cache key can vary by the resolved selection, and before any
 // handler runs, so no endpoint can observe an unresolved filter.
@@ -184,6 +212,7 @@ app.MapCharacterEndpoints();
 app.MapCharacterGenerationEndpoints();
 app.MapNpcGenerationEndpoints();
 app.MapRollEndpoints();
+app.MapSlaughterMarginEndpoints();
 app.MapEncounterEndpoints();
 
 // Static hosting of the built SPA (the spine's single-service runtime). After every endpoint, so it
