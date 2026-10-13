@@ -1,6 +1,6 @@
 import type { CharacterStatBlock } from '../../../lib/schemas';
 
-/** The `/statblock` wire shape for a caster: two spells, an insanity with a source, two trappings, money. */
+/** The `/statblock` wire shape for a caster: two spells, an insanity with a source, both arms lost, two trappings, money. */
 export function casterStatBlock(overrides: Partial<CharacterStatBlock> = {}): CharacterStatBlock {
   return {
     id: 'char-1',
@@ -53,6 +53,16 @@ export function casterStatBlock(overrides: Partial<CharacterStatBlock> = {}): Ch
       {
         slug: 'the-beast-within', name: 'The Beast Within', description: 'Incapable of guilt.',
         gainedFrom: 'Saw the Ruinous Powers', disabledBookCode: null,
+      },
+    ],
+    injuries: [
+      {
+        slug: 'lost-arm', name: 'Lost Arm', description: 'Cannot wield two-handed weapons.',
+        location: 'Arm', disabledBookCode: null,
+      },
+      {
+        slug: 'lost-arm', name: 'Lost Arm', description: 'Cannot wield two-handed weapons.',
+        location: 'Arm', disabledBookCode: null,
       },
     ],
     ...overrides,

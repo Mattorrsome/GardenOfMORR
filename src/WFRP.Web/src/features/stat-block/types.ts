@@ -119,4 +119,6 @@ export interface StatBlockData {
   /** Printed as stored in the three denominations, even when all zero -- no carry or conversion. */
   money?: Money;
   insanities?: EnrichedDetailEntry[];
+  /** Story 30a: `details` carries `Location: <hit location>`. */
+  injuries?: EnrichedDetailEntry[];
 }

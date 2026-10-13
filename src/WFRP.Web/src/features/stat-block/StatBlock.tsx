@@ -175,6 +175,7 @@ export function StatBlock({ data }: StatBlockProps) {
     ...data.weapons.map((w) => w.slug),
     ...(data.spells ?? []).filter((s) => s.description).map((s) => s.slug),
     ...(data.insanities ?? []).filter((i) => i.description).map((i) => i.slug),
+    ...(data.injuries ?? []).filter((i) => i.description).map((i) => i.slug),
   ];
   const allOpen = disclosableIds.length > 0 && disclosableIds.every((id) => openIds.has(id));
 
@@ -256,6 +257,13 @@ export function StatBlock({ data }: StatBlockProps) {
           openIds={openIds}
           onToggle={toggle}
           meta={(entry) => data.insanities?.find((i) => i.slug === entry.slug)?.details}
+        />
+        <LabelRow
+          label="Injuries"
+          entries={data.injuries ?? []}
+          openIds={openIds}
+          onToggle={toggle}
+          meta={(entry) => data.injuries?.find((i) => i.slug === entry.slug)?.details}
         />
         <LabelRow
           label="Trappings"

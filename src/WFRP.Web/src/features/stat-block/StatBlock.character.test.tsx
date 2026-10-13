@@ -9,7 +9,7 @@ import { bandit } from './__fixtures__/bandit';
 
 const caster = () => characterStatBlockToData(casterStatBlock());
 
-describe('StatBlock -- saved-character sections (spells, insanities, trappings, money)', () => {
+describe('StatBlock -- saved-character sections (spells, insanities, injuries, trappings, money)', () => {
   it('renders spells and insanities as closed disclosures with their full text in the panel', () => {
     render(<StatBlock data={caster()} />);
 
@@ -22,6 +22,20 @@ describe('StatBlock -- saved-character sections (spells, insanities, trappings, 
     const beast = screen.getByRole('button', { name: 'The Beast Within' });
     expect(beast).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText('Incapable of guilt.').closest('[data-state]')).toHaveTextContent('Gained from: Saw the Ruinous Powers');
+  });
+
+  it('renders injuries after insanities as closed disclosures carrying the location, one row per injury', () => {
+    render(<StatBlock data={caster()} />);
+
+    const arms = screen.getAllByRole('button', { name: 'Lost Arm' });
+    expect(arms).toHaveLength(2);
+    for (const arm of arms) expect(arm).toHaveAttribute('aria-expanded', 'false');
+    const panels = screen.getAllByText('Cannot wield two-handed weapons.').map((t) => t.closest('[data-state]'));
+    for (const panel of panels) expect(panel).toHaveTextContent('Location: Arm');
+
+    const injuries = screen.getByText('Injuries:');
+    const insanities = screen.getByText('Insanities:');
+    expect(insanities.compareDocumentPosition(injuries) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('opens one spell without opening the other', async () => {
@@ -45,11 +59,12 @@ describe('StatBlock -- saved-character sections (spells, insanities, trappings, 
 
   it('renders empty sections as nothing, but still prints money when every denomination is zero', () => {
     render(
-      <StatBlock data={{ ...caster(), spells: [], insanities: [], trappings: [], money: { gc: 0, s: 0, p: 0 } }} />,
+      <StatBlock data={{ ...caster(), spells: [], insanities: [], injuries: [], trappings: [], money: { gc: 0, s: 0, p: 0 } }} />,
     );
 
     expect(screen.queryByText('Spells:')).not.toBeInTheDocument();
     expect(screen.queryByText('Insanities:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Injuries:')).not.toBeInTheDocument();
     expect(screen.queryByText('Trappings:')).not.toBeInTheDocument();
     expect(screen.getByText('Money:').parentElement).toHaveTextContent('Money: 0 gc, 0 s, 0 p');
   });
@@ -57,19 +72,19 @@ describe('StatBlock -- saved-character sections (spells, insanities, trappings, 
   it('leaves a block without the new fields exactly as before (bestiary/combatant callers)', () => {
     render(<StatBlock data={bandit} />);
 
-    for (const label of ['Spells:', 'Insanities:', 'Trappings:', 'Money:']) {
+    for (const label of ['Spells:', 'Insanities:', 'Injuries:', 'Trappings:', 'Money:']) {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
   });
 
-  it('expand all also opens spells and insanities', async () => {
+  it('expand all also opens spells, insanities and injuries', async () => {
     const user = userEvent.setup();
     render(<StatBlock data={caster()} />);
 
     await user.click(screen.getByRole('button', { name: 'expand all' }));
 
-    for (const name of ['Magic Dart', 'Sleep', 'The Beast Within']) {
-      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Magic Dart', 'Sleep', 'The Beast Within', 'Lost Arm']) {
+      for (const button of screen.getAllByRole('button', { name })) expect(button).toHaveAttribute('aria-expanded', 'true');
     }
   });
 

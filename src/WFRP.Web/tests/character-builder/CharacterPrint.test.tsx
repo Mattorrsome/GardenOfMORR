@@ -40,6 +40,9 @@ describe('CharacterPrint', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/characters/char-1/statblock', expect.anything());
     expect(screen.getByRole('heading', { level: 3, name: 'Grethe Vogel' })).toBeInTheDocument();
     expect(screen.getByText('Throw a dart of magical force.')).toBeInTheDocument();
+    expect(screen.getByText('Injuries:')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Lost Arm' })).toHaveLength(2);
+    expect(screen.getAllByText('Cannot wield two-handed weapons.')).toHaveLength(2);
   });
 
   it('marks itself not-ready with a visible error when the projection fails to load', async () => {
