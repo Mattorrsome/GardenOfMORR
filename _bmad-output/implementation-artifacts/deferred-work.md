@@ -368,6 +368,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 
 - id: DW-37
   claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
+  status: CLOSED 2026-10-14 - resolved by story 29b (c0ce709, 6c3c557): Postgres xmin is the concurrency token on Characters and Encounters, `version` is on the response DTOs, PUT/DELETE honour an optional `If-Match`; a stale write is 409 `edit_conflict` and the client shows a Reload banner.
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
   summary: No optimistic concurrency control (`RowVersion`/ETag) on `PUT /api/characters/{id}` — two concurrent updates to the same character silently last-write-wins with no conflict detection.
   evidence: Edge-case-hunter + blind-hunter review (story 14, 2026-09-18). Not required by the spec's Boundaries, and a single owner editing their own character rarely collides with themselves; worth a look once multi-tab/multi-device editing is a real usage pattern.
@@ -387,7 +388,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 
 - id: DW-40
   claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
-  status: OPEN - blocker gone: `character.v2` exists and `Register` is now called (`src/WFRP.Api/Program.cs:27`, startup only, so the race stays theoretical). Remains: `Steps` is still a mutable static `Dictionary` and `Migrate` still silently no-ops when `fromVersion > targetVersion` (`src/WFRP.Api/Characters/CharacterMigrations.cs:14,20-23`); `src/WFRP.Api/Encounters/EncounterMigrations.cs` copied the same shape (triaged 2026-10-13)
+  status: CLOSED 2026-10-14 - resolved by story 29b (c0ce709): `Steps` is a `ConcurrentDictionary` in both `CharacterMigrations` and `EncounterMigrations`, and `Migrate` throws when `fromVersion > targetVersion`. Earlier triage: OPEN - blocker gone: `character.v2` exists and `Register` is now called (`src/WFRP.Api/Program.cs:27`, startup only, so the race stays theoretical). Remains: `Steps` is still a mutable static `Dictionary` and `Migrate` still silently no-ops when `fromVersion > targetVersion` (`src/WFRP.Api/Characters/CharacterMigrations.cs:14,20-23`); `src/WFRP.Api/Encounters/EncounterMigrations.cs` copied the same shape (triaged 2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
   summary: `CharacterMigrations.Steps` is a mutable, non-thread-safe static `Dictionary<int, Func<JsonNode,JsonNode>>`, and `Migrate` has no guard against `fromVersion > targetVersion` (a downgrade silently no-ops instead of throwing).
   evidence: Edge-case-hunter review (story 14, 2026-09-18). Both are inert today — nothing calls `Register` or `Migrate` yet (see DW-36) — so there is no live race or silent-no-op to trigger.
@@ -421,6 +422,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 
 - id: DW-45
   claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
+  status: CLOSED 2026-10-14 - resolved by story 29b (c0ce709): `CharacterEndpoints.TryReadDocument` is the one character read seam; a migrated document is schema-validated and a failure is `character_migration_failed`, never a 500. Every reader (CRUD, advance, vampire-overlay, the insanity offers, export, `CombatantResolver`) goes through it.
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
   summary: `CharacterEndpoints.Project` migrates a stale-schema-version document on every read via `CharacterMigrations.Migrate` but never re-validates the migrated result against the current `CharacterSchemaValidator` before returning it.
   evidence: Blind-hunter review (story 17, 2026-09-22). Defensive hardening, not a demonstrated broken path — the migration transform is code-controlled and correct-by-construction today, and validating on every read adds cost to the hottest read path (every character GET).
@@ -506,6 +508,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 
 - id: DW-58
   claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
+  status: CLOSED 2026-10-14 - resolved by story 29b (c0ce709): the xmin token turns racing PUT/DELETE/vampire-overlay/advance writes into one 409 `edit_conflict` (one shared save helper, `DocumentGuards.SaveAsync`; 404 only when the row is gone).
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
   summary: `POST /api/characters/{id}/vampire-overlay` has the same read-check-write race condition (two concurrent calls could both pass the "not already vampire" check before either saves) as the existing PUT/DELETE handlers in `CharacterEndpoints.cs` -- a pre-existing architectural characteristic across all three handlers, not unique to this story.
   evidence: Story 18's three-layer review (edge-case-hunter), confirmed the same unguarded pattern exists in the pre-existing PUT/DELETE handlers.
@@ -513,6 +516,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
 
 - id: DW-59
   claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
+  status: CLOSED 2026-10-14 - resolved by story 29b (c0ce709): a row with `SchemaVersion > CurrentVersion` is 409 `document_from_newer_version` on every character and encounter reader and on PUT, and is never overwritten.
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
   summary: Neither the existing PUT handler nor the new `/vampire-overlay` handler guards against `existing.SchemaVersion > CharacterSchemaValidator.CurrentVersion` (a future-versioned document written by a later app version) -- a pre-existing gap, not introduced by this story.
   evidence: Story 18's three-layer review (edge-case-hunter), confirmed the PUT handler's migration guard only checks `schemaVersion < CurrentVersion`.
