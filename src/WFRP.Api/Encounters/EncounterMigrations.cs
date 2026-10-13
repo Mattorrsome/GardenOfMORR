@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 
 namespace WFRP.Api.Encounters;
@@ -9,15 +10,21 @@ namespace WFRP.Api.Encounters;
 /// </summary>
 public static class EncounterMigrations
 {
-    private static readonly Dictionary<int, Func<JsonNode, JsonNode>> Steps = new();
+    private static readonly ConcurrentDictionary<int, Func<JsonNode, JsonNode>> Steps = new();
 
     public static void Register(int fromVersion, Func<JsonNode, JsonNode> transform) => Steps[fromVersion] = transform;
 
     /// <summary>Forgets a registered step (the chain tests prove a missing step refuses).</summary>
-    public static void Unregister(int fromVersion) => Steps.Remove(fromVersion);
+    public static void Unregister(int fromVersion) => Steps.TryRemove(fromVersion, out _);
 
     public static JsonNode Migrate(JsonNode document, int fromVersion, int targetVersion)
     {
+        if (fromVersion > targetVersion)
+        {
+            throw new InvalidOperationException(
+                $"Cannot migrate schemaVersion {fromVersion} down to {targetVersion} -- the chain only runs forward.");
+        }
+
         var current = document;
         for (var version = fromVersion; version < targetVersion; version++)
         {

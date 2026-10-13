@@ -30,7 +30,7 @@ public static class SlaughterMarginEndpoints
     public static void MapSlaughterMarginEndpoints(this IEndpointRouteBuilder app) =>
         app.MapPost("/api/slaughter-margin", RunAsync).RequireAuthorization().RequireRateLimiting("simulation");
 
-    private static async Task<Results<Ok<SlaughterMarginDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<SlaughterMarginDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         RunAsync(SlaughterMarginRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext db, IBookFilter books,
             IDieSource dieSource, ILoggerFactory logs, CancellationToken ct)
     {
@@ -44,7 +44,12 @@ public static class SlaughterMarginEndpoints
             logs.CreateLogger(nameof(SlaughterMarginEndpoints)), ct);
         if (profile is null)
         {
-            return error!.Code == "reference_unresolved" ? TypedResults.NotFound(error) : TypedResults.BadRequest(error);
+            return error!.Code switch
+            {
+                "reference_unresolved" => TypedResults.NotFound(error),
+                DocumentGuards.NewerVersionCode => TypedResults.Conflict(error),
+                _ => TypedResults.BadRequest(error),
+            };
         }
 
         var soldierBlock = await db.StatBlocks.IgnoreQueryFilters()

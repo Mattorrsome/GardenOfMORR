@@ -47,14 +47,9 @@ internal static class CombatantResolver
                     return (null, Unresolved(field, $"character '{id}'"));
                 }
 
-                System.Text.Json.Nodes.JsonObject document;
-                try
+                if (!CharacterEndpoints.TryReadDocument(row, out var document, out var readError))
                 {
-                    document = CharacterEndpoints.MigratedDocument(row);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    return (null, new ErrorEnvelope("character_migration_failed", $"Couldn't read this character: {ex.Message}", field));
+                    return (null, readError! with { Field = field });
                 }
 
                 var sheet = CharacterStatBlockProjection.Build(

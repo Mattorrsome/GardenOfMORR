@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -27,7 +28,7 @@ public sealed record AddCombatantRequest(EncounterRefRequest? Ref, string? Label
 
 public sealed record DamageRequest(string? CombatantId, int? Amount, string? Location, bool IgnoreArmour = false, bool Unarmed = false);
 
-public sealed record EncounterSummaryDto(Guid Id, string Name, int Round, int CombatantCount, DateTime UpdatedUtc);
+public sealed record EncounterSummaryDto(Guid Id, string Name, int Round, int CombatantCount, DateTime UpdatedUtc, uint Version);
 
 public sealed record CharacterStateDto(int Fortune, int Fate, int Insanity);
 
@@ -43,7 +44,7 @@ public sealed record CombatantResolutionDto(
 
 public sealed record EncounterResponseDto(
     Guid Id, int SchemaVersion, string Name, JsonNode? Document,
-    IReadOnlyDictionary<string, CombatantResolutionDto> Resolutions, DateTime CreatedUtc, DateTime UpdatedUtc);
+    IReadOnlyDictionary<string, CombatantResolutionDto> Resolutions, DateTime CreatedUtc, DateTime UpdatedUtc, uint Version);
 
 public sealed record DamageResultDto(
     string CombatantId, int Raw, int ToughnessBonus, int ArmourPoints, string? Location, bool IgnoreArmour,
@@ -114,7 +115,7 @@ public static partial class EncounterEndpoints
         return TypedResults.Created($"/api/encounters/{row.Id}", await ProjectAsync(row, document, userId, appDb, rulesDb, books, logs, ct));
     }
 
-    private static async Task<Results<Ok<List<EncounterSummaryDto>>, BadRequest<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<List<EncounterSummaryDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, UnauthorizedHttpResult>>
         ListAsync(HttpContext ctx, AppDbContext appDb, CancellationToken ct)
     {
         if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
@@ -130,18 +131,18 @@ public static partial class EncounterEndpoints
         {
             if (!TryRead(row, out var document, out var error))
             {
-                return TypedResults.BadRequest(error!);
+                return error!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(error) : TypedResults.BadRequest(error);
             }
 
             summaries.Add(new EncounterSummaryDto(
                 row.Id, row.Name, document!["round"]?.GetValue<int>() ?? 1,
-                (document["combatants"] as JsonArray)?.Count ?? 0, row.UpdatedUtc));
+                (document["combatants"] as JsonArray)?.Count ?? 0, row.UpdatedUtc, row.Version));
         }
 
         return TypedResults.Ok(summaries);
     }
 
-    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         GetAsync(Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
             ILoggerFactory logs, CancellationToken ct)
     {
@@ -158,13 +159,13 @@ public static partial class EncounterEndpoints
 
         if (!TryRead(row, out var document, out var error))
         {
-            return TypedResults.BadRequest(error!);
+            return error!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(error) : TypedResults.BadRequest(error);
         }
 
         return TypedResults.Ok(await ProjectAsync(row, document!, userId, appDb, rulesDb, books, logs, ct));
     }
 
-    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         PutAsync(Guid id, JsonElement body, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb,
             IBookFilter books, ILoggerFactory logs, CancellationToken ct)
     {
@@ -177,6 +178,12 @@ public static partial class EncounterEndpoints
         if (row is null)
         {
             return TypedResults.NotFound(NotFoundError);
+        }
+
+        if (row.SchemaVersion > EncounterSchemaValidator.CurrentVersion)
+        {
+            return TypedResults.Conflict(
+                DocumentGuards.NewerVersion("encounter", row.SchemaVersion, EncounterSchemaValidator.CurrentVersion));
         }
 
         var schemaError = EncounterSchemaValidator.Validate(body);
@@ -206,16 +213,15 @@ public static partial class EncounterEndpoints
         row.Document = body.GetRawText();
         row.UpdatedUtc = DateTime.UtcNow;
 
-        // ponytail: last write wins -- ceiling is one writer per encounter; upgrade is an If-Match on UpdatedUtc.
-        if (!await TrySaveAsync(appDb, ct))
+        return await DocumentGuards.SaveAsync(appDb, row, DocumentGuards.IfMatch(ctx), ct) switch
         {
-            return TypedResults.NotFound(NotFoundError);
-        }
-
-        return TypedResults.Ok(await ProjectAsync(row, JsonNode.Parse(row.Document)!.AsObject(), userId, appDb, rulesDb, books, logs, ct));
+            SaveOutcome.Saved => TypedResults.Ok(await ProjectAsync(row, JsonNode.Parse(row.Document)!.AsObject(), userId, appDb, rulesDb, books, logs, ct)),
+            SaveOutcome.Gone => TypedResults.NotFound(NotFoundError),
+            _ => TypedResults.Conflict(DocumentGuards.EditConflict),
+        };
     }
 
-    private static async Task<Results<NoContent, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<NoContent, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         DeleteAsync(Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct)
     {
         if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
@@ -230,12 +236,17 @@ public static partial class EncounterEndpoints
         }
 
         appDb.Encounters.Remove(row);
-        return await TrySaveAsync(appDb, ct) ? TypedResults.NoContent() : TypedResults.NotFound(NotFoundError);
+        return await DocumentGuards.SaveAsync(appDb, row, DocumentGuards.IfMatch(ctx), ct) switch
+        {
+            SaveOutcome.Saved => TypedResults.NoContent(),
+            SaveOutcome.Gone => TypedResults.NotFound(NotFoundError),
+            _ => TypedResults.Conflict(DocumentGuards.EditConflict),
+        };
     }
 
     // ---- POST /{id}/combatants ------------------------------------------------------------------
 
-    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         AddCombatantAsync(Guid id, AddCombatantRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb,
             IBookFilter books, ILoggerFactory logs, CancellationToken ct)
     {
@@ -252,7 +263,7 @@ public static partial class EncounterEndpoints
 
         if (!TryRead(row, out var document, out var readError))
         {
-            return TypedResults.BadRequest(readError!);
+            return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
         }
 
         var count = request.Count ?? 1;
@@ -272,9 +283,12 @@ public static partial class EncounterEndpoints
             rollRef, "ref", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
         if (profile is null)
         {
-            return TypedResults.BadRequest(resolveError!.Code == "reference_unresolved"
-                ? new ErrorEnvelope("unresolved_reference", resolveError.Message, "ref")
-                : resolveError);
+            return resolveError!.Code switch
+            {
+                "reference_unresolved" => TypedResults.BadRequest(new ErrorEnvelope("unresolved_reference", resolveError.Message, "ref")),
+                DocumentGuards.NewerVersionCode => TypedResults.Conflict(resolveError),
+                _ => TypedResults.BadRequest(resolveError),
+            };
         }
 
         if (profile.Characteristics.W is not { } max)
@@ -318,9 +332,12 @@ public static partial class EncounterEndpoints
         row.SchemaVersion = EncounterSchemaValidator.CurrentVersion;
         row.Document = document.ToJsonString();
         row.UpdatedUtc = DateTime.UtcNow;
-        if (!await TrySaveAsync(appDb, ct))
+        switch (await DocumentGuards.SaveAsync(appDb, row, null, ct))
         {
-            return TypedResults.NotFound(NotFoundError);
+            case SaveOutcome.Gone:
+                return TypedResults.NotFound(NotFoundError);
+            case SaveOutcome.Conflict:
+                return TypedResults.Conflict(DocumentGuards.EditConflict);
         }
 
         return TypedResults.Ok(await ProjectAsync(row, document, userId, appDb, rulesDb, books, logs, ct));
@@ -328,7 +345,7 @@ public static partial class EncounterEndpoints
 
     // ---- POST /{id}/damage ----------------------------------------------------------------------
 
-    private static async Task<Results<Ok<DamageResultDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<DamageResultDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         DamageAsync(Guid id, DamageRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb,
             IBookFilter books, ILoggerFactory logs, CancellationToken ct)
     {
@@ -345,7 +362,7 @@ public static partial class EncounterEndpoints
 
         if (!TryRead(row, out var document, out var readError))
         {
-            return TypedResults.BadRequest(readError!);
+            return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
         }
 
         if (request.Amount is null or < 0)
@@ -415,9 +432,12 @@ public static partial class EncounterEndpoints
 
         row.Document = document.ToJsonString();
         row.UpdatedUtc = DateTime.UtcNow;
-        if (!await TrySaveAsync(appDb, ct))
+        switch (await DocumentGuards.SaveAsync(appDb, row, null, ct))
         {
-            return TypedResults.NotFound(NotFoundError);
+            case SaveOutcome.Gone:
+                return TypedResults.NotFound(NotFoundError);
+            case SaveOutcome.Conflict:
+                return TypedResults.Conflict(DocumentGuards.EditConflict);
         }
 
         var gain = CriticalHits.InsanityPointsGained(result.CriticalOffered);
@@ -472,7 +492,7 @@ public static partial class EncounterEndpoints
                 woundState, null);
         }
 
-        return new EncounterResponseDto(row.Id, row.SchemaVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc);
+        return new EncounterResponseDto(row.Id, row.SchemaVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc, row.Version);
     }
 
     // ---- helpers --------------------------------------------------------------------------------
@@ -488,38 +508,15 @@ public static partial class EncounterEndpoints
     }
 
     /// <summary>
-    /// Read path: migrate a stale row up to the current version in memory and re-validate it against the
-    /// current schema. A migration that throws or yields an invalid document is
+    /// The one encounter read seam (story 29b): a row from a newer deploy is refused
+    /// (<c>document_from_newer_version</c>); a stale row is migrated up in memory and re-validated against
+    /// the current schema. A migration that throws or yields an invalid document is
     /// <c>encounter_migration_failed</c>, never a 500 and never a silent drop.
     /// </summary>
-    private static bool TryRead(EncounterDocument row, out JsonObject? document, out ErrorEnvelope? error)
-    {
-        try
-        {
-            var node = JsonNode.Parse(row.Document)!;
-            if (row.SchemaVersion < EncounterSchemaValidator.CurrentVersion)
-            {
-                node = EncounterMigrations.Migrate(node, row.SchemaVersion, EncounterSchemaValidator.CurrentVersion);
-                using var parsed = JsonDocument.Parse(node.ToJsonString());
-                if (EncounterSchemaValidator.Validate(parsed.RootElement) is { } invalid)
-                {
-                    throw new InvalidOperationException(invalid.Message);
-                }
-            }
-
-            document = node.AsObject();
-            error = null;
-            return true;
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or JsonException)
-        {
-            document = null;
-            error = new ErrorEnvelope(
-                "encounter_migration_failed",
-                $"Couldn't read this encounter (schemaVersion {row.SchemaVersion}): {ex.Message}", null);
-            return false;
-        }
-    }
+    private static bool TryRead(EncounterDocument row, [NotNullWhen(true)] out JsonObject? document, out ErrorEnvelope? error) =>
+        DocumentGuards.TryRead(
+            "encounter", row.SchemaVersion, row.Document, EncounterSchemaValidator.CurrentVersion,
+            EncounterMigrations.Migrate, EncounterSchemaValidator.Validate, "encounter_migration_failed", out document, out error);
 
     private static HashSet<string> HeldRefs(JsonElement root)
     {
@@ -536,20 +533,6 @@ public static partial class EncounterEndpoints
         }
 
         return held;
-    }
-
-    private static async Task<bool> TrySaveAsync(AppDbContext appDb, CancellationToken ct)
-    {
-        try
-        {
-            await appDb.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // Deleted by a concurrent request between the ownership fetch and this save.
-            return false;
-        }
     }
 
     /// <summary>Stored <c>{ type, id|slug }</c> -> roll wire <c>{ kind, id|slug }</c>. A non-GUID character id

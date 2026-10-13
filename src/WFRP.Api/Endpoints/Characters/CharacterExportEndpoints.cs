@@ -25,7 +25,7 @@ public static partial class CharacterExportEndpoints
     public static void MapCharacterExportEndpoints(this RouteGroupBuilder group)
     {
         group.MapGet("/{id:guid}/statblock",
-            async Task<Results<Ok<CharacterStatBlockDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<Ok<CharacterStatBlockDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
                 ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
         {
@@ -34,12 +34,13 @@ public static partial class CharacterExportEndpoints
             {
                 Miss.Unauthorized => TypedResults.Unauthorized(),
                 Miss.NotFound => TypedResults.NotFound(),
+                _ when load.Error!.Code == DocumentGuards.NewerVersionCode => TypedResults.Conflict(load.Error),
                 _ => TypedResults.BadRequest(load.Error!),
             };
         });
 
         group.MapGet("/{id:guid}/export.md",
-            async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
                 ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
         {
@@ -50,6 +51,7 @@ public static partial class CharacterExportEndpoints
                 {
                     Miss.Unauthorized => TypedResults.Unauthorized(),
                     Miss.NotFound => TypedResults.NotFound(),
+                    _ when load.Error!.Code == DocumentGuards.NewerVersionCode => TypedResults.Conflict(load.Error),
                     _ => TypedResults.BadRequest(load.Error!),
                 };
             }
@@ -99,7 +101,7 @@ public static partial class CharacterExportEndpoints
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonSlug();
 
-    private enum Miss { None, Unauthorized, NotFound, Corrupt }
+    private enum Miss { None, Unauthorized, NotFound, Unreadable }
 
     private sealed record Load(CharacterStatBlockDto? Dto, Miss Miss, ErrorEnvelope? Error);
 
@@ -118,17 +120,13 @@ public static partial class CharacterExportEndpoints
             return new Load(null, Miss.NotFound, null);
         }
 
-        try
+        // Same version seam `GET /{id}` uses: an AD-3 envelope, never a 500.
+        if (!CharacterEndpoints.TryReadDocument(row, out var document, out var error))
         {
-            var document = CharacterEndpoints.MigratedDocument(row);
-            var rules = await SavedCharacterResolver.ResolveAsync(rulesDb, document, ct);
-            return new Load(CharacterStatBlockProjection.Build(row.Id, row.Name, document, rules, books, log), Miss.None, null);
+            return new Load(null, Miss.Unreadable, error);
         }
-        catch (InvalidOperationException ex)
-        {
-            // Same read-time corruption answer `GET /{id}` gives: an AD-3 envelope, never a 500.
-            return new Load(null, Miss.Corrupt, new ErrorEnvelope(
-                "character_migration_failed", $"Couldn't read this character: {ex.Message}", null));
-        }
+
+        var rules = await SavedCharacterResolver.ResolveAsync(rulesDb, document, ct);
+        return new Load(CharacterStatBlockProjection.Build(row.Id, row.Name, document, rules, books, log), Miss.None, null);
     }
 }

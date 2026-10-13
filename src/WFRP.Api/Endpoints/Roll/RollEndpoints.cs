@@ -212,7 +212,7 @@ public static class RollEndpoints
 
     // ---- POST /api/roll/attack ------------------------------------------------------------
 
-    private static async Task<Results<Ok<AttackRollDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<AttackRollDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         AttackAsync(AttackRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext db, IBookFilter books,
             IDieSource dieSource, ILoggerFactory logs, CancellationToken ct)
     {
@@ -230,9 +230,12 @@ public static class RollEndpoints
         var (attacker, attackerError) = await CombatantResolver.ResolveAsync(request.AttackerRef, "attackerRef", userId, appDb, db, books, log, ct);
         if (attacker is null)
         {
-            return attackerError!.Code == "reference_unresolved"
-                ? TypedResults.NotFound(attackerError)
-                : TypedResults.BadRequest(attackerError);
+            return attackerError!.Code switch
+            {
+                "reference_unresolved" => TypedResults.NotFound(attackerError),
+                DocumentGuards.NewerVersionCode => TypedResults.Conflict(attackerError),
+                _ => TypedResults.BadRequest(attackerError),
+            };
         }
 
         CombatProfile? defender = null;
@@ -241,9 +244,12 @@ public static class RollEndpoints
             (defender, var defenderError) = await CombatantResolver.ResolveAsync(request.TargetRef, "targetRef", userId, appDb, db, books, log, ct);
             if (defender is null)
             {
-                return defenderError!.Code == "reference_unresolved"
-                    ? TypedResults.NotFound(defenderError)
-                    : TypedResults.BadRequest(defenderError);
+                return defenderError!.Code switch
+                {
+                    "reference_unresolved" => TypedResults.NotFound(defenderError),
+                    DocumentGuards.NewerVersionCode => TypedResults.Conflict(defenderError),
+                    _ => TypedResults.BadRequest(defenderError),
+                };
             }
         }
 
@@ -385,7 +391,7 @@ public static class RollEndpoints
 
     // ---- POST /api/roll/fear --------------------------------------------------------------
 
-    private static async Task<Results<Ok<FearRollDto>, BadRequest<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+    private static async Task<Results<Ok<FearRollDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         FearAsync(FearRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext db, IBookFilter books,
             IDieSource dice, ILoggerFactory logs, CancellationToken ct)
     {
@@ -408,7 +414,12 @@ public static class RollEndpoints
             logs.CreateLogger(nameof(RollEndpoints)), ct);
         if (subject is null)
         {
-            return error!.Code == "reference_unresolved" ? TypedResults.NotFound(error) : TypedResults.BadRequest(error);
+            return error!.Code switch
+            {
+                "reference_unresolved" => TypedResults.NotFound(error),
+                DocumentGuards.NewerVersionCode => TypedResults.Conflict(error),
+                _ => TypedResults.BadRequest(error),
+            };
         }
 
         var roll = request.Roll ?? dice.Roll(100);
