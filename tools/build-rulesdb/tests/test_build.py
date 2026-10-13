@@ -35,9 +35,7 @@ def test_the_synthetic_corpus_builds_and_every_row_count_matches(tmp_path):
             "SourceBook": 1, "Race": 1, "Skill": 2, "Talent": 2, "WeaponQuality": 1,
             "Insanity": 1, "Lore": 1, "Weapon": 1, "Armour": 1, "Trapping": 1,
             "Career": 2, "CreatureCareer": 2, "Spell": 1, "RandomTable": 2,
-            "SpecialRule": 1, "StatBlock": 2,
-            # unclaimed families (DW-12): tables exist, zero rows, not an error
-            "CriticalEffect": 0, "PermanentInjury": 0,
+            "SpecialRule": 1, "StatBlock": 2, "CriticalEffect": 1, "PermanentInjury": 1,
         }
         for table, count in expected.items():
             assert _table_count(conn, table) == count, f"{table}: expected {count} row(s)"
@@ -124,21 +122,17 @@ def test_a_missing_required_seed_file_fails_cleanly(tmp_path):
     assert not out_path.exists()
 
 
-def test_optional_families_with_no_seed_file_load_as_empty_not_as_an_error(tmp_path):
-    corpus = deep_copy_corpus()
-    seed_dir = write_seed_dir(tmp_path, corpus)
-    assert not (seed_dir / "critical_effect.seed.json").exists()
-    assert not (seed_dir / "permanent_injury.seed.json").exists()
+@pytest.mark.parametrize("family", ["critical_effect", "permanent_injury"])
+def test_the_once_optional_families_are_now_required(tmp_path, family):
+    """Story 30a: both seeds exist, so a missing one is a deleted file, not an empty table."""
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    (seed_dir / f"{family}.seed.json").unlink()
     out_path = tmp_path / "rules.sqlite"
 
-    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)  # does not raise
+    with pytest.raises(IngestError, match=f"required seed file missing: .*{family}"):
+        build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
 
-    conn = sqlite3.connect(str(out_path))
-    try:
-        assert _table_count(conn, "CriticalEffect") == 0
-        assert _table_count(conn, "PermanentInjury") == 0
-    finally:
-        conn.close()
+    assert not out_path.exists()
 
 
 def test_slaughter_margin_computed_is_baked_except_for_the_benchmark_row(tmp_path):

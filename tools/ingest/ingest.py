@@ -54,6 +54,7 @@ from parsers import (  # noqa: E402
     equipment,
     insanity,
     magic,
+    permanent_injury,
     random_table,
     skill,
     source_book,
@@ -181,6 +182,13 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
 
     random_table_rows = random_table.build_rows(sources_dir, corpus_books, name_to_slug, blood_gift_name_to_slug)
     critical_effect_rows = critical_effect.build_rows(sources_dir)
+    permanent_injury_rows = permanent_injury.build(
+        permanent_injury.read_lines(sources_dir / permanent_injury.SOURCE_FILE),
+        "WFRPCore",
+        registry,
+        today,
+        permanent_injury.load_resolutions(root / permanent_injury.MAPPING_FILE),
+    )
 
     career_lines = career.read_lines(sources_dir / career.SOURCE_FILE)
     race_lines = career.read_lines(sources_dir / career.RACE_SOURCE_FILE)
@@ -241,6 +249,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         blood_gift.FAMILY: {"family": blood_gift.FAMILY, "rows": blood_gift_rows},
         random_table.FAMILY: {"family": random_table.FAMILY, "rows": random_table_rows},
         critical_effect.FAMILY: {"family": critical_effect.FAMILY, "rows": critical_effect_rows},
+        permanent_injury.FAMILY: {"family": permanent_injury.FAMILY, "rows": permanent_injury_rows},
         career.RACE_FAMILY: {"family": career.RACE_FAMILY, "rows": race_rows},
         career.FAMILY: {"family": career.FAMILY, "rows": career_rows},
         creature_career.FAMILY: {"family": creature_career.FAMILY, "rows": creature_career_rows},
@@ -278,6 +287,9 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     critical_effect_counts: dict[str, int] = {}
     for row in critical_effect_rows:
         critical_effect_counts[row["sourceBook"]] = critical_effect_counts.get(row["sourceBook"], 0) + 1
+    permanent_injury_counts: dict[str, int] = {}
+    for row in permanent_injury_rows:
+        permanent_injury_counts[row["sourceBook"]] = permanent_injury_counts.get(row["sourceBook"], 0) + 1
     race_counts: dict[str, int] = {}
     for row in race_rows:
         race_counts[row["sourceBook"]] = race_counts.get(row["sourceBook"], 0) + 1
@@ -324,6 +336,9 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         assert_counts(manifest, book, blood_gift.FAMILY, live=blood_gift_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, random_table.FAMILY, live=random_table_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, critical_effect.FAMILY, live=critical_effect_counts.get(book, 0), retired=0)
+        assert_counts(
+            manifest, book, permanent_injury.FAMILY, live=permanent_injury_counts.get(book, 0), retired=0
+        )
         assert_counts(manifest, book, career.RACE_FAMILY, live=race_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, career.FAMILY, live=career_counts.get(book, 0), retired=0)
         assert_counts(manifest, book, creature_career.FAMILY, live=creature_career_counts.get(book, 0), retired=0)

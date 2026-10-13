@@ -57,6 +57,15 @@ describe('characterStatBlockToData', () => {
     expect(data.money).toEqual({ gc: 3, s: 5, p: 0 });
   });
 
+  it('maps injuries with the location as details, giving a repeated injury (both arms) its own id', () => {
+    const data = characterStatBlockToData(casterStatBlock());
+
+    expect(data.injuries).toEqual([
+      { slug: 'lost-arm', name: 'Lost Arm', description: 'Cannot wield two-handed weapons.', details: 'Location: Arm' },
+      { slug: 'lost-arm-2', name: 'Lost Arm', description: 'Cannot wield two-handed weapons.', details: 'Location: Arm' },
+    ]);
+  });
+
   it('gives every row a unique id even when a slug repeats (two specialisations, two identical daggers)', () => {
     const base = casterStatBlock();
     const data = characterStatBlockToData({

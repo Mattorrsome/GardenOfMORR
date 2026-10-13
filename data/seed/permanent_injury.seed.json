@@ -1,0 +1,35 @@
+{
+  "family": "permanent_injury",
+  "rows": [
+    {
+      "slug": "lost-hand",
+      "name": "Lost Hand",
+      "description": "-20% penalty on Skill and Characteristic Tests requiring two hands; cannot wield two-handed weapons. A shield can still be strapped to the injured arm.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lost-arm",
+      "name": "Lost Arm",
+      "description": "-20% penalty on Skill and Characteristic Tests requiring two hands; cannot wield two-handed weapons; a shield cannot be strapped to the arm (there is none to strap it to).",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lost-eye",
+      "name": "Lost Eye",
+      "description": "Permanent -20% BS reduction, plus -20% on all Skill and Characteristic Tests reliant on sight.",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lost-foot",
+      "name": "Lost Foot",
+      "description": "Movement Characteristic permanently halved; -20% penalty on Skill and Characteristic Tests reliant on mobility (including Dodge).",
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "slug": "lost-leg",
+      "name": "Lost Leg",
+      "description": "Movement Characteristic permanently halved; -20% penalty on Skill and Characteristic Tests reliant on mobility; the character can no longer use the Dodge Skill.",
+      "sourceBook": "WFRPCore"
+    }
+  ]
+}

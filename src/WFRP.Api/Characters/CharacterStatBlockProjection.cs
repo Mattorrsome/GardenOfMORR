@@ -32,6 +32,9 @@ public sealed record CharacterTrappingDto(string Slug, string Name, int Quantity
 public sealed record CharacterInsanityDto(
     string Slug, string Name, string Description, string? GainedFrom, string? DisabledBookCode);
 
+public sealed record CharacterInjuryDto(
+    string Slug, string Name, string Description, string Location, string? DisabledBookCode);
+
 public sealed record CharacterMoneyDto(int Gc, int S, int P);
 
 public sealed record CharacterStatBlockDto(
@@ -43,7 +46,8 @@ public sealed record CharacterStatBlockDto(
     IReadOnlyList<CharacterSpellDto> Spells,
     IReadOnlyList<CharacterTrappingDto> Trappings,
     CharacterMoneyDto Money,
-    IReadOnlyList<CharacterInsanityDto> Insanities);
+    IReadOnlyList<CharacterInsanityDto> Insanities,
+    IReadOnlyList<CharacterInjuryDto> Injuries);
 
 /// <summary>
 /// The enriched projection of a saved <c>character.v2</c> document: the one shape the builder
@@ -162,12 +166,21 @@ public static class CharacterStatBlockProjection
                 row is null ? null : Disabled(row.SourceBook.Code));
         }).ToList();
 
+        var injuries = Items(document, "injuries").Select(i =>
+        {
+            var slug = Str(i, "injurySlug")!;
+            var row = Resolve(rules.Injuries, "injury", slug);
+            return new CharacterInjuryDto(
+                slug, row?.Name ?? TitleCase(slug), row?.Description ?? "", Str(i, "location") ?? "",
+                row is null ? null : Disabled(row.SourceBook.Code));
+        }).ToList();
+
         var money = equipment?["money"] as JsonObject;
         return new CharacterStatBlockDto(
             id, name, characteristics, skills, talents, weapons, armour, spells, trappings,
             new CharacterMoneyDto(
                 money?["gc"]?.GetValue<int>() ?? 0, money?["s"]?.GetValue<int>() ?? 0, money?["p"]?.GetValue<int>() ?? 0),
-            insanities);
+            insanities, injuries);
     }
 
     /// <summary>`slug-case` to `Title Case` -- same convention the client's draft adapters use for a

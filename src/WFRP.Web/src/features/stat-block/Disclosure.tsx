@@ -46,10 +46,11 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
           from a disabled book ({disabledBookCode})
         </span>
       ) : null}
+      {/* No role="region": a block can hold identically named rows (both arms lost, two daggers),
+          and two same-named region landmarks fail axe landmark-unique. The APG disclosure pattern
+          needs only the button's aria-expanded/aria-controls. */}
       <div
         id={panelId}
-        role="region"
-        aria-labelledby={triggerId}
         data-state={open ? 'open' : 'closed'}
         className="mb-2 ml-5 mt-1 hidden border-l-2 border-parchment-shade bg-parchment-mid px-2 py-1 text-[length:var(--fs-small)] leading-[var(--lh-body)] text-ink data-[state=open]:block print:ml-5 print:block print:border-black print:bg-white print:text-black"
       >

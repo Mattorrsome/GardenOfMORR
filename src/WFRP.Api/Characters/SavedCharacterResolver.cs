@@ -14,7 +14,8 @@ public sealed record ResolvedRules(
     IReadOnlyDictionary<string, Armour> Armour,
     IReadOnlyDictionary<string, Trapping> Trappings,
     IReadOnlyDictionary<string, Spell> Spells,
-    IReadOnlyDictionary<string, Insanity> Insanities);
+    IReadOnlyDictionary<string, Insanity> Insanities,
+    IReadOnlyDictionary<string, PermanentInjury> Injuries);
 
 /// <summary>
 /// AD-10: the ONE place a saved character's rules rows are read for display. A saved character
@@ -37,6 +38,7 @@ public static class SavedCharacterResolver
         var trappings = Slugs(equipment, "trappings", "trappingSlug");
         var spells = Slugs(document, "spells", "spellSlug");
         var insanities = Slugs(document, "insanities", "insanitySlug");
+        var injuries = Slugs(document, "injuries", "injurySlug");
 
         return new ResolvedRules(
             await Load(skills, s => db.Skills.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
@@ -47,7 +49,8 @@ public static class SavedCharacterResolver
             await Load(armour, s => db.Armour.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(trappings, s => db.Trappings.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(spells, s => db.Spells.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
-            await Load(insanities, s => db.Insanities.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct));
+            await Load(insanities, s => db.Insanities.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(injuries, s => db.PermanentInjuries.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct));
     }
 
     private static async Task<Dictionary<string, T>> Load<T>(

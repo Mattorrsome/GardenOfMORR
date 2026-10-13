@@ -54,6 +54,9 @@ public static class CharacterMarkdownWriter
         Section(sb, "Insanities", d.Insanities.Select(i => Entry(
             i.Name, i.GainedFrom is null ? null : $"Gained from: {i.GainedFrom}", i.Description, i.DisabledBookCode)));
 
+        Section(sb, "Injuries", d.Injuries.Select(i => Entry(
+            i.Name, $"Location: {i.Location}", i.Description, i.DisabledBookCode)));
+
         Section(sb, "Trappings", d.Trappings.Select(t => Entry($"{t.Name} ×{t.Quantity}", null, "", t.DisabledBookCode)));
 
         sb.Append("**Money:** ").Append($"{d.Money.Gc} gc, {d.Money.S} s, {d.Money.P} p").AppendLine();

@@ -1,0 +1,15 @@
+{
+  "$comment": "Story 30a (decided Matthew 2026-10-13). Combat.md #### Permanent Effects prints Lost Arm and Lost Leg as pointers ('As Lost Hand, but ...'). The schema forbids a pointer description, so each is resolved here from printed fragments only: the base row's text minus the clause the rider overrides, then the rider as printed, joined with '; '. `pointer` is the printed text the parser compares on every run; any drift fails the ingest.",
+  "rows": [
+    {
+      "name": "Lost Arm",
+      "pointer": "As Lost Hand, but a shield cannot be strapped to the arm (there is none to strap it to).",
+      "description": "-20% penalty on Skill and Characteristic Tests requiring two hands; cannot wield two-handed weapons; a shield cannot be strapped to the arm (there is none to strap it to)."
+    },
+    {
+      "name": "Lost Leg",
+      "pointer": "As Lost Foot, but the character can no longer use the Dodge Skill.",
+      "description": "Movement Characteristic permanently halved; -20% penalty on Skill and Characteristic Tests reliant on mobility; the character can no longer use the Dodge Skill."
+    }
+  ]
+}

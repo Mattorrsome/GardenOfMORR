@@ -452,5 +452,14 @@ export const characterStatBlockSchema = z.object({
       disabledBookCode: disabledBook,
     }),
   ),
+  injuries: z.array(
+    z.object({
+      slug: z.string(),
+      name: z.string(),
+      description: z.string(),
+      location: z.string(),
+      disabledBookCode: disabledBook,
+    }),
+  ),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;

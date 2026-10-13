@@ -91,5 +91,12 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
       details: i.gainedFrom ? `Gained from: ${i.gainedFrom}` : undefined,
       ...flag(i.disabledBookCode),
     })),
+    injuries: dto.injuries.map((i) => ({
+      slug: uid(i.slug),
+      name: i.name,
+      description: i.description,
+      details: `Location: ${i.location}`,
+      ...flag(i.disabledBookCode),
+    })),
   };
 }

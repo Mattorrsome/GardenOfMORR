@@ -6942,6 +6942,41 @@
       "name": "Wolf Form",
       "book": "NDM",
       "issued": "2026-09-23"
+    },
+    {
+      "slug": "lost-hand",
+      "family": "permanent_injury",
+      "name": "Lost Hand",
+      "book": "WFRPCore",
+      "issued": "2026-10-13"
+    },
+    {
+      "slug": "lost-arm",
+      "family": "permanent_injury",
+      "name": "Lost Arm",
+      "book": "WFRPCore",
+      "issued": "2026-10-13"
+    },
+    {
+      "slug": "lost-eye",
+      "family": "permanent_injury",
+      "name": "Lost Eye",
+      "book": "WFRPCore",
+      "issued": "2026-10-13"
+    },
+    {
+      "slug": "lost-foot",
+      "family": "permanent_injury",
+      "name": "Lost Foot",
+      "book": "WFRPCore",
+      "issued": "2026-10-13"
+    },
+    {
+      "slug": "lost-leg",
+      "family": "permanent_injury",
+      "name": "Lost Leg",
+      "book": "WFRPCore",
+      "issued": "2026-10-13"
     }
   ],
   "tombstones": []

@@ -188,6 +188,40 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task Statblock_Injuries_CarryNameDescriptionLocation_AndExportMdListsThemAfterInsanities()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-injury");
+        var doc = ExportFixtures.Caster();
+        doc["injuries"] = JsonNode.Parse("""
+            [{"injurySlug":"lost-hand","location":"Arm"},{"injurySlug":"lost-arm","location":"Arm"},
+             {"injurySlug":"lost-arm","location":"Arm"},{"injurySlug":"gone-injury","location":"Leg"}]
+            """);
+        var id = await InsertAsync(db, userId, doc);
+
+        var response = await client.GetAsync($"/api/characters/{id}/statblock");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var injuries = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("injuries");
+
+        Assert.Equal(4, injuries.GetArrayLength()); // both arms display twice
+        var hand = injuries[0];
+        Assert.Equal("lost-hand", hand.GetProperty("slug").GetString());
+        Assert.Equal("Lost Hand", hand.GetProperty("name").GetString());
+        Assert.Contains("requiring two hands", hand.GetProperty("description").GetString());
+        Assert.Equal("Arm", hand.GetProperty("location").GetString());
+        Assert.Equal(JsonValueKind.Null, hand.GetProperty("disabledBookCode").ValueKind);
+        Assert.Equal("Lost Arm", injuries[2].GetProperty("name").GetString());
+        Assert.Equal("Gone Injury", injuries[3].GetProperty("name").GetString());
+        Assert.Equal("", injuries[3].GetProperty("description").GetString());
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        Assert.True(md.IndexOf("## Injuries", StringComparison.Ordinal) > md.IndexOf("## Insanities", StringComparison.Ordinal));
+        Assert.Contains("- **Lost Hand** (Location: Arm): -20% penalty on Skill and Characteristic Tests requiring two hands", md);
+        Assert.Contains("- **Gone Injury** (Location: Leg)\n", md);
+        ExportFixtures.AssertMarkdownCarriesProjection(await GetJsonAsync(client, $"/api/characters/{id}/statblock"), md);
+    }
+
+    [Fact]
     public async Task EmptySections_AreAbsentFromMarkdown_ButMoneyStillPrints()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
@@ -203,7 +237,10 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
 
         Assert.DoesNotContain("## Spells", md);
         Assert.DoesNotContain("## Insanities", md);
+        Assert.DoesNotContain("## Injuries", md);
         Assert.DoesNotContain("## Trappings", md);
+        var statblock = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+        Assert.Equal(0, statblock.GetProperty("injuries").GetArrayLength());
         Assert.Contains("**Money:** 0 gc, 0 s, 0 p", md);
     }
 
@@ -452,7 +489,7 @@ internal static class ExportFixtures
     private static readonly string[] TextProperties =
     [
         "name", "description", "characteristic", "specialisation", "damageFormula", "range", "reload",
-        "type", "locationsCovered", "castingTime", "target", "duration", "ingredient", "gainedFrom",
+        "type", "locationsCovered", "castingTime", "target", "duration", "ingredient", "gainedFrom", "location",
     ];
 
     /// <summary>The drift guard: every name, description and value in the projection shows up in the

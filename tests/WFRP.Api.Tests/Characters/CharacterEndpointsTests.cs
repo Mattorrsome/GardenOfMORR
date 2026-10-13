@@ -369,6 +369,37 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(5, body.GetProperty("document").GetProperty("state").GetProperty("wounds").GetInt32());
     }
 
+    /// <summary>Story 30a: injuries round-trip as slug references (CAP-10). Pairing is not
+    /// validated (`lost-eye` on `Arm` is accepted) and duplicates (both arms) are kept.</summary>
+    [Theory]
+    [InlineData("lost-hand:Arm")]
+    [InlineData("lost-eye:Arm")]
+    [InlineData("lost-arm:Arm", "lost-arm:Arm")]
+    public async Task Put_WithInjuries_Returns200_AndRoundTripsUnchanged(params string[] injuries)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", $"char-inj-{Guid.NewGuid():N}", $"CharInj{Guid.NewGuid():N}");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var updated = ValidCharacter();
+        var sent = new JsonArray(injuries
+            .Select(i => i.Split(':'))
+            .Select(p => (JsonNode)new JsonObject { ["injurySlug"] = p[0], ["location"] = p[1] })
+            .ToArray());
+        updated["injuries"] = sent.DeepClone();
+
+        var putResponse = await PutCharacterAsync(client, token, id, updated);
+        Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+
+        var body = await (await client.GetAsync($"/api/characters/{id}")).Content.ReadFromJsonAsync<JsonElement>();
+        var got = JsonNode.Parse(body.GetProperty("document").GetProperty("injuries").GetRawText());
+        Assert.True(JsonNode.DeepEquals(sent, got), got!.ToJsonString());
+    }
+
     [Fact]
     public async Task Delete_OwnedCharacter_Returns204_AndRemovesRow()
     {
@@ -574,8 +605,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         ];
         yield return
         [
-            // No permanent_injury seed data exists yet (see ValidCharacter's doc comment), so there
-            // is no positive entry to corrupt -- the negative case is built by adding one directly.
+            // ValidCharacter carries no injury, so the negative case is built by adding one.
             "injuries.injurySlug",
             (Action<JsonObject>)(doc => ((JsonArray)doc["injuries"]!).Add(
                 new JsonObject { ["injurySlug"] = "not-a-real-injury", ["location"] = "Arm" }))
@@ -635,8 +665,8 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
     /// <summary>A full, valid v1 document (data-model.md §2.1) built from slugs that exist in the
     /// real seed: human/outlaw/concealment/rover/hand-weapon/leather-jack/rags/magic-dart/
-    /// the-beast-within. `injuries` stays empty -- no `permanent_injury.seed.json` exists yet, so
-    /// there is no real injury slug to build a positive case from.</summary>
+    /// the-beast-within. `injuries` stays empty; the positive injury cases live in
+    /// <see cref="Put_WithInjuries_Returns200_AndRoundTripsUnchanged"/>.</summary>
     private static JsonObject ValidCharacter(string name = "Grethe Vogel") => new()
     {
         ["schemaVersion"] = 2,
