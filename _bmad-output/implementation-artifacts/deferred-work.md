@@ -38,6 +38,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   evidence: Raised by story 22's review. Pre-existing - the namespace predates this story, which only added a new `using WFRP.Rules.Tests;` consumer. Confusing but not incorrect; a rename is a larger cross-cutting change best done deliberately rather than as a drive-by.
 
 - id: DW-71
+  status: CLOSED 2026-10-13 - won't do (DECIDED, Matthew): roll and insanity-test endpoints stay unlimited, consistent with story 26 - rolls are cheap (`api-surface.md:63`) and SPEC.md:137 limits only generation and simulation.
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
   summary: Apply ASP.NET Core rate limiting to the roll-resolving endpoints (`fear-test`, `terror-test`, `breaking-point-test`) once rate-limiting middleware exists in this codebase.
   evidence: Raised by story 22's review. AGENTS.md calls out rate-limiting the generation/simulation/roll endpoints for stories 10/20/26, but no rate-limiting middleware exists anywhere in the API yet (not even on the existing generation endpoints) - out of scope for a single story to introduce unilaterally.
@@ -51,6 +52,12 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/22-insanity-fear-and-terror-and-permanent-injuries.md`
   summary: `breaking-point-test`'s `path` query parameter silently defaults to `Ordinary` when omitted, and an unrecognized/misspelled path string produces the same generic `ineligible_breaking_point_path` error as a syntactically valid but currently-ineligible path.
   evidence: Raised by story 22's review. Minor UX clarity gap for the GM-facing tool - a typo looks identical to legitimate fictional ineligibility. Acceptable for now since the endpoint is offer-only and low-stakes; revisit if this proves confusing in practice.
+
+- id: DW-74
+  source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/30b-stat-block-lores-and-spells.md`
+  summary: Ingest the two Horrors of Tzeentch sidebar spells (Tzeentch's Fire CN 6, Uncontrollable Mutation CN 18; `Sources/Bestiary Creature Descriptions.md:451-463`, "These two new spells can be cast by Horrors of Tzeentch only") and link them to the `horrors-of-tzeentch` stat block.
+  evidence: Deferred by Matthew, 2026-10-13, while scoping story 30. The book prints no lore for them, and `Spell.loreSlug` is required; options were a new OWB lore (needs a `Lore.Type` and an `IsNpcOnly` source the sidebar lacks) or a nullable `loreSlug`. Until then the stat block's `living-magic` rule (:471) points at spells no seed holds.
+  trigger: Any story that touches spell or lore schemas, or a GM asking for the Horrors' spells in the encounter runner.
 
 ## Defects found
 
@@ -107,6 +114,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   evidence: Raised during story 3 investigation and confirmed by direct read. Table 2-1's cells are a mix of per-race dice formulas (`20+2d10`), universal constants true for every race (Attacks=1, Magic=0, Insanity Points=0), cross-references to Tables 2-2/2-3 for two rows (Wounds, Fate Points - already parsed separately as clean roll tables), and two DERIVED values that are a universal rule rather than book data (Strength Bonus/Toughness Bonus = "first digit of S/T", the same formula for every race and every future sourcebook, not something that varies or needs ingesting). NDM's 7-2 is the identical shape for vampire subtypes. Magic's Winds of Magic table is a pure 8-row reference grid (Colour/Common Name/Runic Name/College/Lore), no roll column of any kind. Forcing any of the three through RandomTable would mean either a one-columnKey-per-race blob (pushing structured re-parsing onto whoever consumes it) or silently dropping information. Deferred to whichever story builds character generation (it already owns Table 2-2/2-3, the two roll tables these reference) - this joins it as a small dedicated structure, not RandomTable/RandomTableEntry. Residual risk, not solved here: if any prose elsewhere bare-cites "Table 2-1" or "Table 7-2" expecting the excluded meaning rather than the registered one (Bestiary's `OWB:2-1` mutations, or the other Chapter VII table sharing that number), `tools/ingest/assertions.assert_table_references_resolve` will catch it loudly the first time it is wired against real prose - nothing in the current corpus was found to do this, but it was not exhaustively swept.
 
 - id: DW-12
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/30a-permanent-injuries.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/3-random-table-engine.md`
   summary: `critical_effect` (Tables 6-4 through 6-7 and AP-7 wing, ~50 rows: EffectNumber 1-10 -> prose text, `IsPermanent` derived from free text like "loses the hand permanently") and `permanent_injury` (5 rows: Lost Hand/Arm/Eye/Foot/Leg, prose bullets under Combat.md's "Permanent Effects" heading, not a table at all) are unclaimed by any story's current text.
   evidence: Raised during story 3 investigation. Both live in the same two files (`Combat.md`, `Monster Optional Hit Location Tables.md`) story 3 already reads for `Table 6-3` and `AP-1`...`AP-6`, but `CriticalEffect` has no `Slug` field (`data-model.md` §1.8), so `Table 6-3`'s `RandomTableEntry.result` is just the bare printed effect number (1-10) with `resultRef` staying null - nothing structurally requires `CriticalEffect` rows to exist for `Table 6-3`'s own validation, unlike `Table 9-1`'s dependency on `insanity`. `IsPermanent`-derivation-from-prose (`Combat.md:253,254,268,269,284,299`) is a genuinely different parsing skill - free-text pattern matching, not table-row extraction - closer in kind to story 7's special-rule cross-reference resolution than to the generic table engine. `data-model.md` §1.8 itself pairs the two families ("the five injuries come from Combat.md Chapter VI... alongside the critical-effect tables that inflict them"), and story 7 (stat block parser, "the most defect-prone parser in the corpus") already owns the same free-text-derivation skill and the same two source files via `HitLocationTableCode` assignment - the natural fit, though its current `stories.yaml` text does not name either family explicitly.
@@ -305,6 +313,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: A human decision on whether `stat_block.seed.schema.json`'s `skills` gains the same choice-group shape `weapons`/`talents` just did, the next time this file is touched -- a fourth schema change, deliberately not made unilaterally here (Ask First).
 
 - id: DW-29
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/30b-stat-block-lores-and-spells.md (lores + Lesser Magic spells per stat block; Horrors sidebar spells split out as DW-74)` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/13-rules-api-with-book-filtering-and-enrichment.md`
   summary: `api-surface.md` §1 requires a stat block's `spells[]` to return "CN, casting time and description", but no such link exists anywhere in the pipeline: `tools/build-rulesdb/schema.py` has no `StatBlockSpell` table, `stat_block.seed.schema.json` has no `spells` field, and `stat_block.py` never parses one. Story 13's `/api/statblocks/{slug}` therefore ships without `spells[]` — every other §1 enrichment obligation (skills with `effectiveValue`, weapons with quality descriptions, resolved special rules) is met.
   evidence: `rules.sqlite` has eight `StatBlock*` tables (`StatBlock`, `StatBlockCharacteristics`, `StatBlockSkill`, `StatBlockTalent`, `StatBlockWeapon`, `StatBlockArmour`, `StatBlockTrapping`, `StatBlockSpecialRule`) and no spell link among them. Six stat blocks carry a non-zero `Mag`: `necrarch` (2), `blood-dragon`, `carstein`, `lahmian`, `strigoi`, `horrors-of-tzeentch` (1 each) — so the gap is real content, not a hypothetical. Decided with the human during story 13's build review (2026-09-17): accept the omission, defer the pipeline work.
@@ -357,6 +366,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: The story that introduces `character.v2.schema.json` and needs the migration pipeline to actually run.
 
 - id: DW-37
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
   summary: No optimistic concurrency control (`RowVersion`/ETag) on `PUT /api/characters/{id}` — two concurrent updates to the same character silently last-write-wins with no conflict detection.
   evidence: Edge-case-hunter + blind-hunter review (story 14, 2026-09-18). Not required by the spec's Boundaries, and a single owner editing their own character rarely collides with themselves; worth a look once multi-tab/multi-device editing is a real usage pattern.
@@ -375,6 +385,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: Evidence of abuse, or a hosting-cost concern on Render's free tier.
 
 - id: DW-40
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
   status: OPEN - blocker gone: `character.v2` exists and `Register` is now called (`src/WFRP.Api/Program.cs:27`, startup only, so the race stays theoretical). Remains: `Steps` is still a mutable static `Dictionary` and `Migrate` still silently no-ops when `fromVersion > targetVersion` (`src/WFRP.Api/Characters/CharacterMigrations.cs:14,20-23`); `src/WFRP.Api/Encounters/EncounterMigrations.cs` copied the same shape (triaged 2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/14-character-document-persistence-and-schema-versioning.md`
   summary: `CharacterMigrations.Steps` is a mutable, non-thread-safe static `Dictionary<int, Func<JsonNode,JsonNode>>`, and `Migrate` has no guard against `fromVersion > targetVersion` (a downgrade silently no-ops instead of throwing).
@@ -408,12 +419,14 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: Whichever future story builds the "randomise all steps into one character" orchestrator (NPC Maker or Character Builder UI) and actually implements the tie-break — give it a test with genuinely different per-characteristic rolls so "picks the lowest" is demonstrated, not merely asserted in prose.
 
 - id: DW-45
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
   summary: `CharacterEndpoints.Project` migrates a stale-schema-version document on every read via `CharacterMigrations.Migrate` but never re-validates the migrated result against the current `CharacterSchemaValidator` before returning it.
   evidence: Blind-hunter review (story 17, 2026-09-22). Defensive hardening, not a demonstrated broken path — the migration transform is code-controlled and correct-by-construction today, and validating on every read adds cost to the hottest read path (every character GET).
   trigger: A future `v2 -> v3` migration (or any bug in a migration step) that produces a document not conforming to its target schema — worth catching at read time rather than surfacing only when the client tries to PUT the document back.
 
 - id: DW-46
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29a-rate-limiting-margin-endpoint-and-specialisation.md` (2026-10-13)
   status: OPEN - stated blocker is wrong: `CareerSkillOption.Specialisation` has existed since story 8 (`src/WFRP.Api/Data/Rules/Entities/Careers.cs:46`, 8a587c7) and already feeds the option label (`NpcGenerationEndpoints.cs:698`). Remains: `NpcChoiceGroupOptionDto` (`NpcGenerationEndpoints.cs:40`) carries no `Specialisation`, and both adapters hardcode `spec: null` (`src/WFRP.Web/src/features/npc-maker/npcDraftAdapter.ts:201`, plus story 23's `character-builder/characterDraftAdapter.ts:133`) - a DTO + client change, no data-model change (triaged 2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/17-npc-maker-ui.md`
   summary: A career choice group's alternatives are identified only by `Skill.Slug` (`CareerSkillOption`, story 4/9's data model) — two alternatives sharing a skill but differing by specialization (e.g. "Academic Knowledge (History)" vs "Academic Knowledge (Law)") carry the same slug, so a resolved pick can't record which specialization was chosen. Story 17's `ChoiceGroupPicker`/`npcDraftAdapter.ts` hardcodes `spec: null` on every skill pick.
@@ -453,6 +466,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: A future schema version (`character.v3.schema.json`) that adds a signed delta field, or a dedicated `vampire.fellowshipHalved` flag the reader applies at query/render time instead of baking it into `advances` -- either would let this half of the rule be represented at all.
 
 - id: DW-52
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29a-rate-limiting-margin-endpoint-and-specialisation.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
   summary: `POST /api/characters/{id}/vampire-overlay` has no rate-limiting, unlike the pattern this repo's own guidance calls out for "generation, simulation and roll endpoints."
   evidence: Story 18's three-layer review (blind-hunter). Confirm against the existing ASP.NET Core rate-limiting policy registration and add the endpoint to it if missing.
@@ -489,12 +503,14 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: Any future consumer of `/api/npcs/generate` that doesn't go through `NpcMakerStart.tsx`'s `randomiseAll: true` call shape.
 
 - id: DW-58
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
   summary: `POST /api/characters/{id}/vampire-overlay` has the same read-check-write race condition (two concurrent calls could both pass the "not already vampire" check before either saves) as the existing PUT/DELETE handlers in `CharacterEndpoints.cs` -- a pre-existing architectural characteristic across all three handlers, not unique to this story.
   evidence: Story 18's three-layer review (edge-case-hunter), confirmed the same unguarded pattern exists in the pre-existing PUT/DELETE handlers.
   trigger: Whichever story addresses `CharacterEndpoints.cs`'s concurrency posture generally -- fix all three handlers (PUT, DELETE, vampire-overlay) together, not this one in isolation.
 
 - id: DW-59
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29b-concurrency-and-schema-version-guards.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/18-vampire-creation-path.md`
   summary: Neither the existing PUT handler nor the new `/vampire-overlay` handler guards against `existing.SchemaVersion > CharacterSchemaValidator.CurrentVersion` (a future-versioned document written by a later app version) -- a pre-existing gap, not introduced by this story.
   evidence: Story 18's three-layer review (edge-case-hunter), confirmed the PUT handler's migration guard only checks `schemaVersion < CurrentVersion`.
@@ -508,6 +524,7 @@ Work split out of a story and not yet done. Ids are stable — cite them, never 
   trigger: Whichever story wires a full attack resolution sequence (story 20's slaughter-margin simulator, or story 26's roll endpoints) -- confirm against `Combat.md`/the core rulebook whether auto-fail/auto-success bands apply to the Fury re-roll, and adjust `RollDamageWithUlricsFury`'s to-hit check if so.
 
 - id: DW-61
+  claimed_by: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/29a-rate-limiting-margin-endpoint-and-specialisation.md` (2026-10-13)
   source_spec: `_bmad-output/specs/spec-wfrp2e-toolkit/stories/20-slaughter-margin-simulator-and-calibration.md`
   summary: The runtime endpoint for user-built characters (loading and projecting a saved `Character` document into combat primitives, a new endpoint with ASP.NET Core rate limiting, and returning computed-vs-printed margins side by side) was split out of story 20's spec, which now covers only the Monte Carlo duel engine, Impossible detection, label mapping, and the 85-row calibration build gate.
   evidence: Split from story 20 at ~1800 tokens against a 1600 ceiling, confirmed with the human. The engine + calibration is the spec_checkpoint-worthy hard part (a build-gate test, real game-rules design decisions); the endpoint is comparatively mechanical -- character loading follows `CharacterEndpoints.cs`'s existing owner-scoped load pattern, and rate limiting is the first use of ASP.NET Core's built-in middleware in this repo (no in-repo precedent, confirmed by direct grep of `src/WFRP.Api` finding zero `RateLimit`/`AddRateLimiter` hits before this split).
