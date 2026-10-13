@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { apiDelete, apiGet, apiPost } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { encounterListSchema, encounterResponseSchema } from './schemas';
 
@@ -24,7 +25,7 @@ export function EncounterList() {
     },
   });
   const remove = useMutation({
-    mutationFn: (id: string) => apiDelete(`/api/encounters/${id}`),
+    mutationFn: ({ id, version }: { id: string; version: number }) => apiDelete(`/api/encounters/${id}`, { ifMatch: version }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['encounters'] }),
   });
 
@@ -48,6 +49,13 @@ export function EncounterList() {
         </button>
       </form>
       {create.isError ? <p role="alert">{create.error.message}</p> : null}
+      <ConflictBanner
+        error={remove.error}
+        onReload={() => {
+          remove.reset();
+          void query.refetch();
+        }}
+      />
       <RulesQueryBoundary query={query}>
         {(items) =>
           items.length === 0 ? (
@@ -57,7 +65,7 @@ export function EncounterList() {
               {items.map((e) => (
                 <li key={e.id} className="py-1">
                   <Link to={`/encounters/${e.id}`}>{e.name}</Link>: round {e.round}, {e.combatantCount} combatants{' '}
-                  <button type="button" className="min-h-11 px-2" onClick={() => remove.mutate(e.id)}>
+                  <button type="button" className="min-h-11 px-2" onClick={() => remove.mutate({ id: e.id, version: e.version })}>
                     Delete {e.name}
                   </button>
                 </li>

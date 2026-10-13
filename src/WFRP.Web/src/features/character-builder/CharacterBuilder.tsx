@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { apiGet, apiPost, ApiError } from '../../lib/api-client';
+import { apiGet, apiPost, ApiError, ConflictError } from '../../lib/api-client';
 import {
   advanceResponseSchema,
   bookSettingSchema,
@@ -10,6 +10,7 @@ import {
   type CharacterDraft,
 } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { ConflictBanner } from '../shared/ConflictBanner';
 import { StatBlock } from '../stat-block/StatBlock';
 import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
 import { z } from 'zod';
@@ -31,10 +32,11 @@ type PurchaseKind = 'characteristic' | 'skill' | 'skillMastery' | 'talent' | 'ca
  * (this story's Code Map). A `targetCareerSlug` is typed/pasted, never picked here -- the already-
  * shipped `/careers` browse UI (story 12) is the picker (this story's own "Never" list).
  */
-function AdvancementPanel({ id, document: doc, onAdvanced }: {
+function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
   id: string;
   document: Record<string, unknown>;
   onAdvanced: (document: Record<string, unknown>) => void;
+  onReload: () => void;
 }) {
   const [kind, setKind] = useState<PurchaseKind>('characteristic');
   const [key, setKey] = useState('WS');
@@ -164,7 +166,14 @@ function AdvancementPanel({ id, document: doc, onAdvanced }: {
         Buy
       </button>
 
-      {advance.isError ? (
+      <ConflictBanner
+        error={advance.error}
+        onReload={() => {
+          advance.reset();
+          onReload();
+        }}
+      />
+      {advance.isError && !(advance.error instanceof ConflictError) ? (
         <p role="alert" className="mt-2 text-[length:var(--fs-small)] text-blood">
           {advance.error instanceof ApiError ? advance.error.message : 'Something went wrong buying this advance.'}
         </p>
@@ -261,6 +270,9 @@ export function CharacterBuilder({
           <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
             <AdvancementPanel id={id!} document={document} onAdvanced={(next) => {
                 setDocument(next);
+                void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
+              }} onReload={() => {
+                void loadQuery.refetch();
                 void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
               }} />
           </div>

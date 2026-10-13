@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -16,8 +17,10 @@ using WFRP.Rules.Tests;
 
 namespace WFRP.Api.Endpoints.Characters;
 
-/// <summary>The wire shape for a saved character: the raw document plus the row's own bookkeeping columns.</summary>
-public record CharacterResponseDto(Guid Id, int SchemaVersion, string Name, JsonNode? Document, DateTime CreatedUtc, DateTime UpdatedUtc);
+/// <summary>The wire shape for a saved character: the raw document plus the row's own bookkeeping columns.
+/// <c>Version</c> is the row's concurrency token (Postgres <c>xmin</c>, story 29b): send it back as
+/// <c>If-Match: "&lt;version&gt;"</c> on PUT/DELETE to refuse a write over someone else's change.</summary>
+public record CharacterResponseDto(Guid Id, int SchemaVersion, string Name, JsonNode? Document, DateTime CreatedUtc, DateTime UpdatedUtc, uint Version);
 
 /// <summary>NDM Chapter VII's customisation method (story 18): the sire's bloodline slug, the one
 /// input the overlay can't derive on its own -- unlike the randomised method it never rolls
@@ -128,10 +131,10 @@ public static class CharacterEndpoints
             appDb.Characters.Add(row);
             await appDb.SaveChangesAsync(ct);
 
-            return TypedResults.Created($"/api/characters/{row.Id}", Project(row));
+            return TypedResults.Created($"/api/characters/{row.Id}", ToDto(row, JsonNode.Parse(row.Document)));
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
 
-        group.MapGet("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+        group.MapGet("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -147,12 +150,12 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
-            return TryProject(row, out var dto, out var error)
-                ? TypedResults.Ok(dto!)
-                : TypedResults.BadRequest(error!);
+            return TryReadDocument(row, out var document, out var error)
+                ? TypedResults.Ok(ToDto(row, document))
+                : error!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(error) : TypedResults.BadRequest(error);
         });
 
-        group.MapGet("/", async Task<Results<Ok<List<CharacterResponseDto>>, BadRequest<ErrorEnvelope>, UnauthorizedHttpResult>>
+        group.MapGet("/", async Task<Results<Ok<List<CharacterResponseDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, UnauthorizedHttpResult>>
             (HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -168,18 +171,18 @@ public static class CharacterEndpoints
             var projected = new List<CharacterResponseDto>();
             foreach (var row in rows)
             {
-                if (!TryProject(row, out var dto, out var error))
+                if (!TryReadDocument(row, out var document, out var error))
                 {
-                    return TypedResults.BadRequest(error!);
+                    return error!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(error) : TypedResults.BadRequest(error);
                 }
 
-                projected.Add(dto!);
+                projected.Add(ToDto(row, document));
             }
 
             return TypedResults.Ok(projected);
         });
 
-        group.MapPut("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+        group.MapPut("/{id:guid}", async Task<Results<Ok<CharacterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, JsonElement body, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -193,6 +196,14 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
+            // A row written by a newer deploy (still there after a rollback) is never overwritten by
+            // this older shape -- that would silently drop the fields this app doesn't know about.
+            if (existing.SchemaVersion > CharacterSchemaValidator.CurrentVersion)
+            {
+                return TypedResults.Conflict(
+                    DocumentGuards.NewerVersion("character", existing.SchemaVersion, CharacterSchemaValidator.CurrentVersion));
+            }
+
             var error = await ValidateAsync(body, rulesDb, ct);
             if (error is not null)
             {
@@ -204,21 +215,15 @@ public static class CharacterEndpoints
             existing.Document = body.GetRawText();
             existing.UpdatedUtc = DateTime.UtcNow;
 
-            try
+            return await DocumentGuards.SaveAsync(appDb, existing, DocumentGuards.IfMatch(ctx), ct) switch
             {
-                await appDb.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                // Deleted by a concurrent request between the ownership fetch above and this save --
-                // the row is gone, so the existence-hiding 404 is the right answer, not a 500.
-                return TypedResults.NotFound();
-            }
-
-            return TypedResults.Ok(Project(existing));
+                SaveOutcome.Saved => TypedResults.Ok(ToDto(existing, JsonNode.Parse(existing.Document))),
+                SaveOutcome.Gone => TypedResults.NotFound(),
+                _ => TypedResults.Conflict(DocumentGuards.EditConflict),
+            };
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
 
-        group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound, UnauthorizedHttpResult>>
+        group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound, Conflict<ErrorEnvelope>, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -234,17 +239,12 @@ public static class CharacterEndpoints
 
             appDb.Characters.Remove(existing);
 
-            try
+            return await DocumentGuards.SaveAsync(appDb, existing, DocumentGuards.IfMatch(ctx), ct) switch
             {
-                await appDb.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                // Already gone by the time the delete landed -- still a 404, not a 500.
-                return TypedResults.NotFound();
-            }
-
-            return TypedResults.NoContent();
+                SaveOutcome.Saved => TypedResults.NoContent(),
+                SaveOutcome.Gone => TypedResults.NotFound(),
+                _ => TypedResults.Conflict(DocumentGuards.EditConflict),
+            };
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
 
         // Story 23 (CAP-9 wiring): applies exactly one AdvancePurchase directly -- unlike story 22's
@@ -253,7 +253,7 @@ public static class CharacterEndpoints
         // plain AdvancementState/AdvancePurchase pair, calls AdvancementEngine.Advance UNCHANGED, and
         // on success writes straight through the same three-stage pipeline every other write uses.
         group.MapPost("/{id:guid}/advance",
-            async Task<Results<Ok<AdvanceResponseDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<Ok<AdvanceResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, AdvancePurchaseRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -267,7 +267,10 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
-            var document = MigratedDocument(existing);
+            if (!TryReadDocument(existing, out var document, out var readError))
+            {
+                return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
+            }
 
             var careerHistory = document["careerHistory"]!.AsArray();
             var currentEntry = careerHistory.Count > 0 ? careerHistory[^1]!.AsObject() : null;
@@ -313,18 +316,15 @@ public static class CharacterEndpoints
             existing.Document = updated.GetRawText();
             existing.UpdatedUtc = DateTime.UtcNow;
 
-            try
+            // No If-Match here: the token alone turns two racing read-modify-writes into one 409.
+            return await DocumentGuards.SaveAsync(appDb, existing, null, ct) switch
             {
-                await appDb.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return TypedResults.NotFound();
-            }
-
-            return TypedResults.Ok(new AdvanceResponseDto(
-                Project(existing), outcome.Value.XpCost, outcome.Value.RequiresGmApproval,
-                outcome.Value.IsSpecialTraining, outcome.Value.TrappingsIncomplete));
+                SaveOutcome.Saved => TypedResults.Ok(new AdvanceResponseDto(
+                    ToDto(existing, JsonNode.Parse(existing.Document)), outcome.Value.XpCost, outcome.Value.RequiresGmApproval,
+                    outcome.Value.IsSpecialTraining, outcome.Value.TrappingsIncomplete)),
+                SaveOutcome.Gone => TypedResults.NotFound(),
+                _ => TypedResults.Conflict(DocumentGuards.EditConflict),
+            };
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
 
         // NDM Chapter VII's customisation method (story 18): generate a living NPC normally, then
@@ -364,13 +364,10 @@ public static class CharacterEndpoints
                     "unknown_bloodline", $"'{bloodline}' is not a vampire bloodline.", "bloodline"));
             }
 
-            var document = JsonNode.Parse(existing.Document)!;
-            if (existing.SchemaVersion < CharacterSchemaValidator.CurrentVersion)
+            if (!TryReadDocument(existing, out var obj, out var readError))
             {
-                document = CharacterMigrations.Migrate(document, existing.SchemaVersion, CharacterSchemaValidator.CurrentVersion);
+                return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
             }
-
-            var obj = document.AsObject();
 
             // Single refusal covers BOTH "already a vampire" and "not living" -- the schema has
             // no separate alive/dead state to check.
@@ -393,16 +390,13 @@ public static class CharacterEndpoints
             existing.Document = updated.GetRawText();
             existing.UpdatedUtc = DateTime.UtcNow;
 
-            try
+            // Two racing overlays both pass the not-vampire check above; the token makes one of them 409.
+            return await DocumentGuards.SaveAsync(appDb, existing, null, ct) switch
             {
-                await appDb.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return TypedResults.NotFound();
-            }
-
-            return TypedResults.Ok(Project(existing));
+                SaveOutcome.Saved => TypedResults.Ok(ToDto(existing, JsonNode.Parse(existing.Document))),
+                SaveOutcome.Gone => TypedResults.NotFound(),
+                _ => TypedResults.Conflict(DocumentGuards.EditConflict),
+            };
         }).AddEndpointFilter<AntiforgeryEndpointFilter>().RequireRateLimiting("generation");
 
         // Story 22: Chapter IX's Fear/Terror/breaking-point tests and cure eligibility. The FIRST
@@ -413,7 +407,7 @@ public static class CharacterEndpoints
         // Will Power -- WFRP.Rules does the calculating (AD-13), this file only reads the document
         // and shapes the response.
         group.MapGet("/{id:guid}/insanity/fear-test",
-            async Task<Results<Ok<InsanityTestOffer>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<Ok<InsanityTestOffer>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, int roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -428,7 +422,12 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
-            var willPower = ReadCharacteristic(MigratedDocument(existing), "WP");
+            if (!TryReadDocument(existing, out var document, out var readError))
+            {
+                return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
+            }
+
+            var willPower = ReadCharacteristic(document, "WP");
             var result = FearTerror.FearTest(willPower, modifier, roll);
             if (!result.IsSuccess)
             {
@@ -439,7 +438,7 @@ public static class CharacterEndpoints
         });
 
         group.MapGet("/{id:guid}/insanity/terror-test",
-            async Task<Results<Ok<TerrorTestOffer>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<Ok<TerrorTestOffer>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, int roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -454,7 +453,10 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
-            var document = MigratedDocument(existing);
+            if (!TryReadDocument(existing, out var document, out var readError))
+            {
+                return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
+            }
             var willPower = ReadCharacteristic(document, "WP");
             var result = FearTerror.TerrorTest(willPower, modifier, roll);
             if (!result.IsSuccess)
@@ -472,7 +474,7 @@ public static class CharacterEndpoints
         });
 
         group.MapGet("/{id:guid}/insanity/breaking-point-test",
-            async Task<Results<Ok<BreakingPointOfferDto>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<Ok<BreakingPointOfferDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, string? path, int? roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -487,7 +489,10 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
-            var document = MigratedDocument(existing);
+            if (!TryReadDocument(existing, out var document, out var readError))
+            {
+                return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
+            }
             var heldSlugs = (document["insanities"] as JsonArray ?? [])
                 .OfType<JsonObject>()
                 .Select(o => o["insanitySlug"]?.GetValue<string>())
@@ -525,7 +530,7 @@ public static class CharacterEndpoints
         });
 
         group.MapGet("/{id:guid}/insanity/cure-eligibility",
-            async Task<Results<Ok<CureEligibilityDto>, NotFound, UnauthorizedHttpResult>>
+            async Task<Results<Ok<CureEligibilityDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
@@ -540,7 +545,10 @@ public static class CharacterEndpoints
                 return TypedResults.NotFound();
             }
 
-            var document = MigratedDocument(existing);
+            if (!TryReadDocument(existing, out var document, out var readError))
+            {
+                return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
+            }
             var currentInsanity = document["state"]?["insanity"]?.GetValue<int>() ?? 0;
             var hasInsanityToCure = currentInsanity > 0;
             var canAttemptSurgery = hasInsanityToCure && HasTrainedSkill(document, "heal", spec: null);
@@ -971,22 +979,21 @@ public static class CharacterEndpoints
     }
 
     /// <summary>
-    /// The story 22 offer endpoints' read path: migrates a stale-version row up to
-    /// <see cref="CharacterSchemaValidator.CurrentVersion"/> in memory, same as <see cref="Project"/>
-    /// below, but returned as the mutable <see cref="JsonObject"/> shape those endpoints need to
-    /// index into (<c>state.insanity</c>, <c>insanities[].insanitySlug</c>, ...) rather than the
-    /// wire DTO. Never persisted -- these endpoints never call <c>SaveChangesAsync</c>.
+    /// The one character read seam (story 29b): every reader -- the CRUD reads, advance,
+    /// vampire-overlay, the story 22 offer endpoints, export and <c>CombatantResolver</c> -- goes
+    /// through here. A row from a newer deploy is refused (<c>document_from_newer_version</c>); a stale
+    /// row is migrated up to <see cref="CharacterSchemaValidator.CurrentVersion"/> in memory and
+    /// re-validated against the current schema (§2.3: rewritten only on the next save). A throwing
+    /// step, a corrupt document or an invalid migration result is <c>character_migration_failed</c>.
     /// </summary>
-    internal static JsonObject MigratedDocument(CharacterDocument row)
-    {
-        var document = JsonNode.Parse(row.Document)!;
-        if (row.SchemaVersion < CharacterSchemaValidator.CurrentVersion)
-        {
-            document = CharacterMigrations.Migrate(document, row.SchemaVersion, CharacterSchemaValidator.CurrentVersion);
-        }
+    internal static bool TryReadDocument(CharacterDocument row, [NotNullWhen(true)] out JsonObject? document, out ErrorEnvelope? error) =>
+        DocumentGuards.TryRead(
+            "character", row.SchemaVersion, row.Document, CharacterSchemaValidator.CurrentVersion,
+            CharacterMigrations.Migrate, CharacterSchemaValidator.Validate, "character_migration_failed", out document, out error);
 
-        return document.AsObject();
-    }
+    /// <summary>The wire DTO for a document already at the current version (written, or read through <see cref="TryReadDocument"/>).</summary>
+    private static CharacterResponseDto ToDto(CharacterDocument row, JsonNode? document) =>
+        new(row.Id, CharacterSchemaValidator.CurrentVersion, row.Name, document, row.CreatedUtc, row.UpdatedUtc, row.Version);
 
     /// <summary>Current value of a Main Profile characteristic (`baseCharacteristics.{key}` +
     /// `advances.{key}`) -- null propagates both a character who does not possess it (AD-14) and a
@@ -1023,49 +1030,6 @@ public static class CharacterEndpoints
     private static InsanityTestOffer ToOffer(TestResult test) => new(test.Roll, test.Target, test.Success, test.Degrees);
 
     private static ErrorEnvelope ToError(RuleRefusal refusal) => new(refusal.Code, refusal.Message, refusal.Field);
-
-    /// <summary>
-    /// Migrates a stale-version row up to <see cref="CharacterSchemaValidator.CurrentVersion"/> in
-    /// memory before returning it -- §2.3's "migrates on read via a pure v(n) → v(n+1) function;
-    /// the document is rewritten on next save. No in-place database migration of jsonb." The row
-    /// itself is untouched; only a subsequent PUT of this same (now v2) document persists it.
-    /// </summary>
-    private static CharacterResponseDto Project(CharacterDocument row)
-    {
-        var document = JsonNode.Parse(row.Document);
-        var schemaVersion = row.SchemaVersion;
-
-        if (document is not null && schemaVersion < CharacterSchemaValidator.CurrentVersion)
-        {
-            document = CharacterMigrations.Migrate(document, schemaVersion, CharacterSchemaValidator.CurrentVersion);
-            schemaVersion = CharacterSchemaValidator.CurrentVersion;
-        }
-
-        return new(row.Id, schemaVersion, row.Name, document, row.CreatedUtc, row.UpdatedUtc);
-    }
-
-    /// <summary>
-    /// <see cref="Project"/>, guarded: an unregistered migration version or a corrupted
-    /// non-object document (<c>CharacterMigrations.Migrate</c>/<c>JsonNode.AsObject()</c>'s
-    /// <see cref="InvalidOperationException"/>) is data corruption at read time, not a request this
-    /// caller can fix by retrying -- still an AD-3 <see cref="ErrorEnvelope"/>, never an unhandled
-    /// 500, consistent with every other write path in this file.
-    /// </summary>
-    private static bool TryProject(CharacterDocument row, out CharacterResponseDto? result, out ErrorEnvelope? error)
-    {
-        try
-        {
-            result = Project(row);
-            error = null;
-            return true;
-        }
-        catch (InvalidOperationException ex)
-        {
-            result = null;
-            error = new ErrorEnvelope("character_migration_failed", $"Couldn't read this character: {ex.Message}", null);
-            return false;
-        }
-    }
 
     internal static bool TryGetUserId(HttpContext ctx, out Guid userId) =>
         Guid.TryParse(ctx.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId);

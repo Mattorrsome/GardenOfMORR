@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { ConflictError } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { AddCombatantPanel } from './AddCombatantPanel';
 import { CombatantRow } from './CombatantRow';
@@ -85,7 +87,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       .writeCharacterState(cid, (s) => {
         s.fortune = Math.max(0, Number(s.fortune) - 1);
       })
-      .then(() => writer.edit((d) => appendLog(d, `${c.label} spends a Fortune Point: ${reason}`, 'rolled')));
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} spends a Fortune Point: ${reason}`, 'rolled')))
+      .catch(() => undefined); // surfaced through writer.error
     announce(`${c.label} spends a Fortune Point: ${reason}.`);
   };
 
@@ -96,7 +99,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       .writeCharacterState(cid, (s) => {
         s.fortune = s.fate;
       })
-      .then(() => writer.edit((d) => appendLog(d, `${c.label} restores Fortune to their Fate Points`, 'rolled')));
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} restores Fortune to their Fate Points`, 'rolled')))
+      .catch(() => undefined); // surfaced through writer.error
     announce(`${c.label} restores Fortune.`);
   };
 
@@ -107,7 +111,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       .writeCharacterState(cid, (s) => {
         s.insanity = Number(s.insanity) + 1;
       })
-      .then(() => writer.edit((d) => appendLog(d, `${c.label} gains 1 Insanity Point`, 'rolled')));
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} gains 1 Insanity Point`, 'rolled')))
+      .catch(() => undefined); // surfaced through writer.error
     announce(`${c.label} gains 1 Insanity Point.`);
   };
 
@@ -175,7 +180,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           {announcement}
         </p>
       ) : null}
-      {writer.error ? (
+      <ConflictBanner error={writer.error} onReload={() => void writer.reload()} />
+      {writer.error && !(writer.error instanceof ConflictError) ? (
         <p role="alert">
           {writer.error instanceof Error ? writer.error.message : 'That change was not saved.'}
         </p>

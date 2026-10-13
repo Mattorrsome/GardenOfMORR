@@ -70,6 +70,7 @@ export const encounterResponseSchema = z.object({
   resolutions: z.record(z.string(), resolutionSchema),
   createdUtc: z.string(),
   updatedUtc: z.string(),
+  version: z.number(),
 });
 export type EncounterResponse = z.infer<typeof encounterResponseSchema>;
 
@@ -79,6 +80,7 @@ export const encounterSummarySchema = z.object({
   round: z.number(),
   combatantCount: z.number(),
   updatedUtc: z.string(),
+  version: z.number(),
 });
 export const encounterListSchema = z.array(encounterSummarySchema);
 

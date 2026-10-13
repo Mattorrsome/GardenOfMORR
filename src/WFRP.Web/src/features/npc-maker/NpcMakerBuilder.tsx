@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
-import { apiGet, apiPost, apiPut } from '../../lib/api-client';
+import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { bookSettingSchema, characterResponseSchema, npcDraftSchema, type NpcDraft } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { ConflictBanner } from '../shared/ConflictBanner';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { EMPTY_NPC_DRAFT, fromCharacterDocument, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
@@ -78,12 +79,16 @@ export function NpcMakerBuilder({
       // a second character -- the matrix's own "Old v1 document reopened ... rewritten as v2 on
       // next save" row only holds if the next save is a PUT to the row it was read from.
       if (isExistingId) {
-        await apiPut(`/api/characters/${id}`, document);
+        await apiPut(`/api/characters/${id}`, document, { ifMatch: loadQuery.data?.version });
         return { id: id! };
       }
       return apiPost('/api/characters', document, characterResponseSchema);
     },
-    onSuccess: (saved) => navigate(`/npcs/${saved.id}`),
+    onSuccess: (saved) => {
+      // The row's version moved: refetch so the next save's If-Match is current, not a 409 against itself.
+      if (isExistingId) void loadQuery.refetch();
+      navigate(`/npcs/${saved.id}`);
+    },
   });
 
   if (isExistingId && loadQuery.isPending) {
@@ -151,7 +156,14 @@ export function NpcMakerBuilder({
             </label>
           </div>
 
-          {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
+          <ConflictBanner
+            error={save.error}
+            onReload={() => {
+              save.reset();
+              void loadQuery.refetch();
+            }}
+          />
+          {save.isError && !(save.error instanceof ConflictError) ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
 
           {draft.pendingShallyaMercyOffer ? (
             <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">

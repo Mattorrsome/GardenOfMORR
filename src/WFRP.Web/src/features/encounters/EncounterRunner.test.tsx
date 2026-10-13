@@ -39,7 +39,7 @@ const unresolved = {
 
 function encounter(): EncounterResponse {
   return {
-    id: 'e1', schemaVersion: 1, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x',
+    id: 'e1', schemaVersion: 1, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
     document: {
       schemaVersion: 1, name: 'Ambush', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
       combatants: [
@@ -225,6 +225,76 @@ describe('EncounterRunner', () => {
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByText('Bandit').length).toBeGreaterThan(0);
+  });
+
+  describe('409 edit_conflict (story 29b)', () => {
+    /** GETs 1-2 (load, and the writer's own refetch on error) serve version 7; the PUT is refused; from
+     * GET 3 (Reload) on, the other writer's copy is served -- so the round only changes on Reload. */
+    function stubConflict() {
+      const calls: { method: string; url: string; headers?: Record<string, string> }[] = [];
+      let gets = 0;
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        calls.push({ method, url, headers: init?.headers as Record<string, string> });
+        const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+        if (url.endsWith('/api/auth/antiforgery-token')) return ok({ token: 't' });
+        if (url.endsWith('/api/encounters/e1') && method === 'PUT')
+          return { ok: false, status: 409, statusText: 'Conflict', json: async () => ({ code: 'edit_conflict', message: 'Changed elsewhere.', field: null }) };
+        if (url.endsWith('/api/encounters/e1')) {
+          gets += 1;
+          if (gets < 3) return ok(encounter());
+          const theirs = encounter();
+          return ok({ ...theirs, version: 8, document: { ...theirs.document, round: 5 } });
+        }
+        if (url.endsWith('/api/characters')) return ok([]);
+        if (url.includes('/api/statblocks')) return ok({ items: [], booksExplicitlyEmpty: false });
+        throw new Error(`unexpected fetch: ${method} ${url}`);
+      }));
+      return calls;
+    }
+
+    it('sends the held version as If-Match, and a 409 shows an alert with a Reload button', async () => {
+      const user = userEvent.setup();
+      const calls = stubConflict();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+
+      await user.click(screen.getByRole('button', { name: 'Next turn' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/changed somewhere else/);
+      expect(within(alert).getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+      expect(calls.find((c) => c.method === 'PUT')!.headers!['If-Match']).toBe('"7"');
+    });
+
+    it('Reload replaces local state with the server copy and clears the alert', async () => {
+      const user = userEvent.setup();
+      stubConflict();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.click(screen.getByRole('button', { name: 'Next turn' }));
+      const alert = await screen.findByRole('alert');
+
+      await user.click(within(alert).getByRole('button', { name: 'Reload' }));
+
+      expect(await screen.findByText(/Round 5\./)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('has no axe violations with the conflict banner showing', async () => {
+      const user = userEvent.setup();
+      stubConflict();
+      stubMatchMedia(true);
+      const { container } = renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.click(screen.getByRole('button', { name: 'Next turn' }));
+      await screen.findByRole('alert');
+
+      const results = await axe(container);
+      expect(results.violations).toEqual([]);
+    });
   });
 
   it.each(['light', 'dark'])('has no axe violations in the %s theme', async (theme) => {

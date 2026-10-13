@@ -18,4 +18,7 @@ public class CharacterDocument
     public required string Document { get; set; }
     public DateTime CreatedUtc { get; set; }
     public DateTime UpdatedUtc { get; set; }
+
+    /// <summary>Postgres <c>xmin</c>, the optimistic-concurrency token (story 29b). Bumped by every row update; never written by the app.</summary>
+    public uint Version { get; set; }
 }
