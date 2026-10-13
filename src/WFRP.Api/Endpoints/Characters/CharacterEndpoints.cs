@@ -403,7 +403,7 @@ public static class CharacterEndpoints
             }
 
             return TypedResults.Ok(Project(existing));
-        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>().RequireRateLimiting("generation");
 
         // Story 22: Chapter IX's Fear/Terror/breaking-point tests and cure eligibility. The FIRST
         // offer-only shape in this codebase (AD-13: the app computes and offers, the GM applies the
