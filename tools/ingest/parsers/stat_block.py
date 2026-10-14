@@ -833,9 +833,10 @@ def _resolve_special_rules(
 # The rules (`Character Rules Summary.md`): `Petty Magic (X)` -> "any spell
 # from that talent" (:623), `Dark Lore (X)` -> "any spell from that lore"
 # (:515), `Lesser Magic (X, Y)` -> spells X and Y (:575). `Dark Magic` (:518)
-# grants no spell. Any other lore-shaped talent has no mapping rule here and
-# fails the build rather than being guessed at.
-_UNMAPPED_MAGIC_PREFIXES = ("arcane-lore", "divine-lore")
+# grants no spell. `Arcane Lore (X)` / `Divine Lore (X)` -> The Lore of X of
+# that type (decided Matthew 2026-10-14): each Arcane Lore instance is its own
+# lore; at most one Divine Lore per stat block.
+_NAMED_LORE_PREFIXES = {"arcane-lore": "Arcane", "dark-lore": "Dark", "divine-lore": "Divine"}
 
 
 def resolve_magic(
@@ -848,17 +849,26 @@ def resolve_magic(
     spells: list[str] = []
     lore_by_type_and_name = {(r["type"], slugify(r["name"])): r["slug"] for r in lore_rows}
     lesser_spells = {slugify(r["name"]): r["slug"] for r in spell_rows if r["loreSlug"] == "lesser-magic"}
+    divine: str | None = None
     for group in talents:
         for option in group:
             talent = option["talentSlug"]
+            prefix = next((p for p in _NAMED_LORE_PREFIXES if talent.startswith(p + "-")), None)
             if talent.startswith("petty-magic"):
                 found, out = lore_by_type_and_name.get(("Petty", talent)), lores
-            elif talent.startswith("dark-lore"):
-                found, out = lore_by_type_and_name.get(("Dark", "the-lore-of" + talent[len("dark-lore"):])), lores
+            elif prefix:
+                lore_type, x = _NAMED_LORE_PREFIXES[prefix], talent[len(prefix) + 1 :]
+                # "Arcane Lore (Heavens)" is "The Lore of the Heavens".
+                found = lore_by_type_and_name.get((lore_type, "the-lore-of-" + x)) or lore_by_type_and_name.get(
+                    (lore_type, "the-lore-of-the-" + x)
+                )
+                out = lores
+                if lore_type == "Divine" and found:
+                    if divine is not None and divine != found:
+                        raise IngestError(f"{ctx}: magic talent {talent!r} is a second divine lore (already {divine!r})")
+                    divine = found
             elif talent.startswith("lesser-magic"):
                 found, out = lesser_spells.get(talent[len("lesser-magic-"):]), spells
-            elif talent.startswith(_UNMAPPED_MAGIC_PREFIXES):
-                raise IngestError(f"{ctx}: magic talent {talent!r} has no lore/spell mapping rule")
             else:
                 continue
             if found is None:

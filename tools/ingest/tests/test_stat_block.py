@@ -640,6 +640,10 @@ _LORES = [
     {"slug": "wfrpcore:petty-magic-arcane", "name": "Petty Magic (Arcane)", "type": "Petty"},
     {"slug": "lesser-magic", "name": "Lesser Magic", "type": "Lesser"},
     {"slug": "the-lore-of-necromancy", "name": "The Lore of Necromancy", "type": "Dark"},
+    {"slug": "the-lore-of-fire", "name": "The Lore of Fire", "type": "Arcane"},
+    {"slug": "the-lore-of-the-heavens", "name": "The Lore of the Heavens", "type": "Arcane"},
+    {"slug": "the-lore-of-sigmar", "name": "The Lore of Sigmar", "type": "Divine"},
+    {"slug": "the-lore-of-ulric", "name": "The Lore of Ulric", "type": "Divine"},
 ]
 _SPELLS = [{"slug": "dispel", "name": "Dispel", "loreSlug": "lesser-magic"}]
 
@@ -659,10 +663,30 @@ def test_an_unmatched_dark_lore_or_petty_magic_talent_fails_the_build():
             stat_block.resolve_magic(_talents(slug), _LORES, _SPELLS, "synthetic")
 
 
-def test_a_magic_talent_with_no_mapping_rule_fails_rather_than_guessing():
-    for slug in ("arcane-lore-fire", "divine-lore-sigmar"):
-        with pytest.raises(IngestError, match=slug):
-            stat_block.resolve_magic(_talents(slug), _LORES, _SPELLS, "synthetic")
+def test_each_arcane_lore_talent_grants_its_own_arcane_lore():
+    """Decided Matthew 2026-10-14: `Arcane Lore (X)` is The Lore of X; each
+    instance of the talent is a different lore."""
+    assert stat_block.resolve_magic(
+        _talents("arcane-lore-fire", "arcane-lore-heavens"), _LORES, _SPELLS, "x"
+    ) == (["the-lore-of-fire", "the-lore-of-the-heavens"], [])
+
+
+def test_a_divine_lore_talent_grants_its_gods_lore():
+    assert stat_block.resolve_magic(_talents("divine-lore-sigmar"), _LORES, _SPELLS, "x") == (
+        ["the-lore-of-sigmar"],
+        [],
+    )
+
+
+def test_a_second_divine_lore_fails_the_build():
+    """Decided Matthew 2026-10-14: a character can have only one divine lore."""
+    with pytest.raises(IngestError, match="divine-lore-ulric"):
+        stat_block.resolve_magic(_talents("divine-lore-sigmar", "divine-lore-ulric"), _LORES, _SPELLS, "synthetic")
+
+
+def test_an_arcane_lore_talent_never_resolves_to_a_divine_lore():
+    with pytest.raises(IngestError, match="arcane-lore-sigmar"):
+        stat_block.resolve_magic(_talents("arcane-lore-sigmar"), _LORES, _SPELLS, "synthetic")
 
 
 def test_dark_magic_grants_nothing():
