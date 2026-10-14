@@ -18,7 +18,7 @@ const characteristics = {
 const banditBlock = {
   slug: 'bandit', name: 'Bandit', kind: 'NPC', description: null, faction: null, race: null, career: null,
   slaughterMarginPrinted: null, hitLocationTableCode: 'OWB:AP-1', book: 'WFRPCore', characteristics,
-  skills: [], talents: [], weapons: [], armour: [], trappings: [], specialRules: [],
+  skills: [], talents: [], weapons: [], armour: [], trappings: [], specialRules: [], lores: [], spells: [],
 };
 
 function combatant(id: string, label: string, current: number, max = 12, ref: object = { type: 'statblock', slug: 'bandit' }) {

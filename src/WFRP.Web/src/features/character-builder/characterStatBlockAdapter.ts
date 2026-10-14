@@ -1,4 +1,5 @@
 import type { CharacterStatBlock } from '../../lib/schemas';
+import { spellDetails } from '../stat-block/spellDetails';
 import type { StatBlockData } from '../stat-block/types';
 
 /** `Name` or `Name (Craftsmanship)` -- Common is the unmarked default. */
@@ -70,16 +71,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
       slug: uid(s.slug),
       name: s.name,
       description: s.description,
-      details: [
-        s.castingNumber !== null && `CN ${s.castingNumber}`,
-        s.castingTime && `Casting time ${s.castingTime}`,
-        s.range && `Range ${s.range}`,
-        s.target && `Target ${s.target}`,
-        s.duration && `Duration ${s.duration}`,
-        s.ingredient && `Ingredient ${s.ingredient}${s.ingredientBonus !== null ? ` (+${s.ingredientBonus})` : ''}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      details: spellDetails(s),
       ...flag(s.disabledBookCode),
     })),
     trappings: dto.trappings.map((t) => ({ slug: uid(t.slug), name: t.name, quantity: t.quantity, ...flag(t.disabledBookCode) })),

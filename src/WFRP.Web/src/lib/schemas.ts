@@ -118,6 +118,26 @@ const specialRuleSchema = z.object({
   text: z.string(),
 });
 
+const statBlockSpellSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  lore: z.string(),
+  castingNumber: z.number(),
+  castingTime: z.string(),
+  range: z.string().nullable(),
+  target: z.string().nullable(),
+  duration: z.string().nullable(),
+  ingredient: z.string().nullable(),
+  ingredientBonus: z.number().nullable(),
+  description: z.string(),
+});
+
+const statBlockLoreSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  spells: z.array(statBlockSpellSchema),
+});
+
 export const statBlockDetailSchema = statBlockSummarySchema.extend({
   characteristics: characteristicsSchema,
   skills: z.array(statBlockSkillSchema),
@@ -126,6 +146,8 @@ export const statBlockDetailSchema = statBlockSummarySchema.extend({
   armour: z.array(statBlockArmourSchema),
   trappings: z.array(statBlockTrappingSchema),
   specialRules: z.array(specialRuleSchema),
+  lores: z.array(statBlockLoreSchema),
+  spells: z.array(statBlockSpellSchema),
 });
 export type StatBlockDetail = z.infer<typeof statBlockDetailSchema>;
 
