@@ -93,6 +93,8 @@
       "specialRules": [
         "ghostly-howl"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -265,6 +267,8 @@
         "chaos-mutations-bestigors",
         "silent-as-the-beasts-of-the-woods"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -433,6 +437,8 @@
         "armoured-torso-centigors",
         "chaos-mutations-centigors"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -589,6 +595,8 @@
         "chaos-mutations-gors",
         "silent-as-the-beasts-of-the-woods"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -712,6 +720,8 @@
         "chaos-mutations-ungors-and-brays",
         "silent-as-the-beasts-of-the-woods"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -886,6 +896,8 @@
         "sorcery",
         "chaos-mutation-chaos-dwarfs"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1014,6 +1026,8 @@
       "specialRules": [
         "armoured-torso-bull-centaurs"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1203,6 +1217,8 @@
       "specialRules": [
         "chaos-mutation-chaos-marauders"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1405,6 +1421,8 @@
         "chaos-mutations-chaos-warriors",
         "chosen-of-chaos"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1545,6 +1563,8 @@
         "chaos-mutations-bloodletters-of-khorne",
         "instability-bloodletters-of-khorne"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1665,6 +1685,8 @@
         "chaos-mutations-chaos-furies",
         "instability-chaos-furies"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1815,6 +1837,8 @@
         "chaos-mutations-daemonettes-of-slaanesh",
         "instability-daemonettes-of-slaanesh"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -1937,6 +1961,8 @@
         "living-magic",
         "instability-horrors-of-tzeentch"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2067,6 +2093,8 @@
         "plague",
         "stream-of-corruption"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2142,6 +2170,8 @@
         "savage-charge",
         "shambling-dire-wolves"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2351,6 +2381,8 @@
         "breathe-fire-dragons",
         "speed-of-attack-dragons"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2512,6 +2544,8 @@
       "specialRules": [
         "storm-rage"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2697,6 +2731,8 @@
         "of-shifting-aspect",
         "war-form"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2888,6 +2924,8 @@
       "specialRules": [
         "sea-dragon-cloaks"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -2956,6 +2994,8 @@
         "sorcerous-construct",
         "swamp-power"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3091,6 +3131,8 @@
       "specialRules": [
         "poisoned-attacks-ghouls"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3247,6 +3289,8 @@
         "hideous-strength",
         "tipsy"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3340,6 +3384,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3436,6 +3482,8 @@
         "poisonous-bite",
         "wall-climbing"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3536,6 +3584,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3682,6 +3732,8 @@
         "night-goblins",
         "night-goblin-fanatics"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3798,6 +3850,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3901,6 +3955,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -3999,6 +4055,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4102,6 +4160,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4279,6 +4339,8 @@
         "animosity-hobgoblins",
         "poisoned-attacks-hobgoblins"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4399,6 +4461,8 @@
         "breathe-fire-hydras",
         "speed-of-attack-hydras"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4504,6 +4568,8 @@
       "specialRules": [
         "chaos-mutations-manticores"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4646,6 +4712,8 @@
         "chaos-mutations-bestigors",
         "bloodgreed"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4786,6 +4854,8 @@
         "ancient-will",
         "flammable-mummies"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -4883,6 +4953,8 @@
       "specialRules": [
         "chaos-mutations-mutants"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5028,6 +5100,8 @@
       ],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5217,6 +5291,8 @@
         "quell-animosity",
         "choppas"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5379,6 +5455,8 @@
         "animosity-common-orcs",
         "choppas"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5545,6 +5623,8 @@
         "choppas",
         "warpaint"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5629,6 +5709,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5742,6 +5824,8 @@
       "specialRules": [
         "in-need-of-direction"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -5890,6 +5974,8 @@
       ],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6069,6 +6155,8 @@
       ],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6221,6 +6309,8 @@
       "specialRules": [
         "masters-of-the-lash"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6368,6 +6458,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6530,6 +6622,8 @@
       "specialRules": [
         "warplock-weapons"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6617,6 +6711,8 @@
         "mindless-skeletons",
         "shambling-skeletons"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6705,6 +6801,8 @@
         "chaos-mutations-manticores",
         "random-movement"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6799,6 +6897,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6894,6 +6994,8 @@
         "invisible",
         "place-of-death"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -6988,6 +7090,8 @@
         "invisible",
         "spirit-s-push"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7076,6 +7180,8 @@
         "invisible",
         "terrifying-display"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7245,6 +7351,8 @@
         "strength-of-the-forest",
         "thick-bark"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7366,6 +7474,8 @@
         "stoopid",
         "vomit"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7488,6 +7598,8 @@
         "stoopid",
         "vomit"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7612,6 +7724,8 @@
         "stoopid",
         "vomit"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7729,6 +7843,8 @@
         "stoopid",
         "vomit"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7837,6 +7953,8 @@
         "horn",
         "natural-dispel"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -7936,6 +8054,8 @@
       "specialRules": [
         "enhanced-senses"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -8202,6 +8322,8 @@
         "pass-for-human",
         "vampire-s-curse"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -8498,6 +8620,10 @@
         "transfixing-gaze",
         "vampire-s-curse"
       ],
+      "lores": [
+        "wfrpcore:petty-magic-arcane"
+      ],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -8805,6 +8931,10 @@
         "pass-for-human",
         "vampire-s-curse"
       ],
+      "lores": [
+        "wfrpcore:petty-magic-arcane"
+      ],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9082,6 +9212,14 @@
         "natural-necromancer",
         "vampire-s-curse"
       ],
+      "lores": [
+        "the-lore-of-necromancy",
+        "wfrpcore:petty-magic-arcane"
+      ],
+      "spells": [
+        "dispel",
+        "magic-lock"
+      ],
       "sourceBook": "OWB"
     },
     {
@@ -9266,6 +9404,8 @@
         "natural-necromancer",
         "vampire-s-curse"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9351,6 +9491,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9451,6 +9593,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9547,6 +9691,8 @@
       "specialRules": [
         "wight-blade"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9636,6 +9782,8 @@
         "thick-skin",
         "tusks"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9756,6 +9904,8 @@
       "specialRules": [
         "chilling-attack"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9873,6 +10023,8 @@
       "specialRules": [
         "tail-attack"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -9948,6 +10100,8 @@
         "mindless-zombies",
         "shambling-zombies"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -10122,6 +10276,8 @@
       ],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -10298,6 +10454,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -10464,6 +10622,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -10631,6 +10791,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -10797,6 +10959,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -10963,6 +11127,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -11132,6 +11298,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -11287,6 +11455,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -11459,6 +11629,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -11620,6 +11792,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -11792,6 +11966,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -11960,6 +12136,8 @@
         }
       ],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12043,6 +12221,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12120,6 +12300,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12198,6 +12380,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12275,6 +12459,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12340,6 +12526,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12404,6 +12592,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12469,6 +12659,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12547,6 +12739,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12619,6 +12813,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "WFRPCore"
     },
     {
@@ -12685,6 +12881,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -12751,6 +12949,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -12823,6 +13023,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -12885,6 +13087,8 @@
       "specialRules": [
         "poisoned-bite"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -12978,6 +13182,8 @@
       "specialRules": [
         "chaos-mutations-chaos-steeds"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13097,6 +13303,8 @@
         "chaos-mutations-daemonic-mounts",
         "instability-daemonic-mounts"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13182,6 +13390,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13280,6 +13490,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13365,6 +13577,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13438,6 +13652,8 @@
         "mindless-nightmares",
         "shambling-skeletons"
       ],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13503,6 +13719,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     },
     {
@@ -13568,6 +13786,8 @@
       "armour": [],
       "trappings": [],
       "specialRules": [],
+      "lores": [],
+      "spells": [],
       "sourceBook": "OWB"
     }
   ]

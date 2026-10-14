@@ -828,6 +828,48 @@ def _resolve_special_rules(
     return special_rule_rows, resolved_slugs_by_record
 
 
+# --- lores and spells from printed magic talents (story 30b) -----------------
+
+# The rules (`Character Rules Summary.md`): `Petty Magic (X)` -> "any spell
+# from that talent" (:623), `Dark Lore (X)` -> "any spell from that lore"
+# (:515), `Lesser Magic (X, Y)` -> spells X and Y (:575). `Dark Magic` (:518)
+# grants no spell. Any other lore-shaped talent has no mapping rule here and
+# fails the build rather than being guessed at.
+_UNMAPPED_MAGIC_PREFIXES = ("arcane-lore", "divine-lore")
+
+
+def resolve_magic(
+    talents: list[list[dict]], lore_rows: list[dict], spell_rows: list[dict], ctx: str
+) -> tuple[list[str], list[str]]:
+    """Returns (lore slugs, single-spell slugs) granted by a stat block's
+    printed magic talents, in printed order. Fail-loud: a magic talent that
+    resolves to no lore/spell row is an ``IngestError``."""
+    lores: list[str] = []
+    spells: list[str] = []
+    lore_by_type_and_name = {(r["type"], slugify(r["name"])): r["slug"] for r in lore_rows}
+    lesser_spells = {slugify(r["name"]): r["slug"] for r in spell_rows if r["loreSlug"] == "lesser-magic"}
+    for group in talents:
+        for option in group:
+            talent = option["talentSlug"]
+            if talent.startswith("petty-magic"):
+                found, out = lore_by_type_and_name.get(("Petty", talent)), lores
+            elif talent.startswith("dark-lore"):
+                found, out = lore_by_type_and_name.get(("Dark", "the-lore-of" + talent[len("dark-lore"):])), lores
+            elif talent.startswith("lesser-magic"):
+                found, out = lesser_spells.get(talent[len("lesser-magic-"):]), spells
+            elif talent.startswith(_UNMAPPED_MAGIC_PREFIXES):
+                raise IngestError(f"{ctx}: magic talent {talent!r} has no lore/spell mapping rule")
+            else:
+                continue
+            if found is None:
+                raise IngestError(f"{ctx}: magic talent {talent!r} resolves to no lore/spell row")
+            if len(group) > 1:
+                raise IngestError(f"{ctx}: magic talent {talent!r} is one option of a choice group, not a grant")
+            if found not in out:
+                out.append(found)
+    return lores, spells
+
+
 # --- top-level build ----------------------------------------------------------
 
 
@@ -843,6 +885,8 @@ def build(
     career_name_to_slug: dict[str, str],
     creature_career_name_to_slug: dict[str, str],
     hit_locations: dict[str, str],
+    lore_rows: list[dict],
+    spell_rows: list[dict],
 ) -> tuple[list[dict], list[dict]]:
     bestiary = _extract_raw(bestiary_lines, BESTIARY_SOURCE_FILE, corpus_books)
     common_npcs = _extract_raw(common_npcs_lines, COMMON_NPCS_SOURCE_FILE, corpus_books)
@@ -919,6 +963,7 @@ def build(
         weapons = _dedupe(build_weapons(rec["weapons_raw"]))
         armour = _dedupe(build_armour(rec["armour_text"], rec["ap_text"], ctx))
         trappings = _dedupe(build_trappings(rec["trappings_raw"]))
+        lores, spells = resolve_magic(talents, lore_rows, spell_rows, ctx)
 
         rows.append(
             {
@@ -939,6 +984,8 @@ def build(
                 "armour": armour,
                 "trappings": trappings,
                 "specialRules": _dedupe(resolved_specialrule_slugs[idx]),
+                "lores": lores,
+                "spells": spells,
                 "sourceBook": rec["book"],
             }
         )

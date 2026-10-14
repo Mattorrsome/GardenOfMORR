@@ -333,6 +333,29 @@ def test_stat_block_talent_parameter_loads(tmp_path):
         conn.close()
 
 
+def test_stat_block_lore_and_spell_links_load(tmp_path):
+    """Story 30b: `lores`/`spells` become StatBlockLore/StatBlockSpell rows."""
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        lores = conn.execute(
+            "SELECT sb.Slug, l.Slug FROM StatBlockLore x JOIN StatBlock sb ON sb.Id = x.StatBlockId "
+            "JOIN Lore l ON l.Id = x.LoreId"
+        ).fetchall()
+        spells = conn.execute(
+            "SELECT sb.Slug, s.Slug FROM StatBlockSpell x JOIN StatBlock sb ON sb.Id = x.StatBlockId "
+            "JOIN Spell s ON s.Id = x.SpellId"
+        ).fetchall()
+        assert lores == [("johann-schmidt", "petty-magic")]
+        assert spells == [("johann-schmidt", "magic-dart")]
+    finally:
+        conn.close()
+
+
 # --- story 8c additions: skills GroupIndex, weapon Quantity, nullable ------
 # --- Weapon columns, and explicitChoiceOfN/ChooseN -------------------------
 

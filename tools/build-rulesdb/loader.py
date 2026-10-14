@@ -787,6 +787,14 @@ def load_stat_block(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
                 "INSERT INTO StatBlockSpecialRule (StatBlockId, SpecialRuleId) VALUES (?,?)",
                 (stat_block_id, rule_id),
             )
+        for family, field, table, column in (
+            ("lore", "lores", "StatBlockLore", "LoreId"),
+            ("spell", "spells", "StatBlockSpell", "SpellId"),
+        ):
+            for link_slug in r[field]:
+                link_id = resolve(ids, family, link_slug, errors=errors, source="stat_block", row=r["slug"], field=field)
+                if link_id is not None:
+                    conn.execute(f"INSERT INTO {table} (StatBlockId, {column}) VALUES (?,?)", (stat_block_id, link_id))
     assert_family_count(conn, "StatBlock", "stat_block", len(rows), errors)
 
 

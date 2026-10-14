@@ -27,6 +27,8 @@ function buildDetail(overrides: Partial<StatBlockDetail> = {}): StatBlockDetail 
     armour: [],
     trappings: [],
     specialRules: [],
+    lores: [],
+    spells: [],
     ...overrides,
   };
 }
@@ -129,6 +131,41 @@ describe('toStatBlockData — special rules', () => {
       name: 'Mindless',
       description: 'Cannot use Int-based skills.',
     });
+  });
+});
+
+describe('toStatBlockData — lores and spells (story 30b)', () => {
+  const spell = (slug: string, name: string, lore: string) => ({
+    slug, name, lore, castingNumber: 5, castingTime: 'Half action', range: '24 yards', target: null,
+    duration: null, ingredient: null, ingredientBonus: null, description: `${name} text.`,
+  });
+
+  it('flattens each lore\'s spells, then the single spells, into one row per spell led by its lore name', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        lores: [
+          {
+            slug: 'the-lore-of-necromancy', name: 'The Lore of Necromancy',
+            spells: [spell('hand-of-dust', 'Hand of Dust', 'The Lore of Necromancy'), spell('death-dealer', 'Death Dealer', 'The Lore of Necromancy')],
+          },
+          { slug: 'wfrpcore:petty-magic-arcane', name: 'Petty Magic (Arcane)', spells: [spell('sleep', 'Sleep', 'Petty Magic (Arcane)')] },
+        ],
+        spells: [spell('dispel', 'Dispel', 'Lesser Magic')],
+      }),
+    );
+
+    expect(data.spells?.map((s) => s.name)).toEqual(['Hand of Dust', 'Death Dealer', 'Sleep', 'Dispel']);
+    expect(data.spells?.[0]).toEqual({
+      slug: 'hand-of-dust',
+      name: 'Hand of Dust',
+      description: 'Hand of Dust text.',
+      details: 'The Lore of Necromancy · CN 5 · Casting time Half action · Range 24 yards',
+    });
+    expect(data.spells?.[3].details?.startsWith('Lesser Magic · ')).toBe(true);
+  });
+
+  it('gives a non-caster an empty spell list', () => {
+    expect(toStatBlockData(buildDetail()).spells).toEqual([]);
   });
 });
 

@@ -450,6 +450,18 @@ CREATE TABLE StatBlockSpecialRule (
     StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
     SpecialRuleId INTEGER NOT NULL REFERENCES SpecialRule(Id)
 );
+
+CREATE TABLE StatBlockLore (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    LoreId INTEGER NOT NULL REFERENCES Lore(Id)
+);
+
+CREATE TABLE StatBlockSpell (
+    Id INTEGER PRIMARY KEY,
+    StatBlockId INTEGER NOT NULL REFERENCES StatBlock(Id),
+    SpellId INTEGER NOT NULL REFERENCES Spell(Id)
+);
 """
 
 

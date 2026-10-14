@@ -291,7 +291,7 @@
     },
     "row": {
       "title": "One seed row",
-      "description": "One row per stat block, with its seven child collections nested inside it.",
+      "description": "One row per stat block, with its nine child collections nested inside it.",
       "type": "object",
       "required": [
         "slug",
@@ -311,6 +311,8 @@
         "armour",
         "trappings",
         "specialRules",
+        "lores",
+        "spells",
         "sourceBook"
       ],
       "additionalProperties": false,
@@ -461,6 +463,24 @@
           "type": "array",
           "items": {
             "description": "A `special_rule` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        },
+        "lores": {
+          "description": "Lores this block can cast any spell from, derived at ingest from its printed magic talents only: `Petty Magic (X)` -> that petty lore, `Dark Lore (X)` -> the lore of X. Empty where no such talent is printed -- never an inferred lore.",
+          "type": "array",
+          "items": {
+            "description": "A `lore` row's slug.",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        },
+        "spells": {
+          "description": "Single spells granted by a printed `Lesser Magic (X, Y)` talent, derived at ingest. Empty where none is printed.",
+          "type": "array",
+          "items": {
+            "description": "A `spell` row's slug.",
             "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
           },
           "uniqueItems": true

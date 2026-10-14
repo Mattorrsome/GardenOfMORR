@@ -1,12 +1,14 @@
 import type { StatBlockDetail } from '../../lib/schemas';
 import type {
   EnrichedArmour,
+  EnrichedDetailEntry,
   EnrichedSkill,
   EnrichedSpecialRule,
   EnrichedTalent,
   EnrichedWeapon,
   StatBlockData,
 } from '../stat-block/types';
+import { spellDetails } from '../stat-block/spellDetails';
 
 /**
  * `StatBlockDetailDto` (server, nullable characteristics per AD-14) and `StatBlockData` (the
@@ -37,6 +39,15 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     slug: r.slug,
     name: r.name,
     description: r.text,
+  }));
+
+  // Story 30b: one flat row per spell -- each lore's spells, then the single spells -- its lore
+  // name leading the facts line. No grouped lore section (AD-12, one renderer).
+  const spells: EnrichedDetailEntry[] = [...dto.lores.flatMap((l) => l.spells), ...dto.spells].map((s) => ({
+    slug: s.slug,
+    name: s.name,
+    description: s.description,
+    details: [s.lore, spellDetails(s)].join(' · '),
   }));
 
   const armour: EnrichedArmour[] = dto.armour.map((a, i) => ({
@@ -78,6 +89,7 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
         ? `Head ${apTotals.head}, Arms ${apTotals.arms}, Body ${apTotals.body}, Legs ${apTotals.legs}`
         : undefined,
     weapons,
+    spells,
   };
 }
 

@@ -38,6 +38,8 @@ const GIANT_RAT_DETAIL = {
   armour: [],
   trappings: [],
   specialRules: [],
+  lores: [],
+  spells: [],
 };
 
 const VAMPIRE_DRAFT = {

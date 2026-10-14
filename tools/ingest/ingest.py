@@ -241,6 +241,8 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
         career_name_to_slug,
         creature_career_name_to_slug,
         hit_locations,
+        lore_rows,
+        spell_rows,
     )
 
     docs = {

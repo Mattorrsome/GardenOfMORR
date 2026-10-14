@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using WFRP.Api.Tests.Infrastructure;
 using Xunit;
 
@@ -51,5 +53,60 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
         var (statBlocks, _) = await BookFilterTests.ListAsync(client, "/api/statblocks?q=%25");
 
         Assert.Empty(statBlocks);
+    }
+
+    // ---- story 30b: lores and spells ---------------------------------------------------------
+
+    [Fact]
+    public async Task Necrarch_CarriesItsTwoLoresWithTheirSpells_AndItsTwoLesserMagicSpells()
+    {
+        var statBlock = await GetDetailAsync("necrarch");
+
+        var lores = statBlock.GetProperty("lores").EnumerateArray().ToList();
+        Assert.Equal(["the-lore-of-necromancy", "wfrpcore:petty-magic-arcane"], lores.Select(l => l.GetProperty("slug").GetString()));
+        Assert.Equal([10, 6], lores.Select(l => l.GetProperty("spells").GetArrayLength()));
+        Assert.Equal("The Lore of Necromancy", lores[0].GetProperty("name").GetString());
+
+        var spells = statBlock.GetProperty("spells").EnumerateArray().ToList();
+        Assert.Equal(["dispel", "magic-lock"], spells.Select(s => s.GetProperty("slug").GetString()));
+
+        foreach (var spell in lores.SelectMany(l => l.GetProperty("spells").EnumerateArray()).Concat(spells))
+        {
+            Assert.True(spell.GetProperty("castingNumber").GetInt32() > 0);
+            Assert.False(string.IsNullOrWhiteSpace(spell.GetProperty("castingTime").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(spell.GetProperty("description").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(spell.GetProperty("lore").GetString()));
+            foreach (var field in new[] { "name", "range", "target", "duration", "ingredient", "ingredientBonus" })
+            {
+                Assert.True(spell.TryGetProperty(field, out _), $"'{field}' was omitted");
+            }
+        }
+
+        Assert.Equal("Lesser Magic", spells[0].GetProperty("lore").GetString());
+    }
+
+    [Theory]
+    [InlineData("carstein", 1)]
+    [InlineData("lahmian", 1)]
+    [InlineData("blood-dragon", 0)]
+    [InlineData("strigoi", 0)]
+    [InlineData("horrors-of-tzeentch", 0)]
+    [InlineData("bandit", 0)]
+    public async Task LoresAndSpells_AreAlwaysPresentArrays(string slug, int loreCount)
+    {
+        var statBlock = await GetDetailAsync(slug);
+
+        Assert.Equal(JsonValueKind.Array, statBlock.GetProperty("lores").ValueKind);
+        Assert.Equal(JsonValueKind.Array, statBlock.GetProperty("spells").ValueKind);
+        Assert.Equal(loreCount, statBlock.GetProperty("lores").GetArrayLength());
+        Assert.Equal(0, statBlock.GetProperty("spells").GetArrayLength());
+    }
+
+    private async Task<JsonElement> GetDetailAsync(string slug)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var response = await factory.CreateClient().GetAsync($"/api/statblocks/{slug}");
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 }

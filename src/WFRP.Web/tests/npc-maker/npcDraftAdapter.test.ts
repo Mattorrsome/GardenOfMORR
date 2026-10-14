@@ -105,6 +105,8 @@ function buildStatBlockDetail(overrides: Partial<StatBlockDetail> = {}): StatBlo
     armour: [],
     trappings: [],
     specialRules: [],
+    lores: [],
+    spells: [],
     ...overrides,
   };
 }

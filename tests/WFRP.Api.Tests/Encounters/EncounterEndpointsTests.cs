@@ -114,6 +114,19 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Add_CasterStatBlock_ResolvesWithItsLoresAndSpells()
+    {
+        var client = await SignInAsync("add-caster");
+        var id = await CreateEncounter(client);
+
+        var body = await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "necrarch" } });
+
+        var statBlock = body.GetProperty("resolutions").GetProperty("c1").GetProperty("statBlock");
+        Assert.Equal(2, statBlock.GetProperty("lores").GetArrayLength());
+        Assert.Equal(2, statBlock.GetProperty("spells").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Add_UnlabelledCountOne_UsesTheReferentName()
     {
         var client = await SignInAsync("add-name");

@@ -253,6 +253,8 @@ def synthetic_corpus() -> dict[str, dict]:
                     "armour": [{"armourText": "Leather Jack", "apHead": 0, "apArms": 0, "apBody": 1, "apLegs": 0}],
                     "trappings": [{"text": "Rope", "trappingSlug": "rope", "quantity": 1}],
                     "specialRules": ["terror"],
+                    "lores": ["petty-magic"],
+                    "spells": ["magic-dart"],
                     "sourceBook": "WFRPCore",
                 },
                 {
@@ -265,6 +267,7 @@ def synthetic_corpus() -> dict[str, dict]:
                         "A": 1, "W": 14, "SB": 3, "TB": 3, "M": 5, "Mag": 0, "IP": 0, "FP": 0,
                     },
                     "skills": [], "talents": [], "weapons": [], "armour": [], "trappings": [], "specialRules": [],
+                    "lores": [], "spells": [],
                     "sourceBook": "WFRPCore",
                 },
             ],

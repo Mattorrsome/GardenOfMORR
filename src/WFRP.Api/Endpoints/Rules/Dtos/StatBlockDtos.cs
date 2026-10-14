@@ -31,6 +31,14 @@ public record StatBlockTrappingDto(string Text, TrappingRef? Trapping, int? Quan
 /// <summary>Resolved to full text; no `See X for rules` pointer ever reaches a response.</summary>
 public record SpecialRuleDto(string Slug, string Name, string Text);
 
+/// <summary>The field set of <c>CharacterSpellDto</c>, plus the name of the spell's lore.</summary>
+public record StatBlockSpellDto(
+    string Slug, string Name, string Lore, int CastingNumber, string CastingTime, string? Range,
+    string? Target, string? Duration, string? Ingredient, int? IngredientBonus, string Description);
+
+/// <summary>A lore the creature casts any spell from, with that lore's full spell list.</summary>
+public record StatBlockLoreDto(string Slug, string Name, IReadOnlyList<StatBlockSpellDto> Spells);
+
 public record StatBlockSummaryDto(
     string Slug, string Name, string Kind, string? Description, string? Faction,
     RaceRef? Race, CareerRef? Career, string? SlaughterMarginPrinted,
@@ -46,4 +54,6 @@ public record StatBlockDetailDto(
     IReadOnlyList<StatBlockWeaponDto> Weapons,
     IReadOnlyList<StatBlockArmourDto> Armour,
     IReadOnlyList<StatBlockTrappingDto> Trappings,
-    IReadOnlyList<SpecialRuleDto> SpecialRules);
+    IReadOnlyList<SpecialRuleDto> SpecialRules,
+    IReadOnlyList<StatBlockLoreDto> Lores,
+    IReadOnlyList<StatBlockSpellDto> Spells);

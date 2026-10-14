@@ -78,7 +78,9 @@ public static class StatBlockDetails
         .Include(s => s.Trappings).ThenInclude(x => x.Trapping)
         // Joined to the rule's full text: the response carries the rule, never the
         // `See X for rules` pointer the book prints.
-        .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule);
+        .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule)
+        .Include(s => s.Lores).ThenInclude(x => x.Lore).ThenInclude(l => l.Spells)
+        .Include(s => s.Spells).ThenInclude(x => x.Spell).ThenInclude(sp => sp.Lore);
 
     /// <summary>A referenced stat block regardless of the caller's book selection (a reference keeps
     /// working when its book is toggled off); null when the slug no longer exists.</summary>

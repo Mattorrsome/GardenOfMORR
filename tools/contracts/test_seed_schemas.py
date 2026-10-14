@@ -383,6 +383,8 @@ VALID_ROWS: dict[str, list[dict]] = {
             ],
             "trappings": [],
             "specialRules": ["chaos-mutations"],
+            "lores": [],
+            "spells": [],
             "sourceBook": BOOK,
         },
         # A Skeleton: null is not zero, and the difference is the whole point of
@@ -412,6 +414,8 @@ VALID_ROWS: dict[str, list[dict]] = {
             "armour": [],
             "trappings": [],
             "specialRules": [],
+            "lores": [],
+            "spells": [],
             "sourceBook": BOOK,
         },
         # Johann Schmidt: the Benchmark that makes the slaughter-margin simulator
@@ -445,6 +449,8 @@ VALID_ROWS: dict[str, list[dict]] = {
             ],
             "trappings": [],
             "specialRules": [],
+            "lores": [],
+            "spells": [],
             "sourceBook": BOOK,
         },
         {
@@ -469,6 +475,8 @@ VALID_ROWS: dict[str, list[dict]] = {
             "armour": [],
             "trappings": [],
             "specialRules": [],
+            "lores": [],
+            "spells": [],
             "sourceBook": BOOK,
         },
     ],
@@ -1361,7 +1369,9 @@ CAREER_CHILDREN = ["advances", "skillOptions", "talentOptions", "trappingOptions
 CHILD_COLLECTIONS = {
     "career": CAREER_CHILDREN,
     "creature_career": CAREER_CHILDREN,
-    "stat_block": ["characteristics", "skills", "talents", "weapons", "armour", "trappings", "specialRules"],
+    "stat_block": [
+        "characteristics", "skills", "talents", "weapons", "armour", "trappings", "specialRules", "lores", "spells",
+    ],
     "random_table": ["entries"],
 }
 NESTED = sorted(CHILD_COLLECTIONS)
@@ -1536,6 +1546,8 @@ def test_a_career_with_no_exits_is_terminal_not_malformed(family):
         ("career", "exits"),
         ("creature_career", "exits"),
         ("stat_block", "specialRules"),
+        ("stat_block", "lores"),
+        ("stat_block", "spells"),
     ],
 )
 @pytest.mark.parametrize("bad", ["Zealot", "the zealot career", "zealot ", "Night Vision", 7])

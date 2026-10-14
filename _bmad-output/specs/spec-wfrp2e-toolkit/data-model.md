@@ -110,6 +110,8 @@ StatBlockTalent(StatBlockId, TalentId)
 StatBlockWeapon(StatBlockId, WeaponId, Note)
 StatBlockArmour(StatBlockId, ArmourText, APHead, APArms, APBody, APLegs)
 StatBlockSpecialRule(StatBlockId, SpecialRuleId)
+StatBlockLore(StatBlockId, LoreId)
+StatBlockSpell(StatBlockId, SpellId)
 SpecialRule(Id, Slug, Name, Text, SourceBookId)
 ```
 

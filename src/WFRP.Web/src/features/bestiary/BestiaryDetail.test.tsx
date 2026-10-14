@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -44,6 +45,8 @@ const detail = {
   armour: [{ armourText: 'Leather Jack', apHead: 0, apArms: 1, apBody: 1, apLegs: 0 }],
   trappings: [],
   specialRules: [],
+  lores: [],
+  spells: [],
 };
 
 describe('BestiaryDetail', () => {
@@ -55,6 +58,25 @@ describe('BestiaryDetail', () => {
     expect(screen.getAllByText('33%').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('absent')).toBeInTheDocument(); // Int is null on this creature
     expect(screen.getByText(/Head 0, Arms 1, Body 1, Legs 0/)).toBeInTheDocument();
+  });
+
+  it('renders a caster\'s lore spells then single spells as disclosable Spells rows, lore name leading the facts', async () => {
+    const spell = (slug: string, name: string, lore: string) => ({
+      slug, name, lore, castingNumber: 7, castingTime: 'Full action', range: null, target: null,
+      duration: null, ingredient: null, ingredientBonus: null, description: `${name} text.`,
+    });
+    mockFetchOnce({
+      ...detail,
+      lores: [{ slug: 'the-lore-of-necromancy', name: 'The Lore of Necromancy', spells: [spell('hand-of-dust', 'Hand of Dust', 'The Lore of Necromancy')] }],
+      spells: [spell('dispel', 'Dispel', 'Lesser Magic')],
+    });
+    renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
+
+    const handOfDust = await screen.findByRole('button', { name: /Hand of Dust/ });
+    expect(screen.getByRole('button', { name: /Dispel/ })).toBeInTheDocument();
+    expect(handOfDust.compareDocumentPosition(screen.getByRole('button', { name: /Dispel/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(handOfDust);
+    expect(screen.getByText('The Lore of Necromancy · CN 7 · Casting time Full action')).toBeInTheDocument();
   });
 
   it('renders a named error instead of a blank screen on a 404', async () => {
