@@ -12,6 +12,7 @@ public class Lore : IBookScoped
     public bool IsNpcOnly { get; set; }
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
+    public List<Spell> Spells { get; set; } = [];
 }
 
 public class Spell : IBookScoped

@@ -29,6 +29,8 @@ public class StatBlock : IBookScoped
     public List<StatBlockArmour> Armour { get; set; } = [];
     public List<StatBlockTrapping> Trappings { get; set; } = [];
     public List<StatBlockSpecialRule> SpecialRules { get; set; } = [];
+    public List<StatBlockLore> Lores { get; set; } = [];
+    public List<StatBlockSpell> Spells { get; set; } = [];
 }
 
 /// <summary>
@@ -125,4 +127,24 @@ public class StatBlockSpecialRule
     public StatBlock StatBlock { get; set; } = null!;
     public int SpecialRuleId { get; set; }
     public SpecialRule SpecialRule { get; set; } = null!;
+}
+
+/// <summary>A lore the block can cast any spell from, derived at ingest from a printed `Petty Magic (X)`/`Dark Lore (X)` talent.</summary>
+public class StatBlockLore
+{
+    public int Id { get; set; }
+    public int StatBlockId { get; set; }
+    public StatBlock StatBlock { get; set; } = null!;
+    public int LoreId { get; set; }
+    public Lore Lore { get; set; } = null!;
+}
+
+/// <summary>A single spell granted by a printed `Lesser Magic (X, Y)` talent.</summary>
+public class StatBlockSpell
+{
+    public int Id { get; set; }
+    public int StatBlockId { get; set; }
+    public StatBlock StatBlock { get; set; } = null!;
+    public int SpellId { get; set; }
+    public Spell Spell { get; set; } = null!;
 }

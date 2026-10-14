@@ -73,6 +73,8 @@ public class RulesDbContext(DbContextOptions<RulesDbContext> options, IBookFilte
     public DbSet<StatBlockArmour> StatBlockArmour => Set<StatBlockArmour>();
     public DbSet<StatBlockTrapping> StatBlockTrappings => Set<StatBlockTrapping>();
     public DbSet<StatBlockSpecialRule> StatBlockSpecialRules => Set<StatBlockSpecialRule>();
+    public DbSet<StatBlockLore> StatBlockLores => Set<StatBlockLore>();
+    public DbSet<StatBlockSpell> StatBlockSpells => Set<StatBlockSpell>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

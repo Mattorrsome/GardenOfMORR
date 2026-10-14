@@ -27,7 +27,7 @@ Every response **embeds** enrichment rather than requiring the client to join:
 
 - a stat block's `skills[]` return `{ slug, name, specialisation, characteristic, mastery, effectiveValue, description }`
 - its `weapons[]` return damage, qualities (with quality descriptions) and reload
-- its `spells[]` return CN, casting time and description
+- its `lores[]` (each with its `spells[]`) and `spells[]` (single spells granted by `Lesser Magic`) return CN, casting time and description per spell
 
 This is the "more useful information" requirement, and it is met here, **not by the UI making twelve extra calls**.
 

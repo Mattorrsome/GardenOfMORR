@@ -115,8 +115,16 @@ public static class RulesEnrichment
             [.. s.Trappings.Select(x => new StatBlockTrappingDto(x.Text,
                 x.Trapping is null ? null : new TrappingRef(x.Trapping.Slug, x.Trapping.Name), x.Quantity))],
             [.. s.SpecialRules.Select(x => new SpecialRuleDto(x.SpecialRule.Slug, x.SpecialRule.Name, x.SpecialRule.Text))
-                              .OrderBy(x => x.Slug, StringComparer.Ordinal)]);
+                              .OrderBy(x => x.Slug, StringComparer.Ordinal)],
+            // Printed talent order (link Id), and each lore's spells in printed order (Spell Id).
+            [.. s.Lores.OrderBy(x => x.Id).Select(x => new StatBlockLoreDto(x.Lore.Slug, x.Lore.Name,
+                [.. x.Lore.Spells.OrderBy(sp => sp.Id).Select(sp => sp.ToStatBlockSpell(x.Lore))]))],
+            [.. s.Spells.OrderBy(x => x.Id).Select(x => x.Spell.ToStatBlockSpell(x.Spell.Lore))]);
     }
+
+    private static StatBlockSpellDto ToStatBlockSpell(this Spell sp, Lore lore) =>
+        new(sp.Slug, sp.Name, lore.Name, sp.CastingNumber, sp.CastingTime, sp.Range, sp.Target,
+            sp.Duration, sp.Ingredient, sp.IngredientBonus, sp.Description);
 
     private static List<WeaponQualityDto> Qualities(this Weapon w) =>
         [.. w.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)];
