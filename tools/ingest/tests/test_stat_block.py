@@ -21,7 +21,7 @@ from conftest import REPO_ROOT
 
 from assertions import validate_seed
 from errors import IngestError
-from parsers import career, creature_career, stat_block
+from parsers import career, creature_career, magic, stat_block
 from registry import SlugRegistry
 
 SCHEMA_DIR = REPO_ROOT / "data" / "schema"
@@ -51,6 +51,10 @@ def _build():
     cc_name_to_slug = {r["name"].lower(): r["slug"] for r in creature_career_rows}
     hit_locations = stat_block.load_hit_locations(REPO_ROOT / "data" / "mappings" / "hit_locations.json")
 
+    lore_rows, spell_rows, _ = magic.build(
+        magic.read_lines(src / magic.SOURCE_FILE), magic.read_lines(src / magic.VAMPIRE_RULES_SOURCE_FILE), registry, today
+    )
+
     b_lines = stat_block.read_lines(src / stat_block.BESTIARY_SOURCE_FILE)
     n_lines = stat_block.read_lines(src / stat_block.COMMON_NPCS_SOURCE_FILE)
     a_lines = stat_block.read_lines(src / stat_block.COMMON_ANIMALS_SOURCE_FILE)
@@ -58,7 +62,7 @@ def _build():
 
     return stat_block.build(
         b_lines, n_lines, a_lines, m_lines, CORPUS_BOOKS, registry, today,
-        race_name_to_slug, career_name_to_slug, cc_name_to_slug, hit_locations,
+        race_name_to_slug, career_name_to_slug, cc_name_to_slug, hit_locations, lore_rows, spell_rows,
     )
 
 
@@ -604,3 +608,65 @@ def test_the_real_corpus_resolves_every_skill_level_or_reference():
         g for g in marauder["skills"] if len(g) == 2 and {o["skillSlug"] for o in g} == {"ride", "sail"}
     )
     assert all(o["mastery"] == 10 for o in ride_or_sail)
+
+
+# --- story 30b: lores and spells derived from printed magic talents ---------
+
+
+def test_casters_get_lores_and_spells_from_their_printed_magic_talents_only():
+    """Design Notes table (story 30b): Necrarch prints Dark Lore
+    (Necromancy), Lesser Magic (Dispel, Magic Lock), Petty Magic (Arcane);
+    Carstein and Lahmian print Petty Magic (Arcane); Blood Dragon and
+    Strigoi are Mag 1 with no magic talent; Horrors' sidebar spells are
+    DW-74 -- all three of those get nothing, never an inferred lore."""
+    rows, _ = _build()
+    # This fresh registry never saw the collision that book-qualified the real
+    # seed's `wfrpcore:petty-magic-arcane`; compare bare slugs.
+    for r in rows:
+        r["lores"] = [s.split(":")[-1] for s in r["lores"]]
+    by_slug = {r["slug"]: r for r in rows}
+    necrarch = by_slug["necrarch"]
+    assert necrarch["lores"] == ["the-lore-of-necromancy", "petty-magic-arcane"]
+    assert necrarch["spells"] == ["dispel", "magic-lock"]
+    for slug in ("carstein", "lahmian"):
+        assert (by_slug[slug]["lores"], by_slug[slug]["spells"]) == (["petty-magic-arcane"], [])
+    for slug in ("blood-dragon", "strigoi", "horrors-of-tzeentch"):
+        assert (by_slug[slug]["lores"], by_slug[slug]["spells"]) == ([], [])
+    casters = {r["slug"] for r in rows if r["lores"] or r["spells"]}
+    assert casters == {"necrarch", "carstein", "lahmian"}
+
+
+_LORES = [
+    {"slug": "wfrpcore:petty-magic-arcane", "name": "Petty Magic (Arcane)", "type": "Petty"},
+    {"slug": "lesser-magic", "name": "Lesser Magic", "type": "Lesser"},
+    {"slug": "the-lore-of-necromancy", "name": "The Lore of Necromancy", "type": "Dark"},
+]
+_SPELLS = [{"slug": "dispel", "name": "Dispel", "loreSlug": "lesser-magic"}]
+
+
+def _talents(*slugs):
+    return [[{"talentSlug": s, "parameter": None}] for s in slugs]
+
+
+def test_an_unmatched_lesser_magic_talent_fails_the_build():
+    with pytest.raises(IngestError, match="lesser-magic-foo"):
+        stat_block.resolve_magic(_talents("lesser-magic-foo"), _LORES, _SPELLS, "synthetic")
+
+
+def test_an_unmatched_dark_lore_or_petty_magic_talent_fails_the_build():
+    for slug in ("dark-lore-foo", "petty-magic-foo"):
+        with pytest.raises(IngestError, match=slug):
+            stat_block.resolve_magic(_talents(slug), _LORES, _SPELLS, "synthetic")
+
+
+def test_a_magic_talent_with_no_mapping_rule_fails_rather_than_guessing():
+    for slug in ("arcane-lore-fire", "divine-lore-sigmar"):
+        with pytest.raises(IngestError, match=slug):
+            stat_block.resolve_magic(_talents(slug), _LORES, _SPELLS, "synthetic")
+
+
+def test_dark_magic_grants_nothing():
+    assert stat_block.resolve_magic(_talents("dark-magic", "dark-lore-necromancy"), _LORES, _SPELLS, "x") == (
+        ["the-lore-of-necromancy"],
+        [],
+    )
