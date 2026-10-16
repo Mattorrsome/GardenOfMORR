@@ -74,7 +74,7 @@ jobs:
 
       - name: Build migration bundle
         run: |
-          dotnet tool install --global dotnet-ef --version 10.0.12
+          dotnet tool install --global dotnet-ef --version 10.0.13
           dotnet ef migrations bundle --project src/WFRP.Api --context AppDbContext -o efbundle --self-contained -r linux-x64
 
       - name: Migrate Neon
