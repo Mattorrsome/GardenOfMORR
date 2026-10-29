@@ -145,6 +145,13 @@ public static class NpcGenerationEndpoints
         // SettingsEndpoints) -- an anonymous caller has no business spending roll/DB budget here.
         var npcs = app.MapGroup("/api/npcs").RequireAuthorization();
 
+        npcs.MapGet("/options", async Task<Results<Ok<NpcStepOptionsDto>, BadRequest<ErrorEnvelope>>>
+            (string? race, string? vampireType, string? careerSlug, RulesDbContext db, CancellationToken ct) =>
+        {
+            var (options, error) = await NpcStepOptions.LoadAsync(db, race, vampireType, careerSlug, ct);
+            return error is not null ? TypedResults.BadRequest(error) : TypedResults.Ok(options!);
+        });
+
         npcs.MapPost("/generate", async Task<Results<Ok<NpcDraftDto>, BadRequest<ErrorEnvelope>>>
             (NpcGenerateRequest request, RulesDbContext db, CancellationToken ct) =>
         {
@@ -770,7 +777,7 @@ public static class NpcGenerationEndpoints
 
     // ---- Career scheme / Free Advance ------------------------------------------------------
 
-    private static async Task<CareerScheme?> BuildCareerSchemeAsync(RulesDbContext db, string careerSlug, CancellationToken ct)
+    internal static async Task<CareerScheme?> BuildCareerSchemeAsync(RulesDbContext db, string careerSlug, CancellationToken ct)
     {
         var advances = await db.CareerAdvances
             .Where(a => a.Career.Slug == careerSlug)
@@ -873,7 +880,7 @@ public static class NpcGenerationEndpoints
 
     // ---- Table projection / staleness / misc -----------------------------------------------
 
-    private static async Task<IReadOnlyList<WFRP.Rules.Generation.RandomTableEntry>> ProjectTableAsync(
+    internal static async Task<IReadOnlyList<WFRP.Rules.Generation.RandomTableEntry>> ProjectTableAsync(
         RulesDbContext db, string tableCode, string? columnKey, CancellationToken ct) =>
         await db.RandomTableEntries
             .Where(e => e.Table.Code == tableCode && e.ColumnKey == columnKey)
@@ -969,7 +976,7 @@ public static class NpcGenerationEndpoints
         })];
     }
 
-    private static bool TryParseRace(string slug, out Race race)
+    internal static bool TryParseRace(string slug, out Race race)
     {
         switch (slug)
         {
