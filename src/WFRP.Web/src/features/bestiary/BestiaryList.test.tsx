@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -36,32 +36,59 @@ describe('BestiaryList', () => {
     expect(screen.getByRole('link', { name: 'Wolf' })).toHaveAttribute('href', '/bestiary/wolf');
   });
 
-  it('a facet chip filters the table, and clicking it again removes the filter', async () => {
+  it('each facet is its own headed group with an "Add" picker, and picking a value filters the table', async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     const user = userEvent.setup();
     renderWithProviders(<BestiaryList />);
     await screen.findByRole('link', { name: 'Bandit' });
 
-    await user.click(screen.getByRole('button', { name: /Kind: Animal/ }));
+    expect(screen.getByRole('heading', { name: 'Faction' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kind' })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add kind' }), 'Animal');
     expect(screen.queryByRole('link', { name: 'Bandit' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wolf' })).toBeInTheDocument();
+    // The chosen value moves out of the picker and into a removable chip, no "Kind:" prefix.
+    expect(screen.queryByRole('option', { name: 'Animal' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Kind: Animal/ }));
+    await user.click(screen.getByRole('button', { name: 'Remove filter: Animal' }));
     expect(screen.getByRole('link', { name: 'Bandit' })).toBeInTheDocument();
   });
 
-  it('shows "No stat blocks match." with the facet chips still present when a combination matches nothing', async () => {
+  it('values within a group match any; groups combine with all', async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     const user = userEvent.setup();
     renderWithProviders(<BestiaryList />);
     await screen.findByRole('link', { name: 'Bandit' });
 
-    await user.click(screen.getByRole('button', { name: /Kind: Animal/ }));
-    await user.click(screen.getByRole('button', { name: /Faction: Bandits/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add kind' }), 'Animal');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add kind' }), 'Human');
+    expect(screen.getByRole('link', { name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Wolf' })).toBeInTheDocument();
 
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add faction' }), 'Bandits');
+    expect(screen.getByRole('link', { name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Wolf' })).not.toBeInTheDocument();
+  });
+
+  it('clears one group, or every group at once', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<BestiaryList />);
+    await screen.findByRole('link', { name: 'Bandit' });
+    expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add kind' }), 'Animal');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add faction' }), 'Bandits');
     expect(screen.getByText('No stat blocks match.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Faction: Bandits/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Kind: Animal/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear faction' }));
+    expect(screen.getByRole('link', { name: 'Wolf' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove filter: Animal' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
+    expect(screen.getByRole('link', { name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remove filter/ })).not.toBeInTheDocument();
   });
 
   it('keeps the search box mounted and focused while a new search loads', async () => {
@@ -83,8 +110,9 @@ describe('BestiaryList', () => {
     renderWithProviders(<BestiaryList />);
     await screen.findByRole('link', { name: 'Rat Ogre' });
 
-    expect(screen.getByRole('button', { name: /Faction: Beasts/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Faction: Skaven/ })).toBeInTheDocument();
+    const picker = screen.getByRole('combobox', { name: 'Add faction' });
+    expect(within(picker).getByRole('option', { name: 'Beasts' })).toBeInTheDocument();
+    expect(within(picker).getByRole('option', { name: 'Skaven' })).toBeInTheDocument();
   });
 
   it('shows "no books selected" instead of "No stat blocks match." when every book is deselected', async () => {
@@ -104,8 +132,10 @@ describe('BestiaryList', () => {
 
   it('has zero axe violations once loaded', async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
     const { container } = renderWithProviders(<BestiaryList />);
     await screen.findByRole('link', { name: 'Bandit' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add kind' }), 'Animal');
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);

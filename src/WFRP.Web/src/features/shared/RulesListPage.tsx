@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
 
@@ -48,52 +48,25 @@ export function RulesListPage<T>({
   search,
   onSearchChange,
 }: RulesListPageProps<T>) {
-  const [active, setActive] = useState<Record<string, string>>({});
+  // Selected values per facet. Values within a facet match any; facets combine with all.
+  const [active, setActive] = useState<Record<string, string[]>>({});
   const headingRef = usePageHeading<HTMLHeadingElement>(heading);
 
-  const facetOptions = useMemo(
-    () =>
-      facets.map((facet) => ({
-        ...facet,
-        options: [...new Set(items.flatMap(facet.valueOf))].sort(),
-      })),
-    [facets, items],
-  );
-
-  // A facet selection whose value no longer appears in the current result (a search that no
-  // longer surfaces it, a book toggled off) would otherwise strand the table at zero rows with
-  // no chip left to clear it — drop it instead of leaving it selected but invisible.
-  useEffect(() => {
-    setActive((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const facet of facetOptions) {
-        if (next[facet.key] !== undefined && !facet.options.includes(next[facet.key])) {
-          delete next[facet.key];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [facetOptions]);
+  // A selection whose value no longer appears in the current result (a search that no longer
+  // surfaces it, a book toggled off) is ignored rather than stranding the table at zero rows with
+  // no chip left to clear it; it comes back if the value does.
+  const groups = facets.map((facet) => {
+    const options = [...new Set(items.flatMap(facet.valueOf))].sort();
+    const selected = (active[facet.key] ?? []).filter((v) => options.includes(v));
+    return { ...facet, options, selected, unselected: options.filter((v) => !selected.includes(v)) };
+  });
 
   const filtered = items.filter((item) =>
-    facets.every((facet) => {
-      const selected = active[facet.key];
-      return !selected || facet.valueOf(item).includes(selected);
-    }),
+    groups.every((g) => g.selected.length === 0 || g.valueOf(item).some((v) => g.selected.includes(v))),
   );
 
-  const toggleFacet = (key: string, value: string) =>
-    setActive((prev) => {
-      const next = { ...prev };
-      if (next[key] === value) {
-        delete next[key];
-      } else {
-        next[key] = value;
-      }
-      return next;
-    });
+  const setGroup = (key: string, values: string[]) => setActive((prev) => ({ ...prev, [key]: values }));
+  const anySelected = groups.some((g) => g.selected.length > 0);
 
   return (
     <section className="mx-auto max-w-4xl">
@@ -109,27 +82,67 @@ export function RulesListPage<T>({
         />
       </label>
 
-      {facetOptions.some((f) => f.options.length > 0) ? (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {facetOptions.map((facet) =>
-            facet.options.map((value) => {
-              const pressed = active[facet.key] === value;
-              return (
-                <button
-                  key={`${facet.key}:${value}`}
-                  type="button"
-                  aria-pressed={pressed}
-                  onClick={() => toggleFacet(facet.key, value)}
-                  className={`min-h-11 rounded-full border border-table-rule px-3 py-1 text-[length:var(--fs-small)] ${
-                    pressed ? 'bg-terracotta text-parchment' : 'bg-parchment-light text-ink'
-                  }`}
-                >
-                  {facet.label}: {value}
-                  {pressed ? ' ×' : ''}
-                </button>
-              );
-            }),
-          )}
+      {groups.some((g) => g.options.length > 0) ? (
+        <div className="mb-4 grid items-start gap-4 sm:grid-cols-2">
+          {groups.map((g) => {
+            const lower = g.label.toLowerCase();
+            return (
+              <div key={g.key} role="group" aria-labelledby={`facet-${g.key}`} className="border border-woodcut bg-parchment-light p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id={`facet-${g.key}`} className="m-0 text-[length:var(--fs-h3)]">{g.label}</h2>
+                  {g.selected.length > 0 ? (
+                    <button type="button" onClick={() => setGroup(g.key, [])} className="min-h-11 text-[length:var(--fs-small)] text-terracotta underline">
+                      Clear {lower}
+                    </button>
+                  ) : null}
+                </div>
+                {g.selected.length > 0 ? (
+                  <ul className="m-0 mb-2 flex list-none flex-wrap gap-2 p-0">
+                    {g.selected.map((value) => (
+                      <li key={value}>
+                        <button
+                          type="button"
+                          aria-label={`Remove filter: ${value}`}
+                          onClick={() => setGroup(g.key, g.selected.filter((v) => v !== value))}
+                          className="min-h-11 border border-ink bg-ink px-3 text-[length:var(--fs-small)] text-parchment"
+                        >
+                          {value} <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {g.unselected.length > 0 ? (
+                  <label className="flex flex-col text-[length:var(--fs-small)]">
+                    <span className="sr-only">Add {lower}</span>
+                    <select
+                      value=""
+                      onChange={(e) => setGroup(g.key, [...g.selected, e.target.value])}
+                      className="min-h-11 border border-table-rule bg-parchment px-2 text-ink"
+                    >
+                      <option value="" disabled>
+                        Add {lower}…
+                      </option>
+                      {g.unselected.map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            );
+          })}
+          {anySelected ? (
+            <button
+              type="button"
+              onClick={() => setActive({})}
+              className="min-h-11 justify-self-start border border-woodcut bg-parchment-mid px-4 text-ink sm:col-span-2"
+            >
+              Clear all filters
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -147,7 +160,7 @@ export function RulesListPage<T>({
                   <th
                     key={c.header}
                     scope="col"
-                    className="border border-table-rule bg-table-cell-bg px-2 py-1 text-left"
+                    className="border border-table-rule bg-table-header-bg px-2 py-1 text-left text-table-header-fg"
                   >
                     {c.header}
                   </th>

@@ -8,9 +8,9 @@ import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 const listSchema = rulesListSchema(statBlockSummarySchema);
 
 const facets: FacetSpec<StatBlockSummary>[] = [
-  { key: 'kind', label: 'Kind', valueOf: (s) => [s.kind] },
   // The book prints faction lists verbatim (`Beasts, Skaven`): one chip per faction.
   { key: 'faction', label: 'Faction', valueOf: (s) => s.faction?.split(',').map((f) => f.trim()).filter(Boolean) ?? [] },
+  { key: 'kind', label: 'Kind', valueOf: (s) => [s.kind] },
 ];
 
 export function BestiaryList() {

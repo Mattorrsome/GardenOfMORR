@@ -48,7 +48,7 @@ describe('CareerList', () => {
     renderWithProviders(<CareerList />);
     await screen.findByRole('link', { name: 'Outlaw' });
 
-    await user.click(screen.getByRole('button', { name: /Type: Warrior/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add type' }), 'Warrior');
 
     expect(screen.queryByRole('link', { name: 'Outlaw' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Soldier' })).toBeInTheDocument();

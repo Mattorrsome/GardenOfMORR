@@ -64,6 +64,8 @@
   font-display: swap;
 }
 
+/* Layered so Tailwind utilities on an element (e.g. a smaller h2) win over these defaults. */
+@layer base {
 html {
   background: var(--page);
   color: var(--ink);
@@ -136,6 +138,7 @@ h3 {
   h1::after {
     display: none;
   }
+}
 }
 
 /*
