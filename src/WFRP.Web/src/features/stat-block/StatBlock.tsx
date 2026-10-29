@@ -185,7 +185,7 @@ export function StatBlock({ data }: StatBlockProps) {
   return (
     <section
       aria-label={data.name}
-      className="max-w-[var(--measure)] break-inside-avoid bg-parchment p-3 font-body text-ink print:bg-white print:p-0 print:text-black"
+      className="max-w-[var(--measure)] break-inside-avoid p-3 font-body text-ink print:bg-white print:p-0 print:text-black"
     >
       <h3 className="mb-2 text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{data.name}</h3>
 

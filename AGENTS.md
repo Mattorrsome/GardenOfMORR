@@ -109,18 +109,18 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   regression surfaces as a named validation error, never a blank screen.
 - No hex/`rgb()`/`hsl()` literal outside `tokens.css`; Tailwind's default palette is
   disabled so an unnamed color has nowhere to come from, enforced by a build lint (story
-  11). Light parchment is the default theme; dark tokens are redefined under
-  `@media (prefers-color-scheme: dark)` guarded by `:root:not([data-theme="light"])`, and
-  again under `:root[data-theme="dark"]` — no color gets its only definition inside a
-  media query.
+  11). One palette serves both OS themes: content sits on a parchment-scroll image on a
+  dark brown page, so there are no dark-mode token overrides. The look is described in
+  `.claude/skills/gardenofmorr-parchment-style/SKILL.md`.
 - Accessibility is load-bearing, not a pass: every disclosure is a real button with
-  `aria-expanded`, closed by default, independent state per name; WCAG AA 4.5:1 in both
-  themes for every foreground/background pair except the display-only `--gold` wordmark
+  `aria-expanded`, closed by default, independent state per name; WCAG AA 4.5:1
+  for every foreground/background pair except the display-only `--gold` title fill
   exception; never convey wound/critical state by color alone (encounter runner, story
   27). Axe-clean per this repo's ponytail rule in `CLAUDE.md`.
 - `DESIGN.md`/`EXPERIENCE.md` in
   `_bmad-output/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/` are the UX
-  contract per story; `Sources/Style.md` wins on token-value conflicts.
+  contract per story; `tokens.css` and the parchment-style skill supersede `Sources/Style.md`
+  on colour and type (2026-10-29 feedback restyle).
 
 **General 2026 React practice to follow where the spine is silent:**
 - Organize by feature, not by type: each feature (bestiary, careers, npc-maker,

@@ -30,7 +30,7 @@ describe('gold usage guard', () => {
     const offenders: string[] = [];
 
     for (const file of collectFiles(srcRoot, ['.css'])) {
-      const css = readFileSync(file, 'utf8');
+      const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); // comments aren't selectors
       const ruleRegex = /([^{}]+)\{([^{}]*)\}/g;
       let match: RegExpExecArray | null;
       while ((match = ruleRegex.exec(css))) {

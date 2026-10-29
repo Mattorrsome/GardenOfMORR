@@ -13,6 +13,8 @@ import { CharacterPrint } from './features/character-builder/CharacterPrint';
 import { NpcMakerBuilder } from './features/npc-maker/NpcMakerBuilder';
 import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
+import { CompleteProfile } from './features/auth/CompleteProfile';
+import { NAV_LINKS, SiteHeader } from './features/shared/SiteHeader';
 import { usePageHeading } from './lib/usePageHeading';
 
 // Rules content is an immutable build artifact within a deployment (AD-9) — a rules query never
@@ -22,23 +24,30 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity } },
 });
 
-/** Dashboard/NPC Maker/Character Builder/encounter runner arrive in later stories — this just links out. */
+/** Landing page: the title plus one card per destination (the header's menu holds the same links). */
 function Home() {
-  const headingRef = usePageHeading<HTMLHeadingElement>('GardenOfMORR');
+  const headingRef = usePageHeading<HTMLHeadingElement>('Garden of Morr');
   return (
-    <>
+    <section className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>
-        GardenOfMORR
+        Garden of Morr
       </h1>
-      <nav className="flex gap-4 p-6 text-[length:var(--fs-body)]">
-        <Link to="/npcs/new">New NPC</Link>
-        <Link to="/characters/new">New Character</Link>
-        <Link to="/bestiary">Bestiary</Link>
-        <Link to="/careers">Careers</Link>
-        <Link to="/encounters">Encounters</Link>
-        <Link to="/settings">Settings</Link>
+      <nav aria-label="Home">
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {NAV_LINKS.map((link) => (
+            <li key={link.to}>
+              <Link
+                to={link.to}
+                className="block h-full border border-l-4 border-woodcut border-l-blood bg-parchment-light p-4 text-ink no-underline hover:bg-parchment-mid"
+              >
+                <span className="block font-display text-[length:var(--fs-h3)] uppercase tracking-[0.04em]">{link.label}</span>
+                <span className="block text-[length:var(--fs-small)] text-ink-muted">{link.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
-    </>
+    </section>
   );
 }
 
@@ -108,7 +117,9 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <GoShortcuts />
-        <main className="min-h-screen bg-parchment p-6 print:min-h-0 print:bg-white print:p-0">
+        <SiteHeader />
+        <div className="px-2 py-6 sm:px-6 print:p-0">
+          <main className="page-scroll mx-auto min-h-[80vh] max-w-[1500px] px-[7%] pb-[14%] pt-[9%] print:min-h-0 print:p-0">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/npcs/new" element={<NpcMakerStart />} />
@@ -123,9 +134,15 @@ export function App() {
             <Route path="/encounters" element={<EncounterList />} />
             <Route path="/encounters/:id" element={<EncounterRunner />} />
             <Route path="/settings" element={<BookSettings />} />
+            <Route path="/auth/complete-profile" element={<CompleteProfile />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
+        </div>
+        <footer className="bg-band px-4 py-3 text-center text-[length:var(--fs-micro)] text-band-ink print:hidden">
+          Unofficial fan site. Parchment texture by Esther Sanz (CC BY 3.0); scroll style after Sibling
+          Dex&apos;s Dragonbane Template.
+        </footer>
       </BrowserRouter>
     </QueryClientProvider>
   );

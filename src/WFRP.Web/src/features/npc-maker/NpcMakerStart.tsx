@@ -12,6 +12,9 @@ type EntryPath = 'scratch' | 'template' | 'bestiary' | 'creature';
 
 const listSchema = rulesListSchema(statBlockSummarySchema);
 
+const CARD = 'min-h-11 border border-woodcut p-4 text-left';
+const CARD_TITLE = 'block font-display text-[length:var(--fs-h3)] uppercase tracking-[0.04em]';
+
 const ENTRY_CARDS: { path: EntryPath; title: string; cost: string; kind?: string }[] = [
   { path: 'scratch', title: 'From scratch', cost: '9 steps' },
   { path: 'template', title: 'From a Common NPC template', cost: 'pick a template', kind: 'NPC' },
@@ -108,7 +111,7 @@ export function NpcMakerStart() {
       try {
         const draft = await apiPost('/api/npcs/generate', { draft: EMPTY_NPC_DRAFT, randomiseAll: true, vampire: true }, npcDraftSchema);
         setEntryPath(path);
-        setSeed({ draft, label: 'From scratch — Vampire (NDM)' });
+        setSeed({ draft, label: 'From scratch — As Vampire' });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Something went wrong generating this vampire.';
         setVampireError(message);
@@ -121,7 +124,7 @@ export function NpcMakerStart() {
     // ordinary NPC. Cards are also `disabled` below for the same three paths; this is the
     // defense-in-depth guard for a programmatic `pick()` call.
     if (vampire && path !== 'scratch') {
-      setVampireError('Vampire (NDM) generation only supports "From scratch" -- pick that, or turn off the Vampire toggle.');
+      setVampireError('A vampire can only be rolled "From scratch" -- pick that, or turn off As Vampire.');
       return;
     }
 
@@ -171,36 +174,32 @@ export function NpcMakerStart() {
               type="button"
               disabled={blocked}
               onClick={() => void pick(card.path)}
-              className="min-h-11 border border-woodcut bg-parchment-light p-4 text-left hover:bg-parchment-mid disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-parchment-light"
+              className={`${CARD} bg-parchment-light text-ink hover:bg-parchment-mid disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-parchment-light`}
             >
-              <span className="block text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{card.title}</span>
+              <span className={CARD_TITLE}>{card.title}</span>
               <span className="block text-[length:var(--fs-small)] text-ink-muted">
-                {blocked ? 'Not available while Vampire (NDM) is selected' : card.cost}
+                {blocked ? 'Not available as Vampire' : card.cost}
               </span>
             </button>
           );
         })}
+        {/* A toggle, not an entry path: it overlays "From scratch" (the only path with vampire wiring). */}
+        <button
+          type="button"
+          aria-pressed={vampire}
+          onClick={() => { setVampire(!vampire); setVampireError(null); }}
+          className={`${CARD} ${vampire ? 'border-l-4 border-l-blood bg-ink text-parchment' : 'bg-parchment-light text-ink hover:bg-parchment-mid'}`}
+        >
+          <span className={CARD_TITLE}>{vampire ? <span aria-hidden="true">✓ </span> : null}As Vampire</span>
+          <span className={`block text-[length:var(--fs-small)] ${vampire ? 'text-parchment' : 'text-ink-muted'}`}>
+            From Night&apos;s Dark Masters
+          </span>
+        </button>
       </div>
 
       <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
         Changing path after picking one means starting over.
       </p>
-
-      <button
-        type="button"
-        aria-pressed={vampire}
-        onClick={() => { setVampire(!vampire); setVampireError(null); }}
-        className={`mt-4 min-h-11 border border-woodcut px-4 [font-variant-caps:all-small-caps] ${
-          vampire ? 'bg-terracotta text-parchment' : 'bg-parchment-light text-ink hover:bg-parchment-mid'
-        }`}
-      >
-        Vampire (NDM)
-      </button>
-      {vampire ? (
-        <p className="text-[length:var(--fs-small)] text-ink-muted">
-          Rolls a full NDM Chapter VII vampire via &quot;From scratch&quot;.
-        </p>
-      ) : null}
       {vampireError ? (
         <p role="alert" className="text-[length:var(--fs-small)] text-blood">
           Couldn&apos;t generate a vampire: {vampireError}

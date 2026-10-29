@@ -1,0 +1,78 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { SiteHeader } from './SiteHeader';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function stubMe(me: { id: string; displayName: string } | null) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      me
+        ? { ok: true, status: 200, json: async () => me }
+        : { ok: false, status: 401, statusText: 'Unauthorized', json: async () => { throw new Error('empty'); } },
+    ),
+  );
+}
+
+describe('SiteHeader', () => {
+  it('the hamburger is a closed disclosure that opens the site navigation', async () => {
+    stubMe(null);
+    const user = userEvent.setup();
+    renderWithProviders(<SiteHeader />);
+
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Bestiary' })).not.toBeInTheDocument();
+
+    await user.click(menu);
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Bestiary' })).toHaveAttribute('href', '/bestiary');
+  });
+
+  it('offers Google and Discord sign-in when signed out', async () => {
+    stubMe(null);
+    const user = userEvent.setup();
+    renderWithProviders(<SiteHeader />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/api/auth/login/google');
+    expect(screen.getByRole('link', { name: 'Sign in with Discord' })).toHaveAttribute('href', '/api/auth/login/discord');
+  });
+
+  it('names the signed-in user and offers sign out', async () => {
+    stubMe({ id: 'u1', displayName: 'Morr' });
+    const user = userEvent.setup();
+    renderWithProviders(<SiteHeader />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+    expect(await screen.findByText(/Signed in as Morr/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+  });
+
+  it('closes the menu when a link is followed', async () => {
+    stubMe(null);
+    const user = userEvent.setup();
+    // `*` keeps the header mounted after the link navigates, as it is in App.
+    renderWithProviders(<SiteHeader />, { path: '*' });
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('link', { name: 'Careers' }));
+
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('has zero axe violations with the menu open', async () => {
+    stubMe(null);
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<SiteHeader />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await screen.findByRole('link', { name: 'Sign in with Google' });
+
+    expect((await axe(container)).violations).toEqual([]);
+  });
+});

@@ -1,14 +1,14 @@
 This directory ships two font families, both licensed under the SIL Open
-Font License, Version 1.1, as subset self-hosted WOFF2 files (no third-party
-font CDN). Per-font copyright:
+Font License, Version 1.1, as self-hosted WOFF2 files (latin subset, no
+third-party font CDN).
 
-  Cinzel Decorative (CinzelDecorative-Bold.woff2, CinzelDecorative-Black.woff2)
-  Copyright (c) 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'
-  Source: https://github.com/google/fonts/tree/main/ofl/cinzeldecorative
+  EB Garamond (EBGaramond-Variable.woff2, EBGaramond-Italic-Variable.woff2)
+  Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+  Source: https://github.com/google/fonts/tree/main/ofl/ebgaramond
 
-  Libre Caslon Text (LibreCaslonText-Regular.woff2, LibreCaslonText-Bold.woff2, LibreCaslonText-Italic.woff2)
-  Copyright 2018 The Libre Caslon Text Project Authors (https://github.com/thundernixon/Libre-Caslon)
-  Source: https://github.com/google/fonts/tree/main/ofl/librecaslontext
+  IM Fell English SC (IMFellEnglishSC-Regular.woff2)
+  Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
+  Source: https://github.com/google/fonts/tree/main/ofl/imfellenglishsc
 
 Both are distributed under the same license text below.
 
