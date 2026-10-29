@@ -9,9 +9,13 @@ import { ApiError, ResponseShapeError } from '../../lib/api-client';
  */
 export function RulesQueryBoundary<T>({
   query,
+  title,
   children,
 }: {
   query: UseQueryResult<T>;
+  /** Set when the boundary wraps a whole page whose h1 lives in `children`, so the error state
+   * still has a page title ("Not found" on a 404). */
+  title?: string;
   children: (data: T) => ReactNode;
 }) {
   if (query.isPending) {
@@ -28,10 +32,18 @@ export function RulesQueryBoundary<T>({
       error instanceof ResponseShapeError || error instanceof ApiError
         ? error.message
         : 'Something went wrong loading this page.';
-    return (
+    const alert = (
       <p role="alert">
         {label}: {message}
       </p>
+    );
+    return title ? (
+      <section className="mx-auto max-w-4xl">
+        <h1>{error instanceof ApiError && error.status === 404 ? 'Not found' : title}</h1>
+        {alert}
+      </section>
+    ) : (
+      alert
     );
   }
 

@@ -39,7 +39,7 @@ export function EncounterRunner() {
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Encounter');
 
   return (
-    <RulesQueryBoundary query={query}>
+    <RulesQueryBoundary query={query} title="Encounter">
       {(data) => <Runner encounter={data} headingRef={headingRef} />}
     </RulesQueryBoundary>
   );

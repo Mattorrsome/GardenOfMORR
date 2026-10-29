@@ -88,7 +88,7 @@ export function CareerDetail() {
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Career');
 
   return (
-    <RulesQueryBoundary query={query}>
+    <RulesQueryBoundary query={query} title="Career">
       {(career) => (
         <section className="mx-auto max-w-4xl">
           <h1 ref={headingRef} tabIndex={-1}>

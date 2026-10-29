@@ -20,7 +20,7 @@ export function BestiaryDetail() {
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Bestiary');
 
   return (
-    <RulesQueryBoundary query={query}>
+    <RulesQueryBoundary query={query} title="Bestiary">
       {(data) => (
         <section className="mx-auto max-w-4xl">
           <h1 ref={headingRef} tabIndex={-1}>

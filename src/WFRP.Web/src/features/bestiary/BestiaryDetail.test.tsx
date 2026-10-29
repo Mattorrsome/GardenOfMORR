@@ -87,6 +87,7 @@ describe('BestiaryDetail', () => {
     renderWithProviders(<BestiaryDetail />, { route: '/bestiary/nope', path: '/bestiary/:slug' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('statblock_not_found');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Not found');
   });
 
   it('has zero axe violations once loaded', async () => {

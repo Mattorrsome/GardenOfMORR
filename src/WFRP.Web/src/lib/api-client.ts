@@ -35,6 +35,11 @@ export class ResponseShapeError extends Error {
   }
 }
 
+/** TanStack Query `retry`: a 4xx or a bad response shape fails the same way every time, so only
+ * server and network errors are worth retrying. */
+export const retryTransient = (failureCount: number, error: Error): boolean =>
+  failureCount < 3 && !(error instanceof ResponseShapeError) && !(error instanceof ApiError && error.status < 500);
+
 async function request(path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,

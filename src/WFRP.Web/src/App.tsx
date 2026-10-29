@@ -15,13 +15,14 @@ import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
 import { CompleteProfile } from './features/auth/CompleteProfile';
 import { NAV_LINKS, SiteHeader } from './features/shared/SiteHeader';
+import { retryTransient } from './lib/api-client';
 import { usePageHeading } from './lib/usePageHeading';
 
 // Rules content is an immutable build artifact within a deployment (AD-9) — a rules query never
 // refetches on its own. BookSettings overrides this per-query for its own mutable data, and
 // invalidates every rules query explicitly when the caller's book preference changes.
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: Infinity } },
+  defaultOptions: { queries: { staleTime: Infinity, retry: retryTransient } },
 });
 
 /** Landing page: the title plus one card per destination (the header's menu holds the same links). */
