@@ -5,7 +5,7 @@ repo will build: **WFRP.Api** (ASP.NET Core) and **WFRP.Web** (React). Neither p
 exists yet — only `src/WFRP.Rules/` (story 9, merged) is built. This file is forward
 guidance for the agents implementing stories 10+ (API/auth) and 11+ (frontend), written
 against the pinned stack and the decisions already locked in
-`_bmad-output/planning-artifacts/architecture/architecture-GardenOfMORR-2026-09-01/ARCHITECTURE-SPINE.md`
+`docs/planning-artifacts/architecture/architecture-GardenOfMORR-2026-09-01/ARCHITECTURE-SPINE.md`
 ("the spine"). Where a spine decision (`AD-n`) conflicts with a generic 2026 best
 practice, **the spine wins** — it is project-specific and ratified; refresh this file's
 generic advice as code lands, never the spine.
@@ -118,7 +118,7 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   exception; never convey wound/critical state by color alone (encounter runner, story
   27). Axe-clean per this repo's ponytail rule in `CLAUDE.md`.
 - `DESIGN.md`/`EXPERIENCE.md` in
-  `_bmad-output/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/` are the UX
+  `docs/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/` are the UX
   contract per story; `tokens.css` and the parchment-style skill supersede `Sources/Style.md`
   on colour and type (2026-10-29 feedback restyle).
 

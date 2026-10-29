@@ -26,7 +26,7 @@ one mechanical rule uniformly: a row whose damage prints ``n/a``, whose
 encumbrance cell is not a plain non-negative integer, or whose availability
 cell is a literal ``—`` is skipped and never reaches the seed file --
 `data/mappings` invents nothing to force it in. See
-``_bmad-output/implementation-artifacts/deferred-work.md`` for the full
+``docs/implementation-artifacts/deferred-work.md`` for the full
 accounting (considerably larger than the spec's named 7-8 rows) and
 ``tests/test_equipment.py`` for the named-row assertions the spec's
 Acceptance Criteria calls for plus a sample of the newly found ones.
