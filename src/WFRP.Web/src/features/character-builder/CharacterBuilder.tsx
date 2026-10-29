@@ -332,6 +332,7 @@ export function CharacterBuilder({
           </div>
 
           {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
+          {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
 
           {draft.pendingShallyaMercyOffer ? (
             <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">

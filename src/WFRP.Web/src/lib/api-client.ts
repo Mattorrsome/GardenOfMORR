@@ -49,6 +49,9 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
     if (response.status === 409 && body?.code === 'edit_conflict') {
       throw new ConflictError(body.message ?? response.statusText);
     }
+    if (response.status === 401 && !body?.message) {
+      throw new ApiError(401, 'signed_out', 'You are signed out. Sign in and try again.');
+    }
     throw new ApiError(
       response.status,
       body?.code ?? 'unknown_error',

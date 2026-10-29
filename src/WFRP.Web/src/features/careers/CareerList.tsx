@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema, careerSummarySchema, type CareerSummary } from '../../lib/schemas';
 import { RulesListPage, type FacetSpec } from '../shared/RulesListPage';
@@ -8,12 +8,14 @@ import { CareerGraphPanel } from './CareerGraphPanel';
 
 const listSchema = rulesListSchema(careerSummarySchema);
 
-const facets: FacetSpec<CareerSummary>[] = [{ key: 'type', label: 'Type', valueOf: (c) => c.type }];
+const facets: FacetSpec<CareerSummary>[] = [{ key: 'type', label: 'Type', valueOf: (c) => [c.type] }];
 
 export function CareerList() {
   const [search, setSearch] = useState('');
   const query = useQuery({
     queryKey: ['careers', search],
+    // Keeps the page (and its search box) mounted while the next search loads.
+    placeholderData: keepPreviousData,
     queryFn: () => apiGet(`/api/careers${search ? `?q=${encodeURIComponent(search)}` : ''}`, listSchema),
   });
 

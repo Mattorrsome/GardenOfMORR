@@ -9,6 +9,10 @@ namespace WFRP.Api.Endpoints.Rules;
 
 public static class StatBlocksEndpoints
 {
+    /// <summary>Johann Schmidt's kind: the slaughter-margin simulator's opponent, loaded directly by
+    /// that simulator -- backend data, never a browsable bestiary entry.</summary>
+    private const string BenchmarkKind = "Benchmark";
+
     public static void MapStatBlocksEndpoints(this IEndpointRouteBuilder app)
     {
         var statBlocks = app.MapGroup("/statblocks");
@@ -16,7 +20,7 @@ public static class StatBlocksEndpoints
         statBlocks.MapGet("", async (string? kind, string? faction, string? q,
             RulesDbContext db, IBookFilter books, CancellationToken ct) =>
         {
-            var roots = db.StatBlocks.AsQueryable();
+            var roots = db.StatBlocks.Where(s => s.Kind != BenchmarkKind);
             if (!string.IsNullOrWhiteSpace(kind))
             {
                 roots = roots.Where(s => s.Kind == kind);
@@ -47,7 +51,7 @@ public static class StatBlocksEndpoints
             (string slug, RulesDbContext db, CancellationToken ct) =>
         {
             var rows = await RulesQuery.ResolveAsync(
-                db.StatBlocks.Where(s => s.Slug == slug),
+                db.StatBlocks.Where(s => s.Slug == slug && s.Kind != BenchmarkKind),
                 db.StatBlocks.IgnoreQueryFilters().WithDetail(),
                 ct);
 

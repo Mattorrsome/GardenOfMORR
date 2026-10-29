@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema, statBlockSummarySchema, type StatBlockSummary } from '../../lib/schemas';
 import { RulesListPage, type FacetSpec } from '../shared/RulesListPage';
@@ -8,14 +8,17 @@ import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 const listSchema = rulesListSchema(statBlockSummarySchema);
 
 const facets: FacetSpec<StatBlockSummary>[] = [
-  { key: 'kind', label: 'Kind', valueOf: (s) => s.kind },
-  { key: 'faction', label: 'Faction', valueOf: (s) => s.faction },
+  { key: 'kind', label: 'Kind', valueOf: (s) => [s.kind] },
+  // The book prints faction lists verbatim (`Beasts, Skaven`): one chip per faction.
+  { key: 'faction', label: 'Faction', valueOf: (s) => s.faction?.split(',').map((f) => f.trim()).filter(Boolean) ?? [] },
 ];
 
 export function BestiaryList() {
   const [search, setSearch] = useState('');
   const query = useQuery({
     queryKey: ['statblocks', search],
+    // Keeps the page (and its search box) mounted while the next search loads.
+    placeholderData: keepPreviousData,
     queryFn: () =>
       apiGet(`/api/statblocks${search ? `?q=${encodeURIComponent(search)}` : ''}`, listSchema),
   });

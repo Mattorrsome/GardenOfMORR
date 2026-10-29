@@ -5,7 +5,8 @@ import { usePageHeading } from '../../lib/usePageHeading';
 export interface FacetSpec<T> {
   key: string;
   label: string;
-  valueOf: (item: T) => string | null;
+  /** Every value the item carries for this facet -- an item can sit under several chips. */
+  valueOf: (item: T) => string[];
 }
 
 export interface Column<T> {
@@ -54,7 +55,7 @@ export function RulesListPage<T>({
     () =>
       facets.map((facet) => ({
         ...facet,
-        options: [...new Set(items.map(facet.valueOf).filter((v): v is string => v !== null))].sort(),
+        options: [...new Set(items.flatMap(facet.valueOf))].sort(),
       })),
     [facets, items],
   );
@@ -79,7 +80,7 @@ export function RulesListPage<T>({
   const filtered = items.filter((item) =>
     facets.every((facet) => {
       const selected = active[facet.key];
-      return !selected || facet.valueOf(item) === selected;
+      return !selected || facet.valueOf(item).includes(selected);
     }),
   );
 

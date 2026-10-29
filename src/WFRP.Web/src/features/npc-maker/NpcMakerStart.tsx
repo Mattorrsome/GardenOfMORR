@@ -186,10 +186,16 @@ export function NpcMakerStart() {
         Changing path after picking one means starting over.
       </p>
 
-      <label className="mt-4 flex min-h-11 items-center gap-2">
-        <input type="checkbox" checked={vampire} onChange={(e) => { setVampire(e.target.checked); setVampireError(null); }} />
+      <button
+        type="button"
+        aria-pressed={vampire}
+        onClick={() => { setVampire(!vampire); setVampireError(null); }}
+        className={`mt-4 min-h-11 border border-woodcut px-4 [font-variant-caps:all-small-caps] ${
+          vampire ? 'bg-terracotta text-parchment' : 'bg-parchment-light text-ink hover:bg-parchment-mid'
+        }`}
+      >
         Vampire (NDM)
-      </label>
+      </button>
       {vampire ? (
         <p className="text-[length:var(--fs-small)] text-ink-muted">
           Rolls a full NDM Chapter VII vampire via &quot;From scratch&quot;.

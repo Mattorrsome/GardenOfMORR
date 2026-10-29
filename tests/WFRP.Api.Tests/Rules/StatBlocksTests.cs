@@ -55,6 +55,26 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Empty(statBlocks);
     }
 
+    [Theory]
+    [InlineData("/api/statblocks")]
+    [InlineData("/api/statblocks?kind=Benchmark")]
+    public async Task List_NeverIncludesTheBenchmarkSoldier(string path)
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var (statBlocks, _) = await BookFilterTests.ListAsync(client, path);
+
+        Assert.DoesNotContain(statBlocks, s => s.GetProperty("kind").GetString() == "Benchmark");
+    }
+
+    [Fact]
+    public async Task Detail_404sForTheBenchmarkSoldier()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var response = await client.GetAsync("/api/statblocks/johann-schmidt-well-trained-imperial-soldier");
+
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     // ---- story 30b: lores and spells ---------------------------------------------------------
 
     [Fact]

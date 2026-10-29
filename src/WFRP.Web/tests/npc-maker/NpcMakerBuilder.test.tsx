@@ -52,6 +52,27 @@ describe('NpcMakerBuilder -- dice roll round trip', () => {
   });
 });
 
+describe('NpcMakerBuilder -- a failed roll is never silent', () => {
+  it('a signed-out 401 from /api/npcs/generate renders an alert telling the user to sign in', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/api/npcs/generate')) {
+          return { ok: false, status: 401, statusText: 'Unauthorized', json: async () => { throw new Error('empty body'); } };
+        }
+        const body = url.includes('/api/auth/antiforgery-token') ? { token: 'test-token' } : [];
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/sign in/i);
+  });
+});
+
 describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
   it('saving a freshly-generated (not-yet-saved) draft POSTs to /api/characters', async () => {
     const calls = stubFetch({

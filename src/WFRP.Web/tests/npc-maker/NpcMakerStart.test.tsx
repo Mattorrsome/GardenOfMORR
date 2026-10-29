@@ -101,7 +101,7 @@ describe('NpcMakerStart — entry paths', () => {
     expect(screen.getByRole('button', { name: /Common NPC template/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /bestiary stat block/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /creature career/ })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Vampire/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vampire (NDM)' })).toBeInTheDocument();
   });
 
   it('picking "From scratch" enters the builder inline, on the same screen', async () => {
@@ -139,7 +139,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('checkbox', { name: /Vampire/ }));
+    await user.click(screen.getByRole('button', { name: 'Vampire (NDM)' }));
     await user.click(screen.getByRole('button', { name: /From scratch/ }));
 
     // Entered the builder off the vampire draft `/api/npcs/generate` returned -- no "not built
@@ -156,7 +156,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('checkbox', { name: /Vampire/ }));
+    await user.click(screen.getByRole('button', { name: 'Vampire (NDM)' }));
     await user.click(screen.getByRole('button', { name: /From scratch/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn.t generate a vampire/i);
@@ -168,7 +168,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('checkbox', { name: /Vampire/ }));
+    await user.click(screen.getByRole('button', { name: 'Vampire (NDM)' }));
 
     const templateCard = screen.getByRole('button', { name: /Common NPC template/ });
     const bestiaryCard = screen.getByRole('button', { name: /bestiary stat block/ });
@@ -183,7 +183,7 @@ describe('NpcMakerStart — entry paths', () => {
     // styled, and never silently produces a non-vampire NPC.
     await user.click(templateCard);
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Vampire/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Vampire (NDM)' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('picking "From a bestiary stat block" then a creature seeds the builder via fromStatBlockDetail', async () => {

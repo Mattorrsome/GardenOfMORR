@@ -64,6 +64,29 @@ describe('BestiaryList', () => {
     expect(screen.getByRole('button', { name: /Kind: Animal/ })).toBeInTheDocument();
   });
 
+  it('keeps the search box mounted and focused while a new search loads', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<BestiaryList />);
+    await screen.findByRole('link', { name: 'Bandit' });
+
+    const box = screen.getByRole('searchbox', { name: 'Search' });
+    await user.type(box, 'ban');
+
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBe(box);
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue('ban');
+  });
+
+  it('splits a comma-separated faction line into one chip per faction', async () => {
+    mockFetchOnce({ items: [{ ...items[0], slug: 'rat-ogre', name: 'Rat Ogre', faction: 'Beasts, Skaven' }], booksExplicitlyEmpty: false });
+    renderWithProviders(<BestiaryList />);
+    await screen.findByRole('link', { name: 'Rat Ogre' });
+
+    expect(screen.getByRole('button', { name: /Faction: Beasts/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Faction: Skaven/ })).toBeInTheDocument();
+  });
+
   it('shows "no books selected" instead of "No stat blocks match." when every book is deselected', async () => {
     mockFetchOnce({ items: [], booksExplicitlyEmpty: true });
     renderWithProviders(<BestiaryList />);
