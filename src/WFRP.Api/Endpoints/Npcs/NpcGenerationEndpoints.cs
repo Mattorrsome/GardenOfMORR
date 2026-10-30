@@ -116,7 +116,16 @@ public sealed record NpcGenerateRequest(
     /// <summary>An explicit bloodline slug -- an override, never a roll, the same shape as
     /// <see cref="Race"/>. Marks characteristics/wounds &amp; fate/Blood Gifts stale when it
     /// actually changes an existing rolled bloodline.</summary>
-    string? VampireType = null);
+    string? VampireType = null,
+    /// <summary>Hand-picked final values (any subset of "WS".."Fel") -- an override, never a roll,
+    /// each within its <c>/api/npcs/options</c> range.</summary>
+    IReadOnlyDictionary<string, int>? Characteristics = null,
+    int? Wounds = null,
+    int? Fate = null,
+    /// <summary>Talent slugs: exactly the race's random-talent count, distinct, all from Table 2-4.</summary>
+    IReadOnlyList<string>? RandomTalents = null,
+    /// <summary>Replaces any existing Free Advance key (the roll only fills an empty one).</summary>
+    string? FreeAdvanceKey = null);
 
 /// <summary>
 /// <c>POST /api/npcs/generate</c> (CAP-5): the nine WFRPCore generation steps wired to real data.
@@ -265,23 +274,65 @@ public static class NpcGenerationEndpoints
                     $"Vampire bloodline changed from {previousBloodline} to {draft.Vampire.Type} on NDM:7-1.");
             }
 
-            // ---- 3. Characteristics ----------------------------------------------------------
-            if (raceEnum is not null && steps.Contains("characteristics"))
+            // Hand picks are validated against exactly what the dice could have produced -- one
+            // source of truth (NpcStepOptions), loaded only when the request carries a pick.
+            NpcStepOptionsDto? options = null;
+            if (request.Characteristics is not null || request.Wounds is not null || request.Fate is not null
+                || request.RandomTalents is not null || request.FreeAdvanceKey is not null)
             {
-                RaceCharacteristicsProfile profile;
-                int attacks, magic;
-                if (isVampire && draft.Vampire is { } vampireForProfile)
+                // A career change in this same call (step 7) has to be in place before the Free
+                // Advance pick is checked against its scheme.
+                var careerForOptions = request.CareerSlug ?? draft.CareerSlug;
+                var (loaded, optionsError) = await NpcStepOptions.LoadAsync(
+                    db, draft.Race, isVampire ? draft.Vampire?.Type : null, careerForOptions, ct);
+                if (optionsError is not null)
                 {
-                    profile = NpcGenerationContent.VampireProfileFor(vampireForProfile.Type);
-                    (attacks, magic) = NpcGenerationContent.VampireSecondaryFor(vampireForProfile.Type);
-                }
-                else
-                {
-                    profile = NpcGenerationContent.ProfileFor(raceEnum.Value);
-                    attacks = CharacteristicGeneration.Attacks;
-                    magic = CharacteristicGeneration.Magic;
+                    return TypedResults.BadRequest(optionsError);
                 }
 
+                options = loaded;
+            }
+
+            // ---- 3. Characteristics ----------------------------------------------------------
+            if (request.Characteristics is not null)
+            {
+                if (options!.Characteristics is null)
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope("invalid_characteristic", "Pick a race first.", "characteristics"));
+                }
+
+                var (profile, attacks, magic) = ProfileAndSecondaries(raceEnum!.Value, isVampire ? draft.Vampire : null);
+                var characteristics = draft.Characteristics;
+                var rolls = new Dictionary<string, int>(draft.CharacteristicRolls);
+                foreach (var (key, value) in request.Characteristics)
+                {
+                    if (!options.Characteristics.TryGetValue(key, out var range) || value < range.Min || value > range.Max
+                        || !Enum.TryParse<Characteristic>(key, out var characteristic))
+                    {
+                        return TypedResults.BadRequest(new ErrorEnvelope(
+                            "invalid_characteristic",
+                            range is null ? $"'{key}' is not a Main Profile characteristic." : $"{key} must be {range.Min}–{range.Max}.",
+                            "characteristics"));
+                    }
+
+                    characteristics = SetCharacteristic(characteristics, characteristic, value);
+                    rolls[key] = value - profile.MainProfileBases[characteristic];
+                }
+
+                characteristics = characteristics with
+                {
+                    SB = characteristics.S is { } s ? Characteristics.StrengthBonus(s) : null,
+                    TB = characteristics.T is { } t ? Characteristics.ToughnessBonus(t) : null,
+                    A = characteristics.A ?? attacks,
+                    Mag = characteristics.Mag ?? magic,
+                    IP = characteristics.IP ?? CharacteristicGeneration.InsanityPoints,
+                    M = characteristics.M ?? profile.Movement,
+                };
+                draft = ClearStale(draft with { Characteristics = characteristics, CharacteristicRolls = rolls }, "characteristics");
+            }
+            else if (raceEnum is not null && steps.Contains("characteristics"))
+            {
+                var (profile, attacks, magic) = ProfileAndSecondaries(raceEnum.Value, isVampire ? draft.Vampire : null);
                 var rolled = CharacteristicGeneration.RollMainProfile(profile, dice);
                 var characteristics = draft.Characteristics with
                 {
@@ -305,7 +356,34 @@ public static class NpcGenerationEndpoints
             }
 
             // ---- 4. Wounds & Fate -------------------------------------------------------------
-            if (raceEnum is not null && steps.Contains("woundsFate"))
+            if (request.Wounds is not null || request.Fate is not null)
+            {
+                if (request.Wounds is { } pickedWounds && (options!.Wounds is null || !options.Wounds.Contains(pickedWounds)))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope("invalid_wounds",
+                        options!.Wounds is null ? "Pick a race first." : $"{pickedWounds} is not a Wounds result on this race's table.", "wounds"));
+                }
+
+                if (request.Fate is { } pickedFate && (options!.Fate is null || !options.Fate.Contains(pickedFate)))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope("invalid_fate",
+                        options!.Fate is null ? "Pick a race first." : $"{pickedFate} is not a Fate Points result on this race's table.", "fate"));
+                }
+
+                draft = draft with
+                {
+                    Characteristics = draft.Characteristics with
+                    {
+                        W = request.Wounds ?? draft.Characteristics.W,
+                        FP = request.Fate ?? draft.Characteristics.FP,
+                    },
+                };
+                if (draft.Characteristics is { W: not null, FP: not null })
+                {
+                    draft = ClearStale(draft, "woundsFate");
+                }
+            }
+            else if (raceEnum is not null && steps.Contains("woundsFate"))
             {
                 if (isVampire && draft.Vampire is { } vampireForWounds)
                 {
@@ -349,7 +427,23 @@ public static class NpcGenerationEndpoints
             }
 
             // ---- 5. Random talents --------------------------------------------------------
-            if (raceEnum is not null && steps.Contains("randomTalents"))
+            if (request.RandomTalents is not null)
+            {
+                var legal = options!.RandomTalents.Select(t => t.Slug).ToHashSet();
+                if (draft.Race is null || request.RandomTalents.Count != options.RandomTalentCount
+                    || request.RandomTalents.Distinct().Count() != request.RandomTalents.Count
+                    || !request.RandomTalents.All(legal.Contains))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope("invalid_random_talents",
+                        draft.Race is null
+                            ? "Pick a race first."
+                            : $"Pick {options.RandomTalentCount} different talents from this race's Table 2-4.",
+                        "randomTalents"));
+                }
+
+                draft = ClearStale(draft with { RandomTalents = [.. request.RandomTalents] }, "randomTalents");
+            }
+            else if (raceEnum is not null && steps.Contains("randomTalents"))
             {
                 var count = RaceFacts.RandomTalentCount(raceEnum.Value);
                 var entries = count > 0 ? await ProjectTableAsync(db, "WFRPCore:2-4", draft.Race!, ct) : [];
@@ -553,7 +647,21 @@ public static class NpcGenerationEndpoints
             // explicit step request refuses on failure; a `RandomiseAll` batch degrades instead of
             // discarding every other step it already rolled over one career's tight scheme.
             var explicitFreeAdvanceRoll = !request.RandomiseAll && (request.Steps?.Contains("freeAdvance") ?? false);
-            if (draft.CareerSlug is not null && draft.FreeAdvanceKey is null
+            if (request.FreeAdvanceKey is not null)
+            {
+                if (draft.CareerSlug is null || !options!.FreeAdvanceKeys.Contains(request.FreeAdvanceKey))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope("invalid_free_advance",
+                        draft.CareerSlug is null
+                            ? "Pick a career first."
+                            : $"{request.FreeAdvanceKey} has no Free Advance headroom in {draft.CareerSlug}'s advance scheme.",
+                        "freeAdvanceKey"));
+                }
+
+                // The advance-count block below re-merges `Advances` from this key.
+                draft = draft with { FreeAdvanceKey = request.FreeAdvanceKey };
+            }
+            else if (draft.CareerSlug is not null && draft.FreeAdvanceKey is null
                 && (steps.Contains("freeAdvance") || request.RandomiseAll))
             {
                 var scheme = await BuildCareerSchemeAsync(db, draft.CareerSlug, ct);
@@ -812,6 +920,20 @@ public static class NpcGenerationEndpoints
         }
 
         return null;
+    }
+
+    /// <summary>The Main Profile bases and fixed A/Mag a characteristics roll (or pick) uses --
+    /// the bloodline's NDM Table 7-2 column for a vampire, Table 2-1 otherwise.</summary>
+    private static (RaceCharacteristicsProfile Profile, int Attacks, int Magic) ProfileAndSecondaries(
+        Race race, NpcVampireDto? vampire)
+    {
+        if (vampire is null)
+        {
+            return (NpcGenerationContent.ProfileFor(race), CharacteristicGeneration.Attacks, CharacteristicGeneration.Magic);
+        }
+
+        var (attacks, magic) = NpcGenerationContent.VampireSecondaryFor(vampire.Type);
+        return (NpcGenerationContent.VampireProfileFor(vampire.Type), attacks, magic);
     }
 
     // ---- Shallya's Mercy --------------------------------------------------------------------

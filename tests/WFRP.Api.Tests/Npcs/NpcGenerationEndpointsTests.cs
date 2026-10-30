@@ -455,6 +455,195 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         vampire = new { type = bloodline, bloodGifts = Array.Empty<string>() },
     };
 
+    // ---- Explicit picks (NPC step overrides): validated against /api/npcs/options -----------
+
+    private static async Task<JsonElement> OptionsAsync(HttpClient client, string query)
+    {
+        var response = await client.GetAsync($"/api/npcs/options?{query}");
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static async Task<string?> ErrorCodeAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return error.GetProperty("code").GetString();
+    }
+
+    [Fact]
+    public async Task OverridingCharacteristics_SetsValuesAndRolls()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-chars");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            race = "human",
+            characteristics = new Dictionary<string, int> { ["WS"] = 40, ["S"] = 22 },
+        });
+
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var characteristics = draft.GetProperty("characteristics");
+        Assert.Equal(40, characteristics.GetProperty("ws").GetInt32());
+        Assert.Equal(22, characteristics.GetProperty("s").GetInt32());
+        Assert.Equal(2, characteristics.GetProperty("sb").GetInt32());
+        Assert.Equal(20, draft.GetProperty("characteristicRolls").GetProperty("WS").GetInt32());
+    }
+
+    [Fact]
+    public async Task OverridingCharacteristic_OutOfRange_Returns400()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-chars-range");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            race = "human",
+            characteristics = new Dictionary<string, int> { ["WS"] = 41 },
+        });
+
+        Assert.Equal("invalid_characteristic", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task OverridingCharacteristics_WithoutRace_Returns400()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-chars-norace");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            characteristics = new Dictionary<string, int> { ["WS"] = 30 },
+        });
+
+        Assert.Equal("invalid_characteristic", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task OverridingWoundsAndFate_FromTable_Applies()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-wounds");
+        var options = await OptionsAsync(client, "race=human");
+        var wounds = options.GetProperty("wounds")[0].GetInt32();
+        var fate = options.GetProperty("fate")[0].GetInt32();
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", wounds, fate });
+
+        response.EnsureSuccessStatusCode();
+        var characteristics = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("characteristics");
+        Assert.Equal(wounds, characteristics.GetProperty("w").GetInt32());
+        Assert.Equal(fate, characteristics.GetProperty("fp").GetInt32());
+    }
+
+    [Fact]
+    public async Task OverridingWounds_NotOnTable_Returns400()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-wounds-bad");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", wounds = 99 });
+
+        Assert.Equal("invalid_wounds", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task OverridingRandomTalents_HumanPicksTwoDistinct_Applies()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-talents");
+        var options = await OptionsAsync(client, "race=human");
+        var picks = options.GetProperty("randomTalents").EnumerateArray()
+            .Take(2).Select(o => o.GetProperty("slug").GetString()!).ToArray();
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", randomTalents = picks });
+
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(picks, draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString()!).ToArray());
+    }
+
+    [Fact]
+    public async Task OverridingRandomTalents_Duplicate_Returns400()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-talents-dup");
+        var options = await OptionsAsync(client, "race=human");
+        var slug = options.GetProperty("randomTalents")[0].GetProperty("slug").GetString()!;
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", randomTalents = new[] { slug, slug } });
+
+        Assert.Equal("invalid_random_talents", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task OverridingRandomTalents_WrongCount_Returns400()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-talents-count");
+        var options = await OptionsAsync(client, "race=human");
+        var slug = options.GetProperty("randomTalents")[0].GetProperty("slug").GetString()!;
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", randomTalents = new[] { slug } });
+
+        Assert.Equal("invalid_random_talents", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task OverridingFreeAdvance_ReplacesExistingKey()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-free-advance");
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { careerSlug = "outlaw", steps = new[] { "freeAdvance" } });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var rolledKey = draft.GetProperty("freeAdvanceKey").GetString();
+        var legal = (await OptionsAsync(client, "careerSlug=outlaw")).GetProperty("freeAdvanceKeys")
+            .EnumerateArray().Select(k => k.GetString()!).ToList();
+        var other = legal.First(k => k != rolledKey);
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            freeAdvanceKey = other,
+        });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(other, updated.GetProperty("freeAdvanceKey").GetString());
+        Assert.False(updated.GetProperty("advances").TryGetProperty(rolledKey!, out _));
+
+        string[] allKeys = ["WS", "BS", "S", "T", "Ag", "Int", "WP", "Fel", "A", "W", "Mag"];
+        var unlisted = allKeys.First(k => !legal.Contains(k));
+        var refused = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            freeAdvanceKey = unlisted,
+        });
+        Assert.Equal("invalid_free_advance", await ErrorCodeAsync(refused));
+    }
+
+    [Fact]
+    public async Task OverridingCharacteristics_ClearsStaleFlag()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-chars-stale");
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", steps = new[] { "characteristics" } });
+        seed.EnsureSuccessStatusCode();
+        var asDwarf = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>((await seed.Content.ReadFromJsonAsync<JsonElement>()).GetRawText()),
+            race = "dwarf",
+        });
+        asDwarf.EnsureSuccessStatusCode();
+        var staleDraft = await asDwarf.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("characteristics", staleDraft.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
+        var dwarfMins = (await OptionsAsync(client, "race=dwarf")).GetProperty("characteristics").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.GetProperty("min").GetInt32());
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(staleDraft.GetRawText()),
+            characteristics = dwarfMins,
+        });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.DoesNotContain("characteristics", updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
+    }
+
     [Fact]
     public async Task Career_UnknownSlug_Returns400()
     {
