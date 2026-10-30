@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { NpcChoiceGroup } from '../../lib/schemas';
 
 export interface StepRowProps {
@@ -14,20 +14,39 @@ export interface StepRowProps {
   onRoll?: () => void;
   rollDisabled?: boolean;
   stale?: { reason: string; onRestore?: () => void; restoreLabel?: string };
+  /** Hand-pick controls (EXPERIENCE.md "Override") -- shown in a disclosure, closed by default. */
+  picker?: ReactNode;
   children?: ReactNode;
 }
 
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,
  * the stale banner, and a slot for a nested choice-group picker. Shared by all nine steps. */
-export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, children }: StepRowProps) {
+export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, picker, children }: StepRowProps) {
+  const [picking, setPicking] = useState(false);
+  const panelId = useId();
+
   return (
     <div className="border-b border-parchment-shade px-2 py-2 odd:bg-parchment even:bg-parchment-mid">
-      <div className="grid grid-cols-[20px_1fr_auto_44px] items-baseline gap-2 text-[length:var(--fs-ui)]">
+      <div className="grid grid-cols-[20px_1fr_auto_auto_44px] items-baseline gap-2 text-[length:var(--fs-ui)]">
         <span className="text-[length:var(--fs-micro)] text-ink-faint" aria-hidden="true">
           {number}
         </span>
         <span className="[font-variant-caps:all-small-caps]">{label}</span>
         <span className={isResolved ? 'text-ink' : 'text-blood'}>{value}</span>
+        {picker ? (
+          <button
+            type="button"
+            onClick={() => setPicking((open) => !open)}
+            aria-expanded={picking}
+            aria-controls={panelId}
+            aria-label={`Pick ${label}`}
+            className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+          >
+            Pick
+          </button>
+        ) : (
+          <span />
+        )}
         {onRoll ? (
           <button
             type="button"
@@ -54,6 +73,13 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             </button>
           ) : null}
         </p>
+      ) : null}
+
+      {/* Panel always present so aria-controls never points at a missing id (Disclosure.tsx idiom). */}
+      {picker ? (
+        <div id={panelId} hidden={!picking} className="mt-2 border-l-2 border-terracotta bg-parchment-light px-2 py-2 text-[length:var(--fs-small)]">
+          {picking ? picker : null}
+        </div>
       ) : null}
 
       {children}

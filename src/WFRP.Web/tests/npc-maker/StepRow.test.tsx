@@ -1,6 +1,30 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { StepRow } from '../../src/features/npc-maker/StepRow';
+
+describe('StepRow — Pick disclosure', () => {
+  it('renders a closed Pick button that opens the picker panel', async () => {
+    const user = userEvent.setup();
+    render(<StepRow number={1} label="Sex" value="" isResolved={false} onRoll={vi.fn()} picker={<p>the picker</p>} />);
+
+    const pick = screen.getByRole('button', { name: 'Pick Sex' });
+    expect(pick).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('the picker')).not.toBeInTheDocument();
+
+    await user.click(pick);
+
+    expect(pick).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('the picker')).toBeInTheDocument();
+    expect(document.getElementById(pick.getAttribute('aria-controls')!)).toContainElement(screen.getByText('the picker'));
+  });
+
+  it('renders no Pick button without a picker', () => {
+    render(<StepRow number={1} label="Sex" value="" isResolved={false} onRoll={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: /^Pick/ })).not.toBeInTheDocument();
+  });
+});
 
 describe('StepRow — stale banner', () => {
   it('renders the stale reason and a restore-roll link when a step is flagged stale', () => {

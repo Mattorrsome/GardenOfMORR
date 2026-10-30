@@ -305,6 +305,25 @@ export const npcVampireSchema = z.object({
 });
 export type NpcVampire = z.infer<typeof npcVampireSchema>;
 
+const npcOptionSchema = z.object({ slug: z.string(), name: z.string() });
+export type NpcOption = z.infer<typeof npcOptionSchema>;
+
+/** `GET /api/npcs/options` -- each NPC Maker step's legal hand-pick values for the draft's race /
+ * bloodline / career. Race-bound steps are null until a race is set. */
+export const npcStepOptionsSchema = z.object({
+  sexes: z.array(z.string()),
+  races: z.array(z.string()),
+  characteristics: z.record(z.string(), z.object({ min: z.number(), max: z.number() })).nullable(),
+  wounds: z.array(z.number()).nullable(),
+  fate: z.array(z.number()).nullable(),
+  randomTalentCount: z.number(),
+  randomTalents: z.array(npcOptionSchema),
+  startingCareers: z.array(npcOptionSchema),
+  otherCareers: z.array(npcOptionSchema),
+  freeAdvanceKeys: z.array(z.string()),
+});
+export type NpcStepOptions = z.infer<typeof npcStepOptionsSchema>;
+
 /** `CharacterResponseDto` -- the saved-document envelope `/api/characters/{id}` returns.
  * `document` is deliberately untyped (`Record<string, unknown>`): it is whatever `schemaVersion`
  * it carries (migrated up to v2 on read, §2.3), and the NPC maker only ever reads a handful of

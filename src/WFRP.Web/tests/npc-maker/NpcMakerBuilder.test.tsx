@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
 import { EMPTY_NPC_DRAFT } from '../../src/features/npc-maker/npcDraftAdapter';
@@ -127,6 +128,102 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     );
     // Never a second, brand-new character forked off the one being edited.
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/characters')).toBe(false);
+  });
+});
+
+const OPTIONS = {
+  sexes: ['female', 'male'],
+  races: ['human', 'halfling', 'dwarf', 'wood-elf'],
+  characteristics: null,
+  wounds: null,
+  fate: null,
+  randomTalentCount: 0,
+  randomTalents: [],
+  startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }],
+  otherCareers: [{ slug: 'outlaw-chief', name: 'Outlaw Chief' }],
+  freeAdvanceKeys: [],
+};
+
+/** Like `stubFetch`, but records each POST body to `/api/npcs/generate` so a test can assert what
+ * the picker actually sent. */
+function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT): Record<string, unknown>[] {
+  const bodies: Record<string, unknown>[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+      if (url.includes('/api/settings/books')) return ok([]);
+      if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+      if (url.includes('/api/npcs/options')) return ok(OPTIONS);
+      if (url.includes('/api/npcs/generate')) {
+        bodies.push(JSON.parse(init!.body as string) as Record<string, unknown>);
+        return ok(draftResponse);
+      }
+      throw new Error(`Unhandled fetch in test: ${url}`);
+    }),
+  );
+  return bodies;
+}
+
+describe('NpcMakerBuilder -- picking a step by hand', () => {
+  it('Pick Race → Dwarf posts race: "dwarf"', async () => {
+    const bodies = stubPickerFetch();
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Race' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Race' }), 'Dwarf');
+
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ race: 'dwarf' }));
+  });
+
+  it('Pick Starting career groups starting and other careers and posts careerSlug', async () => {
+    const bodies = stubPickerFetch();
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, {
+      route: '/npcs/new',
+      path: '/npcs/new',
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Starting career' }));
+    const select = await screen.findByRole('combobox', { name: 'Starting career' });
+    expect(within(select).getByRole('group', { name: 'Starting careers' })).toBeInTheDocument();
+    expect(within(select).getByRole('group', { name: 'Other careers' })).toBeInTheDocument();
+
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
+
+    await user.selectOptions(select, 'Outlaw Chief');
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ careerSlug: 'outlaw-chief' }));
+  });
+
+  it('an overridden career offers Restore roll, which posts the rolled slug', async () => {
+    const bodies = stubPickerFetch();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NpcMakerBuilder
+        initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human', careerSlug: 'outlaw-chief', careerName: 'Outlaw Chief', rolledCareerSlug: 'outlaw' }}
+      />,
+      { route: '/npcs/new', path: '/npcs/new' },
+    );
+
+    expect(await screen.findByText(/Overridden — rolled Outlaw on Table 2-5: Starting Career\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Restore roll' }));
+
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ careerSlug: 'outlaw' }));
+  });
+
+  it('Free Advance with no headroom says so instead of an empty select', async () => {
+    stubPickerFetch();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw' }} />,
+      { route: '/npcs/new', path: '/npcs/new' },
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Free Advance' }));
+
+    expect(await screen.findByText("No characteristic in this career's scheme can take a Free Advance.")).toBeInTheDocument();
   });
 });
 

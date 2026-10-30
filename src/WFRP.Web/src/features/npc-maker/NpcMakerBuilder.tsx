@@ -1,14 +1,57 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
-import { bookSettingSchema, characterResponseSchema, npcDraftSchema, type NpcDraft } from '../../lib/schemas';
+import { bookSettingSchema, characterResponseSchema, npcDraftSchema, npcStepOptionsSchema, type NpcDraft } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { EMPTY_NPC_DRAFT, fromCharacterDocument, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { ChoiceGroupPicker, StepRow } from './StepRow';
+
+const RACE_LABELS: Record<string, string> = { human: 'Human', halfling: 'Halfling', dwarf: 'Dwarf', 'wood-elf': 'Wood Elf' };
+
+/** One labelled `<select>` inside a step's Pick panel; posts on change. */
+function PickSelect({
+  label,
+  value,
+  onPick,
+  children,
+}: {
+  label: string;
+  value: string | number | null;
+  onPick: (value: string) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-h-11 items-center gap-2">
+      <label htmlFor={id} className="[font-variant-caps:all-small-caps]">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value ?? ''}
+        onChange={(e) => onPick(e.target.value)}
+        className="min-h-11 border border-woodcut bg-parchment-light px-2 text-ink"
+      >
+        <option value="" disabled>
+          Choose…
+        </option>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function optionsUrl(draft: NpcDraft): string {
+  const params = new URLSearchParams();
+  if (draft.race) params.set('race', draft.race);
+  if (draft.vampire?.type) params.set('vampireType', draft.vampire.type);
+  if (draft.careerSlug) params.set('careerSlug', draft.careerSlug);
+  return `/api/npcs/options?${params}`;
+}
 
 function formatCharacteristics(draft: NpcDraft): string {
   const c = draft.characteristics;
@@ -66,6 +109,14 @@ export function NpcMakerBuilder({
     staleTime: 0,
   });
 
+  // Each step's legal hand-pick values -- immutable rules data per race/bloodline/career.
+  const optionsQuery = useQuery({
+    queryKey: ['npc-options', draft.race, draft.vampire?.type, draft.careerSlug],
+    queryFn: () => apiGet(optionsUrl(draft), npcStepOptionsSchema),
+    staleTime: Infinity,
+  });
+  const options = optionsQuery.data;
+
   const generate = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiPost('/api/npcs/generate', { draft, ...body }, npcDraftSchema),
     onSuccess: setDraft,
@@ -102,6 +153,9 @@ export function NpcMakerBuilder({
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
+  const careerName = (slug: string) =>
+    [...(options?.startingCareers ?? []), ...(options?.otherCareers ?? [])].find((c) => c.slug === slug)?.name ?? slug;
+  const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
 
   return (
     <section aria-label="NPC Maker">
@@ -190,6 +244,17 @@ export function NpcMakerBuilder({
               value={draft.sex ?? ''}
               isResolved={draft.sex !== null}
               onRoll={() => generate.mutate({ steps: ['sex'] })}
+              picker={
+                options ? (
+                  <PickSelect label="Sex" value={draft.sex} onPick={(sex) => generate.mutate({ sex })}>
+                    {options.sexes.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </PickSelect>
+                ) : undefined
+              }
             />
             <StepRow
               number={2}
@@ -197,6 +262,17 @@ export function NpcMakerBuilder({
               value={draft.race ?? ''}
               isResolved={draft.race !== null}
               onRoll={() => generate.mutate({ steps: ['race'] })}
+              picker={
+                options ? (
+                  <PickSelect label="Race" value={draft.race} onPick={(race) => generate.mutate({ race })}>
+                    {options.races.map((r) => (
+                      <option key={r} value={r}>
+                        {RACE_LABELS[r] ?? r}
+                      </option>
+                    ))}
+                  </PickSelect>
+                ) : undefined
+              }
             />
             <StepRow
               number={3}
@@ -215,6 +291,26 @@ export function NpcMakerBuilder({
               onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
               rollDisabled={!draft.race}
               stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
+              picker={
+                options?.wounds && options.fate ? (
+                  <div className="flex flex-wrap gap-4">
+                    <PickSelect label="Wounds" value={draft.characteristics.w} onPick={(w) => generate.mutate({ wounds: Number(w) })}>
+                      {options.wounds.map((w) => (
+                        <option key={w} value={w}>
+                          {w}
+                        </option>
+                      ))}
+                    </PickSelect>
+                    <PickSelect label="Fate" value={draft.characteristics.fp} onPick={(fp) => generate.mutate({ fate: Number(fp) })}>
+                      {options.fate.map((fp) => (
+                        <option key={fp} value={fp}>
+                          {fp}
+                        </option>
+                      ))}
+                    </PickSelect>
+                  </div>
+                ) : undefined
+              }
             />
             <StepRow
               number={5}
@@ -241,7 +337,35 @@ export function NpcMakerBuilder({
               stale={
                 draft.staleSteps.includes('career')
                   ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
-                  : undefined
+                  : careerOverridden
+                    ? {
+                        reason: `Overridden — rolled ${careerName(draft.rolledCareerSlug!)} on Table 2-5: Starting Career.`,
+                        onRestore: () => generate.mutate({ careerSlug: draft.rolledCareerSlug }),
+                        restoreLabel: 'Restore roll',
+                      }
+                    : undefined
+              }
+              picker={
+                options ? (
+                  <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => generate.mutate({ careerSlug })}>
+                    {options.startingCareers.length > 0 ? (
+                      <optgroup label="Starting careers">
+                        {options.startingCareers.map((c) => (
+                          <option key={c.slug} value={c.slug}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                    <optgroup label="Other careers">
+                      {options.otherCareers.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </PickSelect>
+                ) : undefined
               }
             />
             <StepRow
@@ -266,6 +390,21 @@ export function NpcMakerBuilder({
               isResolved={draft.freeAdvanceKey !== null}
               onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
               rollDisabled={!draft.careerSlug}
+              picker={
+                options && draft.careerSlug ? (
+                  options.freeAdvanceKeys.length > 0 ? (
+                    <PickSelect label="Free Advance" value={draft.freeAdvanceKey} onPick={(freeAdvanceKey) => generate.mutate({ freeAdvanceKey })}>
+                      {options.freeAdvanceKeys.map((k) => (
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
+                      ))}
+                    </PickSelect>
+                  ) : (
+                    <p>No characteristic in this career&apos;s scheme can take a Free Advance.</p>
+                  )
+                ) : undefined
+              }
             />
           </div>
 
