@@ -328,7 +328,13 @@ public static class NpcGenerationEndpoints
                     IP = characteristics.IP ?? CharacteristicGeneration.InsanityPoints,
                     M = characteristics.M ?? profile.Movement,
                 };
-                draft = ClearStale(draft with { Characteristics = characteristics, CharacteristicRolls = rolls }, "characteristics");
+                draft = draft with { Characteristics = characteristics, CharacteristicRolls = rolls };
+                // A partial pick leaves the step stale while any other value is outside this race's range.
+                if (options.Characteristics.All(kv => Enum.TryParse<Characteristic>(kv.Key, out var c)
+                        && GetCharacteristic(characteristics, c) is { } v && v >= kv.Value.Min && v <= kv.Value.Max))
+                {
+                    draft = ClearStale(draft, "characteristics");
+                }
             }
             else if (raceEnum is not null && steps.Contains("characteristics"))
             {
@@ -378,7 +384,7 @@ public static class NpcGenerationEndpoints
                         FP = request.Fate ?? draft.Characteristics.FP,
                     },
                 };
-                if (draft.Characteristics is { W: not null, FP: not null })
+                if (draft.Characteristics is { W: { } w, FP: { } fp } && options!.Wounds!.Contains(w) && options.Fate!.Contains(fp))
                 {
                     draft = ClearStale(draft, "woundsFate");
                 }

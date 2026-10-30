@@ -644,6 +644,51 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         Assert.DoesNotContain("characteristics", updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
     }
 
+    /// <summary>Human-rolled draft re-raced to Dwarf, with BS forced outside Dwarf's range and FP
+    /// forced off Dwarf's table -- so a partial pick provably leaves an out-of-range value behind.</summary>
+    private static async Task<System.Text.Json.Nodes.JsonNode> StaleDwarfDraftAsync(HttpClient client)
+    {
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", steps = new[] { "characteristics", "woundsFate" } });
+        seed.EnsureSuccessStatusCode();
+        var asDwarf = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>((await seed.Content.ReadFromJsonAsync<JsonElement>()).GetRawText()),
+            race = "dwarf",
+        });
+        asDwarf.EnsureSuccessStatusCode();
+        var draft = System.Text.Json.Nodes.JsonNode.Parse(await asDwarf.Content.ReadAsStringAsync())!;
+        draft["characteristics"]!["bs"] = 99;
+        draft["characteristics"]!["fp"] = 99;
+        return draft;
+    }
+
+    [Fact]
+    public async Task OverridingOneCharacteristic_WhileOthersOutOfRange_KeepsStaleFlag()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-chars-partial");
+        var draft = await StaleDwarfDraftAsync(client);
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { draft, characteristics = new Dictionary<string, int> { ["WS"] = 35 } });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("characteristics", updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
+    public async Task OverridingWoundsOnly_WhileFateOffTable_KeepsStaleFlag()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-pick-wounds-partial");
+        var draft = await StaleDwarfDraftAsync(client);
+        var wounds = (await OptionsAsync(client, "race=dwarf")).GetProperty("wounds")[0].GetInt32();
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { draft, wounds });
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("woundsFate", updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
+    }
+
     [Fact]
     public async Task Career_UnknownSlug_Returns400()
     {
