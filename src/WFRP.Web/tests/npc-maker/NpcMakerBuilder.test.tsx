@@ -146,7 +146,7 @@ const OPTIONS = {
 
 /** Like `stubFetch`, but records each POST body to `/api/npcs/generate` so a test can assert what
  * the picker actually sent. */
-function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT): Record<string, unknown>[] {
+function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT, options: unknown = OPTIONS): Record<string, unknown>[] {
   const bodies: Record<string, unknown>[] = [];
   vi.stubGlobal(
     'fetch',
@@ -154,7 +154,7 @@ function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT): Record<strin
       const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
       if (url.includes('/api/settings/books')) return ok([]);
       if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
-      if (url.includes('/api/npcs/options')) return ok(OPTIONS);
+      if (url.includes('/api/npcs/options')) return ok(options);
       if (url.includes('/api/npcs/generate')) {
         bodies.push(JSON.parse(init!.body as string) as Record<string, unknown>);
         return ok(draftResponse);
@@ -224,6 +224,64 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
     await user.click(await screen.findByRole('button', { name: 'Pick Free Advance' }));
 
     expect(await screen.findByText("No characteristic in this career's scheme can take a Free Advance.")).toBeInTheDocument();
+  });
+});
+
+const HUMAN_OPTIONS = {
+  ...OPTIONS,
+  characteristics: Object.fromEntries(['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel'].map((k) => [k, { min: 22, max: 40 }])),
+  wounds: [10, 11, 12, 13],
+  fate: [1, 2, 3],
+  randomTalentCount: 2,
+  randomTalents: [
+    { slug: 'acute-hearing', name: 'Acute Hearing' },
+    { slug: 'ambidextrous', name: 'Ambidextrous' },
+    { slug: 'coolheaded', name: 'Coolheaded' },
+  ],
+};
+
+describe('NpcMakerBuilder -- characteristics and random-talent pickers', () => {
+  const human = { ...EMPTY_NPC_DRAFT, race: 'human' };
+
+  it('typing WS 35 and pressing Apply posts only that characteristic', async () => {
+    const bodies = stubPickerFetch(human, HUMAN_OPTIONS);
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={human} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Characteristics' }));
+    const ws = await screen.findByRole('spinbutton', { name: 'WS' });
+    expect(ws).toHaveAttribute('min', '22');
+    expect(ws).toHaveAttribute('max', '40');
+
+    await user.type(ws, '35');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => expect(bodies.at(-1)?.characteristics).toEqual({ WS: 35 }));
+  });
+
+  it('Human picks two talents; the first pick is absent from the second select', async () => {
+    const bodies = stubPickerFetch(human, HUMAN_OPTIONS);
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={human} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Random talents' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Talent 1' }), 'Ambidextrous');
+    const second = screen.getByRole('combobox', { name: 'Talent 2' });
+    expect(within(second).queryByRole('option', { name: 'Ambidextrous' })).not.toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+
+    await user.selectOptions(second, 'Coolheaded');
+
+    await waitFor(() => expect(bodies.at(-1)?.randomTalents).toEqual(['ambidextrous', 'coolheaded']));
+  });
+
+  it('a race with no random talents shows no Pick button on that row', async () => {
+    const dwarf = { ...EMPTY_NPC_DRAFT, race: 'dwarf' };
+    stubPickerFetch(dwarf, { ...HUMAN_OPTIONS, randomTalentCount: 0, randomTalents: [] });
+    renderWithProviders(<NpcMakerBuilder initialDraft={dwarf} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await screen.findByRole('button', { name: 'Pick Characteristics' });
+    expect(screen.queryByRole('button', { name: 'Pick Random talents' })).not.toBeInTheDocument();
   });
 });
 

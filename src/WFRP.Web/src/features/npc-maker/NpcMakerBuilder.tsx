@@ -45,6 +45,106 @@ function PickSelect({
   );
 }
 
+/** Eight number inputs (WS … Fel) bounded by the options' ranges; Apply posts only the filled keys
+ * that differ from the draft. Uncontrolled and keyed on the draft value, so typing never loses
+ * focus and a fresh server value replaces a stale typed one. A current value outside a new race's
+ * range is shown as-is (the row is flagged stale), never clamped. */
+function CharacteristicsPicker({
+  ranges,
+  current,
+  onApply,
+}: {
+  ranges: Record<string, { min: number; max: number }>;
+  current: NpcDraft['characteristics'];
+  onApply: (picks: Record<string, number>) => void;
+}) {
+  const idPrefix = useId();
+  const valueOf = (key: string) => current[key.toLowerCase() as keyof NpcDraft['characteristics']];
+  return (
+    <form
+      // The server is the validator (invalid_characteristic → "Couldn't roll" alert); native
+      // validation would also block Apply on a stale, untouched out-of-range value.
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        const picks: Record<string, number> = {};
+        for (const key of Object.keys(ranges)) {
+          const raw = String(form.get(key) ?? '').trim();
+          if (raw !== '' && Number(raw) !== valueOf(key)) picks[key] = Number(raw);
+        }
+        if (Object.keys(picks).length > 0) onApply(picks);
+      }}
+      className="flex flex-wrap items-end gap-3"
+    >
+      {Object.entries(ranges).map(([key, { min, max }]) => (
+        <div key={key} className="flex flex-col">
+          <label htmlFor={`${idPrefix}-${key}`} className="[font-variant-caps:all-small-caps]">
+            {key}
+          </label>
+          <input
+            key={valueOf(key) ?? 'empty'}
+            id={`${idPrefix}-${key}`}
+            name={key}
+            type="number"
+            min={min}
+            max={max}
+            defaultValue={valueOf(key) ?? ''}
+            aria-describedby={`${idPrefix}-${key}-range`}
+            className="min-h-11 w-16 border border-woodcut bg-parchment-light px-1 text-center text-ink"
+          />
+          <span id={`${idPrefix}-${key}-range`} className="text-ink-muted">
+            {min}–{max}
+          </span>
+        </div>
+      ))}
+      <button type="submit" className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink">
+        Apply
+      </button>
+    </form>
+  );
+}
+
+/** One select per random talent the race gets; each excludes the others' picks (no duplicates),
+ * and the set posts once every select has a value. */
+function RandomTalentsPicker({
+  count,
+  talents,
+  current,
+  onPick,
+}: {
+  count: number;
+  talents: { slug: string; name: string }[];
+  current: string[];
+  onPick: (slugs: string[]) => void;
+}) {
+  const [picks, setPicks] = useState<(string | null)[]>(() => Array.from({ length: count }, (_, i) => current[i] ?? null));
+  return (
+    <div className="flex flex-wrap gap-4">
+      {picks.map((pick, i) => (
+        <PickSelect
+          key={i}
+          label={`Talent ${i + 1}`}
+          value={pick}
+          onPick={(slug) => {
+            const next = picks.map((p, j) => (j === i ? slug : p));
+            setPicks(next);
+            if (next.every((p) => p !== null)) onPick(next as string[]);
+          }}
+        >
+          {talents
+            .filter((t) => t.slug === pick || !picks.includes(t.slug))
+            .map((t) => (
+              <option key={t.slug} value={t.slug}>
+                {t.name}
+              </option>
+            ))}
+        </PickSelect>
+      ))}
+    </div>
+  );
+}
+
 function optionsUrl(draft: NpcDraft): string {
   const params = new URLSearchParams();
   if (draft.race) params.set('race', draft.race);
@@ -282,6 +382,15 @@ export function NpcMakerBuilder({
               onRoll={() => generate.mutate({ steps: ['characteristics'] })}
               rollDisabled={!draft.race}
               stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
+              picker={
+                options?.characteristics ? (
+                  <CharacteristicsPicker
+                    ranges={options.characteristics}
+                    current={draft.characteristics}
+                    onApply={(characteristics) => generate.mutate({ characteristics })}
+                  />
+                ) : undefined
+              }
             />
             <StepRow
               number={4}
@@ -320,6 +429,17 @@ export function NpcMakerBuilder({
               onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
               rollDisabled={!draft.race}
               stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
+              picker={
+                options && options.randomTalentCount > 0 ? (
+                  <RandomTalentsPicker
+                    key={`${draft.race}:${draft.randomTalents.join(',')}`}
+                    count={options.randomTalentCount}
+                    talents={options.randomTalents}
+                    current={draft.randomTalents}
+                    onPick={(randomTalents) => generate.mutate({ randomTalents })}
+                  />
+                ) : undefined
+              }
             />
             <StepRow
               number={6}
