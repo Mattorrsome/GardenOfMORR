@@ -177,6 +177,24 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ race: 'dwarf' }));
   });
 
+  it('keeps the open Race picker mounted and focused while the new race options load', async () => {
+    stubPickerFetch({ ...EMPTY_NPC_DRAFT, race: 'dwarf' });
+    const stubbed = globalThis.fetch as (url: string, init?: RequestInit) => Promise<unknown>;
+    // The new race's options never arrive -- the window in which pickers used to unmount.
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) =>
+      url.includes('/api/npcs/options') && url.includes('race=dwarf') ? new Promise(() => {}) : stubbed(url, init)));
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Race' }));
+    const select = await screen.findByRole('combobox', { name: 'Race' });
+    await user.selectOptions(select, 'Dwarf');
+
+    await waitFor(() => expect(screen.getByText('dwarf')).toBeInTheDocument());
+    expect(select).toBeInTheDocument();
+    expect(select).toHaveFocus();
+  });
+
   it('Pick Starting career groups starting and other careers and posts careerSlug', async () => {
     const bodies = stubPickerFetch();
     const user = userEvent.setup();

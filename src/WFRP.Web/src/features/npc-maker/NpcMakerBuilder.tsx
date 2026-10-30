@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { bookSettingSchema, characterResponseSchema, npcDraftSchema, npcStepOptionsSchema, type NpcDraft } from '../../lib/schemas';
@@ -214,6 +214,8 @@ export function NpcMakerBuilder({
     queryKey: ['npc-options', draft.race, draft.vampire?.type, draft.careerSlug],
     queryFn: () => apiGet(optionsUrl(draft), npcStepOptionsSchema),
     staleTime: Infinity,
+    // Keep the last options while a new race/career's load -- unmounting every picker would drop focus.
+    placeholderData: keepPreviousData,
   });
   const options = optionsQuery.data;
 
