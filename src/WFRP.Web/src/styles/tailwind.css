@@ -79,12 +79,11 @@ body {
 }
 
 /* Title: gold fill, thin blood outline (stroke is painted under the fill, so half shows), and
-   the chapter-title rule with a short blood bar in its centre. */
+   a blood rule beneath. */
 h1 {
-  position: relative;
   margin: 0 0 1.5rem;
   padding-bottom: 0.4rem;
-  border-bottom: 3px solid var(--woodcut);
+  border-bottom: 3px solid var(--blood);
   font-family: var(--font-display);
   font-size: var(--fs-display);
   line-height: var(--lh-display);
@@ -92,18 +91,8 @@ h1 {
   -webkit-text-stroke: 3px var(--blood);
   paint-order: stroke fill;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   text-align: center;
-}
-h1::after {
-  content: '';
-  position: absolute;
-  bottom: -3px;
-  left: 50%;
-  width: 6rem;
-  height: 4px;
-  transform: translateX(-50%);
-  background: linear-gradient(to right, transparent, var(--blood) 20%, var(--blood) 80%, transparent);
 }
 
 h2 {
@@ -134,9 +123,6 @@ h3 {
   h2 {
     color: var(--print-fg);
     -webkit-text-stroke: 0;
-  }
-  h1::after {
-    display: none;
   }
 }
 }

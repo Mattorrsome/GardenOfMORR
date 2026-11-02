@@ -31,7 +31,7 @@ function Home() {
   return (
     <section className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>
-        Garden of Morr
+        The Garden of Morr
       </h1>
       <nav aria-label="Home">
         <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -120,7 +120,7 @@ export function App() {
         <GoShortcuts />
         <SiteHeader />
         <div className="px-2 py-6 sm:px-6 print:p-0">
-          <main className="page-scroll mx-auto min-h-[80vh] max-w-[1500px] px-[7%] pb-[14%] pt-[9%] print:min-h-0 print:p-0">
+          <main className="page-scroll mx-auto min-h-[80vh] max-w-[1500px] px-[7%] pb-[4%] pt-[4%] print:min-h-0 print:p-0">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/npcs/new" element={<NpcMakerStart />} />
