@@ -90,7 +90,7 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     weapon_quality_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "weapon_quality"}
     assert len(weapon_quality_slugs) == 14  # story 5
     weapon_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "weapon"}
-    assert len(weapon_slugs) == 43  # story 5: 38 printed rows (several deferred, DW-17); story 8c: +5 hand-authored (Choppa, Warplock Jezzail/Pistol, Wight Blade, Horn)
+    assert len(weapon_slugs) == 60  # story 5: 38 printed rows (several deferred, DW-17); story 8c: +5 hand-authored (Choppa, Warplock Jezzail/Pistol, Wight Blade, Horn); 2026-11-02: +16 natural weapons, +1 Unarmed
     armour_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "armour"}
     assert len(armour_slugs) == 17  # story 5
     trapping_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "trapping"}
@@ -112,7 +112,7 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
         + len(creature_career_slugs) + len(skill_slugs) + len(talent_slugs) + len(weapon_quality_slugs)
         + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs) + len(lore_slugs) + len(spell_slugs)
         + len(stat_block_slugs) + len(special_rule_slugs) + len(permanent_injury_slugs)
-    ) == 996
+    ) == 1013
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):

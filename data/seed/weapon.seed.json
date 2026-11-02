@@ -13,6 +13,8 @@
       "reload": null,
       "availability": "Average",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "balanced",
         "defensive",
@@ -32,6 +34,8 @@
       "reload": null,
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -47,6 +51,8 @@
       "reload": null,
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "fast",
         "impact",
@@ -66,6 +72,8 @@
       "reload": null,
       "availability": "Scarce",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "tiring"
@@ -84,6 +92,8 @@
       "reload": null,
       "availability": "Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "fast",
         "precise"
@@ -102,6 +112,8 @@
       "reload": null,
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "pummelling"
       ],
@@ -119,6 +131,8 @@
       "reload": null,
       "availability": "Average",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "slow"
@@ -137,6 +151,8 @@
       "reload": null,
       "availability": "Common",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "special"
       ],
@@ -154,6 +170,8 @@
       "reload": null,
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -169,6 +187,8 @@
       "reload": null,
       "availability": "Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "fast",
         "impact",
@@ -188,6 +208,8 @@
       "reload": null,
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "balanced",
         "defensive"
@@ -206,6 +228,8 @@
       "reload": null,
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "tiring"
@@ -224,6 +248,8 @@
       "reload": null,
       "availability": "Plentiful",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "defensive",
         "pummelling"
@@ -242,6 +268,8 @@
       "reload": null,
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "fast"
       ],
@@ -259,6 +287,8 @@
       "reload": null,
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "defensive",
         "special"
@@ -277,6 +307,8 @@
       "reload": null,
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "fast"
       ],
@@ -294,6 +326,8 @@
       "reload": null,
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "balanced",
         "special"
@@ -312,6 +346,8 @@
       "reload": "3 Full / 6 Full",
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "shrapnel",
         "unreliable"
@@ -330,6 +366,8 @@
       "reload": "Half",
       "availability": "Scarce",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "snare"
       ],
@@ -347,6 +385,8 @@
       "reload": "Half",
       "availability": "Common",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -362,6 +402,8 @@
       "reload": "Full",
       "availability": "Average",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -377,6 +419,8 @@
       "reload": "Full",
       "availability": "Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -392,6 +436,8 @@
       "reload": "Half",
       "availability": "Very Rare",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "armour-piercing"
       ],
@@ -409,6 +455,8 @@
       "reload": "2 Full",
       "availability": "Very Rare",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "unreliable"
@@ -427,6 +475,8 @@
       "reload": "2 Full",
       "availability": "Very Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "unreliable"
@@ -445,6 +495,8 @@
       "reload": "Half",
       "availability": "Average",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -460,6 +512,8 @@
       "reload": "Half",
       "availability": "Average",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "armour-piercing"
       ],
@@ -477,6 +531,8 @@
       "reload": "2 Full",
       "availability": "Very Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "unreliable"
@@ -495,6 +551,8 @@
       "reload": "Free",
       "availability": "Very Rare",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "special"
       ],
@@ -512,6 +570,8 @@
       "reload": "Free",
       "availability": "Very Rare",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "experimental",
         "special"
@@ -530,6 +590,8 @@
       "reload": "Free",
       "availability": "Very Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "experimental",
         "special"
@@ -548,6 +610,8 @@
       "reload": "Half",
       "availability": "Common",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -563,6 +627,8 @@
       "reload": "Half",
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -578,6 +644,8 @@
       "reload": "Half",
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -593,6 +661,8 @@
       "reload": "Full",
       "availability": "Rare",
       "twoHanded": true,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -608,6 +678,8 @@
       "reload": "Half",
       "availability": "Average",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -623,6 +695,8 @@
       "reload": "Half",
       "availability": "Common",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "WFRPCore"
     },
@@ -638,6 +712,8 @@
       "reload": "Half",
       "availability": "Average",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "snare"
       ],
@@ -654,6 +730,8 @@
       "reload": null,
       "availability": null,
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "OWB",
       "slug": "choppa"
@@ -668,6 +746,8 @@
       "reload": "2 Full",
       "availability": "Very Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "unreliable"
@@ -686,6 +766,8 @@
       "reload": "2 Full",
       "availability": "Very Rare",
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [
         "impact",
         "unreliable"
@@ -705,9 +787,79 @@
       "reload": null,
       "availability": null,
       "twoHanded": false,
+      "natural": false,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "OWB",
       "slug": "owb:wight-blade"
+    },
+    {
+      "name": "Unarmed",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB-4",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": false,
+      "unarmed": true,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "unarmed"
+    },
+    {
+      "name": "Claws",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "claws"
+    },
+    {
+      "name": "Teeth",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "teeth"
+    },
+    {
+      "name": "Fangs",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "fangs"
     },
     {
       "name": "Horn",
@@ -720,9 +872,232 @@
       "reload": null,
       "availability": null,
       "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
       "qualities": [],
       "sourceBook": "OWB",
       "slug": "owb:horn"
+    },
+    {
+      "name": "Horns",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "horns"
+    },
+    {
+      "name": "Huge Horns",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "huge-horns"
+    },
+    {
+      "name": "Hooves",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "hooves"
+    },
+    {
+      "name": "Beak",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "beak"
+    },
+    {
+      "name": "Tusks",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "owb:tusks"
+    },
+    {
+      "name": "Mandibles",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "mandibles"
+    },
+    {
+      "name": "Wings",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "owb:wings"
+    },
+    {
+      "name": "Tail",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "tail"
+    },
+    {
+      "name": "Fists",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "fists"
+    },
+    {
+      "name": "Mighty Fists",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "mighty-fists"
+    },
+    {
+      "name": "Decaying Limbs",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "decaying-limbs"
+    },
+    {
+      "name": "Various Natural Weapons",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "various-natural-weapons"
+    },
+    {
+      "name": "Pincer Hand",
+      "class": "Melee",
+      "cost": null,
+      "encumbrance": null,
+      "groupName": "Ordinary",
+      "damageFormula": "SB",
+      "range": null,
+      "reload": null,
+      "availability": null,
+      "twoHanded": false,
+      "natural": true,
+      "unarmed": false,
+      "qualities": [],
+      "sourceBook": "OWB",
+      "slug": "pincer-hand"
     }
   ]
 }

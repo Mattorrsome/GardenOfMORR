@@ -41,6 +41,8 @@
         "reload",
         "availability",
         "twoHanded",
+        "natural",
+        "unarmed",
         "qualities",
         "sourceBook"
       ],
@@ -117,6 +119,14 @@
         },
         "twoHanded": {
           "description": "True where the weapon needs both hands.",
+          "type": "boolean"
+        },
+        "natural": {
+          "description": "True for a body part fought with (Claws, Teeth, Horns...): its own weapon, never Hand Weapon, and it can never be used to parry, with or without the Natural Weapons talent (Character Rules Summary.md:614; 2026-11-02 ruling, reverses DW-22).",
+          "type": "boolean"
+        },
+        "unarmed": {
+          "description": "True only for the Unarmed row: the engine fights it as an unarmed attack (SB-4, armour counts double, Combat.md:185-186), never parrying with it.",
           "type": "boolean"
         },
         "qualities": {

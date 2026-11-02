@@ -146,15 +146,44 @@ def test_the_real_corpus_yields_38_kept_weapon_rows():
 # --- hand-authored additions: Choppa, Warplock Jezzail/Pistol (story 8c) ---
 
 
-def test_hand_authored_weapons_yields_five_owb_rows():
+def _hand_authored_by_name() -> dict[str, dict]:
     registry = _fresh_registry()
     _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
     base_rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
-    rows = equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")
-    assert len(rows) == 5
-    assert all(r["sourceBook"] == "OWB" for r in rows)
-    by_name = {r["name"]: r for r in rows}
-    assert set(by_name) == {"Choppa", "Warplock Jezzail", "Warplock Pistol", "Wight Blade", "Horn"}
+    return {r["name"]: r for r in equipment.build_hand_authored_weapons(base_rows, registry, "2026-01-01")}
+
+
+def test_hand_authored_weapons_yields_twenty_two_owb_rows():
+    by_name = _hand_authored_by_name()
+    assert len(by_name) == 22
+    assert all(r["sourceBook"] == "OWB" for r in by_name.values())
+    assert {"Choppa", "Warplock Jezzail", "Warplock Pistol", "Wight Blade", "Horn", "Unarmed"} <= set(by_name)
+    assert set(equipment.NATURAL_WEAPON_NAMES) <= set(by_name)
+
+
+# --- natural weapons are their own rows (2026-11-02, reverses DW-22) ---------
+
+
+def test_hand_authored_natural_weapons_are_sb_unpriced_and_natural():
+    by_name = _hand_authored_by_name()
+    assert "Horn" in equipment.NATURAL_WEAPON_NAMES and "Horns" in equipment.NATURAL_WEAPON_NAMES
+    for name in equipment.NATURAL_WEAPON_NAMES:
+        row = by_name[name]
+        assert (row["damageFormula"], row["natural"], row["unarmed"], row["cost"]) == ("SB", True, False, None), name
+
+
+def test_unarmed_row_is_sb_minus_4_and_flagged():
+    unarmed = _hand_authored_by_name()["Unarmed"]
+    assert (unarmed["damageFormula"], unarmed["unarmed"], unarmed["natural"]) == ("SB-4", True, False)
+
+
+def test_catalog_weapons_are_neither_natural_nor_unarmed():
+    registry = _fresh_registry()
+    _, q_map = equipment.build_weapon_qualities(_real_lines(), "WFRPCore", registry, "2026-01-01")
+    rows = equipment.build_weapons(_real_lines(), "WFRPCore", registry, "2026-01-01", q_map)
+    hand_weapon = next(r for r in rows if r["slug"] == "hand-weapon")
+    assert (hand_weapon["natural"], hand_weapon["unarmed"]) == (False, False)
+    assert not _hand_authored_by_name()["Choppa"]["natural"]
 
 
 def test_choppa_is_unpriced_racial_equipment():

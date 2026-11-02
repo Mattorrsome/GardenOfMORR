@@ -290,6 +290,8 @@ def build_weapons(
                 "reload": w["reload"],
                 "availability": w["availability"],
                 "twoHanded": w["two_handed"],
+                "natural": False,
+                "unarmed": False,
                 "qualities": _resolve_qualities(w["qualities_cell"], quality_name_to_slug, w["name"]),
                 "sourceBook": book,
             }
@@ -314,6 +316,18 @@ def build_weapons(
 # fix, not a special case in the parser -- any future cross-family bare-slug
 # collision resolves the same way, not just this pair.
 _HAND_AUTHORED_BASE_NAMES = ("Hochland Long Rifle", "Pistol")
+
+# Natural weapons (2026-11-02, reverses DW-22): a body part printed bare on a
+# stat block's `Weapons:` line is its own weapon, never `Hand Weapon`. Each
+# deals `SB` (the hand-weapon damage the Natural Weapons talent grants) unless
+# the stat block prints its own override, and can never parry -- with or
+# without the talent (Character Rules Summary.md:614). `Horn` (Unicorn) and
+# `Horns` are both printed, so both exist.
+NATURAL_WEAPON_NAMES = (
+    "Claws", "Teeth", "Fangs", "Horn", "Horns", "Huge Horns", "Hooves", "Beak", "Tusks",
+    "Mandibles", "Wings", "Tail", "Fists", "Mighty Fists", "Decaying Limbs",
+    "Various Natural Weapons", "Pincer Hand",
+)
 
 
 def build_hand_authored_weapons(existing_rows: list[dict], registry: SlugRegistry, issued: str) -> list[dict]:
@@ -343,8 +357,13 @@ def build_hand_authored_weapons(existing_rows: list[dict], registry: SlugRegistr
     Quality bonus stays in the special_rule text, not encoded as a static
     `damageFormula` no other weapon row's shape could hold either.
 
-    All five `sourceBook: OWB` (none are `Equipment.md`'s own WFRPCore
-    tables)."""
+    `Unarmed` (`Equipment.md:201`, deferred from the table for its missing
+    availability): `SB-4`, flagged `unarmed` so the engine takes its unarmed
+    path (armour counts double, `Combat.md:185-186`). A stat block's bare
+    `Unarmed`/`Fists` resolves here unless it has the Natural Weapons talent.
+
+    Plus one natural row per `NATURAL_WEAPON_NAMES` entry (`Horn` among them).
+    All `sourceBook: OWB` (none are `Equipment.md`'s own WFRPCore tables)."""
     by_name = {r["name"]: r for r in existing_rows}
     hochland = by_name[_HAND_AUTHORED_BASE_NAMES[0]]
     pistol = by_name[_HAND_AUTHORED_BASE_NAMES[1]]
@@ -356,11 +375,12 @@ def build_hand_authored_weapons(existing_rows: list[dict], registry: SlugRegistr
         row.update(overrides)
         return row
 
-    def _unpriced(name: str, damage_formula: str) -> dict:
+    def _unpriced(name: str, damage_formula: str, natural: bool = False, unarmed: bool = False) -> dict:
         return {
             "name": name, "class": "Melee", "cost": None, "encumbrance": None,
             "groupName": "Ordinary", "damageFormula": damage_formula, "range": None, "reload": None,
-            "availability": None, "twoHanded": False, "qualities": [], "sourceBook": "OWB",
+            "availability": None, "twoHanded": False, "natural": natural, "unarmed": unarmed,
+            "qualities": [], "sourceBook": "OWB",
         }
 
     raw = [
@@ -368,7 +388,8 @@ def build_hand_authored_weapons(existing_rows: list[dict], registry: SlugRegistr
         _derived(hochland, "Warplock Jezzail", damageFormula="5"),
         _derived(pistol, "Warplock Pistol", damageFormula="5", range="10/20"),
         _unpriced("Wight Blade", "SB+2"),
-        _unpriced("Horn", "SB"),
+        _unpriced("Unarmed", "SB-4", unarmed=True),
+        *(_unpriced(name, "SB", natural=True) for name in NATURAL_WEAPON_NAMES),
     ]
 
     asks = [Ask(family=WEAPON_FAMILY, book="OWB", name=w["name"], candidate_slug=slugify(w["name"])) for w in raw]

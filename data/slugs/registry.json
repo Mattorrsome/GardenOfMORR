@@ -6977,6 +6977,125 @@
       "name": "Lost Leg",
       "book": "WFRPCore",
       "issued": "2026-10-13"
+    },
+    {
+      "slug": "owb:tusks",
+      "family": "weapon",
+      "name": "Tusks",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "owb:wings",
+      "family": "weapon",
+      "name": "Wings",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "unarmed",
+      "family": "weapon",
+      "name": "Unarmed",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "claws",
+      "family": "weapon",
+      "name": "Claws",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "teeth",
+      "family": "weapon",
+      "name": "Teeth",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "fangs",
+      "family": "weapon",
+      "name": "Fangs",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "horns",
+      "family": "weapon",
+      "name": "Horns",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "huge-horns",
+      "family": "weapon",
+      "name": "Huge Horns",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "hooves",
+      "family": "weapon",
+      "name": "Hooves",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "beak",
+      "family": "weapon",
+      "name": "Beak",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "mandibles",
+      "family": "weapon",
+      "name": "Mandibles",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "tail",
+      "family": "weapon",
+      "name": "Tail",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "fists",
+      "family": "weapon",
+      "name": "Fists",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "mighty-fists",
+      "family": "weapon",
+      "name": "Mighty Fists",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "decaying-limbs",
+      "family": "weapon",
+      "name": "Decaying Limbs",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "various-natural-weapons",
+      "family": "weapon",
+      "name": "Various Natural Weapons",
+      "book": "OWB",
+      "issued": "2026-11-02"
+    },
+    {
+      "slug": "pincer-hand",
+      "family": "weapon",
+      "name": "Pincer Hand",
+      "book": "OWB",
+      "issued": "2026-11-02"
     }
   ],
   "tombstones": []
