@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
 import { TestExpression, TestLineText } from './TestExpression';
@@ -158,8 +159,8 @@ function LabelRow({
   );
 }
 
-/** One line per weapon: `Name → WS 41% (Dmg 1d10+SB · Range · Reload)`. Melee attacks on WS,
- * Missile on BS -- read straight off the profile, nothing computed. */
+/** One line per weapon: `Name WS 41% (Dmg 1d10+3 · Range · Reload · Qualities)`, then its Special rule.
+ * Melee attacks on WS, Missile on BS -- read straight off the profile, nothing computed. */
 function WeaponRows({
   weapons,
   profile,
@@ -177,13 +178,23 @@ function WeaponRows({
       <b className="block">Weapons:</b>
       {weapons.map((w) => {
         const attack = w.class === 'Melee' ? (['WS', profile.ws] as const) : w.class === 'Missile' ? (['BS', profile.bs] as const) : null;
-        const meta = [w.damage ? `Dmg 1d10+${w.damage}` : null, w.range ? `Range ${w.range}` : null, w.reload ? `Reload ${w.reload}` : null]
+        const meta = [
+          `Dmg ${damageText(w.damage, w.damageFormula)}`,
+          w.range ? `Range ${w.range}` : null,
+          w.reload ? `Reload ${w.reload}` : null,
+          w.qualities?.length ? w.qualities.map((q) => q.name).join(', ') : null,
+        ]
           .filter(Boolean)
           .join(' · ');
         const suffix = (
           <>
-            {attack ? ` → ${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}` : ''}
-            {meta ? ` (${meta})` : ''}
+            {attack ? (
+              <>
+                {' '}
+                <span className="font-bold text-blood-dark">{`${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}`}</span>
+              </>
+            ) : null}{' '}
+            <span className="text-ink-muted">{`(${meta})`}</span>
           </>
         );
         return (
@@ -199,6 +210,11 @@ function WeaponRows({
                 {suffix}
               </>
             )}
+            {w.specialRule ? (
+              <div className="ml-[var(--hanging-indent)]">
+                <i>Special:</i> {w.specialRule}
+              </div>
+            ) : null}
           </div>
         );
       })}

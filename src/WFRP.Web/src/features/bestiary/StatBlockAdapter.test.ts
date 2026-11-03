@@ -71,7 +71,7 @@ describe('toStatBlockData — weapons', () => {
       buildDetail({
         weapons: [
           {
-            groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon (sword etc.)', class: 'Melee', damageFormula: 'SB',
+            groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon (sword etc.)', class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
             range: null, reload: null, twoHanded: false, quantity: null, note: 'Sword', qualities: [],
           },
         ],
@@ -84,7 +84,7 @@ describe('toStatBlockData — weapons', () => {
 
   it('drops a generic weapon\'s example list when no item is named, but keeps a real parenthetical', () => {
     const weapon = (slug: string, name: string) => ({
-      groupIndex: 0, slug, name, class: 'Melee', damageFormula: 'SB',
+      groupIndex: 0, slug, name, class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
       range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
     });
     const data = toStatBlockData(
@@ -99,7 +99,7 @@ describe('toStatBlockData — weapons', () => {
       buildDetail({
         weapons: [
           {
-            groupIndex: 0, slug: 'sword', name: 'Sword', class: 'Melee', damageFormula: 'SB+2',
+            groupIndex: 0, slug: 'sword', name: 'Sword', class: 'Melee', damageFormula: 'SB+2', damage: 3, specialRule: null,
             range: null, reload: null, twoHanded: false, quantity: 1, note: null,
             qualities: [{ slug: 'fast', name: 'Fast', description: 'Strikes first.', book: 'WFRPCore' }],
           },
@@ -116,7 +116,7 @@ describe('toStatBlockData — weapons', () => {
       buildDetail({
         weapons: [
           {
-            groupIndex: 0, slug: 'club', name: 'Club', class: 'Melee', damageFormula: 'SB',
+            groupIndex: 0, slug: 'club', name: 'Club', class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
             range: null, reload: null, twoHanded: false, quantity: 1, note: null, qualities: [],
           },
         ],
@@ -131,7 +131,7 @@ describe('toStatBlockData — weapons', () => {
       buildDetail({
         weapons: [
           {
-            groupIndex: 0, slug: 'axe', name: 'Axe', class: 'Melee', damageFormula: 'SB+3',
+            groupIndex: 0, slug: 'axe', name: 'Axe', class: 'Melee', damageFormula: 'SB+3', damage: 3, specialRule: null,
             range: null, reload: null, twoHanded: true, quantity: 1, note: 'Heavy.',
             qualities: [
               { slug: 'impact', name: 'Impact', description: 'Stuns.', book: 'WFRPCore' },

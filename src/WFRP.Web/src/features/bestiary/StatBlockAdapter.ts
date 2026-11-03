@@ -64,11 +64,13 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     // actual item ("Hand Weapon (Sword)"), and without one it is plain "Hand Weapon".
     name: `${w.name.replace(/\s*\([^)]*etc\.\)$/, '')}${w.note ? ` (${w.note})` : ''}`,
     class: w.class,
-    damage: w.damageFormula,
+    damage: w.damage,
+    damageFormula: w.damageFormula,
+    specialRule: w.specialRule ?? undefined,
     qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
     reload: w.reload ?? undefined,
     range: w.range ?? undefined,
-    description: describeQualities(w.qualities),
+    description: describeQualities(w.qualities, w.specialRule),
   }));
 
   const apTotals = dto.armour.reduce(
@@ -100,6 +102,8 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
 }
 
 /** Undefined without qualities, so a plain weapon stays a plain name, not a disclosure. */
-function describeQualities(qualities: { name: string; description: string }[]): string | undefined {
-  return qualities.length > 0 ? qualities.map((q) => `${q.name}: ${q.description}`).join(' ') : undefined;
+function describeQualities(qualities: { name: string; description: string }[], specialRule: string | null): string | undefined {
+  // The Special rule has its own always-visible line, so its generic "see the description" text is dropped.
+  const shown = qualities.filter((q) => !(specialRule && q.name === 'Special'));
+  return shown.length > 0 ? shown.map((q) => `${q.name}: ${q.description}`).join(' ') : undefined;
 }

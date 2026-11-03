@@ -25,7 +25,8 @@ export const skeleton: StatBlockData = {
     {
       slug: 'weapon:hand-weapon',
       name: 'Hand Weapon',
-      damage: 'SB',
+      damage: 3,
+      damageFormula: 'SB',
       description: 'Damage SB = 3',
     },
   ],
@@ -55,7 +56,8 @@ export const zombie: StatBlockData = {
     {
       slug: 'weapon:hand-weapon',
       name: 'Hand Weapon',
-      damage: 'SB',
+      damage: 3,
+      damageFormula: 'SB',
       description: 'Damage SB = 3',
     },
   ],

@@ -53,13 +53,15 @@ export const bandit: StatBlockData = {
     {
       slug: 'weapon:hand-weapon',
       name: 'Hand Weapon',
-      damage: 'SB',
+      damage: 3,
+      damageFormula: 'SB',
       description: 'Damage SB = 3',
     },
     {
       slug: 'weapon:bow',
       name: 'Bow',
-      damage: 'SB',
+      damage: 3,
+      damageFormula: 'SB',
       range: '24/48',
       reload: 'Half Action',
       description: 'Damage SB = 3 · Range 24/48 · Reload half action',

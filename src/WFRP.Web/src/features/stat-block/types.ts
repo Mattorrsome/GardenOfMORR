@@ -79,7 +79,11 @@ export interface EnrichedWeapon extends DisabledBookFlag {
   name: string;
   /** `Melee` attacks on WS, `Missile` on BS. */
   class?: string;
-  damage: string;
+  /** Resolved by the server; null when the creature has no SB (then `damageFormula` is shown). */
+  damage: number | null;
+  damageFormula: string;
+  /** The weapon's own Special rule text, shown on its own line instead of the generic quality text. */
+  specialRule?: string;
   qualities?: WeaponQuality[];
   reload?: string;
   range?: string;

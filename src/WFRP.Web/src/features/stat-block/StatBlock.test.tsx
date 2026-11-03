@@ -123,22 +123,65 @@ describe('StatBlock — accessibility', () => {
     expect(results.violations).toEqual([]);
   });
 
-  it('puts each weapon on its own line as Name → WS or BS (Dmg …)', () => {
+  it('puts each weapon on its own line as Name WS or BS (Dmg …)', () => {
     const data = {
       ...bandit,
       mainProfile: { ...bandit.mainProfile, ws: 41, bs: 25 },
       weapons: [
-        { slug: 'w:claws', name: 'Claws', class: 'Melee', damage: 'SB' },
-        { slug: 'w:bow', name: 'Bow', class: 'Missile', damage: '3', range: '24/48', reload: 'Half' },
+        { slug: 'w:claws', name: 'Claws', class: 'Melee', damage: 3, damageFormula: 'SB' },
+        { slug: 'w:bow', name: 'Bow', class: 'Missile', damage: 3, damageFormula: 'SB', range: '24/48', reload: 'Half' },
       ],
     };
     const { container } = render(<StatBlock data={data} />);
 
     const lines = [...container.querySelectorAll('[data-weapon-line]')].map((l) => l.textContent);
-    expect(lines).toEqual(['Claws → WS 41% (Dmg 1d10+SB)', 'Bow → BS 25% (Dmg 1d10+3 · Range 24/48 · Reload Half)']);
+    expect(lines).toEqual(['Claws WS 41% (Dmg 1d10+3)', 'Bow BS 25% (Dmg 1d10+3 · Range 24/48 · Reload Half)']);
+  });
+
+  const weaponData = (w: object) => ({ ...bandit, weapons: [{ slug: 'w:x', name: 'Sword', class: 'Melee', damage: 3, damageFormula: 'SB', ...w }] });
+
+  it('renders resolved damage', () => {
+    render(<StatBlock data={weaponData({})} />);
+    expect(screen.getByText(/Dmg 1d10\+3/)).toBeInTheDocument();
+  });
+
+  it('renders stored formula when damage is null', () => {
+    render(<StatBlock data={weaponData({ damage: null })} />);
+    expect(screen.getByText(/Dmg 1d10\+SB/)).toBeInTheDocument();
+  });
+
+  it('formats zero and negative damage', () => {
+    const { rerender } = render(<StatBlock data={weaponData({ damage: 0 })} />);
+    expect(screen.getByText(/Dmg 1d10[ )·]/)).toBeInTheDocument();
+    rerender(<StatBlock data={weaponData({ damage: -2 })} />);
+    expect(screen.getByText(/Dmg 1d10-2/)).toBeInTheDocument();
+  });
+
+  it('shows Special rule line instead of generic text', async () => {
+    const q = [
+      { name: 'Defensive', description: 'Parries well.' },
+      { name: 'Special', description: 'See the weapon description.' },
+    ];
+    render(<StatBlock data={weaponData({ name: 'Shield', specialRule: 'Due to its size, a shield blocks.', qualities: q, description: 'Defensive: Parries well.' })} />);
+    expect(screen.getByText('Special:')).toBeInTheDocument();
+    expect(screen.getByText(/Due to its size/)).toBeInTheDocument();
+    expect(screen.getByText(/Defensive, Special/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Shield/ }));
+    expect(screen.queryByText(/See the weapon description/)).toBeNull();
+  });
+
+  it('attack value styled as option D', () => {
+    render(<StatBlock data={weaponData({})} />);
+    expect(screen.getByText('WS 33%')).toHaveClass('text-blood-dark');
+  });
+
+  it('weapon line is axe clean', async () => {
+    const { container } = render(<StatBlock data={bandit} />);
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it('bolds the profile column names', () => {
+
     render(<StatBlock data={bandit} />);
 
     for (const header of screen.getAllByRole('columnheader')) {
