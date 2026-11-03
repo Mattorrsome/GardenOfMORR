@@ -117,7 +117,7 @@ def synthetic_corpus() -> dict[str, dict]:
                 {
                     "slug": "hand-weapon", "name": "Hand Weapon", "class": "Melee", "cost": "1 GC",
                     "encumbrance": 0, "groupName": "Ordinary", "damageFormula": "SB", "range": None,
-                    "reload": None, "availability": "Common", "twoHanded": False, "qualities": ["fast"],
+                    "reload": None, "availability": "Common", "twoHanded": False, "natural": False, "unarmed": False, "qualities": ["fast"],
                     "sourceBook": "WFRPCore",
                 },
             ],
@@ -249,7 +249,7 @@ def synthetic_corpus() -> dict[str, dict]:
                     },
                     "skills": [[{"skillSlug": "gossip", "specialisation": None, "mastery": 0}]],
                     "talents": [[{"talentSlug": "coolheaded", "parameter": None}]],
-                    "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
+                    "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}]],
                     "armour": [{"armourText": "Leather Jack", "apHead": 0, "apArms": 0, "apBody": 1, "apLegs": 0}],
                     "trappings": [{"text": "Rope", "trappingSlug": "rope", "quantity": 1}],
                     "specialRules": ["terror"],

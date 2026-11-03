@@ -295,8 +295,8 @@ def test_the_wildcard_check_constraint_rejects_both_null_and_both_set(tmp_path):
 def test_stat_block_weapon_and_talent_group_index_is_reconstructed_from_position(tmp_path):
     corpus = deep_copy_corpus()
     corpus["stat_block"]["rows"][0]["weapons"] = [
-        [{"weaponSlug": "hand-weapon", "quantity": None, "note": None}],
-        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "second"}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "second", "damageFormula": None}],
     ]
     seed_dir = write_seed_dir(tmp_path, corpus)
     out_path = tmp_path / "rules.sqlite"
@@ -388,7 +388,7 @@ def test_stat_block_skill_group_index_is_reconstructed_from_position(tmp_path):
 
 def test_stat_block_weapon_quantity_loads(tmp_path):
     corpus = deep_copy_corpus()
-    corpus["stat_block"]["rows"][0]["weapons"] = [[{"weaponSlug": "hand-weapon", "quantity": 2, "note": None}]]
+    corpus["stat_block"]["rows"][0]["weapons"] = [[{"weaponSlug": "hand-weapon", "quantity": 2, "note": None, "damageFormula": None}]]
     seed_dir = write_seed_dir(tmp_path, corpus)
     out_path = tmp_path / "rules.sqlite"
 
@@ -401,6 +401,25 @@ def test_stat_block_weapon_quantity_loads(tmp_path):
             "WHERE sb.Slug = 'johann-schmidt'"
         ).fetchone()
         assert row == (2,)
+    finally:
+        conn.close()
+
+
+def test_natural_flags_and_weapon_override_are_loaded(tmp_path):
+    corpus = deep_copy_corpus()
+    horns = dict(corpus["weapon"]["rows"][0], slug="horns", name="Horns", cost=None, encumbrance=None,
+                 availability=None, qualities=[], natural=True)
+    corpus["weapon"]["rows"].append(horns)
+    corpus["stat_block"]["rows"][0]["weapons"] = [[{"weaponSlug": "horns", "quantity": None, "note": None, "damageFormula": "SB-1"}]]
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        assert conn.execute("SELECT Natural, Unarmed FROM Weapon WHERE Slug = 'horns'").fetchone() == (1, 0)
+        assert conn.execute("SELECT DamageFormula FROM StatBlockWeapon").fetchall() == [("SB-1",)]
     finally:
         conn.close()
 

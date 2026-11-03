@@ -240,7 +240,7 @@ def load_weapon(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
             continue
         cur = conn.execute(
             "INSERT INTO Weapon (Slug, Name, Class, Cost, Encumbrance, GroupName, DamageFormula, Range, Reload, "
-            "Availability, TwoHanded, SourceBookId) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            "Availability, TwoHanded, Natural, Unarmed, SourceBookId) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 r["slug"],
                 r["name"],
@@ -253,6 +253,8 @@ def load_weapon(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
                 r["reload"],
                 r["availability"],
                 int(r["twoHanded"]),
+                int(r["natural"]),
+                int(r["unarmed"]),
                 book_id,
             ),
         )
@@ -749,9 +751,9 @@ def load_stat_block(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
                 if weapon_id is None:
                     continue
                 conn.execute(
-                    "INSERT INTO StatBlockWeapon (StatBlockId, GroupIndex, WeaponId, Quantity, Note) "
-                    "VALUES (?,?,?,?,?)",
-                    (stat_block_id, group_index, weapon_id, weapon["quantity"], weapon["note"]),
+                    "INSERT INTO StatBlockWeapon (StatBlockId, GroupIndex, WeaponId, Quantity, Note, DamageFormula) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (stat_block_id, group_index, weapon_id, weapon["quantity"], weapon["note"], weapon["damageFormula"]),
                 )
         for armour in r["armour"]:
             conn.execute(

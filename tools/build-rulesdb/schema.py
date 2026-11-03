@@ -113,6 +113,8 @@ CREATE TABLE Weapon (
     Reload TEXT,
     Availability TEXT,
     TwoHanded INTEGER NOT NULL,
+    Natural INTEGER NOT NULL,
+    Unarmed INTEGER NOT NULL,
     SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
 );
 CREATE UNIQUE INDEX UX_Weapon_Slug ON Weapon(Slug);
@@ -424,7 +426,8 @@ CREATE TABLE StatBlockWeapon (
     GroupIndex INTEGER NOT NULL,
     WeaponId INTEGER NOT NULL REFERENCES Weapon(Id),
     Quantity INTEGER,
-    Note TEXT
+    Note TEXT,
+    DamageFormula TEXT
 );
 
 CREATE TABLE StatBlockArmour (
