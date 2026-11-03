@@ -21,7 +21,7 @@ export function casterStatBlock(overrides: Partial<CharacterStatBlock> = {}): Ch
     ],
     weapons: [
       {
-        slug: 'buckler', name: 'Buckler', class: 'Melee', damageFormula: 'SB-4', damage: 3, specialRule: null, range: null, reload: null,
+        slug: 'buckler', name: 'Buckler', class: 'Melee', damageFormula: 'SB-4', damage: -1, specialRule: null, range: null, reload: null,
         twoHanded: false, craftsmanship: 'Best', equipped: true, disabledBookCode: null,
         qualities: [{ slug: 'defensive', name: 'Defensive', description: 'Parries well.', book: 'WFRPCore' }],
       },
