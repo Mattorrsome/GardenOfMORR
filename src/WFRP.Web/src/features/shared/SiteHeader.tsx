@@ -94,7 +94,7 @@ export function SiteHeader() {
         </div>
 
         <Link to="/" onClick={close} className="font-display text-[length:var(--fs-h3)] uppercase tracking-[0.08em] text-band-ink no-underline">
-          Garden of Morr
+          The Garden of Morr
         </Link>
       </div>
     </header>
