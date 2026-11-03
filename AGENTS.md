@@ -1,10 +1,9 @@
 # AGENTS.md — GardenOfMORR
 
-Coding standards and current (2026) best practices for the two application projects this
-repo will build: **WFRP.Api** (ASP.NET Core) and **WFRP.Web** (React). Neither project
-exists yet — only `src/WFRP.Rules/` (story 9, merged) is built. This file is forward
-guidance for the agents implementing stories 10+ (API/auth) and 11+ (frontend), written
-against the pinned stack and the decisions already locked in
+Coding standards and current (2026) best practices for the two application projects in
+this repo: **WFRP.Api** (ASP.NET Core) and **WFRP.Web** (React), both built on top of
+`src/WFRP.Rules/`. This file is guidance for agents extending them, written against the
+pinned stack and the decisions already locked in
 `docs/planning-artifacts/architecture/architecture-GardenOfMORR-2026-09-01/ARCHITECTURE-SPINE.md`
 ("the spine"). Where a spine decision (`AD-n`) conflicts with a generic 2026 best
 practice, **the spine wins** — it is project-specific and ratified; refresh this file's
@@ -15,7 +14,7 @@ generic advice as code lands, never the spine.
 | Layer | Tech |
 | --- | --- |
 | API | .NET 10 (LTS to 2028-11-10), ASP.NET Core Minimal APIs 10, EF Core 10 |
-| Client | React 19, TypeScript + Vite, Tailwind CSS 4.1.x, shadcn/ui, TanStack Query, Zod |
+| Client | React 19, TypeScript 7 + Vite 7, Tailwind CSS 4.1.x, React Router 7, TanStack Query 5, Zod 4 |
 | Data | SQLite (`rules.sqlite`, read-only build artifact) + PostgreSQL 16+ (Neon) |
 | Test | xUnit, Vitest, Playwright (.NET) |
 | Host | Render (single free web service) + Neon Postgres |
@@ -25,10 +24,12 @@ Do not chase .NET 11 (STS, 24-month support) — stay on .NET 10 LTS per the spi
 ## Repo layout
 
 ```
-src/WFRP.Rules/   functional core — dice, derivation, advancement, combat, generation (done)
-src/WFRP.Api/     shell: endpoints, RulesDbContext + AppDbContext, auth, Playwright (not started)
-src/WFRP.Web/     React client (not started)
-tests/            xUnit, Vitest, api integration
+src/WFRP.Rules/        functional core — dice, derivation, advancement, combat, generation
+src/WFRP.Api/          shell: endpoints, RulesDbContext + AppDbContext, auth, Playwright export
+src/WFRP.Web/          React client; features under src/features/, Vitest tests under tests/
+tests/                 xUnit (WFRP.Rules.Tests, WFRP.Api.Tests) + shared fixtures/
+tools/                 Python: ingest, contracts (seed schemas), build-rulesdb
+data/seed/             seed JSON that build-rulesdb turns into rules.sqlite
 ```
 
 ---
@@ -133,9 +134,10 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   manual `useMemo`/`useCallback` except where profiling shows a real escape is needed —
   confirm it's actually enabled in this project's Vite config before relying on it; don't
   assume it by default.
-- shadcn/ui components (Tailwind v4 / React 19 line, per the spine) are the base
-  primitives — copy-in, not a black-box dependency, so they compose into the one
-  stat-block renderer (AD-12) rather than fighting it.
+- No component library is installed (the spine named shadcn/ui; the code never adopted
+  it). UI primitives are hand-built with Tailwind against `tokens.css`; shared ones live
+  in `src/features/shared/`. Reuse those before adding a dependency, and keep them
+  composing into the one stat-block renderer (AD-12).
 - Testing: Vitest for unit tests of hooks/logic, React Testing Library for components
   (query by role/label, not test-id, to keep accessibility honest), Playwright for the
   export/print path that already exists server-side (AD-12) and any critical end-to-end
@@ -162,8 +164,8 @@ Sources: [React Folder Structure Best Practices 2026](https://www.robinwieruch.d
 
 ## Keeping this file current
 
-This is forward guidance written before either project exists. Once `WFRP.Api` and
-`WFRP.Web` have real code, prefer what the code actually does over what this file says on
+This started as forward guidance written before `WFRP.Api` and `WFRP.Web` existed; both
+now have real code. Prefer what the code actually does over what this file says on
 any point that has drifted — update this file to match, don't let it fossilize into
 aspirational fiction. Re-verify the "General 2026 practice" sections' currency
 periodically; the spine's `AD-n` sections don't need re-verification, they're ratified

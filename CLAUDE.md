@@ -1,15 +1,38 @@
 @AGENTS.md
+## Superpowers step gating (MANDATORY)
 
-## CodeGraph (applies to every agent, including BMad agents and subagents)
+Never move from one Superpowers skill or phase to the next on your own.
+At the end of every skill/phase (brainstorming, writing-plans, worktree setup,
+each task or batch in execution, code review, finishing-a-branch):
 
-Repo root has no `.codegraph/`, so codegraph has no default project here — every call
-MUST pass `projectPath` explicitly.
+1. STOP. Do not call the next skill. Do not start the next task.
+2. Report exactly in this format:
 
-`Core Bench Automation Client`, `Core Bench Automation API`, and `Core Bench Automation Spec`
-are all indexed. For code exploration in any of them, use `codegraph_explore`
-(or `codegraph explore` shell) with the matching `projectPath`, e.g.
-`projectPath: "C:\Projects\Core Team\Core-Bench-Automation\Core Bench Automation Client"`
-BEFORE grep/find/reading files to locate code.
+   ✅ Done: <skill/phase just finished> — <one-line summary>
+   ⏭️ Next: <exact skill name> — <exactly what it will do, which files/tasks>
+   ❓ Proceed? (yes / change / stop)
+
+3. Wait for my reply. Only "yes" (or "go", "proceed") counts as approval.
+   Silence, questions, or feedback are NOT approval.
+
+This applies even if a skill says to continue automatically.
+
+## Plan execution mode (MANDATORY)
+
+When a plan is ready, STOP and ask exactly:
+
+   ⏭️ Next: plan execution — choose a mode:
+   1. executing-plans (recommended — pauses after every task)
+   2. subagent-driven-development (faster — runs tasks without pausing)
+   ❓ Pick 1 or 2
+
+If I reply with anything other than "2", use executing-plans with batch size = 1.
+
+## CodeGraph (applies to every agent, including subagents)
+
+Repo root has a `.codegraph/` index (gitignored, local per developer), so it is the
+default project — no `projectPath` needed. Use `codegraph_explore` (or `codegraph explore`
+shell) BEFORE grep/find/reading files to locate code in `src/`, `tests/` or `tools/`.
 
 ## Agent modes (applies to every agent, including subagents)
 
@@ -39,8 +62,8 @@ Subagents: this applies to the final report returned to the parent, not just nar
 Stop at the first rung that holds:
 1. Does this need to exist at all? Speculative need = skip it, say so in one line.
 2. Already in this repo? Reuse the helper/util/type/pattern. Look before you write.
-3. Stdlib or Angular built-in does it? Use it.
-4. Native platform feature covers it? CSS over JS, `input()`/`computed()` over hand-rolled state.
+3. Stdlib, .NET BCL or React built-in does it? Use it.
+4. Native platform feature covers it? CSS over JS, derive during render over hand-rolled state.
 5. Already-installed dependency solves it? Use it. Never add a new one for a few lines of code.
 6. Can it be one line? One line.
 7. Only then: the minimum code that works.
