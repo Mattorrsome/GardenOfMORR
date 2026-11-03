@@ -75,6 +75,22 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     // ---- /statblock ----------------------------------------------------------------------
+    [Fact]
+    public async Task Statblock_HandWeaponAtSb4_CarriesResolvedDamage_AndMarkdownShowsIt()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-dmg");
+        var doc = ExportFixtures.Character();
+        doc["baseCharacteristics"]!["S"] = 40;
+        doc["equipment"]!["weapons"] = JsonNode.Parse("""[{"weaponSlug":"hand-weapon","craftsmanship":"Common","equipped":true}]""");
+        var id = await InsertAsync(db, userId, doc);
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        Assert.Equal(4, body.GetProperty("weapons")[0].GetProperty("damage").GetInt32());
+        Assert.Contains("Dmg 1d10+4", await client.GetStringAsync($"/api/characters/{id}/export.md"));
+    }
+
 
     [Fact]
     public async Task Statblock_OwnedPc_EnrichesSkillsWeaponsArmourAndProfile()
@@ -577,7 +593,7 @@ internal static class ExportFixtures
 
     private static readonly string[] TextProperties =
     [
-        "name", "description", "characteristic", "specialisation", "damageFormula", "range", "reload",
+        "name", "description", "characteristic", "specialisation", "specialRule", "range", "reload",
         "type", "locationsCovered", "castingTime", "target", "duration", "ingredient", "gainedFrom", "location",
         "condition",
     ];

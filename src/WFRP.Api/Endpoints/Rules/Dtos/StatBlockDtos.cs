@@ -26,7 +26,7 @@ public record TestLineDto(string? Skill, string Characteristic, bool Halved, int
 public record StatBlockWeaponDto(
     int GroupIndex, string Slug, string Name, string Class, string DamageFormula,
     string? Range, string? Reload, bool TwoHanded, int? Quantity, string? Note,
-    IReadOnlyList<WeaponQualityDto> Qualities);
+    IReadOnlyList<WeaponQualityDto> Qualities, int? Damage, string? SpecialRule);
 
 public record StatBlockArmourDto(string ArmourText, int APHead, int APArms, int APBody, int APLegs);
 

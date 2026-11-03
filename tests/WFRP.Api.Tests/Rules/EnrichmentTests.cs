@@ -1,3 +1,7 @@
+using WFRP.Api.Data.Rules.Entities;
+using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Api.Filtering;
+using WFRP.Rules.Derived;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -176,4 +180,36 @@ public class EnrichmentTests(PostgresFixture fixture) : IAsyncLifetime
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
+}
+
+public class StatBlockWeaponDtoTests
+{
+    private static StatBlockDetailDto Detail(int? sb, params StatBlockWeapon[] weapons) =>
+        new StatBlock
+        {
+            Slug = "x", Name = "X", SourceBook = new SourceBook { Code = "WFRPCore" },
+            Characteristics = new StatBlockCharacteristics { SB = sb }, Weapons = [.. weapons],
+        }.ToDetail(null, new Dictionary<string, SkillDef>());
+
+    private static StatBlockWeapon Carried(string formula, string? over = null, string? special = null) =>
+        new()
+        {
+            Weapon = new Weapon { Slug = "w", Name = "W", Class = "Melee", DamageFormula = formula, SpecialRule = special },
+            DamageFormula = over,
+        };
+
+    [Fact]
+    public void ToDetail_SbThree_WeaponDamageResolved()
+    {
+        Assert.Equal(3, Detail(3, Carried("SB")).Weapons[0].Damage);
+        Assert.Equal(2, Detail(3, Carried("SB", "SB-1")).Weapons[0].Damage);
+        Assert.Equal(3, Detail(3, Carried("3")).Weapons[0].Damage);
+    }
+
+    [Fact]
+    public void ToDetail_NullSb_DamageIsNull() => Assert.Null(Detail(null, Carried("SB")).Weapons[0].Damage);
+
+    [Fact]
+    public void ToDetail_SpecialWeapon_CarriesSpecialRule() =>
+        Assert.Equal("Due to the shield", Detail(3, Carried("SB-4", special: "Due to the shield")).Weapons[0].SpecialRule);
 }

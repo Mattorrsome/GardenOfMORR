@@ -119,7 +119,9 @@ public static class RulesEnrichment
             [.. s.Weapons.OrderBy(x => x.GroupIndex).Select(x => new StatBlockWeaponDto(
                 x.GroupIndex, x.Weapon.Slug, x.Weapon.Name, x.Weapon.Class, x.DamageFormula ?? x.Weapon.DamageFormula,
                 x.Weapon.Range, x.Weapon.Reload, x.Weapon.TwoHanded, x.Quantity, x.Note,
-                x.Weapon.Qualities()))],
+                x.Weapon.Qualities(),
+                ch?.SB is int sbv ? Damage.EvaluateDamageFormula(x.DamageFormula ?? x.Weapon.DamageFormula, sbv) : null,
+                x.Weapon.SpecialRule))],
             [.. s.Armour.Select(x => new StatBlockArmourDto(x.ArmourText, x.APHead, x.APArms, x.APBody, x.APLegs))],
             [.. s.Trappings.Select(x => new StatBlockTrappingDto(x.Text,
                 x.Trapping is null ? null : new TrappingRef(x.Trapping.Slug, x.Trapping.Name), x.Quantity))],

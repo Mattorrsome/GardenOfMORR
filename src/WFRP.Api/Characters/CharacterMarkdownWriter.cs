@@ -1,6 +1,7 @@
 using System.Text;
 using WFRP.Rules.Derived;
 using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Api.Export;
 
 namespace WFRP.Api.Characters;
 
@@ -41,9 +42,9 @@ public static class CharacterMarkdownWriter
 
         Section(sb, "Weapons", d.Weapons.Select(w => Entry(
             WithCraftsmanship(w.Name, w.Craftsmanship),
-            Join(" · ", w.DamageFormula.Length > 0 ? $"Damage {w.DamageFormula}" : null,
+            Join(" · ", w.DamageFormula.Length > 0 ? $"Dmg {MarkdownText.DamageText(w.Damage, w.DamageFormula)}" : null,
                 w.Range is null ? null : $"Range {w.Range}", w.Reload is null ? null : $"Reload {w.Reload}"),
-            Join(" ", w.Qualities.Select(q => $"{q.Name}: {q.Description}").ToArray()), w.DisabledBookCode)));
+            Join(" ", w.Qualities.Select(q => $"{q.Name}: {(q.Slug == "special" && w.SpecialRule is not null ? w.SpecialRule : q.Description)}").ToArray()), w.DisabledBookCode)));
 
         Section(sb, "Spells", d.Spells.Select(s => Entry(
             s.Name,
