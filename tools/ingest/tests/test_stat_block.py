@@ -336,19 +336,19 @@ def test_a_trailing_mastery_after_a_closed_parenthetical_still_resolves():
 def test_weapons_split_on_semicolon_comma_and_the_word_and_a_top_level_or_is_a_group():
     weapons = stat_block.build_weapons("Demilance or Hand Weapon; Shield or 2 Throwing Axes; Hooves; Horns (SB-1 Damage)")
     assert weapons == [
-        [{"weaponSlug": "demilance", "quantity": None, "note": None}, {"weaponSlug": "hand-weapon", "quantity": None, "note": None}],
-        [{"weaponSlug": "shield", "quantity": None, "note": None}, {"weaponSlug": "throwing-axe-hammer", "quantity": 2, "note": None}],
-        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Hooves"}],
-        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Horns (SB-1 Damage)"}],
+        [{"weaponSlug": "demilance", "quantity": None, "note": None, "damageFormula": None}, {"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}],
+        [{"weaponSlug": "shield", "quantity": None, "note": None, "damageFormula": None}, {"weaponSlug": "throwing-axe-hammer", "quantity": 2, "note": None, "damageFormula": None}],
+        [{"weaponSlug": "hooves", "quantity": None, "note": None, "damageFormula": None}],
+        [{"weaponSlug": "horns", "quantity": None, "note": None, "damageFormula": "SB-1"}],
     ]
 
 
 def test_weapons_oxford_comma_and_is_handled():
     weapons = stat_block.build_weapons("Crossbow, Hand Weapon (Sword), and Shield")
     assert weapons == [
-        [{"weaponSlug": "crossbow", "quantity": None, "note": None}],
-        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Sword"}],
-        [{"weaponSlug": "shield", "quantity": None, "note": None}],
+        [{"weaponSlug": "crossbow", "quantity": None, "note": None, "damageFormula": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": "Sword", "damageFormula": None}],
+        [{"weaponSlug": "shield", "quantity": None, "note": None, "damageFormula": None}],
     ]
 
 
@@ -358,7 +358,7 @@ def test_weapons_none_is_the_empty_array():
 
 def test_a_weapon_choice_group_reuses_split_top_level_hand_weapon_or_shield():
     assert stat_block.build_weapons("Hand Weapon or Shield") == [
-        [{"weaponSlug": "hand-weapon", "quantity": None, "note": None}, {"weaponSlug": "shield", "quantity": None, "note": None}],
+        [{"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}, {"weaponSlug": "shield", "quantity": None, "note": None, "damageFormula": None}],
     ]
 
 
@@ -367,29 +367,43 @@ def test_short_bow_two_words_resolves_to_the_real_one_word_catalog_slug():
     unresolved weapon reference this pass could still reach: Goblin and
     Hobgoblin each print `Short bow`/`Short Bow`; the real catalog row
     (Equipment.md) is the one word `Shortbow`."""
-    assert stat_block.build_weapon("Short bow") == {"weaponSlug": "shortbow", "quantity": None, "note": None}
-    assert stat_block.build_weapon("Short Bow") == {"weaponSlug": "shortbow", "quantity": None, "note": None}
+    assert stat_block.build_weapon("Short bow") == {"weaponSlug": "shortbow", "quantity": None, "note": None, "damageFormula": None}
+    assert stat_block.build_weapon("Short Bow") == {"weaponSlug": "shortbow", "quantity": None, "note": None, "damageFormula": None}
 
 
-# --- natural weapons resolve to Hand Weapon, flavour folded into note ------
-# (DW-22, module docstring's Intent)
+# --- natural weapons are their own weapons (DW-22 reversed, 2026-11-02) ----
 
 
-def test_a_bare_natural_weapon_flavour_resolves_to_hand_weapon():
-    assert stat_block.build_weapon("Claws") == {"weaponSlug": "hand-weapon", "quantity": None, "note": "Claws"}
-    assert stat_block.build_weapon("Unarmed") == {"weaponSlug": "hand-weapon", "quantity": None, "note": "Unarmed"}
-    assert stat_block.build_weapon("Various Natural Weapons") == {
-        "weaponSlug": "hand-weapon", "quantity": None, "note": "Various Natural Weapons",
-    }
+def test_a_bare_natural_weapon_resolves_to_its_own_catalog_row():
+    assert stat_block.build_weapon("Claws") == {"weaponSlug": "claws", "quantity": None, "note": None, "damageFormula": None}
+    assert stat_block.build_weapon("Mighty Fists")["weaponSlug"] == "mighty-fists"
+    assert stat_block.build_weapon("2 Claws") == {"weaponSlug": "claws", "quantity": 2, "note": None, "damageFormula": None}
 
 
-def test_a_natural_weapon_flavour_with_a_printed_override_keeps_it_in_note():
-    assert stat_block.build_weapon("Horns (SB Damage)") == {
-        "weaponSlug": "hand-weapon", "quantity": None, "note": "Horns (SB Damage)",
-    }
+def test_a_printed_natural_weapon_damage_becomes_the_damage_override():
     assert stat_block.build_weapon("Horns (SB-1 Damage)") == {
-        "weaponSlug": "hand-weapon", "quantity": None, "note": "Horns (SB-1 Damage)",
+        "weaponSlug": "horns", "quantity": None, "note": None, "damageFormula": "SB-1",
     }
+    assert stat_block.build_weapon("Horns (SB Damage)")["damageFormula"] == "SB"
+
+
+def test_fists_and_unarmed_are_unarmed_unless_the_creature_has_natural_weapons():
+    assert stat_block.build_weapon("Unarmed")["weaponSlug"] == "unarmed"
+    assert stat_block.build_weapon("Fists")["weaponSlug"] == "unarmed"
+    assert stat_block.build_weapon("Fists", has_natural_weapons=True)["weaponSlug"] == "fists"
+
+
+def test_a_non_natural_weapon_keeps_its_note_and_no_override():
+    assert stat_block.build_weapon("Lance (if mounted)") == {
+        "weaponSlug": "lance", "quantity": None, "note": "if mounted", "damageFormula": None,
+    }
+    club = stat_block.build_weapon("Hand Weapon (Club)")
+    assert club["note"] == "Club" and club["damageFormula"] is None
+
+
+def test_a_natural_weapon_parenthetical_that_is_not_damage_fails_loudly():
+    with pytest.raises(IngestError):
+        stat_block.build_weapon("Claws (sharp)")
 
 
 def test_wight_blade_is_excluded_from_natural_weapon_folding():
@@ -397,17 +411,17 @@ def test_wight_blade_is_excluded_from_natural_weapon_folding():
     Descriptions.md:2402): a distinct named weapon, not a body-part
     flavour -- left as its own unresolved candidate slug rather than
     folded into Hand Weapon."""
-    assert stat_block.build_weapon("Wight Blade") == {"weaponSlug": "wight-blade", "quantity": None, "note": None}
+    assert stat_block.build_weapon("Wight Blade") == {"weaponSlug": "wight-blade", "quantity": None, "note": None, "damageFormula": None}
 
 
 # --- weapon quantity (DW-25, story 8c) --------------------------------------
 
 
 def test_a_leading_digit_count_strips_into_quantity():
-    assert stat_block.build_weapon("2 Javelins") == {"weaponSlug": "javelin", "quantity": 2, "note": None}
-    assert stat_block.build_weapon("2 Hand Weapons") == {"weaponSlug": "hand-weapon", "quantity": 2, "note": None}
+    assert stat_block.build_weapon("2 Javelins") == {"weaponSlug": "javelin", "quantity": 2, "note": None, "damageFormula": None}
+    assert stat_block.build_weapon("2 Hand Weapons") == {"weaponSlug": "hand-weapon", "quantity": 2, "note": None, "damageFormula": None}
     assert stat_block.build_weapon("2 Warplock Pistols") == {
-        "weaponSlug": "warplock-pistol", "quantity": 2, "note": None,
+        "weaponSlug": "warplock-pistol", "quantity": 2, "note": None, "damageFormula": None
     }
 
 
@@ -416,12 +430,12 @@ def test_the_ordinal_word_second_means_quantity_two():
     Descriptions.md:1089) -- a second one carried alongside the first, i.e.
     two total."""
     assert stat_block.build_weapon("second Hand Weapon") == {
-        "weaponSlug": "hand-weapon", "quantity": 2, "note": None,
+        "weaponSlug": "hand-weapon", "quantity": 2, "note": None, "damageFormula": None
     }
 
 
 def test_no_leading_count_is_quantity_none():
-    assert stat_block.build_weapon("Hand Weapon") == {"weaponSlug": "hand-weapon", "quantity": None, "note": None}
+    assert stat_block.build_weapon("Hand Weapon") == {"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}
 
 
 # --- weapon aliases: naming variants of existing catalog rows (DW-26) ------
@@ -429,16 +443,16 @@ def test_no_leading_count_is_quantity_none():
 
 def test_throwing_stars_and_star_alias_to_the_real_combined_catalog_row():
     assert stat_block.build_weapon("Throwing Stars") == {
-        "weaponSlug": "throwing-dagger-star", "quantity": None, "note": None,
+        "weaponSlug": "throwing-dagger-star", "quantity": None, "note": None, "damageFormula": None
     }
     assert stat_block.build_weapon("Throwing Star") == {
-        "weaponSlug": "throwing-dagger-star", "quantity": None, "note": None,
+        "weaponSlug": "throwing-dagger-star", "quantity": None, "note": None, "damageFormula": None
     }
 
 
 def test_knuckle_dusters_aliases_to_the_real_combined_catalog_row():
     assert stat_block.build_weapon("Knuckle-dusters") == {
-        "weaponSlug": "gauntlet-knuckle-duster", "quantity": None, "note": None,
+        "weaponSlug": "gauntlet-knuckle-duster", "quantity": None, "note": None, "damageFormula": None
     }
 
 
@@ -449,7 +463,7 @@ def test_bare_spear_defaults_to_spear_melee():
     """Every other bare weapon name on a stat block's `Weapons:` line names
     a wielded weapon, never a thrown one -- a deliberate, spec-confirmed
     default (story 8c), not an unresolved ambiguity."""
-    assert stat_block.build_weapon("Spear") == {"weaponSlug": "spear-melee", "quantity": None, "note": None}
+    assert stat_block.build_weapon("Spear") == {"weaponSlug": "spear-melee", "quantity": None, "note": None, "damageFormula": None}
 
 
 # --- talents: choice groups + Scales parameter (fix-pass addition) ---------

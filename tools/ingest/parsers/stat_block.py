@@ -89,7 +89,7 @@ import provenance
 from assertions import assert_special_rule_references_resolve, slugify
 from choice_groups import split_top_level
 from errors import IngestError
-from parsers import career
+from parsers import career, equipment
 from parsers.career import build_trapping_option
 from pipe_tables import extract_pipe_table
 from registry import Ask, SlugRegistry
@@ -530,19 +530,16 @@ def _split_weapon_list(text: str) -> list[str]:
     return items
 
 
-# Fix-pass addition (DW-22, module docstring's Intent): a "natural weapon"
-# flavour name is not a missing content type -- the Natural Weapons talent
-# itself says a creature attacking unarmed "counts as being armed with a
-# hand weapon". Every one of these resolves to the real `hand-weapon` slug,
-# the flavour name (plus any printed damage override, e.g. Bestigor's
-# `Horns (SB Damage)`) folded into `note` instead. `wight-blade` is
-# deliberately excluded -- a distinct named weapon (Wight's own unique
-# blade), never a body-part flavour name (Boundaries, Intent).
-_NATURAL_WEAPON_FLAVOURS = {
-    "claws", "teeth", "fangs", "horns", "hooves", "beak", "tusks", "mandibles",
-    "wings", "tail", "fists", "mighty-fists", "decaying-limbs",
-    "various-natural-weapons", "unarmed", "huge-horns", "pincer-hand",
-}
+# DW-22 reversed (2026-11-02, docs/superpowers/specs/2026-11-02-natural-
+# weapons-design.md): a body-part weapon (`Claws`, `Horns`) is its own
+# natural-weapon catalog row (`equipment.NATURAL_WEAPON_NAMES`), never
+# `hand-weapon` + note. A printed `(SB-1 Damage)` parenthetical becomes this
+# creature's own `damageFormula` override. `Fists`/`Unarmed` are the plain
+# `unarmed` row (SB-4) unless the creature has the Natural Weapons talent,
+# then the natural `fists` row. `wight-blade` is a named weapon, not natural.
+_NATURAL_WEAPON_SLUGS = {slugify(n) for n in equipment.NATURAL_WEAPON_NAMES} - {"fists"}
+_UNARMED_SLUGS = {"fists", "unarmed"}
+_DAMAGE_OVERRIDE = re.compile(r"^(SB(?:[+-]\d+)?|\d+) Damage$")
 
 
 # Beyond the spec's own named list, found chasing every remaining
@@ -592,7 +589,7 @@ def _strip_quantity(text: str) -> tuple[str, int | None]:
     return m.group(2).strip(), quantity
 
 
-def build_weapon(text: str) -> dict:
+def build_weapon(text: str, has_natural_weapons: bool = False) -> dict:
     text, quantity = _strip_quantity(text.strip())
     m = _PAREN_SUFFIX.match(text)
     if m:
@@ -601,8 +598,16 @@ def build_weapon(text: str) -> dict:
         name, note = text, None
     name = _WEAPON_NAME_FIXES.get(name, name)
     slug = slugify(name)
-    if slug in _NATURAL_WEAPON_FLAVOURS:
-        return {"weaponSlug": "hand-weapon", "quantity": quantity, "note": f"{name} ({note})" if note else name}
+    if slug in _UNARMED_SLUGS:
+        slug = "fists" if has_natural_weapons else "unarmed"
+    if slug in _NATURAL_WEAPON_SLUGS or slug in _UNARMED_SLUGS:
+        damage = None
+        if note:
+            dm = _DAMAGE_OVERRIDE.match(note)
+            if not dm:
+                raise IngestError(f"natural weapon {text!r}: parenthetical is not a printed damage")
+            damage = dm.group(1)
+        return {"weaponSlug": slug, "quantity": quantity, "note": None, "damageFormula": damage}
     if slug == "spear":
         # Bare `Spear` (DW-27): every other bare weapon name on a stat
         # block's `Weapons:` line names a wielded weapon, never a thrown
@@ -611,10 +616,10 @@ def build_weapon(text: str) -> dict:
         # the melee catalog row (`spear-melee`) -- a deliberate,
         # spec-confirmed choice (story 8c), not an unresolved ambiguity.
         slug = "spear-melee"
-    return {"weaponSlug": slug, "quantity": quantity, "note": note or None}
+    return {"weaponSlug": slug, "quantity": quantity, "note": note or None, "damageFormula": None}
 
 
-def build_weapons(text: str) -> list[list[dict]]:
+def build_weapons(text: str, has_natural_weapons: bool = False) -> list[list[dict]]:
     """The ``Weapons:`` line, as choice groups (fix-pass addition, post-
     story-8): the same semicolon/comma/``and`` "slot" splitting as before
     (``_split_weapon_list``, unedited), each slot further split on a
@@ -628,7 +633,7 @@ def build_weapons(text: str) -> list[list[dict]]:
     groups = []
     for item in _split_weapon_list(text):
         alternatives = [a.strip() for a in split_top_level(item, " or ") if a.strip()]
-        groups.append([build_weapon(alt) for alt in alternatives])
+        groups.append([build_weapon(alt, has_natural_weapons) for alt in alternatives])
     return groups
 
 
@@ -970,7 +975,8 @@ def build(
             )
             if not already_a_talent:
                 talents.append([{"talentSlug": "night-vision", "parameter": None}])
-        weapons = _dedupe(build_weapons(rec["weapons_raw"]))
+        has_natural_weapons = any(o.get("talentSlug") == "natural-weapons" for g in talents for o in g)
+        weapons = _dedupe(build_weapons(rec["weapons_raw"], has_natural_weapons))
         armour = _dedupe(build_armour(rec["armour_text"], rec["ap_text"], ctx))
         trappings = _dedupe(build_trappings(rec["trappings_raw"]))
         lores, spells = resolve_magic(talents, lore_rows, spell_rows, ctx)

@@ -146,12 +146,13 @@
     },
     "weapon": {
       "title": "One weapon the stat block carries",
-      "description": "Slug plus the note the profile prints beside it -- `Horns (SB Damage)` keeps its parenthetical here rather than inventing a weapon variant row.",
+      "description": "Slug plus the note the profile prints beside it (`Hand Weapon (Club)` is note `Club`). A natural weapon's printed damage (`Horns (SB Damage)`) is parsed into `damageFormula`, never kept in `note`.",
       "type": "object",
       "required": [
         "weaponSlug",
         "note",
-        "quantity"
+        "quantity",
+        "damageFormula"
       ],
       "additionalProperties": false,
       "properties": {
@@ -175,6 +176,14 @@
             "null"
           ],
           "minLength": 1
+        },
+        "damageFormula": {
+          "description": "The creature's own printed damage, overriding the catalog row's -- `Horns (SB-1 Damage)` is `SB-1`. null where the profile prints no damage, so the catalog row's applies.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(SB([+-][1-9][0-9]?)?|(0|[1-9][0-9]?))$"
         }
       }
     },

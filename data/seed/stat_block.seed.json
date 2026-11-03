@@ -84,7 +84,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -235,21 +236,24 @@
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "horns",
             "quantity": null,
-            "note": "Horns (SB Damage)"
+            "note": null,
+            "damageFormula": "SB"
           }
         ]
       ],
@@ -388,38 +392,44 @@
           {
             "weaponSlug": "demilance",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "throwing-axe-hammer",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "horns",
             "quantity": null,
-            "note": "Horns (SB-1 Damage)"
+            "note": null,
+            "damageFormula": "SB-1"
           }
         ]
       ],
@@ -553,31 +563,36 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "spear-melee",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "horns",
             "quantity": null,
-            "note": "Horns (SB-1 Damage)"
+            "note": null,
+            "damageFormula": "SB-1"
           }
         ]
       ],
@@ -698,19 +713,22 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "spear-melee",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -866,19 +884,22 @@
           {
             "weaponSlug": "blunderbuss",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -1002,14 +1023,16 @@
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -1162,45 +1185,52 @@
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "javelin",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "flail",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "demilance",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -1377,33 +1407,38 @@
           {
             "weaponSlug": "flail",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "lance",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -1537,23 +1572,26 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "horns",
             "quantity": null,
-            "note": "Horns (SB-1 Damage)"
+            "note": null,
+            "damageFormula": "SB-1"
           }
         ]
       ],
@@ -1673,9 +1711,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -1824,9 +1863,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "pincer-hand",
             "quantity": null,
-            "note": "Pincer Hand"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -1948,9 +1988,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2073,14 +2114,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2150,16 +2193,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2347,30 +2392,34 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "tail",
             "quantity": null,
-            "note": "Tail"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "wings",
             "quantity": null,
-            "note": "Wings"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2526,16 +2575,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2719,9 +2770,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2900,14 +2952,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "repeater-crossbow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -2981,9 +3035,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "decaying-limbs",
             "quantity": null,
-            "note": "Decaying Limbs"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3120,9 +3175,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3140,7 +3196,7 @@
       "name": "Giant",
       "kind": "Creature",
       "description": "Giants are enormous humanoids that usually stand around 18 feet tall, though a few may be considerably larger, especially those touched by Chaos. Their clothing consists of either crudely joined furs or robes stitched together from material wrested from others more skilled with needles. Many Giants are thus arrayed in a riot of colours, from sun-bleached sailcloth, to brightly coloured Bretonnian barding. The bulk of Giants fight with a traditional club, though a number prefer to squelch their meat with their bare hands. Most Giants keep a sack, a barrel, or some other form of container to stow their somewhat dubious \"loot\" in. Giants are wildly unpredictable foes. Sometimes they lash about with their tree-size clubs, while other times they'll pick up their smaller opponents and hurl them back into the fray. Their ability to casually pick up and crush fully armoured knights lingers long in the minds of those who've had to fight them.",
-      "faction": "Giantkin, Chaose",
+      "faction": "Giantkin, Chaos",
       "race": null,
       "careerSlug": null,
       "slaughterMarginPrinted": "Very Hard",
@@ -3263,14 +3319,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Club"
+            "note": "Club",
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "fists",
             "quantity": null,
-            "note": "Fists"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3375,9 +3433,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3469,9 +3528,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "mandibles",
             "quantity": null,
-            "note": "Mandibles"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3575,9 +3635,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3693,26 +3754,30 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shortbow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "spear-melee",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3841,9 +3906,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -3939,16 +4005,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "beak",
             "quantity": null,
-            "note": "Beak"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4046,9 +4114,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4151,9 +4220,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4302,26 +4372,30 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "hand-weapon",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shortbow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4448,9 +4522,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4550,16 +4625,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4675,26 +4752,30 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "horns",
             "quantity": null,
-            "note": "Horns (SB Damage)"
+            "note": null,
+            "damageFormula": "SB"
           }
         ]
       ],
@@ -4832,19 +4913,22 @@
           {
             "weaponSlug": "flail",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -4944,7 +5028,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5073,19 +5158,22 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5254,26 +5342,30 @@
           {
             "weaponSlug": "choppa",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5418,26 +5510,30 @@
           {
             "weaponSlug": "choppa",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "bow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5588,31 +5684,36 @@
           {
             "weaponSlug": "choppa",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "spear-melee",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "bow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5700,9 +5801,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5813,9 +5915,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -5940,26 +6043,30 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "sling",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6128,19 +6235,22 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "sling",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "throwing-dagger-star",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6285,14 +6395,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "whip",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6451,7 +6563,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6593,19 +6706,22 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "warplock-jezzail",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "warplock-pistol",
             "quantity": 2,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6681,19 +6797,22 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "bow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6782,16 +6901,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -6890,7 +7011,8 @@
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -7338,9 +7460,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "mighty-fists",
             "quantity": null,
-            "note": "Mighty Fists"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -7454,16 +7577,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -7577,16 +7702,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -7703,16 +7830,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -7822,16 +7951,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -7943,7 +8074,8 @@
           {
             "weaponSlug": "horn",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -8043,9 +8175,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -8271,37 +8404,42 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "fangs",
             "quantity": null,
-            "note": "Fangs"
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "claws",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Claws"
-          }
-        ],
-        [
-          {
-            "weaponSlug": "hand-weapon",
-            "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "lance",
             "quantity": null,
-            "note": "if mounted"
+            "note": "if mounted",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -8566,40 +8704,46 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "fangs",
             "quantity": null,
-            "note": "Fangs"
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "claws",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Claws"
-          }
-        ],
-        [
-          {
-            "weaponSlug": "hand-weapon",
-            "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "rapier",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           },
           {
             "weaponSlug": "main-gauche",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -8895,30 +9039,34 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "fangs",
             "quantity": null,
-            "note": "Fangs"
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "claws",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Claws"
-          }
-        ],
-        [
-          {
-            "weaponSlug": "hand-weapon",
-            "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "main-gauche",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9191,16 +9339,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "fangs",
             "quantity": null,
-            "note": "Fangs"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9383,16 +9533,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "fangs",
             "quantity": null,
-            "note": "Fangs"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9482,9 +9634,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9584,9 +9737,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9667,14 +9821,16 @@
           {
             "weaponSlug": "wight-blade",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9770,9 +9926,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "tusks",
             "quantity": null,
-            "note": "Tusks"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -9895,7 +10052,8 @@
           {
             "weaponSlug": "great-weapon",
             "quantity": null,
-            "note": "Scythe"
+            "note": "Scythe",
+            "damageFormula": null
           }
         ]
       ],
@@ -10005,16 +10163,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "claws",
             "quantity": null,
-            "note": "Claws"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -10082,7 +10242,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -10247,21 +10408,24 @@
           {
             "weaponSlug": "halberd",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Sword"
+            "note": "Sword",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -10419,21 +10583,24 @@
           {
             "weaponSlug": "bow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Sword"
+            "note": "Sword",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -10604,7 +10771,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Crutch"
+            "note": "Crutch",
+            "damageFormula": null
           }
         ]
       ],
@@ -10770,7 +10938,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Hammer"
+            "note": "Hammer",
+            "damageFormula": null
           }
         ]
       ],
@@ -10931,14 +11100,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Cudgel"
+            "note": "Cudgel",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "gauntlet-knuckle-duster",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -11101,7 +11272,8 @@
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -11277,7 +11449,8 @@
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -11434,7 +11607,8 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Cudgel"
+            "note": "Cudgel",
+            "damageFormula": null
           }
         ]
       ],
@@ -11596,14 +11770,16 @@
           {
             "weaponSlug": "rapier",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "main-gauche",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -11757,21 +11933,24 @@
           {
             "weaponSlug": "crossbow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Sword"
+            "note": "Sword",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "shield",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -11933,14 +12112,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Cudgel"
+            "note": "Cudgel",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "dagger",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -12108,14 +12289,16 @@
           {
             "weaponSlug": "hand-weapon",
             "quantity": null,
-            "note": "Cutlass"
+            "note": "Cutlass",
+            "damageFormula": null
           }
         ],
         [
           {
             "weaponSlug": "bow",
             "quantity": null,
-            "note": null
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -12872,9 +13055,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "unarmed",
             "quantity": null,
-            "note": "Unarmed"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -12940,9 +13124,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "various-natural-weapons",
             "quantity": null,
-            "note": "Various Natural Weapons"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13014,9 +13199,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "unarmed",
             "quantity": null,
-            "note": "Unarmed"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13076,9 +13262,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "teeth",
             "quantity": null,
-            "note": "Teeth"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13171,9 +13358,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13284,16 +13472,18 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ],
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "huge-horns",
             "quantity": null,
-            "note": "Huge Horns"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13381,9 +13571,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13481,9 +13672,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13568,9 +13760,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],
@@ -13640,9 +13833,10 @@
       "weapons": [
         [
           {
-            "weaponSlug": "hand-weapon",
+            "weaponSlug": "hooves",
             "quantity": null,
-            "note": "Hooves"
+            "note": null,
+            "damageFormula": null
           }
         ]
       ],

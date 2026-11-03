@@ -376,8 +376,8 @@ VALID_ROWS: dict[str, list[dict]] = {
                 [{"talentSlug": "strike-mighty-blow", "parameter": None}],
             ],
             "weapons": [
-                [{"weaponSlug": "great-weapon", "quantity": None, "note": None}],
-                [{"weaponSlug": "horns", "quantity": None, "note": "SB Damage"}],
+                [{"weaponSlug": "great-weapon", "quantity": None, "note": None, "damageFormula": None}],
+                [{"weaponSlug": "horns", "quantity": None, "note": None, "damageFormula": "SB"}],
             ],
             "armour": [
                 {
@@ -412,7 +412,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             },
             "skills": [],
             "talents": [[{"talentSlug": "undead", "parameter": None}]],
-            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}]],
             # The one encoding of no armour. `Armour: None` with zeroed points is
             # the same state and arrives here, not as an armourText sentinel.
             "armour": [],
@@ -444,7 +444,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             },
             "skills": [[{"skillSlug": "dodge-blow", "specialisation": None, "mastery": 0}]],
             "talents": [[{"talentSlug": "strike-mighty-blow", "parameter": None}]],
-            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}]],
             "armour": [
                 {
                     "armourText": "Light Armour (Leather Jack)",
@@ -475,7 +475,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             },
             "skills": [[{"skillSlug": "intimidate", "specialisation": None, "mastery": 20}]],
             "talents": [[{"talentSlug": "menacing", "parameter": None}]],
-            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None}]],
+            "weapons": [[{"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None}]],
             "armour": [],
             "trappings": [],
             "specialRules": [],
@@ -1591,8 +1591,8 @@ def test_a_stat_block_talent_group_may_hold_two_alternatives():
 def test_a_stat_block_weapon_group_may_hold_two_alternatives():
     row = row_of("stat_block")
     group = [
-        {"weaponSlug": "hand-weapon", "quantity": None, "note": None},
-        {"weaponSlug": "shield", "quantity": None, "note": None},
+        {"weaponSlug": "hand-weapon", "quantity": None, "note": None, "damageFormula": None},
+        {"weaponSlug": "shield", "quantity": None, "note": None, "damageFormula": None},
     ]
     doc = seed_file("stat_block", [{**row, "weapons": [group]}])
     assert validator("stat_block").is_valid(doc), why("stat_block", doc)
