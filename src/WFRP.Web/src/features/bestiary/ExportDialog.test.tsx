@@ -16,6 +16,30 @@ beforeAll(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** ClipboardItem + clipboard.write that, like a browser, waits on each item's data and rejects with
+ * a generic NotAllowedError when that data rejects. */
+function clipboardItemStub(reject?: unknown) {
+  const items: Record<string, Promise<Blob>>[] = [];
+  vi.stubGlobal(
+    'ClipboardItem',
+    class {
+      constructor(data: Record<string, Promise<Blob>>) {
+        items.push(data);
+      }
+    },
+  );
+  const write = vi.fn(async () => {
+    try {
+      await Promise.all(items.flatMap((i) => Object.values(i)));
+    } catch {
+      throw new DOMException('Data could not be read', 'NotAllowedError');
+    }
+    if (reject) throw reject;
+  });
+  vi.stubGlobal('navigator', { clipboard: { write } });
+  return { write, items };
+}
+
 async function open() {
   const user = userEvent.setup();
   render(<ExportDialog slug="goblin" name="Goblin" />);
@@ -35,7 +59,7 @@ describe('ExportDialog', () => {
 
   it('Download fetches the chosen URL, then creates and revokes an object URL', async () => {
     const user = await open();
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(['x']) });
+    const fetchMock = vi.fn().mockResolvedValue(new Response('x'));
     vi.stubGlobal('fetch', fetchMock);
     const create = vi.fn().mockReturnValue('blob:x');
     const revoke = vi.fn();
@@ -77,7 +101,7 @@ describe('ExportDialog', () => {
     expect(await screen.findByText('Copying is not supported in this browser — use Download.')).toBeInTheDocument();
   });
 
-  it('Copy text writes the fetched body to the clipboard', async () => {
+  it('Copy text falls back to writeText without ClipboardItem', async () => {
     const user = await open();
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
@@ -111,6 +135,115 @@ describe('ExportDialog', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Copy' }));
     expect(await screen.findByText('Too many exports.')).toBeInTheDocument();
+  });
+
+  it('Download revokes the object URL after the click, not synchronously', async () => {
+    const user = await open();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('x')));
+    const revoke = vi.fn();
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:x');
+    URL.revokeObjectURL = revoke;
+    let revokedBeforeNextMicrotask: number | null = null;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      queueMicrotask(() => (revokedBeforeNextMicrotask = revoke.mock.calls.length));
+    });
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:x'));
+    expect(revokedBeforeNextMicrotask).toBe(0);
+    click.mockRestore();
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
+  });
+
+  it("Download names the file from the server's Content-Disposition", async () => {
+    const user = await open();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response('x', { headers: { 'Content-Disposition': "attachment; filename=goblin-warband.md; filename*=UTF-8''goblin-warband.md" } }),
+      ),
+    );
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:x');
+    URL.revokeObjectURL = vi.fn();
+    let name = '';
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      name = this.download;
+    });
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(name).toBe('goblin-warband.md'));
+    click.mockRestore();
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
+  });
+
+  it('Copy text starts clipboard.write inside the click with a pending text/plain item (WebKit)', async () => {
+    const user = await open();
+    const { write, items } = clipboardItemStub();
+    let respond!: (r: Response) => void;
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>((r) => (respond = r))));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(write).toHaveBeenCalledTimes(1); // before the fetch has answered
+    respond(new Response('# Goblin'));
+    expect(await screen.findByText('Copied.')).toBeInTheDocument();
+    const blob = await items[0]['text/plain'];
+    expect(blob.type).toBe('text/plain');
+    expect(await blob.text()).toBe('# Goblin');
+  });
+
+  it('Copy image writes an image/png ClipboardItem', async () => {
+    const user = await open();
+    const { items } = clipboardItemStub();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Blob(['png']))));
+    await user.click(screen.getByRole('radio', { name: 'Image (PNG)' }));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Copied.')).toBeInTheDocument();
+    expect((await items[0]['image/png']).type).toBe('image/png');
+  });
+
+  it('Copy via ClipboardItem still shows the envelope message on 429', async () => {
+    const user = await open();
+    clipboardItemStub();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'rate_limited', message: 'Too many exports.', field: null }, { status: 429 })));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Too many exports.')).toBeInTheDocument();
+  });
+
+  it('a clipboard permission rejection says copying was blocked', async () => {
+    const user = await open();
+    clipboardItemStub(new DOMException('denied', 'NotAllowedError'));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('# Goblin')));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Copying was blocked by the browser — use Download.')).toBeInTheDocument();
+  });
+
+  it('while a request is in flight it shows Preparing… and a second click fires no second fetch', async () => {
+    const user = await open();
+    let respond!: (r: Response) => void;
+    const fetchMock = vi.fn().mockReturnValue(new Promise<Response>((r) => (respond = r)));
+    vi.stubGlobal('fetch', fetchMock);
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const download = screen.getByRole('button', { name: 'Download' });
+    await user.click(download);
+    expect(screen.getByRole('status')).toHaveTextContent('Preparing…');
+    expect(download).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Copy' })).toHaveAttribute('aria-disabled', 'true');
+    await user.click(download);
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    respond(new Response('x'));
+    await waitFor(() => expect(download).toHaveAttribute('aria-disabled', 'false'));
+    expect(screen.getByRole('status')).not.toHaveTextContent('Preparing…');
+    click.mockRestore();
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
   });
 
   it('Cancel closes and focus returns to the trigger', async () => {

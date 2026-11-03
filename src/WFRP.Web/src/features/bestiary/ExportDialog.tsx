@@ -2,6 +2,15 @@ import { useRef, useState } from 'react';
 
 const btn = 'min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink';
 
+/** A failed export request, carrying the server envelope's message. */
+class EnvelopeError extends Error {}
+
+function failureMessage(e: unknown) {
+  if (e instanceof EnvelopeError) return e.message;
+  if (e instanceof DOMException && e.name === 'NotAllowedError') return 'Copying was blocked by the browser — use Download.';
+  return 'Export failed.';
+}
+
 /** Export a stat block as Markdown or PNG via the server export endpoints (AD-12/AD-13: no client rendering). */
 export function ExportDialog({ slug, name }: { slug: string; name: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -10,49 +19,67 @@ export function ExportDialog({ slug, name }: { slug: string; name: string }) {
   const [skills, setSkills] = useState(false);
   const [talents, setTalents] = useState(false);
   const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
 
   // ponytail: no `books` param — BestiaryDetail's own fetch sends none (ruling R3); the session cookie covers signed-in users.
   const url = `/api/statblocks/${encodeURIComponent(slug)}/export.${format}?skills=${skills}&talents=${talents}`;
+  const canWriteItem = () => typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
 
-  /** Fetches the export; on failure sets the envelope message and returns null. */
-  async function fetchExport(): Promise<Response | null> {
+  /** Fetches the export; a failure rejects with the envelope message (429/503). */
+  async function fetchExport(): Promise<Response> {
     const res = await fetch(url);
     if (res.ok) return res;
     const env = (await res.json().catch(() => null)) as { message?: string } | null;
-    setStatus(env?.message ?? 'Export failed.');
-    return null;
+    throw new EnvelopeError(env?.message ?? 'Export failed.');
   }
 
-  async function run(action: (res: Response) => Promise<string>) {
-    setStatus('');
+  /** Everything up to the action's first await runs inside the click, which WebKit's clipboard requires. */
+  async function run(action: () => Promise<string>) {
+    if (busy) return;
+    setBusy(true);
+    setStatus('Preparing…');
     try {
-      const res = await fetchExport();
-      if (res) setStatus(await action(res));
-    } catch {
-      setStatus('Export failed.');
+      setStatus(await action());
+    } catch (e) {
+      setStatus(failureMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
   const copy = () =>
-    run(async (res) => {
-      if (format === 'md') await navigator.clipboard.writeText(await res.text());
-      else await navigator.clipboard.write([new ClipboardItem({ 'image/png': await res.blob() })]);
+    run(async () => {
+      if (canWriteItem()) {
+        const mime = format === 'md' ? 'text/plain' : 'image/png';
+        // The item carries the pending body, so clipboard.write starts synchronously in the gesture.
+        const body = fetchExport().then(async (res) => new Blob([format === 'md' ? await res.text() : await res.blob()], { type: mime }));
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ [mime]: body })]);
+        } catch (e) {
+          await body; // a failed fetch's envelope outranks the clipboard's own generic rejection
+          throw e;
+        }
+      } else {
+        await navigator.clipboard.writeText(await (await fetchExport()).text());
+      }
       return 'Copied.';
     });
 
   const download = () =>
-    run(async (res) => {
+    run(async () => {
+      const res = await fetchExport();
       const href = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = href;
-      a.download = `${slug}.${format}`;
+      a.download = res.headers.get('Content-Disposition')?.match(/filename="?([^";]+)"?/i)?.[1] ?? `${slug}.${format}`;
       a.click();
-      URL.revokeObjectURL(href);
+      // Revoked once the click's download has picked the URL up, not synchronously.
+      setTimeout(() => URL.revokeObjectURL(href), 0);
       return '';
     });
 
   const noClipboard = () => {
-    if (format === 'png' ? typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write : !navigator.clipboard?.writeText) {
+    if (format === 'png' ? !canWriteItem() : !canWriteItem() && !navigator.clipboard?.writeText) {
       setStatus(format === 'png' ? "Copying images isn't supported in this browser — use Download." : 'Copying is not supported in this browser — use Download.');
       return true;
     }
@@ -107,10 +134,16 @@ export function ExportDialog({ slug, name }: { slug: string; name: string }) {
           <button type="button" className={btn} onClick={() => dialog.current?.close()}>
             Cancel
           </button>
-          <button type="button" className={btn} onClick={() => !noClipboard() && copy()}>
+          {/* aria-disabled, not disabled: focus stays on the clicked button while the request runs. */}
+          <button type="button" className={btn} aria-disabled={busy} onClick={() => !busy && !noClipboard() && copy()}>
             Copy
           </button>
-          <button type="button" className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline" onClick={download}>
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline"
+            aria-disabled={busy}
+            onClick={download}
+          >
             Download
           </button>
         </div>
