@@ -9,10 +9,10 @@ namespace WFRP.Api.Characters;
 // talent, weapon, quality); `DisabledBookCode` is the only addition (AD-10's inline flag).
 public sealed record CharacterSkillDto(
     string Slug, string Name, string? Specialisation, string Characteristic, int Mastery,
-    int? EffectiveValue, string Description, string? DisabledBookCode);
+    int? EffectiveValue, string Description, string? DisabledBookCode, int Bonus);
 
 public sealed record CharacterTalentDto(
-    string Slug, string Name, int Times, string Description, string? DisabledBookCode);
+    string Slug, string Name, int Times, string Description, string? DisabledBookCode, IReadOnlyList<TestLineDto> Lines);
 
 public sealed record CharacterWeaponDto(
     string Slug, string Name, string Class, string DamageFormula, string? Range, string? Reload,
@@ -94,17 +94,27 @@ public static class CharacterStatBlockProjection
             toughness is int t ? Characteristics.ToughnessBonus(t) : null,
             Current("M"), Current("Mag"), Current("IP"), Current("FP"));
 
-        var skills = Items(document, "skills").Select(i =>
+        // Talents from a disabled book still grant their bonuses: a saved character resolves
+        // regardless of the book selection (AD-10's saved-character exemption).
+        var skillItems = Items(document, "skills").ToList();
+        var totals = TestTotals.Compute(
+            TestTotalsInput.Characteristics(characteristics),
+            [.. skillItems.Select(i => new HeldSkill(Str(i, "skillSlug")!, Str(i, "spec"), i["mastery"]?.GetValue<int>() ?? 0))],
+            [.. Items(document, "talents")
+                .Select(i => rules.Talents.GetValueOrDefault(Str(i, "talentSlug")!))
+                .OfType<Data.Rules.Entities.Talent>()
+                .Select(TestTotalsInput.FromTalent)],
+            rules.SkillCatalog);
+
+        var skills = skillItems.Select((i, index) =>
         {
             var slug = Str(i, "skillSlug")!;
             var mastery = i["mastery"]?.GetValue<int>() ?? 0;
             var row = Resolve(rules.Skills, "skill", slug);
             return new CharacterSkillDto(
                 slug, row?.Name ?? TitleCase(slug), Str(i, "spec"), row?.Characteristic ?? "", mastery,
-                row is not null && Current(row.Characteristic) is int value
-                    ? Characteristics.EffectiveSkillValue(value, mastery)
-                    : null,
-                row?.Description ?? "", row is null ? null : Disabled(row.SourceBook.Code));
+                row is null ? null : totals.Skills[index].Total,
+                row?.Description ?? "", row is null ? null : Disabled(row.SourceBook.Code), totals.Skills[index].Bonus);
         }).ToList();
 
         var talents = Items(document, "talents").Select(i =>
@@ -113,7 +123,7 @@ public static class CharacterStatBlockProjection
             var row = Resolve(rules.Talents, "talent", slug);
             return new CharacterTalentDto(
                 slug, row?.Name ?? TitleCase(slug), i["times"]?.GetValue<int>() ?? 1, row?.Description ?? "",
-                row is null ? null : Disabled(row.SourceBook.Code));
+                row is null ? null : Disabled(row.SourceBook.Code), TestTotalsInput.LinesFor(totals, slug));
         }).ToList();
 
         var weapons = Items(equipment, "weapons").Select(i =>

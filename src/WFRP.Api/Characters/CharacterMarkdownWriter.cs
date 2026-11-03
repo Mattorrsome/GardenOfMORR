@@ -1,4 +1,5 @@
 using System.Text;
+using WFRP.Api.Endpoints.Rules.Dtos;
 
 namespace WFRP.Api.Characters;
 
@@ -24,11 +25,12 @@ public static class CharacterMarkdownWriter
 
         Section(sb, "Skills", d.Skills.Select(s => Entry(
             s.Name + (s.Specialisation is null ? "" : $" {s.Specialisation}"),
-            Join(" · ", s.Characteristic, s.EffectiveValue is int v ? $"{v}%" : null, s.Mastery > 0 ? $"+{s.Mastery}%" : null),
+            s.EffectiveValue is int v ? Expression(s.Characteristic, false, s.Bonus, v) : s.Characteristic,
             s.Description, s.DisabledBookCode)));
 
         Section(sb, "Talents", d.Talents.Select(t => Entry(
-            t.Times > 1 ? $"{t.Name} ×{t.Times}" : t.Name, null, t.Description, t.DisabledBookCode)));
+            t.Times > 1 ? $"{t.Name} ×{t.Times}" : t.Name, null, t.Description, t.DisabledBookCode)
+            + string.Concat(t.Lines.Select(l => $"\n  - {Line(l)}"))));
 
         Section(sb, "Armour", d.Armour.Select(a => Entry(
             WithCraftsmanship(a.Name, a.Craftsmanship), null,
@@ -93,6 +95,27 @@ public static class CharacterMarkdownWriter
         + (string.IsNullOrEmpty(meta) ? "" : $" ({meta})")
         + (disabledBookCode is null ? "" : $" _(from a disabled book: {disabledBookCode})_")
         + (string.IsNullOrEmpty(body) ? "" : $": {body}");
+
+    /// <summary>`[½ ]Char[ + N% | − N%] = **T%**` -- the same shape the web stat block renders.</summary>
+    private static string Expression(string characteristic, bool halved, int bonus, int total) =>
+        $"{(halved ? "½ " : "")}{characteristic}{BonusPart(bonus)} = **{total}%**";
+
+    private static string BonusPart(int bonus) => bonus switch
+    {
+        > 0 => $" + {bonus}%",
+        < 0 => $" − {-bonus}%",
+        _ => "",
+    };
+
+    /// <summary>A talent's result line: `Skill[ (condition)]: expression`, or for a characteristic
+    /// `Char[ (condition)][ ± N%] = **T%**`.</summary>
+    private static string Line(TestLineDto l)
+    {
+        var condition = l.Condition is null ? "" : $" ({l.Condition})";
+        return l.Skill is null
+            ? $"{l.Characteristic}{condition}{BonusPart(l.Bonus)} = **{l.Total}%**"
+            : $"{l.Skill}{condition}: {Expression(l.Characteristic, l.Halved, l.Bonus, l.Total)}";
+    }
 
     /// <summary>`Name` or `Name (Craftsmanship)` -- Common is the unmarked default.</summary>
     private static string WithCraftsmanship(string name, string craftsmanship) =>

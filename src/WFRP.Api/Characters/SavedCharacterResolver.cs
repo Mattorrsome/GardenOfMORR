@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Data.Rules.Entities;
+using WFRP.Api.Filtering;
+using WFRP.Rules.Derived;
 
 namespace WFRP.Api.Characters;
 
@@ -15,7 +17,8 @@ public sealed record ResolvedRules(
     IReadOnlyDictionary<string, Trapping> Trappings,
     IReadOnlyDictionary<string, Spell> Spells,
     IReadOnlyDictionary<string, Insanity> Insanities,
-    IReadOnlyDictionary<string, PermanentInjury> Injuries);
+    IReadOnlyDictionary<string, PermanentInjury> Injuries,
+    IReadOnlyDictionary<string, SkillDef> SkillCatalog);
 
 /// <summary>
 /// AD-10: the ONE place a saved character's rules rows are read for display. A saved character
@@ -42,7 +45,9 @@ public static class SavedCharacterResolver
 
         return new ResolvedRules(
             await Load(skills, s => db.Skills.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
-            await Load(talents, s => db.Talents.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await Load(talents, s => db.Talents.IgnoreQueryFilters().Include(x => x.SourceBook)
+                .Include(x => x.TestBonuses).ThenInclude(b => b.Skill)
+                .Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(weapons, s => db.Weapons.IgnoreQueryFilters().Include(x => x.SourceBook)
                 .Include(x => x.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
                 .Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
@@ -50,7 +55,8 @@ public static class SavedCharacterResolver
             await Load(trappings, s => db.Trappings.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(spells, s => db.Spells.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(insanities, s => db.Insanities.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
-            await Load(injuries, s => db.PermanentInjuries.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct));
+            await Load(injuries, s => db.PermanentInjuries.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
+            await TestTotalsInput.CatalogAsync(db, ct));
     }
 
     private static async Task<Dictionary<string, T>> Load<T>(

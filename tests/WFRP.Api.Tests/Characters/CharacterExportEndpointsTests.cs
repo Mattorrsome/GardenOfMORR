@@ -156,6 +156,78 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(JsonValueKind.Null, rover.GetProperty("disabledBookCode").ValueKind);
     }
 
+    // ---- skill totals: talent bonuses (2026-11-03) ------------------------------------------------
+
+    [Fact]
+    public async Task Statblock_AlwaysOnTalentBonus_FoldsIntoTheSkill_AndExportMdBoldsTheTotal()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-keen");
+        var doc = ExportFixtures.Character();
+        ((JsonArray)doc["talents"]!).Add(new JsonObject { ["talentSlug"] = "keen-senses", ["times"] = 1, ["source"] = "x" });
+        ((JsonArray)doc["skills"]!).Add(new JsonObject { ["skillSlug"] = "perception", ["spec"] = null, ["mastery"] = 0, ["source"] = "x" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var perception = body.GetProperty("skills").EnumerateArray().Single(s => s.GetProperty("slug").GetString() == "perception");
+        Assert.Equal(20, perception.GetProperty("bonus").GetInt32());
+        Assert.Equal(49, perception.GetProperty("effectiveValue").GetInt32()); // Int 29 + Keen Senses 20
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        Assert.Contains("Int + 20% = **49%**", md);
+        Assert.Contains("Ag + 10% = **48%**", md); // Concealment: mastery only
+    }
+
+    [Fact]
+    public async Task Statblock_ConditionalTalent_CarriesLines_ForHeldAndMissingSkills()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-rover");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var rover = body.GetProperty("talents").EnumerateArray().Single(t => t.GetProperty("slug").GetString() == "rover");
+        var lines = rover.GetProperty("lines").EnumerateArray().ToList();
+        Assert.Equal(58, lines[0].GetProperty("total").GetInt32()); // Concealment: Ag 38 + 10 + 10
+        Assert.True(lines[1].GetProperty("halved").GetBoolean()); // Silent Move not held: ½ Ag
+        Assert.Equal(29, lines[1].GetProperty("total").GetInt32());
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        Assert.Contains("Concealment (rural): Ag + 20% = **58%**", md);
+        Assert.Contains("Silent Move (rural): ½ Ag + 10% = **29%**", md);
+        ExportFixtures.AssertMarkdownCarriesProjection(body, md);
+    }
+
+    [Fact]
+    public async Task Statblock_TalentFromADisabledBook_StillGrantsItsLines()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-disabled-lines");
+        var doc = ExportFixtures.Character();
+        ((JsonArray)doc["talents"]!).Add(new JsonObject { ["talentSlug"] = "focussed-strike", ["times"] = 1, ["source"] = "x" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var put = new HttpRequestMessage(HttpMethod.Put, "/api/settings/books")
+        {
+            Content = JsonContent.Create(new { books = new[] { new { code = "WFRPCore", enabled = true }, new { code = "NDM", enabled = false } } }),
+        };
+        put.Headers.Add("X-XSRF-TOKEN", token);
+        (await client.SendAsync(put)).EnsureSuccessStatusCode();
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var talent = body.GetProperty("talents").EnumerateArray().Single(t => t.GetProperty("slug").GetString() == "focussed-strike");
+        var line = talent.GetProperty("lines")[0];
+        Assert.Equal("WS", line.GetProperty("characteristic").GetString());
+        Assert.Equal(61, line.GetProperty("total").GetInt32()); // WS 41 + 20
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        Assert.Contains("WS (aimed melee attack) + 20% = **61%**", md);
+    }
+
     [Fact]
     public async Task Statblock_Caster_CarriesSpellsInsanityTrappingsAndMoney()
     {
@@ -490,6 +562,7 @@ internal static class ExportFixtures
     [
         "name", "description", "characteristic", "specialisation", "damageFormula", "range", "reload",
         "type", "locationsCovered", "castingTime", "target", "duration", "ingredient", "gainedFrom", "location",
+        "condition",
     ];
 
     /// <summary>The drift guard: every name, description and value in the projection shows up in the
@@ -510,6 +583,10 @@ internal static class ExportFixtures
                         else if (p.Name == "effectiveValue" && p.Value.ValueKind == JsonValueKind.Number)
                         {
                             Assert.Contains($"{p.Value.GetInt32()}%", markdown);
+                        }
+                        else if (p.Name == "total" && p.Value.ValueKind == JsonValueKind.Number)
+                        {
+                            Assert.Contains($"**{p.Value.GetInt32()}%**", markdown);
                         }
                         else if (p.Name == "castingNumber" && p.Value.ValueKind == JsonValueKind.Number)
                         {
