@@ -23,6 +23,10 @@ public sealed class ExportOptions
     /// <summary>Bound on launch + navigation + data wait + print, per render.</summary>
     public int RenderTimeoutSeconds { get; set; } = 20;
 
+    /// <summary>PNG `DeviceScaleFactor`. 2 for crisp text; drop to 1 via `Export:ImageScale` if the
+    /// 4x-pixel screenshot pushes Chromium past the 512MB free tier.</summary>
+    public double ImageScale { get; set; } = 2;
+
     /// <summary>Adds `--no-sandbox` -- some container hosts refuse Chromium's sandbox (open question).</summary>
     public bool NoSandbox { get; set; }
 }
@@ -91,7 +95,7 @@ public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> l
         var (png, failure) = await RenderAsync(_imageSlots, "image", path,
             new BrowserNewContextOptions
             {
-                AcceptDownloads = false, ViewportSize = new ViewportSize { Width = 820, Height = 1200 }, DeviceScaleFactor = 2,
+                AcceptDownloads = false, ViewportSize = new ViewportSize { Width = 820, Height = 1200 }, DeviceScaleFactor = (float)_options.ImageScale,
             },
             sessionCookie,
             async page =>

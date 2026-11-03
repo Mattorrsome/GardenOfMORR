@@ -93,6 +93,21 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
 
 
     [Fact]
+    public async Task Statblock_UnknownWeaponSlug_DamageIsNull()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-unknown-weapon");
+        var doc = ExportFixtures.Character();
+        doc["equipment"]!["weapons"] = JsonNode.Parse("""[{"weaponSlug":"no-such-weapon","craftsmanship":"Common","equipped":true}]""");
+        var id = await InsertAsync(db, userId, doc);
+
+        var weapon = (await GetJsonAsync(client, $"/api/characters/{id}/statblock")).GetProperty("weapons")[0];
+
+        Assert.Equal(JsonValueKind.Null, weapon.GetProperty("damage").ValueKind);
+        Assert.Equal("", weapon.GetProperty("damageFormula").GetString());
+    }
+
+    [Fact]
     public async Task Statblock_OwnedPc_EnrichesSkillsWeaponsArmourAndProfile()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

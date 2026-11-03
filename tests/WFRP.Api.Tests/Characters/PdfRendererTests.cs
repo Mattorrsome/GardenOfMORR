@@ -38,6 +38,15 @@ public class PdfRendererTests
         Assert.Equal(expected, PdfRenderer.IsSameOrigin(new Uri("http://localhost:8080"), url));
 
     [Fact]
+    public void ImageScale_DefaultsToTwo_AndBindsFromExportSection()
+    {
+        Assert.Equal(2, new ExportOptions().ImageScale);
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Export:ImageScale"] = "1" }).Build();
+        Assert.Equal(1, config.GetSection("Export").Get<ExportOptions>()!.ImageScale);
+    }
+
+    [Fact]
     public async Task NoPrintBaseUrl_FailsWithoutLaunchingAnything()
     {
         var launched = false;

@@ -150,6 +150,11 @@ describe('StatBlock — accessibility', () => {
     expect(screen.getByText(/Dmg 1d10\+SB/)).toBeInTheDocument();
   });
 
+  it('an unresolved weapon (no formula, no damage) shows no Dmg part', () => {
+    const { container } = render(<StatBlock data={weaponData({ name: 'No Such Weapon', class: '', damage: null, damageFormula: '' })} />);
+    expect(container.querySelector('[data-weapon-line]')!.textContent).toBe('No Such Weapon');
+  });
+
   it('formats zero and negative damage', () => {
     const { rerender } = render(<StatBlock data={weaponData({ damage: 0 })} />);
     expect(screen.getByText(/Dmg 1d10[ )·]/)).toBeInTheDocument();

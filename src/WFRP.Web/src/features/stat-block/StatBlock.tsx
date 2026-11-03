@@ -179,7 +179,8 @@ function WeaponRows({
       {weapons.map((w) => {
         const attack = w.class === 'Melee' ? (['WS', profile.ws] as const) : w.class === 'Missile' ? (['BS', profile.bs] as const) : null;
         const meta = [
-          `Dmg ${damageText(w.damage, w.damageFormula)}`,
+          // An unresolved weapon has no formula: no "Dmg 1d10+" fragment.
+          w.damageFormula ? `Dmg ${damageText(w.damage, w.damageFormula)}` : null,
           w.range ? `Range ${w.range}` : null,
           w.reload ? `Reload ${w.reload}` : null,
           w.qualities?.length ? w.qualities.map((q) => q.name).join(', ') : null,
@@ -193,8 +194,13 @@ function WeaponRows({
                 {' '}
                 <span className="font-bold text-blood-dark">{`${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}`}</span>
               </>
-            ) : null}{' '}
-            <span className="text-ink-muted">{`(${meta})`}</span>
+            ) : null}
+            {meta ? (
+              <>
+                {' '}
+                <span className="text-ink-muted">{`(${meta})`}</span>
+              </>
+            ) : null}
           </>
         );
         return (
