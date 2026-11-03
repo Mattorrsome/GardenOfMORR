@@ -167,6 +167,17 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ImageEndpoint_SuccessIsNotOutputCached()
+    {
+        var renderer = new FakeImageRenderer(ImageOutcome.Ok(Png), ImageOutcome.Ok(Png));
+        var client = ImageClient(renderer);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/statblocks/skeleton/export.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/statblocks/skeleton/export.png")).StatusCode);
+        Assert.Equal(2, renderer.Calls.Count);
+    }
+
+    [Fact]
     public async Task ImageEndpoint_ForwardsBooksQuery()
     {
         var renderer = new FakeImageRenderer(ImageOutcome.Ok(Png));

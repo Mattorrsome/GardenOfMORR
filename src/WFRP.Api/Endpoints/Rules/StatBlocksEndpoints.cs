@@ -63,8 +63,7 @@ public static class StatBlocksEndpoints
                     "text/markdown; charset=utf-8", CharacterExportEndpoints.FileName(d.Slug, "md"))
                 : NotFound(slug));
 
-        // Anonymous like every rules route, so rate-limited per user or per IP. The limiter runs
-        // before the output cache, so a cached PNG still spends a permit.
+        // Anonymous like every rules route, so rate-limited per user or per IP.
         statBlocks.MapGet("/{slug}/export.png",
             async Task<Results<FileContentHttpResult, NotFound<ErrorEnvelope>, JsonHttpResult<ErrorEnvelope>>>
             (string slug, bool? skills, bool? talents, string? books, HttpContext ctx, RulesDbContext db,
@@ -77,13 +76,16 @@ public static class StatBlocksEndpoints
 
             var outcome = await renderer.RenderAsync(d.Slug, skills == true, talents == true, books,
                 CharacterExportEndpoints.SessionCookie(ctx, cookies), ct);
-            // A 503 is never output-cached: the cache policy stores 200s only.
             return outcome.Png is { } png
                 ? TypedResults.File(png, "image/png", CharacterExportEndpoints.FileName(d.Slug, "png"))
                 : TypedResults.Json(new ErrorEnvelope("image_unavailable",
                     "Image export is unavailable right now; the text export still works.", null),
                     statusCode: StatusCodes.Status503ServiceUnavailable);
-        }).RequireRateLimiting("export-image");
+        })
+        // Never output-cached (overrides the group's 1-day "rules" policy): anonymous PNGs would fill
+        // the cache's memory on a 512MB host already running Chromium. The ETag/304 filter still applies.
+        .CacheOutput(p => p.NoCache())
+        .RequireRateLimiting("export-image");
     }
 
     internal static NotFound<ErrorEnvelope> NotFound(string slug) => TypedResults.NotFound(new ErrorEnvelope(

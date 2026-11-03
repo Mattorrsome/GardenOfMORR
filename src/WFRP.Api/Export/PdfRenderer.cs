@@ -98,7 +98,8 @@ public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> l
             {
                 // The parchment background and webfonts are not data: data-print-ready does not cover them.
                 await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-                await page.EvaluateAsync("document.fonts.ready");
+                // Polled under the context's default timeout, so a stuck font load cannot hold the image slot.
+                await page.WaitForFunctionAsync("document.fonts.status === 'loaded'");
                 return await page.Locator("[data-export-root]").ScreenshotAsync(
                     // Screen styles (the parchment), minus the controls paper drops too (Expand all).
                     new LocatorScreenshotOptions { Type = ScreenshotType.Png, Style = @".print\:hidden { display: none !important; }" });
