@@ -12,12 +12,12 @@ export function casterStatBlock(overrides: Partial<CharacterStatBlock> = {}): Ch
     skills: [
       {
         slug: 'concealment', name: 'Concealment', specialisation: null, characteristic: 'Ag', mastery: 10,
-        effectiveValue: 48, description: 'Hide yourself or an object.', disabledBookCode: null,
+        effectiveValue: 48, description: 'Hide yourself or an object.', disabledBookCode: null, bonus: 10,
       },
     ],
     talents: [
-      { slug: 'rover', name: 'Rover', times: 2, description: 'At home in the wild.', disabledBookCode: null },
-      { slug: 'focussed-strike', name: 'Focussed Strike', times: 1, description: 'Aimed strikes.', disabledBookCode: 'NDM' },
+      { slug: 'rover', name: 'Rover', times: 2, description: 'At home in the wild.', disabledBookCode: null, lines: [] },
+      { slug: 'focussed-strike', name: 'Focussed Strike', times: 1, description: 'Aimed strikes.', disabledBookCode: 'NDM', lines: [] },
     ],
     weapons: [
       {

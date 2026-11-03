@@ -32,10 +32,10 @@ const detail = {
   skills: [
     {
       groupIndex: 0, slug: 'concealment', name: 'Concealment', specialisation: null,
-      characteristic: 'Agility', mastery: 10, effectiveValue: 43, description: 'Hide from view.',
+      characteristic: 'Agility', mastery: 10, effectiveValue: 43, description: 'Hide from view.', bonus: 10,
     },
   ],
-  talents: [{ groupIndex: 0, slug: 'rover', name: 'Rover', description: 'Outdoor bonus.', parameter: null }],
+  talents: [{ groupIndex: 0, slug: 'rover', name: 'Rover', description: 'Outdoor bonus.', parameter: null, lines: [] }],
   weapons: [
     {
       groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon', class: 'Melee', damageFormula: 'SB',

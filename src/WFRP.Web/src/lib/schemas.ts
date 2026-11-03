@@ -65,6 +65,16 @@ const weaponQualitySchema = z.object({
   book: z.string(),
 });
 
+/** A result line in a talent's or special rule's entry (server-computed, `TestLineDto`). */
+const testLineSchema = z.object({
+  skill: z.string().nullable(),
+  characteristic: z.string(),
+  halved: z.boolean(),
+  bonus: z.number(),
+  total: z.number(),
+  condition: z.string().nullable(),
+});
+
 const statBlockSkillSchema = z.object({
   groupIndex: z.number(),
   slug: z.string(),
@@ -74,6 +84,7 @@ const statBlockSkillSchema = z.object({
   mastery: z.number(),
   effectiveValue: z.number().nullable(),
   description: z.string(),
+  bonus: z.number(),
 });
 
 const statBlockTalentSchema = z.object({
@@ -82,6 +93,7 @@ const statBlockTalentSchema = z.object({
   name: z.string(),
   description: z.string(),
   parameter: z.number().nullable(),
+  lines: z.array(testLineSchema),
 });
 
 const statBlockWeaponSchema = z.object({
@@ -116,6 +128,7 @@ const specialRuleSchema = z.object({
   slug: z.string(),
   name: z.string(),
   text: z.string(),
+  lines: z.array(testLineSchema),
 });
 
 const statBlockSpellSchema = z.object({
@@ -256,6 +269,7 @@ export const npcSkillSchema = z.object({
   source: z.string(),
   characteristic: z.string(),
   effectiveValue: z.number().nullable(),
+  bonus: z.number().default(0),
 });
 export type NpcSkill = z.infer<typeof npcSkillSchema>;
 
@@ -286,6 +300,7 @@ export const npcChoiceGroupSchema = z.object({
   // The chosen skill's target number (base characteristic + mastery 0) -- null for a talent/
   // trapping group or an unresolved skill group.
   chosenEffectiveValue: z.number().nullable(),
+  chosenBonus: z.number().default(0),
 });
 export type NpcChoiceGroup = z.infer<typeof npcChoiceGroupSchema>;
 
@@ -367,6 +382,7 @@ export const characterDraftSchema = z.object({
   advances: z.record(z.string(), z.number()),
   staleSteps: z.array(z.string()),
   staleReasons: z.record(z.string(), z.string()),
+  talentLines: z.record(z.string(), z.array(testLineSchema)).default({}),
 });
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 
@@ -403,6 +419,7 @@ export const npcDraftSchema = z.object({
   staleSteps: z.array(z.string()),
   staleReasons: z.record(z.string(), z.string()),
   vampire: npcVampireSchema.nullable(),
+  talentLines: z.record(z.string(), z.array(testLineSchema)).default({}),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;
 
@@ -428,6 +445,7 @@ export const characterStatBlockSchema = z.object({
       effectiveValue: z.number().nullable(),
       description: z.string(),
       disabledBookCode: disabledBook,
+      bonus: z.number(),
     }),
   ),
   talents: z.array(
@@ -437,6 +455,7 @@ export const characterStatBlockSchema = z.object({
       times: z.number(),
       description: z.string(),
       disabledBookCode: disabledBook,
+      lines: z.array(testLineSchema),
     }),
   ),
   weapons: z.array(

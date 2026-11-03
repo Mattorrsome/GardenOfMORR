@@ -138,4 +138,34 @@ describe('StatBlock — accessibility', () => {
       expect(header).toHaveClass('font-bold');
     }
   });
+
+  it('shows a skill as Char + bonus = total, the total in <strong>', async () => {
+    const data = {
+      ...bandit,
+      skills: [{ slug: 'skill:intimidate', name: 'Intimidate', characteristic: 'S', bonus: 20, effectiveValue: 61, description: 'Scare people.' }],
+    };
+    render(<StatBlock data={data} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Intimidate' }));
+
+    const strong = screen.getByText('61%');
+    expect(strong.tagName).toBe('STRONG');
+    expect(strong.parentElement?.textContent).toBe('S + 20% = 61%');
+  });
+
+  it("lists a talent's result lines in its entry, even without a description", async () => {
+    const data = {
+      ...bandit,
+      talents: [{
+        slug: 'talent:rover', name: 'Rover', description: '',
+        lines: [{ skill: 'Concealment', characteristic: 'Ag', halved: false, bonus: 20, total: 57, condition: 'rural' }],
+      }],
+    };
+    const { container } = render(<StatBlock data={data} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rover' }));
+
+    expect(screen.getByText(/Concealment \(rural\):/).textContent).toBe('Concealment (rural): Ag + 20% = 57%');
+    expect((await axe(container)).violations).toEqual([]);
+  });
 });

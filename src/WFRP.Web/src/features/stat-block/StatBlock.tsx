@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Disclosure } from './Disclosure';
-import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData } from './types';
+import { TestExpression, TestLineText } from './TestExpression';
+import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 
 interface ProfileColumn {
   label: string;
@@ -100,7 +101,7 @@ function LabelRow({
   inline,
 }: {
   label: string;
-  entries: (DisclosableEntry & { specialisation?: string })[];
+  entries: (DisclosableEntry & { specialisation?: string; lines?: TestLine[] })[];
   openIds: Set<string>;
   onToggle: (id: string) => void;
   meta?: (entry: DisclosableEntry) => ReactNode;
@@ -114,9 +115,10 @@ function LabelRow({
       {inline ? <><b>{label}:</b> </> : <b className="block">{label}:</b>}
       {entries.map((entry, i) => {
         const metaContent = meta ? meta(entry) : null;
+        const lines = entry.lines ?? [];
         return (
           <span key={entry.slug}>
-            {entry.description ? (
+            {entry.description || lines.length > 0 ? (
               <Disclosure
                 id={entry.slug}
                 name={entryDisplayName(entry)}
@@ -127,6 +129,15 @@ function LabelRow({
               >
                 {entry.description}
                 {metaContent ? <div className="mt-1 text-ink-muted">{metaContent}</div> : null}
+                {lines.length > 0 ? (
+                  <ul className={`m-0 list-none p-0${entry.description ? ' mt-1' : ''}`}>
+                    {lines.map((line, j) => (
+                      <li key={j}>
+                        <TestLineText line={line} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </Disclosure>
             ) : (
               <span>
@@ -268,9 +279,11 @@ export function StatBlock({ data, showName = true }: StatBlockProps) {
           meta={(entry) => {
             const skill = data.skills.find((s) => s.slug === entry.slug);
             if (!skill) return null;
-            return [skill.characteristic, skill.effectiveValue !== undefined ? `${skill.effectiveValue}%` : null, skill.mastery]
-              .filter(Boolean)
-              .join(' · ');
+            return skill.effectiveValue !== undefined ? (
+              <TestExpression characteristic={skill.characteristic} bonus={skill.bonus ?? 0} total={skill.effectiveValue} />
+            ) : (
+              skill.characteristic
+            );
           }}
         />
         <LabelRow label="Talents" entries={data.talents} openIds={openIds} onToggle={toggle} />

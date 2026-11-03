@@ -25,6 +25,7 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     specialisation: s.specialisation ?? undefined,
     characteristic: s.characteristic,
     mastery: `+${s.mastery}%`,
+    bonus: s.bonus,
     effectiveValue: s.effectiveValue ?? undefined,
     description: s.description,
   }));
@@ -33,12 +34,14 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     slug: t.slug,
     name: t.name,
     description: t.description,
+    lines: t.lines,
   }));
 
   const specialRules: EnrichedSpecialRule[] = dto.specialRules.map((r) => ({
     slug: r.slug,
     name: r.name,
     description: r.text,
+    lines: r.lines,
   }));
 
   // Story 30b: one flat row per spell -- each lore's spells, then the single spells -- its lore

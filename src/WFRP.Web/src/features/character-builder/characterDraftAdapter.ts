@@ -26,6 +26,7 @@ export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {
   advances: {},
   staleSteps: [],
   staleReasons: {},
+  talentLines: {},
 };
 
 /** `slug-case` -> `Title Case`, same convention `npcDraftAdapter.ts` uses for a slug the draft
@@ -62,6 +63,7 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
     specialisation: s.specialisation ?? undefined,
     characteristic: s.characteristic,
     mastery: s.mastery > 0 ? `+${s.mastery}%` : undefined,
+    bonus: s.bonus,
     effectiveValue: s.effectiveValue ?? undefined,
     description: '',
   }));
@@ -74,6 +76,7 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
         slug: g.chosenSlug!,
         name: option?.label ?? g.chosenSlug!,
         characteristic: option?.characteristic ?? '',
+        bonus: g.chosenBonus,
         effectiveValue: g.chosenEffectiveValue ?? undefined,
         description: '',
       };
@@ -83,12 +86,14 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
     slug: t.talentSlug,
     name: titleCase(t.talentSlug),
     description: '',
+    lines: draft.talentLines[t.talentSlug],
   }));
 
   const randomTalents: EnrichedTalent[] = draft.randomTalents.map((slug) => ({
     slug,
     name: titleCase(slug),
     description: '',
+    lines: draft.talentLines[slug],
   }));
 
   const chosenTalents: EnrichedTalent[] = draft.careerChoiceGroups
@@ -97,6 +102,7 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
       slug: g.chosenSlug!,
       name: g.options.find((o) => o.slug === g.chosenSlug)?.label ?? titleCase(g.chosenSlug!),
       description: '',
+      lines: draft.talentLines[g.chosenSlug!],
     }));
 
   return {

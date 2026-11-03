@@ -44,14 +44,29 @@ export interface EnrichedSkill extends DisabledBookFlag {
   specialisation?: string;
   characteristic: string;
   mastery?: string;
+  /** Mastery plus always-on talent and special-rule bonuses, from the server. */
+  bonus?: number;
+  /** The total: characteristic + bonus, from the server. */
   effectiveValue?: number;
   description: string;
+}
+
+/** A result shown in a talent's or special rule's entry (server-computed): `skill` is null on a
+ * characteristic line; `halved` marks an untrained basic skill. */
+export interface TestLine {
+  skill: string | null;
+  characteristic: string;
+  halved: boolean;
+  bonus: number;
+  total: number;
+  condition: string | null;
 }
 
 export interface EnrichedTalent extends DisabledBookFlag {
   slug: string;
   name: string;
   description: string;
+  lines?: TestLine[];
 }
 
 export interface WeaponQuality {
@@ -81,6 +96,7 @@ export interface EnrichedSpecialRule extends DisabledBookFlag {
   slug: string;
   name: string;
   description: string;
+  lines?: TestLine[];
 }
 
 /** A spell or insanity: a disclosable row. `details` is the pre-joined facts line shown under the description. */

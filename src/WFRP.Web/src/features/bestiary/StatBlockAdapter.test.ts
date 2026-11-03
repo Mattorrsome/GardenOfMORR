@@ -40,7 +40,7 @@ describe('toStatBlockData — skills', () => {
         skills: [
           {
             groupIndex: 0, slug: 'concealment', name: 'Concealment', specialisation: null,
-            characteristic: 'Agility', mastery: 20, effectiveValue: 50, description: 'Hide.',
+            characteristic: 'Agility', mastery: 20, effectiveValue: 50, description: 'Hide.', bonus: 20,
           },
         ],
       }),
@@ -55,7 +55,7 @@ describe('toStatBlockData — skills', () => {
         skills: [
           {
             groupIndex: 0, slug: 'perception', name: 'Perception', specialisation: null,
-            characteristic: 'Intelligence', mastery: 0, effectiveValue: 30, description: 'Notice.',
+            characteristic: 'Intelligence', mastery: 0, effectiveValue: 30, description: 'Notice.', bonus: 0,
           },
         ],
       }),
@@ -151,7 +151,7 @@ describe('toStatBlockData — special rules', () => {
   it('maps a special rule\'s `text` to the renderer\'s `description`', () => {
     const data = toStatBlockData(
       buildDetail({
-        specialRules: [{ slug: 'mindless', name: 'Mindless', text: 'Cannot use Int-based skills.' }],
+        specialRules: [{ slug: 'mindless', name: 'Mindless', text: 'Cannot use Int-based skills.', lines: [] }],
       }),
     );
 
@@ -159,6 +159,7 @@ describe('toStatBlockData — special rules', () => {
       slug: 'mindless',
       name: 'Mindless',
       description: 'Cannot use Int-based skills.',
+      lines: [],
     });
   });
 });
