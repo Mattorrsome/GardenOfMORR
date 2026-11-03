@@ -66,6 +66,13 @@ describe('StatBlock — Bandit', () => {
     expect(panel?.className).toContain('print:block');
     expect(panel?.className).toContain('hidden');
   });
+
+  it('names a specialised skill "Skill: Specialisation", capitalised', () => {
+    const skill = { ...bandit.skills[0], slug: 'skill:common-knowledge', name: 'Common Knowledge', specialisation: 'the Empire' };
+    render(<StatBlock data={{ ...bandit, skills: [skill] }} />);
+
+    expect(screen.getByRole('button', { name: 'Common Knowledge: The Empire' })).toBeInTheDocument();
+  });
 });
 
 describe('StatBlock — Skeleton vs Zombie (the en-dash rule)', () => {

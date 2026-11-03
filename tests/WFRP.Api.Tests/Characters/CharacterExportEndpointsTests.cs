@@ -339,6 +339,23 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     // ---- export.md -----------------------------------------------------------------------
 
     [Fact]
+    public async Task ExportMd_SpecialisedSkill_ReadsSkillColonCapitalisedSpecialisation()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-spec");
+        var doc = ExportFixtures.Character();
+        ((JsonArray)doc["skills"]!).Add(new JsonObject
+        {
+            ["skillSlug"] = "common-knowledge", ["spec"] = "the Empire", ["mastery"] = 0, ["source"] = "career:outlaw",
+        });
+        var id = await InsertAsync(db, userId, doc);
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+
+        Assert.Contains("**Common Knowledge: The Empire**", md);
+    }
+
+    [Fact]
     public async Task ExportMd_OwnedCharacter_IsMarkdownAttachment_WithEveryDescriptionInline()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

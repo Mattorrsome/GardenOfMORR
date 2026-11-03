@@ -1,4 +1,5 @@
 using System.Text;
+using WFRP.Rules.Derived;
 using WFRP.Api.Endpoints.Rules.Dtos;
 
 namespace WFRP.Api.Characters;
@@ -24,7 +25,7 @@ public static class CharacterMarkdownWriter
             [c.A, c.W, c.SB, c.TB, c.M, c.Mag, c.IP, c.FP], "");
 
         Section(sb, "Skills", d.Skills.Select(s => Entry(
-            s.Name + (s.Specialisation is null ? "" : $" {s.Specialisation}"),
+            SkillNames.SkillName(s.Name, s.Specialisation),
             s.EffectiveValue is int v ? Expression(s.Characteristic, false, s.Bonus, v) : s.Characteristic,
             s.Description, s.DisabledBookCode)));
 

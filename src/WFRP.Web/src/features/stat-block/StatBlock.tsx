@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
 import { TestExpression, TestLineText } from './TestExpression';
 import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
@@ -84,7 +85,7 @@ interface DisclosableEntry {
 }
 
 function entryDisplayName(entry: DisclosableEntry & { specialisation?: string }): string {
-  return entry.specialisation ? `${entry.name} ${entry.specialisation}` : entry.name;
+  return skillDisplayName(entry.name, entry.specialisation);
 }
 
 function DisabledBookFlag({ code }: { code: string }) {

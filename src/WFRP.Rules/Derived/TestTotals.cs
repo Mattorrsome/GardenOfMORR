@@ -99,7 +99,7 @@ public static class TestTotals
         }
 
         string DisplayName(HeldSkill s) =>
-            s.Specialisation is null ? catalog[s.Slug].Name : $"{catalog[s.Slug].Name} ({s.Specialisation})";
+            SkillNames.SkillName(catalog[s.Slug].Name, s.Specialisation);
     }
 
     private static bool Matches(TestBonus b, HeldSkill s) =>
