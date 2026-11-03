@@ -787,6 +787,11 @@ def test_special_weapon_without_rule_is_flagged(tmp_path):
     assert "weapon: halberd has the 'special' quality but no specialRule" in errors_for(root)
 
 
+def test_special_rule_with_mojibake_is_flagged(tmp_path):
+    root = _root_with_weapon_seed(tmp_path, qualities=["special"], specialRule="a â€” b")
+    assert "weapon: halberd specialRule contains mojibake" in errors_for(root)
+
+
 def test_special_weapon_with_rule_passes(tmp_path):
     root = _root_with_weapon_seed(tmp_path, qualities=["special"], specialRule="Does a thing.")
     assert errors_for(root) == []

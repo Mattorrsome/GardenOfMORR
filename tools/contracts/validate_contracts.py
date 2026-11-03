@@ -846,11 +846,19 @@ def _check_weapon_special_rules(root: Path) -> list[str]:
         rows = json.loads(path.read_text(encoding="utf-8")).get("rows", [])
     except (OSError, ValueError, AttributeError):
         return []  # a broken seed file is the schema/build's error to report
-    return [
+    rows = [r for r in rows if isinstance(r, dict)]
+    errors = [
         f"weapon: {r.get('slug')} has the 'special' quality but no specialRule"
         for r in rows
-        if isinstance(r, dict) and "special" in (r.get("qualities") or []) and not r.get("specialRule")
+        if "special" in (r.get("qualities") or []) and not r.get("specialRule")
     ]
+    # Mojibake markers (UTF-8 read as cp1252): an em dash arriving as 'a-circumflex, euro, quote'.
+    errors += [
+        f"weapon: {r.get('slug')} specialRule contains mojibake"
+        for r in rows
+        if any(m in (r.get("specialRule") or "") for m in ("â€", "Ã"))
+    ]
+    return errors
 
 
 def check(root: Path) -> tuple[list[str], list[str]]:
