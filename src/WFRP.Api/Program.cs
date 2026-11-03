@@ -57,7 +57,7 @@ builder.Services.AddOutputCache(options => options.AddPolicy(
     RulesCacheHeadersFilter.OutputCachePolicy,
     policy => policy
         .Expire(TimeSpan.FromDays(1))
-        .SetVaryByQuery("books", "type", "q", "lore", "kind", "faction", "includeNpcOnly")
+        .SetVaryByQuery("books", "type", "q", "lore", "kind", "faction", "includeNpcOnly", "skills", "talents")
         // Keyed on the *resolved* book set, not the raw query: two callers with different
         // UserBookPreference rows and no ?books= must not share a cache entry.
         .VaryByValue(ctx => new KeyValuePair<string, string>(

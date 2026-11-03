@@ -1,8 +1,11 @@
+using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Data.Rules.Entities;
 using WFRP.Api.Endpoints.Rules.Dtos;
+using WFRP.Api.Endpoints.Characters;
+using WFRP.Api.Export;
 using WFRP.Api.Filtering;
 
 namespace WFRP.Api.Endpoints.Rules;
@@ -49,21 +52,33 @@ public static class StatBlocksEndpoints
 
         statBlocks.MapGet("/{slug}", async Task<Results<Ok<StatBlockDetailDto>, NotFound<ErrorEnvelope>>>
             (string slug, RulesDbContext db, CancellationToken ct) =>
+            await LoadDetailAsync(db, slug, ct) is { } d ? TypedResults.Ok(d) : NotFound(slug));
+
+        statBlocks.MapGet("/{slug}/export.md", async Task<Results<FileContentHttpResult, NotFound<ErrorEnvelope>>>
+            (string slug, bool? skills, bool? talents, RulesDbContext db, CancellationToken ct) =>
+            await LoadDetailAsync(db, slug, ct) is { } d
+                ? TypedResults.File(Encoding.UTF8.GetBytes(StatBlockMarkdownWriter.Write(d, skills == true, talents == true)),
+                    "text/markdown; charset=utf-8", CharacterExportEndpoints.FileName(d.Slug, "md"))
+                : NotFound(slug));
+    }
+
+    internal static NotFound<ErrorEnvelope> NotFound(string slug) => TypedResults.NotFound(new ErrorEnvelope(
+        "statblock_not_found", $"No stat block with slug '{slug}'.", "slug"));
+
+    /// <summary>The bestiary detail for a slug under the caller's book filter; null when absent or a Benchmark.</summary>
+    internal static async Task<StatBlockDetailDto?> LoadDetailAsync(RulesDbContext db, string slug, CancellationToken ct)
+    {
+        var rows = await RulesQuery.ResolveAsync(
+            db.StatBlocks.Where(s => s.Slug == slug && s.Kind != BenchmarkKind),
+            db.StatBlocks.IgnoreQueryFilters().WithDetail(),
+            ct);
+        if (rows.Count == 0)
         {
-            var rows = await RulesQuery.ResolveAsync(
-                db.StatBlocks.Where(s => s.Slug == slug && s.Kind != BenchmarkKind),
-                db.StatBlocks.IgnoreQueryFilters().WithDetail(),
-                ct);
+            return null;
+        }
 
-            if (rows.Count == 0)
-            {
-                return TypedResults.NotFound(new ErrorEnvelope(
-                    "statblock_not_found", $"No stat block with slug '{slug}'.", "slug"));
-            }
-
-            var careers = await CareerReferences.ResolveAsync(db, [rows[0].CareerSlug], ct);
-            return TypedResults.Ok(rows[0].ToDetail(careers.For(rows[0].CareerSlug), await TestTotalsInput.CatalogAsync(db, ct)));
-        });
+        var careers = await CareerReferences.ResolveAsync(db, [rows[0].CareerSlug], ct);
+        return rows[0].ToDetail(careers.For(rows[0].CareerSlug), await TestTotalsInput.CatalogAsync(db, ct));
     }
 }
 
