@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../../src/styles/contrast';
-import { getTokens } from './parse-tokens';
+import { getTokens, readTokensCss } from './parse-tokens';
 
 /**
  * The declared foreground/background token pairs actually used together in
@@ -40,5 +40,14 @@ describe('WCAG AA contrast', () => {
 
   it('gold stays display-only (below the floor on parchment)', () => {
     expect(contrastRatio(tokens.gold, tokens.parchment)).toBeLessThan(AA_NORMAL_TEXT);
+  });
+
+  // WCAG 1.4.11: non-text UI (checkbox/radio border and mark) needs 3:1.
+  it('checkbox/radio border and mark (blood-dark) on parchment is at least 3:1', () => {
+    expect(contrastRatio(tokens['blood-dark'], tokens.parchment)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('declares the cross-pattee mask token', () => {
+    expect(readTokensCss()).toMatch(/--cross-pattee:\s*url\(/);
   });
 });
