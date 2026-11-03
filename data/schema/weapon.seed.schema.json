@@ -44,6 +44,7 @@
         "natural",
         "unarmed",
         "qualities",
+        "specialRule",
         "sourceBook"
       ],
       "additionalProperties": false,
@@ -137,6 +138,18 @@
             "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
           },
           "uniqueItems": true
+        },
+        "specialRule": {
+          "description": "The weapon's Special rule as plain text, no markdown. Required (non-null) whenever `qualities` contains `special`; null otherwise. Cross-checked by validate_contracts.py.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
         },
         "sourceBook": {
           "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",

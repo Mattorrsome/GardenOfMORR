@@ -34,6 +34,9 @@ public class Weapon : IBookScoped
 
     /// <summary>The `Unarmed` row: projected into WFRP.Rules as a null damage formula.</summary>
     public bool Unarmed { get; set; }
+
+    /// <summary>Plain-text Special rule; set on every weapon carrying the `special` quality.</summary>
+    public string? SpecialRule { get; set; }
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
     public List<WeaponQualityLink> QualityLinks { get; set; } = [];

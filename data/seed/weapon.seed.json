@@ -20,6 +20,7 @@
         "defensive",
         "pummelling"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -37,6 +38,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -58,6 +60,7 @@
         "impact",
         "tiring"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -78,6 +81,7 @@
         "impact",
         "tiring"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -98,6 +102,7 @@
         "fast",
         "precise"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -117,6 +122,7 @@
       "qualities": [
         "pummelling"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -137,6 +143,7 @@
         "impact",
         "slow"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -156,6 +163,7 @@
       "qualities": [
         "special"
       ],
+      "specialRule": "When you attack with a halberd you may treat it as a spear or as a great weapon â€” that is, it either has the Fast quality or both the Impact and Slow qualities.",
       "sourceBook": "WFRPCore"
     },
     {
@@ -173,6 +181,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -194,6 +203,7 @@
         "impact",
         "tiring"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -214,6 +224,7 @@
         "balanced",
         "defensive"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -234,6 +245,7 @@
         "impact",
         "tiring"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -254,6 +266,7 @@
         "defensive",
         "pummelling"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -273,6 +286,7 @@
       "qualities": [
         "fast"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -293,6 +307,7 @@
         "defensive",
         "special"
       ],
+      "specialRule": "Due to its size, ranged attacks against you suffer a -10% BS penalty if you are aware of the attack.",
       "sourceBook": "WFRPCore"
     },
     {
@@ -312,6 +327,7 @@
       "qualities": [
         "fast"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -332,6 +348,7 @@
         "balanced",
         "special"
       ],
+      "specialRule": "On a successful attack you may try to break your opponent's dagger, foil, main gauche, rapier, or sword. Resolve as an Opposed Strength Test. On a win, the blade is broken and counts as an improvised weapon thereafter.",
       "sourceBook": "WFRPCore"
     },
     {
@@ -352,6 +369,7 @@
         "shrapnel",
         "unreliable"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -371,6 +389,7 @@
       "qualities": [
         "snare"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -388,6 +407,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -405,6 +425,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -422,6 +443,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -441,6 +463,7 @@
       "qualities": [
         "armour-piercing"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -461,6 +484,7 @@
         "impact",
         "unreliable"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -481,6 +505,7 @@
         "impact",
         "unreliable"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -498,6 +523,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -517,6 +543,7 @@
       "qualities": [
         "armour-piercing"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -537,6 +564,7 @@
         "impact",
         "unreliable"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -556,6 +584,7 @@
       "qualities": [
         "special"
       ],
+      "specialRule": "Features a 10-bolt magazine. The listed reload time applies only while bolts remain in the magazine; once empty it takes 4 full actions to refill.",
       "sourceBook": "WFRPCore"
     },
     {
@@ -576,6 +605,7 @@
         "experimental",
         "special"
       ],
+      "specialRule": "Six barrels. The listed reload time applies only while barrels remain undischarged; after six shots it takes 6 full actions to refill.",
       "sourceBook": "WFRPCore"
     },
     {
@@ -596,6 +626,7 @@
         "experimental",
         "special"
       ],
+      "specialRule": "Six barrels. The listed reload time applies only while barrels remain undischarged; after six shots it takes 6 full actions to refill.",
       "sourceBook": "WFRPCore"
     },
     {
@@ -613,6 +644,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -630,6 +662,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -647,6 +680,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -664,6 +698,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -681,6 +716,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -698,6 +734,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -717,6 +754,7 @@
       "qualities": [
         "snare"
       ],
+      "specialRule": null,
       "sourceBook": "WFRPCore"
     },
     {
@@ -733,6 +771,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "choppa"
     },
@@ -752,6 +791,7 @@
         "impact",
         "unreliable"
       ],
+      "specialRule": null,
       "name": "Warplock Jezzail",
       "sourceBook": "OWB",
       "slug": "warplock-jezzail"
@@ -772,6 +812,7 @@
         "impact",
         "unreliable"
       ],
+      "specialRule": null,
       "name": "Warplock Pistol",
       "sourceBook": "OWB",
       "slug": "warplock-pistol"
@@ -790,6 +831,7 @@
       "natural": false,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "owb:wight-blade"
     },
@@ -807,6 +849,7 @@
       "natural": false,
       "unarmed": true,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "unarmed"
     },
@@ -824,6 +867,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "claws"
     },
@@ -841,6 +885,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "teeth"
     },
@@ -858,6 +903,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "fangs"
     },
@@ -875,6 +921,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "owb:horn"
     },
@@ -892,6 +939,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "horns"
     },
@@ -909,6 +957,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "huge-horns"
     },
@@ -926,6 +975,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "hooves"
     },
@@ -943,6 +993,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "beak"
     },
@@ -960,6 +1011,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "owb:tusks"
     },
@@ -977,6 +1029,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "mandibles"
     },
@@ -994,6 +1047,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "owb:wings"
     },
@@ -1011,6 +1065,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "tail"
     },
@@ -1028,6 +1083,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "fists"
     },
@@ -1045,6 +1101,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "mighty-fists"
     },
@@ -1062,6 +1119,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "decaying-limbs"
     },
@@ -1079,6 +1137,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "various-natural-weapons"
     },
@@ -1096,6 +1155,7 @@
       "natural": true,
       "unarmed": false,
       "qualities": [],
+      "specialRule": null,
       "sourceBook": "OWB",
       "slug": "pincer-hand"
     }

@@ -293,6 +293,7 @@ def build_weapons(
                 "natural": False,
                 "unarmed": False,
                 "qualities": _resolve_qualities(w["qualities_cell"], quality_name_to_slug, w["name"]),
+                "specialRule": None,
                 "sourceBook": book,
             }
         )
@@ -380,7 +381,7 @@ def build_hand_authored_weapons(existing_rows: list[dict], registry: SlugRegistr
             "name": name, "class": "Melee", "cost": None, "encumbrance": None,
             "groupName": "Ordinary", "damageFormula": damage_formula, "range": None, "reload": None,
             "availability": None, "twoHanded": False, "natural": natural, "unarmed": unarmed,
-            "qualities": [], "sourceBook": "OWB",
+            "qualities": [], "specialRule": None, "sourceBook": "OWB",
         }
 
     raw = [

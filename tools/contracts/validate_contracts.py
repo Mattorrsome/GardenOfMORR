@@ -837,6 +837,22 @@ def _check_declared_schema(rel: Path, instance: dict, schema_id: str) -> list[st
     return []
 
 
+def _check_weapon_special_rules(root: Path) -> list[str]:
+    """A weapon carrying the `special` quality must say what the Special rule is."""
+    path = root / "data" / "seed" / "weapon.seed.json"
+    if not path.is_file():
+        return []
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8")).get("rows", [])
+    except (OSError, ValueError, AttributeError):
+        return []  # a broken seed file is the schema/build's error to report
+    return [
+        f"weapon: {r.get('slug')} has the 'special' quality but no specialRule"
+        for r in rows
+        if isinstance(r, dict) and "special" in (r.get("qualities") or []) and not r.get("specialRule")
+    ]
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     """Validate the contracts under ``root``. Returns (checked-lines, errors)."""
     checked: list[str] = []
@@ -938,6 +954,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors += _check_user_documents(docs, good.get(COMMON_ID))
     errors += _check_schema_partition(docs)
     errors += _check_no_book_enums(docs, registry)
+    errors += _check_weapon_special_rules(root)
     return checked, errors
 
 

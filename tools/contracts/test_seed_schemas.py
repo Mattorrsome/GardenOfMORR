@@ -138,6 +138,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             "natural": False,
             "unarmed": False,
             "qualities": ["balanced"],
+            "specialRule": None,
             "sourceBook": BOOK,
         },
         # A real missile weapon: flat-integer damage, a range, a reload. Without
@@ -157,6 +158,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             "natural": False,
             "unarmed": False,
             "qualities": [],
+            "specialRule": None,
             "sourceBook": BOOK,
         },
     ],

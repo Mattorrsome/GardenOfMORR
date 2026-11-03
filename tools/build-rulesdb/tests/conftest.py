@@ -121,7 +121,7 @@ def synthetic_corpus() -> dict[str, dict]:
                 {
                     "slug": "hand-weapon", "name": "Hand Weapon", "class": "Melee", "cost": "1 GC",
                     "encumbrance": 0, "groupName": "Ordinary", "damageFormula": "SB", "range": None,
-                    "reload": None, "availability": "Common", "twoHanded": False, "natural": False, "unarmed": False, "qualities": ["fast"],
+                    "reload": None, "availability": "Common", "twoHanded": False, "natural": False, "unarmed": False, "qualities": ["fast"], "specialRule": None,
                     "sourceBook": "WFRPCore",
                 },
             ],

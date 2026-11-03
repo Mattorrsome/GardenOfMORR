@@ -769,3 +769,24 @@ def test_composite_patterns_embed_the_atomic_ones():
     defs = common_defs()
     assert defs["qualifiedSlug"]["pattern"].endswith(defs["slug"]["pattern"].lstrip("^"))
     assert defs["tableCode"]["pattern"].startswith(defs["bookCode"]["pattern"].rstrip("$"))
+
+
+# --- weapon seed: Special quality needs its rule text -------------------------
+
+
+def _root_with_weapon_seed(tmp_path, **row):
+    root = fixture_root(tmp_path)
+    seed = root / "data" / "seed" / "weapon.seed.json"
+    seed.parent.mkdir(parents=True)
+    seed.write_text(json.dumps({"family": "weapon", "rows": [{"slug": "halberd", **row}]}), encoding="utf-8")
+    return root
+
+
+def test_special_weapon_without_rule_is_flagged(tmp_path):
+    root = _root_with_weapon_seed(tmp_path, qualities=["special"], specialRule=None)
+    assert "weapon: halberd has the 'special' quality but no specialRule" in errors_for(root)
+
+
+def test_special_weapon_with_rule_passes(tmp_path):
+    root = _root_with_weapon_seed(tmp_path, qualities=["special"], specialRule="Does a thing.")
+    assert errors_for(root) == []

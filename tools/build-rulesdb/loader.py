@@ -263,7 +263,7 @@ def load_weapon(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
             continue
         cur = conn.execute(
             "INSERT INTO Weapon (Slug, Name, Class, Cost, Encumbrance, GroupName, DamageFormula, Range, Reload, "
-            "Availability, TwoHanded, Natural, Unarmed, SourceBookId) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "Availability, TwoHanded, Natural, Unarmed, SpecialRule, SourceBookId) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 r["slug"],
                 r["name"],
@@ -278,6 +278,7 @@ def load_weapon(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
                 int(r["twoHanded"]),
                 int(r["natural"]),
                 int(r["unarmed"]),
+                r["specialRule"],
                 book_id,
             ),
         )

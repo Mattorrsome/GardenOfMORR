@@ -528,3 +528,18 @@ def test_slug_is_unique_per_table(tmp_path):
         build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
 
     assert not out_path.exists()
+
+
+def test_weapon_special_rule_loads(tmp_path):
+    corpus = deep_copy_corpus()
+    corpus["weapon"]["rows"][0]["specialRule"] = "x"
+    seed_dir = write_seed_dir(tmp_path, corpus)
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        assert conn.execute("SELECT SpecialRule FROM Weapon WHERE Slug = 'hand-weapon'").fetchone() == ("x",)
+    finally:
+        conn.close()

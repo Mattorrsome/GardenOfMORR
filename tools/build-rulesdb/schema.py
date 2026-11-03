@@ -115,6 +115,7 @@ CREATE TABLE Weapon (
     TwoHanded INTEGER NOT NULL,
     Natural INTEGER NOT NULL,
     Unarmed INTEGER NOT NULL,
+    SpecialRule TEXT,
     SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
 );
 CREATE UNIQUE INDEX UX_Weapon_Slug ON Weapon(Slug);
