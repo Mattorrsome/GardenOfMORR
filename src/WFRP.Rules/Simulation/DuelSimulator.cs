@@ -35,21 +35,22 @@ public sealed record Combatant(
     /// <summary>
     /// The one projection from sheet primitives to a duel <see cref="Combatant"/> (story 29a, moved
     /// from MarginBake so the margin endpoint and the bake share it -- AD-13). Attack weapon =
-    /// best-damage melee weapon carried (first wins a tie; unarmed if none); Parry iff any melee
-    /// weapon is carried; Dodge Blow iff the skill is trained (its mastery). Each hit-location row
+    /// best-damage melee weapon carried, natural included (first wins a tie; unarmed if none). A
+    /// null damage formula is an unarmed row: never the attack weapon, never a parry. Parry iff a
+    /// non-natural melee weapon is carried -- natural weapons can never parry; Dodge Blow iff the skill is trained (its mastery). Each hit-location row
     /// is pre-resolved to the armour at that location. Missing SB/TB default 0, W/A default 1.
     /// </summary>
     public static Combatant ForDuel(
         int? ws, int? ag, int? sb, int? tb, int? wounds, int? attacks,
-        IEnumerable<(string Class, string DamageFormula)> weapons,
+        IEnumerable<(string Class, string? DamageFormula, bool Natural)> weapons,
         IReadOnlyList<LocationArmour> armour,
         IEnumerable<(int RollMin, int RollMax, string Location)> hitLocations,
         int? dodgeBlowMastery)
     {
         var strengthBonus = sb ?? 0;
-        var melee = weapons.Where(w => w.Class == "Melee").ToList();
+        var melee = weapons.Where(w => w.Class == "Melee" && w.DamageFormula is not null).ToList();
         var best = melee
-            .Select(w => (w.DamageFormula, Damage: Damage.EvaluateDamageFormula(w.DamageFormula, strengthBonus)))
+            .Select(w => (w.DamageFormula, Damage: Damage.EvaluateDamageFormula(w.DamageFormula!, strengthBonus)))
             .OrderByDescending(x => x.Damage)
             .Select(x => x.DamageFormula)
             .FirstOrDefault();
@@ -63,7 +64,7 @@ public sealed record Combatant(
             Attacks: attacks ?? 1,
             DamageFormula: best,
             HitLocations: [.. hitLocations.Select(h => new HitLocationBand(h.RollMin, h.RollMax, HitLocation.ArmourAt(h.Location, armour), h.Location))],
-            CanParry: melee.Count > 0,
+            CanParry: melee.Any(w => !w.Natural),
             DodgeBlowBonus: dodgeBlowMastery);
     }
 }
