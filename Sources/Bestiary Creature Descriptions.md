@@ -799,7 +799,7 @@ Giants are enormous humanoids that usually stand around 18 feet tall, though a f
 
 **Source:** OWB
 
-**Faction:** Giantkin, Chaose
+**Faction:** Giantkin, Chaos
 
 ## Giant Rats
 
