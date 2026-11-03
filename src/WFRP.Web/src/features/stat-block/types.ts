@@ -62,6 +62,8 @@ export interface WeaponQuality {
 export interface EnrichedWeapon extends DisabledBookFlag {
   slug: string;
   name: string;
+  /** `Melee` attacks on WS, `Missile` on BS. */
+  class?: string;
   damage: string;
   qualities?: WeaponQuality[];
   reload?: string;

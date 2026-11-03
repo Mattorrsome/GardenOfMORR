@@ -10,6 +10,8 @@ export interface DisclosureProps {
   disabledBookCode?: string;
   /** Special Rules names run in italic per Style.md §3.2 ("*Mindless:*", "*Shambling:*"). */
   italic?: boolean;
+  /** Text that stays on the trigger's line, before the panel (a weapon's attack and damage). */
+  suffix?: ReactNode;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface DisclosureProps {
  * never a JS-computed inline display style — so `print:` can force every
  * panel open with no second render path (see StatBlock's Design Notes).
  */
-export function Disclosure({ id, name, open, onToggle, children, disabledBookCode, italic }: DisclosureProps) {
+export function Disclosure({ id, name, open, onToggle, children, disabledBookCode, italic, suffix }: DisclosureProps) {
   const triggerId = `disclosure-trigger-${id}`;
   const panelId = `disclosure-panel-${id}`;
 
@@ -33,26 +35,25 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
         aria-controls={panelId}
         onClick={() => onToggle(id)}
         data-state={open ? 'open' : 'closed'}
-        className={`inline-flex min-h-11 items-center py-1 font-body text-[length:var(--fs-body)] text-terracotta underline decoration-1 underline-offset-[0.15em] data-[state=open]:text-ink print:text-black print:no-underline${italic ? ' italic' : ''}`}
+        className={`inline font-body text-[0.9rem] text-terracotta underline decoration-1 underline-offset-[0.15em] data-[state=open]:text-ink print:text-black print:no-underline${italic ? ' italic' : ''}`}
       >
         {name}
         {italic ? ':' : ''}
-        <span aria-hidden="true" className="ml-1 print:hidden">
-          {open ? '⌄' : '›'}
-        </span>
+        <span aria-hidden="true" className="caret ml-1" />
       </button>
       {disabledBookCode ? (
         <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">
           from a disabled book ({disabledBookCode})
         </span>
       ) : null}
+      {suffix}
       {/* No role="region": a block can hold identically named rows (both arms lost, two daggers),
           and two same-named region landmarks fail axe landmark-unique. The APG disclosure pattern
           needs only the button's aria-expanded/aria-controls. */}
       <div
         id={panelId}
         data-state={open ? 'open' : 'closed'}
-        className="mb-2 ml-5 mt-1 hidden border-l-2 border-parchment-shade bg-parchment-mid px-2 py-1 text-[length:var(--fs-small)] leading-[var(--lh-body)] text-ink data-[state=open]:block print:ml-5 print:block print:border-black print:bg-white print:text-black"
+        className="mb-1 hidden border-l-2 border-parchment-shade bg-parchment-mid px-2 py-1 text-[0.75rem] leading-[var(--lh-body)] text-ink data-[state=open]:block print:block print:border-black print:bg-white print:text-black"
       >
         {children}
       </div>

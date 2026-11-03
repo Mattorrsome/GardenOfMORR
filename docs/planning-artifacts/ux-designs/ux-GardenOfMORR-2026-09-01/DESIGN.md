@@ -94,7 +94,6 @@ spacing:
   '8': '2rem'
   '12': '3rem'
   measure: '68ch'
-  disclosure-indent: '1.25rem'
   hanging-indent: '1.5rem'
   frame-rule-outer: '3px'
   frame-rule-inner: '1px'
@@ -111,14 +110,15 @@ components:
     numerics: 'lining-nums tabular-nums'
     absentValue: 'en dash'
   disclosure:
-    markerColorClosed: '{colors.terracotta}'
-    markerColorOpen: '{colors.ink}'
+    markerColor: '{colors.blood}'
+    marker: 'triangle-down mask, rotated -90deg when closed'
     triggerColor: '{colors.terracotta}'
-    triggerColorHover: '{colors.blood}'
+    triggerColorOpen: '{colors.ink}'
+    triggerSize: '0.9rem'
     panelBackground: '{colors.parchment-mid}'
     panelBorderLeft: '{colors.parchment-shade}'
-    panelIndent: '{spacing.disclosure-indent}'
-    panelType: '{typography.small}'
+    panelIndent: '0'
+    panelSize: '0.75rem'
   callout-rules:
     background: '{colors.slab}'
     borderColor: '{colors.ink-faint}'
@@ -244,8 +244,7 @@ One family carries almost everything: **Libre Caslon Text** (SIL OFL), a Caslon 
 A 4px base scale, `{spacing.1}` through `{spacing.12}`. Three named tokens carry product-specific structure:
 
 - `{spacing.measure}` — the 68ch prose cap. Stat blocks and tables are exempt; they take their natural width and scroll inside their own container.
-- `{spacing.hanging-indent}` — the wrapped-line indent under a bold label (`Skills:`, `Talents:`, `Weapons:`). This is the book's grammar for the list beneath every stat block, and the parser already produces it.
-- `{spacing.disclosure-indent}` — the inset of an opened disclosure panel from its trigger, so an open name reads as *belonging to* the name above it rather than as a new list item.
+- `{spacing.hanging-indent}` — the wrapped-line indent under a bold run-in label that has no list (`Armour Points:`, `Money:`).
 
 **Density is table-forward for data, prose-forward for disclosed text.** A GM comparing six goblins wants rows, not a card grid — tables always. But the text that appears when a name is opened is prose, and takes prose leading and prose measure. The two densities sit inside one another, and that is deliberate: the compact block is what you scan, the opened panel is what you read.
 
@@ -285,7 +284,9 @@ Edges are where the character lives instead:
 
 The most important component, and the one reused across every surface in the product. Copied from the book directly.
 
-**Anatomy.** A full-width `{colors.table-header-bg}` bar with reversed bold sentence-case text, left-aligned ("Main Profile"), over a row of `{colors.table-cell-bg}` cells with caps labels and `tabular-nums` data. Repeated for the Secondary Profile. Below the table, the bold-label list — `Skills:`, `Talents:`, `Special Rules:`, `Armour:`, `Armour Points:`, `Weapons:` — each with a `{spacing.hanging-indent}` hanging indent on wrapped lines, and italic run-in names inside Special Rules (`*Mindless:*`, `*Shambling:*`).
+**Anatomy.** A full-width `{colors.table-header-bg}` bar with reversed bold sentence-case text, left-aligned ("Main Profile"), over a row of `{colors.table-cell-bg}` cells with bold caps labels and `tabular-nums` data. Repeated for the Secondary Profile. Below the table, the bold-label list — `Skills:`, `Talents:`, `Special Rules:`, `Armour:`, `Armour Points:`, `Weapons:` — label and entries all at 0.9rem. `Skills:`, `Talents:` and `Special Rules:` sit on their own line with the comma-separated names beneath; `Weapons:` sits on its own line with one weapon per line beneath; `Armour:` and `Armour Points:` run in, content on the label's line. Special Rules names are italic run-ins (`*Mindless:*`, `*Shambling:*`). A row of more than three names gets an `Expand all` / `Collapse all` control carrying the same caret as a disclosure.
+
+**Weapons.** Each weapon is its own line, reading `Name → WS 41% (Dmg 1d10+X · Range · Reload)`: a melee weapon shows the WS it attacks on and a missile weapon its BS, both read straight off the profile (`–` where the profile has none). Damage: the book prints only the added part (`SB`, `3`, `SB-2`), and the row always shows the full roll (`1d10+SB`, `1d10+3`). A generic weapon whose stat-block line names the actual item takes that item as its parenthetical — `Hand Weapon (sword etc.)` with note `Sword` reads `Hand Weapon (Sword)`, and with no note reads plain `Hand Weapon` — the catalog's example list never shows. A bare body part (`Claws`, `Horns`) is a natural weapon in its own right, never `Hand Weapon (…)`; a creature's printed damage (`Horns (SB-1 Damage)`) replaces the catalog damage for that creature. A weapon is a disclosure only when it has qualities to show; otherwise it is a plain name with its damage inline.
 
 **An absent characteristic renders as an en dash — never `0`, never blank.** This is a rules detail wearing styling clothes. A Skeleton has `–` for Int/WP/Fel while a Zombie has `0%` BS and `–` Int: "cannot ever test" versus "tests at zero, and always fails". A renderer that coalesces the two silently changes what the game says.
 
@@ -297,7 +298,7 @@ The most important component, and the one reused across every surface in the pro
 
 The component the book cannot supply, and the one carrying the product's reason to exist.
 
-**Anatomy.** Every skill, talent, weapon, spell and special-rule name in a stat block is a trigger in `{colors.terracotta}` carrying a closed marker. Activating it opens a `{colors.parchment-mid}` panel *in place*, inset by `{spacing.disclosure-indent}` behind a 2px `{colors.parchment-shade}` left border, pushing subsequent content down. The marker turns and recolours to `{colors.ink}`.
+**Anatomy.** Every skill, talent, spell and special-rule name in a stat block (and every weapon with qualities) is an inline trigger in `{colors.terracotta}` at 0.9rem, followed by a `{colors.blood}` triangle caret (`--triangle-down`, the global `.caret` class) pointing right when closed. Activating it opens a `{colors.parchment-mid}` panel *in place*, flush under the name behind a 2px `{colors.parchment-shade}` left border, its text at 0.75rem, pushing subsequent content down. The caret turns to point down and the name recolours to `{colors.ink}`. An open name ends its line, so no list comma follows it. Triggers sit inline in running text, so they take the line's height rather than a 44px box — the WCAG 2.5.8 inline-target exception.
 
 **Closed is the default state. Nothing opens on its own.** The compact block is the reading state; disclosure is the answering state.
 

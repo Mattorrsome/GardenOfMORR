@@ -60,6 +60,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
     weapons: dto.weapons.map((w) => ({
       slug: uid(w.slug),
       name: withCraftsmanship(w.name, w.craftsmanship),
+      class: w.class,
       damage: w.damageFormula,
       qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
       reload: w.reload ?? undefined,

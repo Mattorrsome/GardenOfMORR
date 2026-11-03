@@ -169,6 +169,24 @@ h3 {
   }
 }
 
+/* Disclosure caret: a blood triangle pointing down when open, right when closed. Put it inside
+   the toggle, which carries data-state="open"|"closed". */
+.caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  background-color: var(--blood);
+  mask: var(--triangle-down) center / contain no-repeat;
+}
+[data-state='closed'] > .caret {
+  rotate: -90deg;
+}
+@media print {
+  .caret {
+    display: none;
+  }
+}
+
 /* Headings take programmatic focus on route change (usePageHeading) for screen readers; they are
    not controls, so no focus ring. */
 h1[tabindex='-1']:focus {

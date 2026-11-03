@@ -71,8 +71,10 @@
 
   /* Spacing */
   --measure: 68ch;
-  --disclosure-indent: 1.25rem;
   --hanging-indent: 1.5rem;
   --frame-rule-outer: 3px;
   --frame-rule-gap: 3px;
+
+  /* Disclosure caret shape, used as a mask so its colour comes from a token (.caret). */
+  --triangle-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 1.5h10L5 9.5z'/%3E%3C/svg%3E");
 }

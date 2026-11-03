@@ -15,19 +15,19 @@ export function BestiaryDetail() {
     queryFn: () => apiGet(`/api/statblocks/${encodeURIComponent(slug!)}`, statBlockDetailSchema),
     enabled: Boolean(slug),
   });
-  // StatBlock's own heading is h3 (AD-12, unchanged) — this route needs an h1 and an h2 above it
-  // so the heading order stays continuous without touching that component.
+  // The creature name is the visible h2; the page's h1 is screen-reader only, so every route still
+  // has one to land focus on. StatBlock's own h3 would repeat the name, so it is hidden here.
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Bestiary');
 
   return (
     <RulesQueryBoundary query={query} title="Bestiary">
       {(data) => (
         <section className="mx-auto max-w-4xl">
-          <h1 ref={headingRef} tabIndex={-1}>
-            {data.name}
+          <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+            Bestiary
           </h1>
-          <h2 className="sr-only">Stat block</h2>
-          <StatBlock data={toStatBlockData(data)} />
+          <h2>{data.name}</h2>
+          <StatBlock data={toStatBlockData(data)} showName={false} />
         </section>
       )}
     </RulesQueryBoundary>

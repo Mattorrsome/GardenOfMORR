@@ -66,20 +66,48 @@ describe('toStatBlockData — skills', () => {
 });
 
 describe('toStatBlockData — weapons', () => {
-  it('joins a weapon note and its qualities\' descriptions into the description slot', () => {
+  it('names a generic weapon by its note, and leaves it plain when it has no qualities', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        weapons: [
+          {
+            groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon (sword etc.)', class: 'Melee', damageFormula: 'SB',
+            range: null, reload: null, twoHanded: false, quantity: null, note: 'Sword', qualities: [],
+          },
+        ],
+      }),
+    );
+
+    expect(data.weapons[0].name).toBe('Hand Weapon (Sword)');
+    expect(data.weapons[0].description).toBeUndefined();
+  });
+
+  it('drops a generic weapon\'s example list when no item is named, but keeps a real parenthetical', () => {
+    const weapon = (slug: string, name: string) => ({
+      groupIndex: 0, slug, name, class: 'Melee', damageFormula: 'SB',
+      range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
+    });
+    const data = toStatBlockData(
+      buildDetail({ weapons: [weapon('hand-weapon', 'Hand Weapon (sword etc.)'), weapon('demilance', 'Demilance (Cavalry Spear)')] }),
+    );
+
+    expect(data.weapons.map((w) => w.name)).toEqual(['Hand Weapon', 'Demilance (Cavalry Spear)']);
+  });
+
+  it('puts qualities\' descriptions into the description slot', () => {
     const data = toStatBlockData(
       buildDetail({
         weapons: [
           {
             groupIndex: 0, slug: 'sword', name: 'Sword', class: 'Melee', damageFormula: 'SB+2',
-            range: null, reload: null, twoHanded: false, quantity: 1, note: 'Balanced grip.',
+            range: null, reload: null, twoHanded: false, quantity: 1, note: null,
             qualities: [{ slug: 'fast', name: 'Fast', description: 'Strikes first.', book: 'WFRPCore' }],
           },
         ],
       }),
     );
 
-    expect(data.weapons[0].description).toBe('Balanced grip. Fast: Strikes first.');
+    expect(data.weapons[0].description).toBe('Fast: Strikes first.');
     expect(data.weapons[0].qualities).toEqual([{ name: 'Fast', description: 'Strikes first.' }]);
   });
 
@@ -98,7 +126,7 @@ describe('toStatBlockData — weapons', () => {
     expect(data.weapons[0].description).toBeUndefined();
   });
 
-  it('joins multiple qualities in order, with the note first when both are present', () => {
+  it('joins multiple qualities in order, the note naming the weapon rather than describing it', () => {
     const data = toStatBlockData(
       buildDetail({
         weapons: [
@@ -114,7 +142,8 @@ describe('toStatBlockData — weapons', () => {
       }),
     );
 
-    expect(data.weapons[0].description).toBe('Heavy. Impact: Stuns. Slow: Acts last.');
+    expect(data.weapons[0].name).toBe('Axe (Heavy.)');
+    expect(data.weapons[0].description).toBe('Impact: Stuns. Slow: Acts last.');
   });
 });
 

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Disclosure } from './Disclosure';
-import type { Characteristic, MainProfile, SecondaryProfile, StatBlockData } from './types';
+import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData } from './types';
 
 interface ProfileColumn {
   label: string;
@@ -30,7 +30,7 @@ function ProfileTable({ caption, columns }: { caption: string; columns: ProfileC
               <th
                 key={c.label}
                 scope="col"
-                className="border border-table-rule bg-table-cell-bg px-1 py-1 font-normal [font-variant-caps:all-small-caps] print:border-black print:bg-white print:text-black"
+                className="border border-table-rule bg-table-cell-bg px-1 py-1 font-bold [font-variant-caps:all-small-caps] print:border-black print:bg-white print:text-black"
               >
                 {c.label}
               </th>
@@ -97,6 +97,7 @@ function LabelRow({
   onToggle,
   meta,
   italicNames,
+  inline,
 }: {
   label: string;
   entries: (DisclosableEntry & { specialisation?: string })[];
@@ -104,11 +105,13 @@ function LabelRow({
   onToggle: (id: string) => void;
   meta?: (entry: DisclosableEntry) => ReactNode;
   italicNames?: boolean;
+  /** Entries follow the label on its line instead of starting below it. */
+  inline?: boolean;
 }) {
   if (entries.length === 0) return null;
   return (
-    <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
-      <b>{label}:</b>{' '}
+    <div className="my-[5px] text-[0.9rem] leading-[var(--lh-body)]">
+      {inline ? <><b>{label}:</b> </> : <b className="block">{label}:</b>}
       {entries.map((entry, i) => {
         const metaContent = meta ? meta(entry) : null;
         return (
@@ -123,19 +126,68 @@ function LabelRow({
                 italic={italicNames}
               >
                 {entry.description}
-                {metaContent ? <div className="mt-1 text-[length:var(--fs-micro)] text-ink-muted">{metaContent}</div> : null}
+                {metaContent ? <div className="mt-1 text-ink-muted">{metaContent}</div> : null}
               </Disclosure>
             ) : (
               <span>
                 {entryDisplayName(entry)}
                 {/* No rule text to disclose (a draft-sourced entry, story 17) -- the target number
                     still surfaces, plainly, rather than being lost until Save. */}
-                {metaContent ? <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">({metaContent})</span> : null}
+                {metaContent ? <> <span className="text-ink-muted">({metaContent})</span></> : null}
                 {entry.disabledBookCode ? <DisabledBookFlag code={entry.disabledBookCode} /> : null}
               </span>
             )}
-            {i < entries.length - 1 ? ', ' : ''}
+            {/* An open entry's panel ends the line, so a comma would start the next one. */}
+            {i < entries.length - 1 && !openIds.has(entry.slug) ? ', ' : ''}
           </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One line per weapon: `Name → WS 41% (Dmg 1d10+SB · Range · Reload)`. Melee attacks on WS,
+ * Missile on BS -- read straight off the profile, nothing computed. */
+function WeaponRows({
+  weapons,
+  profile,
+  openIds,
+  onToggle,
+}: {
+  weapons: EnrichedWeapon[];
+  profile: MainProfile;
+  openIds: Set<string>;
+  onToggle: (id: string) => void;
+}) {
+  if (weapons.length === 0) return null;
+  return (
+    <div className="my-[5px] text-[0.9rem] leading-[var(--lh-body)]">
+      <b className="block">Weapons:</b>
+      {weapons.map((w) => {
+        const attack = w.class === 'Melee' ? (['WS', profile.ws] as const) : w.class === 'Missile' ? (['BS', profile.bs] as const) : null;
+        const meta = [w.damage ? `Dmg 1d10+${w.damage}` : null, w.range ? `Range ${w.range}` : null, w.reload ? `Reload ${w.reload}` : null]
+          .filter(Boolean)
+          .join(' · ');
+        const suffix = (
+          <>
+            {attack ? ` → ${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}` : ''}
+            {meta ? ` (${meta})` : ''}
+          </>
+        );
+        return (
+          <div key={w.slug} data-weapon-line>
+            {w.description ? (
+              <Disclosure id={w.slug} name={entryDisplayName(w)} open={openIds.has(w.slug)} onToggle={onToggle} disabledBookCode={w.disabledBookCode} suffix={suffix}>
+                {w.description}
+              </Disclosure>
+            ) : (
+              <>
+                {entryDisplayName(w)}
+                {w.disabledBookCode ? <DisabledBookFlag code={w.disabledBookCode} /> : null}
+                {suffix}
+              </>
+            )}
+          </div>
         );
       })}
     </div>
@@ -144,6 +196,8 @@ function LabelRow({
 
 export interface StatBlockProps {
   data: StatBlockData;
+  /** False when the page already titles the block with the same name (bestiary detail). */
+  showName?: boolean;
 }
 
 /**
@@ -152,7 +206,7 @@ export interface StatBlockProps {
  * same component against enriched fixture/API data. Print is the same
  * markup, CSS-forced open — never a second implementation.
  */
-export function StatBlock({ data }: StatBlockProps) {
+export function StatBlock({ data, showName = true }: StatBlockProps) {
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
 
   const toggle = (id: string) => {
@@ -187,7 +241,7 @@ export function StatBlock({ data }: StatBlockProps) {
       aria-label={data.name}
       className="max-w-[var(--measure)] break-inside-avoid p-3 font-body text-ink print:bg-white print:p-0 print:text-black"
     >
-      <h3 className="mb-2 text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{data.name}</h3>
+      {showName ? <h3 className="mb-2 text-[length:var(--fs-h3)] [font-variant-caps:all-small-caps]">{data.name}</h3> : null}
 
       <ProfileTable caption="Main Profile" columns={mainProfileColumns(data.mainProfile)} />
       <div className="h-[5px]" aria-hidden="true" />
@@ -198,9 +252,11 @@ export function StatBlock({ data }: StatBlockProps) {
           <button
             type="button"
             onClick={allOpen ? collapseAll : expandAll}
-            className="mb-1 min-h-11 text-[length:var(--fs-small)] text-terracotta underline underline-offset-[0.15em] print:hidden"
+            data-state={allOpen ? 'open' : 'closed'}
+            className="mb-1 inline-flex min-h-11 items-center text-[length:var(--fs-small)] text-terracotta underline underline-offset-[0.15em] print:hidden"
           >
-            {allOpen ? 'collapse all' : 'expand all'}
+            {allOpen ? 'Collapse all' : 'Expand all'}
+            <span aria-hidden="true" className="caret ml-1" />
           </button>
         ) : null}
 
@@ -225,25 +281,13 @@ export function StatBlock({ data }: StatBlockProps) {
           onToggle={toggle}
           italicNames
         />
-        <LabelRow label="Armour" entries={data.armour} openIds={openIds} onToggle={toggle} />
+        <LabelRow label="Armour" inline entries={data.armour} openIds={openIds} onToggle={toggle} />
         {data.armourPoints ? (
-          <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
+          <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[0.9rem] leading-[var(--lh-body)]">
             <b>Armour Points:</b> {data.armourPoints}
           </div>
         ) : null}
-        <LabelRow
-          label="Weapons"
-          entries={data.weapons}
-          openIds={openIds}
-          onToggle={toggle}
-          meta={(entry) => {
-            const weapon = data.weapons.find((w) => w.slug === entry.slug);
-            if (!weapon) return null;
-            return [weapon.damage ? `Damage ${weapon.damage}` : null, weapon.range ? `Range ${weapon.range}` : null, weapon.reload ? `Reload ${weapon.reload}` : null]
-              .filter(Boolean)
-              .join(' · ');
-          }}
-        />
+        <WeaponRows weapons={data.weapons} profile={data.mainProfile} openIds={openIds} onToggle={toggle} />
         <LabelRow
           label="Spells"
           entries={data.spells ?? []}
@@ -272,7 +316,7 @@ export function StatBlock({ data }: StatBlockProps) {
           onToggle={toggle}
         />
         {data.money ? (
-          <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[length:var(--fs-body)] leading-[var(--lh-body)]">
+          <div className="my-[5px] ml-[var(--hanging-indent)] -indent-[var(--hanging-indent)] text-[0.9rem] leading-[var(--lh-body)]">
             <b>Money:</b> {data.money.gc} gc, {data.money.s} s, {data.money.p} p
           </div>
         ) : null}

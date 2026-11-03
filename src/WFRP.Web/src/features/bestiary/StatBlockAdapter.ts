@@ -57,12 +57,15 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
 
   const weapons: EnrichedWeapon[] = dto.weapons.map((w) => ({
     slug: w.slug,
-    name: w.name,
+    // A generic row's example list ("Hand Weapon (sword etc.)") never shows: the note names the
+    // actual item ("Hand Weapon (Sword)"), and without one it is plain "Hand Weapon".
+    name: `${w.name.replace(/\s*\([^)]*etc\.\)$/, '')}${w.note ? ` (${w.note})` : ''}`,
+    class: w.class,
     damage: w.damageFormula,
     qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
     reload: w.reload ?? undefined,
     range: w.range ?? undefined,
-    description: describeWeapon(w.note, w.qualities),
+    description: describeQualities(w.qualities),
   }));
 
   const apTotals = dto.armour.reduce(
@@ -93,12 +96,7 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
   };
 }
 
-function describeWeapon(
-  note: string | null,
-  qualities: { name: string; description: string }[],
-): string | undefined {
-  const parts = [note, ...qualities.map((q) => `${q.name}: ${q.description}`)].filter(
-    (part): part is string => Boolean(part),
-  );
-  return parts.length > 0 ? parts.join(' ') : undefined;
+/** Undefined without qualities, so a plain weapon stays a plain name, not a disclosure. */
+function describeQualities(qualities: { name: string; description: string }[]): string | undefined {
+  return qualities.length > 0 ? qualities.map((q) => `${q.name}: ${q.description}`).join(' ') : undefined;
 }

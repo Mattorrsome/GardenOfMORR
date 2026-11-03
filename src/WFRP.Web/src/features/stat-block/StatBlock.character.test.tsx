@@ -81,7 +81,7 @@ describe('StatBlock -- saved-character sections (spells, insanities, injuries, t
     const user = userEvent.setup();
     render(<StatBlock data={caster()} />);
 
-    await user.click(screen.getByRole('button', { name: 'expand all' }));
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
 
     for (const name of ['Magic Dart', 'Sleep', 'The Beast Within', 'Lost Arm']) {
       for (const button of screen.getAllByRole('button', { name })) expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -95,7 +95,7 @@ describe('StatBlock -- saved-character sections (spells, insanities, injuries, t
     expect(screen.getByText(/from a disabled book \(NDM\)/)).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'expand all' }));
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
     expect((await axe(container)).violations).toEqual([]);
   });
 });

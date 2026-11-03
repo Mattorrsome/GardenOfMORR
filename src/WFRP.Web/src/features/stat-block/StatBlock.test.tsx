@@ -50,11 +50,11 @@ describe('StatBlock — Bandit', () => {
     const user = userEvent.setup();
     render(<StatBlock data={bandit} />);
     // Bandit: 3 skills + 1 talent + 2 weapons = 6 disclosable names.
-    const expandAll = screen.getByRole('button', { name: 'expand all' });
+    const expandAll = screen.getByRole('button', { name: 'Expand all' });
 
     await user.click(expandAll);
 
-    expect(screen.getByRole('button', { name: 'collapse all' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse all' })).toBeInTheDocument();
     for (const trigger of screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'))) {
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
     }
@@ -114,5 +114,28 @@ describe('StatBlock — accessibility', () => {
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);
+  });
+
+  it('puts each weapon on its own line as Name → WS or BS (Dmg …)', () => {
+    const data = {
+      ...bandit,
+      mainProfile: { ...bandit.mainProfile, ws: 41, bs: 25 },
+      weapons: [
+        { slug: 'w:claws', name: 'Claws', class: 'Melee', damage: 'SB' },
+        { slug: 'w:bow', name: 'Bow', class: 'Missile', damage: '3', range: '24/48', reload: 'Half' },
+      ],
+    };
+    const { container } = render(<StatBlock data={data} />);
+
+    const lines = [...container.querySelectorAll('[data-weapon-line]')].map((l) => l.textContent);
+    expect(lines).toEqual(['Claws → WS 41% (Dmg 1d10+SB)', 'Bow → BS 25% (Dmg 1d10+3 · Range 24/48 · Reload Half)']);
+  });
+
+  it('bolds the profile column names', () => {
+    render(<StatBlock data={bandit} />);
+
+    for (const header of screen.getAllByRole('columnheader')) {
+      expect(header).toHaveClass('font-bold');
+    }
   });
 });
