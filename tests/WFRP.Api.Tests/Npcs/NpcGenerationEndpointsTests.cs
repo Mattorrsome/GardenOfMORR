@@ -776,4 +776,54 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
           "notes": ""
         }
         """);
+
+    // ---- skill totals in drafts (2026-11-03) ---------------------------------------------------
+
+    [Fact]
+    public async Task Draft_ResolvedTalentGroup_GrantsItsLines_UnresolvedGrantsNothing()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-test-totals");
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw", steps = new[] { "characteristics" } });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+
+        JsonElement TalentGroup0(JsonElement d) => d.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Single(g => g.GetProperty("kind").GetString() == "talent" && g.GetProperty("groupIndex").GetInt32() == 0);
+
+        Assert.Equal(JsonValueKind.Null, TalentGroup0(draft).GetProperty("chosenSlug").ValueKind);
+        Assert.False(draft.GetProperty("talentLines").TryGetProperty("rover", out _));
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            careerChoiceSelections = new Dictionary<string, string> { ["talent:0"] = "rover" },
+        });
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("rover", TalentGroup0(updated).GetProperty("chosenSlug").GetString());
+        var lines = updated.GetProperty("talentLines").GetProperty("rover").EnumerateArray().ToList();
+        Assert.NotEmpty(lines);
+        Assert.All(lines, l => Assert.Equal("rural", l.GetProperty("condition").GetString()));
+    }
+
+    [Fact]
+    public async Task Draft_ChosenSkill_TakesAlwaysOnBonusesFromTheDraftsTalents()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-chosen-bonus");
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw", steps = new[] { "characteristics", "randomTalents" } });
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        // Humans roll random talents; Keen Senses (+20% Perception) may or may not be among them.
+        var talents = draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString())
+            .Concat(draft.GetProperty("racialTalents").EnumerateArray().Select(t => t.GetProperty("talentSlug").GetString()));
+        var expected = talents.Contains("keen-senses") ? 20 : 0;
+
+        var perception = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Single(g => g.GetProperty("kind").GetString() == "skill" && g.GetProperty("chosenSlug").GetString() == "perception");
+        Assert.Equal(expected, perception.GetProperty("chosenBonus").GetInt32());
+        var intelligence = draft.GetProperty("characteristics").GetProperty("int").GetInt32();
+        Assert.Equal(intelligence + expected, perception.GetProperty("chosenEffectiveValue").GetInt32());
+    }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints.Npcs;
+using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Generation;
 using WFRP.Rules.Advancement;
 using WFRP.Rules.Derived;
@@ -37,7 +38,13 @@ public sealed record CharacterDraftDto(
     /// PC draft's advances (never an NPC-style advance-count spend).</summary>
     IReadOnlyDictionary<string, int> Advances,
     IReadOnlyList<string> StaleSteps,
-    IReadOnlyDictionary<string, string> StaleReasons);
+    IReadOnlyDictionary<string, string> StaleReasons)
+{
+    /// <summary>Result lines per talent slug (random, racial and chosen talents alike), from
+    /// <c>TestTotals</c>; a talent with none is absent. Recomputed on every response.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<TestLineDto>> TalentLines { get; init; } =
+        new Dictionary<string, IReadOnlyList<TestLineDto>>();
+}
 
 public sealed record CharacterGenerateRequest(
     CharacterDraftDto? Draft,
@@ -348,6 +355,13 @@ public static class CharacterGenerationEndpoints
             draft = draft with
             {
                 PendingShallyaMercyOffer = draft.ShallyaMercyUsed ? null : FindBestShallyaMercyOffer(draft)
+            };
+
+            var totals = await DraftTestTotals.ComputeAsync(
+                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, ct);
+            draft = draft with
+            {
+                RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
             };
 
             return TypedResults.Ok(draft);

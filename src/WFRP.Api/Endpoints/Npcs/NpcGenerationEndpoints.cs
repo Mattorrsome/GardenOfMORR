@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
+using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Generation;
 using WFRP.Rules.Advancement;
 using WFRP.Rules.Derived;
@@ -30,7 +31,7 @@ public sealed record NpcCharacteristicsDto(
 /// uses, never invented by the client.</summary>
 public sealed record NpcSkillDto(
     string SkillSlug, string? Specialisation, int Mastery, string Source,
-    string Characteristic = "", int? EffectiveValue = null);
+    string Characteristic = "", int? EffectiveValue = null, int Bonus = 0);
 
 public sealed record NpcTalentDto(string TalentSlug, int Times, string Source);
 
@@ -49,7 +50,7 @@ public sealed record NpcChoiceGroupOptionDto(string Slug, string Label, string? 
 /// trapping group or an unresolved skill group.</summary>
 public sealed record NpcChoiceGroupDto(
     string Kind, int GroupIndex, IReadOnlyList<NpcChoiceGroupOptionDto> Options, string? ChosenSlug,
-    int? ChosenEffectiveValue = null);
+    int? ChosenEffectiveValue = null, int ChosenBonus = 0);
 
 public sealed record NpcShallyaMercyOfferDto(string Characteristic, int OriginalValue, int ReplacementValue);
 
@@ -88,7 +89,13 @@ public sealed record NpcDraftDto(
     /// <summary>NDM Chapter VII's randomised-method overlay -- bloodline + Blood Gift slugs, or
     /// null until the vampire steps roll it (always null for a non-vampire draft). Mapped straight
     /// into `character.v2`'s `vampire` block by `npcDraftAdapter.ts` on Save.</summary>
-    NpcVampireDto? Vampire);
+    NpcVampireDto? Vampire)
+{
+    /// <summary>Result lines per talent slug (random, racial and chosen talents alike), from
+    /// <c>TestTotals</c>; a talent with none is absent. Recomputed on every response.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<TestLineDto>> TalentLines { get; init; } =
+        new Dictionary<string, IReadOnlyList<TestLineDto>>();
+}
 
 public sealed record NpcGenerateRequest(
     NpcDraftDto? Draft,
@@ -786,6 +793,13 @@ public static class NpcGenerationEndpoints
             draft = draft with
             {
                 PendingShallyaMercyOffer = draft.ShallyaMercyUsed || isVampire ? null : FindBestShallyaMercyOffer(draft)
+            };
+
+            var totals = await DraftTestTotals.ComputeAsync(
+                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, ct);
+            draft = draft with
+            {
+                RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
             };
 
             return TypedResults.Ok(draft);

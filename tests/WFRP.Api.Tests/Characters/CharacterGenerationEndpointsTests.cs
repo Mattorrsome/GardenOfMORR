@@ -186,4 +186,21 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
             ["shallyaMercyUsed"] = draft.GetProperty("shallyaMercyUsed").GetBoolean(),
         };
     }
+
+    [Fact]
+    public async Task Draft_ChosenSkill_CarriesItsBonus()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-chosen-bonus");
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "female", race = "human", careerSlug = "outlaw", steps = new[] { "characteristics", "randomTalents" } });
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var talents = draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString())
+            .Concat(draft.GetProperty("racialTalents").EnumerateArray().Select(t => t.GetProperty("talentSlug").GetString()));
+        var expected = talents.Contains("keen-senses") ? 20 : 0;
+
+        var perception = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Single(g => g.GetProperty("kind").GetString() == "skill" && g.GetProperty("chosenSlug").GetString() == "perception");
+        Assert.Equal(expected, perception.GetProperty("chosenBonus").GetInt32());
+    }
 }
