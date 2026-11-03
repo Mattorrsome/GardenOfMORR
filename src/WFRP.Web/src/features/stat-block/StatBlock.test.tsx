@@ -219,3 +219,24 @@ describe('StatBlock — accessibility', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 });
+
+describe('StatBlock — toolbar', () => {
+  it('Expand all sits in a right-aligned toolbar', () => {
+    render(<StatBlock data={bandit} />);
+    expect(screen.getByRole('button', { name: 'Expand all' }).parentElement).toHaveClass('justify-end');
+  });
+
+  it('renders actions before Expand all', () => {
+    render(<StatBlock data={bandit} actions={<button type="button">Export</button>} />);
+    const exportBtn = screen.getByRole('button', { name: 'Export' });
+    const expand = screen.getByRole('button', { name: 'Expand all' });
+    expect(exportBtn.compareDocumentPosition(expand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('initialOpenIds opens those disclosures', () => {
+    const id = bandit.skills[0].slug;
+    render(<StatBlock data={bandit} initialOpenIds={[id]} />);
+    const open = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-expanded') === 'true');
+    expect(open).toHaveLength(1);
+  });
+});

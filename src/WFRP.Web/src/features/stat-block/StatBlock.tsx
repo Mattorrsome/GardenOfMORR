@@ -226,6 +226,23 @@ export interface StatBlockProps {
   data: StatBlockData;
   /** False when the page already titles the block with the same name (bestiary detail). */
   showName?: boolean;
+  /** Rendered in the toolbar row, left of Expand/Collapse all. */
+  actions?: ReactNode;
+  /** Disclosure ids open on first render (print/export). */
+  initialOpenIds?: string[];
+}
+
+export function disclosableIds(data: StatBlockData): string[] {
+  return [
+    ...data.skills.map((s) => s.slug),
+    ...data.talents.map((t) => t.slug),
+    ...data.specialRules.map((r) => r.slug),
+    ...data.armour.filter((a) => a.description).map((a) => a.slug),
+    ...data.weapons.map((w) => w.slug),
+    ...(data.spells ?? []).filter((s) => s.description).map((s) => s.slug),
+    ...(data.insanities ?? []).filter((i) => i.description).map((i) => i.slug),
+    ...(data.injuries ?? []).filter((i) => i.description).map((i) => i.slug),
+  ];
 }
 
 /**
@@ -234,8 +251,8 @@ export interface StatBlockProps {
  * same component against enriched fixture/API data. Print is the same
  * markup, CSS-forced open — never a second implementation.
  */
-export function StatBlock({ data, showName = true }: StatBlockProps) {
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+export function StatBlock({ data, showName = true, actions, initialOpenIds }: StatBlockProps) {
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(initialOpenIds));
 
   const toggle = (id: string) => {
     setOpenIds((prev) => {
@@ -249,19 +266,10 @@ export function StatBlock({ data, showName = true }: StatBlockProps) {
     });
   };
 
-  const disclosableIds = [
-    ...data.skills.map((s) => s.slug),
-    ...data.talents.map((t) => t.slug),
-    ...data.specialRules.map((r) => r.slug),
-    ...data.armour.filter((a) => a.description).map((a) => a.slug),
-    ...data.weapons.map((w) => w.slug),
-    ...(data.spells ?? []).filter((s) => s.description).map((s) => s.slug),
-    ...(data.insanities ?? []).filter((i) => i.description).map((i) => i.slug),
-    ...(data.injuries ?? []).filter((i) => i.description).map((i) => i.slug),
-  ];
-  const allOpen = disclosableIds.length > 0 && disclosableIds.every((id) => openIds.has(id));
+  const ids = disclosableIds(data);
+  const allOpen = ids.length > 0 && ids.every((id) => openIds.has(id));
 
-  const expandAll = () => setOpenIds(new Set(disclosableIds));
+  const expandAll = () => setOpenIds(new Set(ids));
   const collapseAll = () => setOpenIds(new Set());
 
   return (
@@ -276,16 +284,21 @@ export function StatBlock({ data, showName = true }: StatBlockProps) {
       <ProfileTable caption="Secondary Profile" columns={secondaryProfileColumns(data.secondaryProfile)} />
 
       <div className="mt-2">
-        {disclosableIds.length > 3 ? (
-          <button
-            type="button"
-            onClick={allOpen ? collapseAll : expandAll}
-            data-state={allOpen ? 'open' : 'closed'}
-            className="mb-1 inline-flex min-h-11 items-center text-[length:var(--fs-small)] text-terracotta underline underline-offset-[0.15em] print:hidden"
-          >
-            {allOpen ? 'Collapse all' : 'Expand all'}
-            <span aria-hidden="true" className="caret ml-1" />
-          </button>
+        {actions || ids.length > 3 ? (
+          <div className="mb-1 flex items-center justify-end gap-3 print:hidden">
+            {actions}
+            {ids.length > 3 ? (
+              <button
+                type="button"
+                onClick={allOpen ? collapseAll : expandAll}
+                data-state={allOpen ? 'open' : 'closed'}
+                className="inline-flex min-h-11 items-center text-[length:var(--fs-small)] text-terracotta underline underline-offset-[0.15em] print:hidden"
+              >
+                {allOpen ? 'Collapse all' : 'Expand all'}
+                <span aria-hidden="true" className="caret ml-1" />
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         <LabelRow
