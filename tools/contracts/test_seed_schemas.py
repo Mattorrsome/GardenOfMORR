@@ -117,6 +117,9 @@ VALID_ROWS: dict[str, list[dict]] = {
             "isTrait": False,
             "hasUnextractedRules": False,
             "sourceBook": BOOK,
+            "testBonuses": [
+                {"skillSlug": "intimidate", "specialisations": None, "characteristic": None, "bonus": 10, "condition": None},
+            ],
         }
     ],
     "weapon": [
@@ -254,6 +257,9 @@ VALID_ROWS: dict[str, list[dict]] = {
             "name": "Blood Drain",
             "text": "On a successful grapple the vampire drains 1 Wound per round.",
             "sourceBook": BOOK,
+            "testBonuses": [
+                {"skillSlug": None, "specialisations": None, "characteristic": "WS", "bonus": -10, "condition": "grappling"},
+            ],
         }
     ],
     "blood_gift": [
@@ -980,6 +986,20 @@ def test_a_printed_ingredient_whose_bonus_the_book_omits_stays_legal():
 
 
 # --- special rules carry resolved text, never a pointer --------------------
+
+
+@pytest.mark.parametrize("family", ["talent", "special_rule"])
+@pytest.mark.parametrize(
+    "bonus",
+    [
+        {"skillSlug": "perception", "specialisations": None, "characteristic": "Int", "bonus": 10, "condition": None},
+        {"skillSlug": None, "specialisations": None, "characteristic": None, "bonus": 10, "condition": None},
+        {"skillSlug": "perception", "specialisations": None, "characteristic": None, "bonus": 0, "condition": None},
+    ],
+    ids=["both-targets", "no-target", "zero-bonus"],
+)
+def test_a_test_bonus_needs_exactly_one_target_and_a_non_zero_value(family, bonus):
+    assert rejects(family, {**row_of(family), "testBonuses": [bonus]})
 
 
 @pytest.mark.parametrize(

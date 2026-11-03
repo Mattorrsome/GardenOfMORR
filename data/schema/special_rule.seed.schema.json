@@ -33,7 +33,8 @@
         "slug",
         "name",
         "text",
-        "sourceBook"
+        "sourceBook",
+        "testBonuses"
       ],
       "additionalProperties": false,
       "properties": {
@@ -58,6 +59,9 @@
         "sourceBook": {
           "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
           "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        },
+        "testBonuses": {
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/testBonuses"
         }
       }
     }

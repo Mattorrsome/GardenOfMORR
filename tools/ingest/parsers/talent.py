@@ -31,6 +31,7 @@ from pathlib import Path
 from assertions import slugify
 from errors import IngestError
 from registry import Ask, SlugRegistry
+from parsers.bonus_table import TEST_BONUSES
 
 FAMILY = "talent"
 SOURCE_FILE = "Character Rules Summary.md"
@@ -206,6 +207,7 @@ def build(lines: list[str], registry: SlugRegistry, issued: str) -> list[dict]:
                 "isTrait": t["isTrait"],
                 "hasUnextractedRules": _has_unextracted_rules(t["description"]),
                 "sourceBook": t["sourceBook"],
+                "testBonuses": TEST_BONUSES.get(slug, []),
             }
         )
     return rows

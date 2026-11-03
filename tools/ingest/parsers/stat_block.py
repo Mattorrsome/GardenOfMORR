@@ -90,6 +90,7 @@ from assertions import assert_special_rule_references_resolve, slugify
 from choice_groups import split_top_level
 from errors import IngestError
 from parsers import career, equipment
+from parsers.bonus_table import TEST_BONUSES
 from parsers.career import build_trapping_option
 from pipe_tables import extract_pipe_table
 from registry import Ask, SlugRegistry
@@ -780,7 +781,8 @@ def _resolve_special_rules(
     slug_by_group = {key: slug for key, slug in zip(groups.keys(), slugs)}
 
     special_rule_rows = [
-        {"slug": slug_by_group[key], "name": key[0], "text": key[1], "sourceBook": info["book"]}
+        {"slug": slug_by_group[key], "name": key[0], "text": key[1], "sourceBook": info["book"],
+         "testBonuses": TEST_BONUSES.get(slug_by_group[key], [])}
         for key, info in groups.items()
     ]
 

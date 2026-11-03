@@ -87,6 +87,47 @@
         "race",
         "blood_gift"
       ]
+    },
+    "testBonuses": {
+      "description": "Authored test bonuses this talent or special rule grants (docs/superpowers/specs/2026-11-03-skill-totals-design.md). Empty when it grants none. Hand-authored in tools/ingest/parsers/bonus_table.py, never parsed from rule text.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["skillSlug", "specialisations", "characteristic", "bonus", "condition"],
+        "additionalProperties": false,
+        "properties": {
+          "skillSlug": {
+            "description": "The skill the bonus applies to; null on a characteristic bonus.",
+            "oneOf": [{ "$ref": "#/$defs/anySlug" }, { "type": "null" }]
+          },
+          "specialisations": {
+            "description": "Only these specialisations of the skill; null for every one.",
+            "type": ["array", "null"],
+            "items": { "type": "string", "minLength": 1 },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "characteristic": {
+            "description": "The characteristic the bonus applies to; null on a skill bonus.",
+            "enum": ["WS", "BS", "S", "T", "Ag", "Int", "WP", "Fel", null]
+          },
+          "bonus": {
+            "description": "Percentage points; negative is a penalty. Never 0.",
+            "type": "integer",
+            "not": { "const": 0 }
+          },
+          "condition": {
+            "description": "Null: always on, folded into the skill's own total. Otherwise the short label of the situation it applies in, shown in the granting entry.",
+            "type": ["string", "null"],
+            "minLength": 1
+          }
+        },
+        "oneOf": [
+          { "properties": { "skillSlug": { "type": "string" }, "characteristic": { "type": "null" } } },
+          { "properties": { "skillSlug": { "type": "null" }, "characteristic": { "type": "string" } } }
+        ]
+      }
     }
   }
 }
