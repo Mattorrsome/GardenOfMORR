@@ -80,7 +80,7 @@ data/seed/             seed JSON that build-rulesdb turns into rules.sqlite
   re-validates the response (belt-and-suspenders per the spine's consistency table).
 - Rate-limit the generation, simulation and roll endpoints with the built-in ASP.NET Core
   rate-limiting middleware (spec explicitly calls this out for story 10/20/26).
-- Strong `ETag` + long `Cache-Control` + Output Caching keyed on the book filter for every
+- Strong `ETag` + `Cache-Control: public, no-cache` (revalidate each time, a 304 when unchanged) + Output Caching keyed on the book filter for every
   rules response (AD-9, immutable-artifact posture).
 - Don't add API versioning (`Asp.Versioning`) speculatively — nothing in the spec asks
   for multiple API versions; add it only if a real second version is needed.

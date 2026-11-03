@@ -25,7 +25,18 @@ public class CachingTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.False(first.Headers.ETag!.IsWeak);
         Assert.Equal(first.Headers.ETag, second.Headers.ETag);
         Assert.True(first.Headers.CacheControl!.Public);
-        Assert.True(first.Headers.CacheControl.MaxAge > TimeSpan.FromDays(300));
+        // Revalidate every time: the ETag makes an unchanged response a cheap 304, and a new
+        // deployment is seen at once instead of a year later.
+        Assert.True(first.Headers.CacheControl.NoCache);
+        Assert.Null(first.Headers.CacheControl.MaxAge);
+    }
+
+    [Fact]
+    public void WithoutAConfiguredBuildId_EveryCompileIsANewIdentity()
+    {
+        var identity = new WFRP.Api.Caching.BuildIdentity(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+
+        Assert.Equal(typeof(WFRP.Api.Caching.BuildIdentity).Assembly.ManifestModule.ModuleVersionId.ToString(), identity.Value);
     }
 
     [Fact]
