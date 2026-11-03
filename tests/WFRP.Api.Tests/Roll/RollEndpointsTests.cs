@@ -359,6 +359,24 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Attack_StatBlockWithOnlyTheUnarmedRow_AttacksUnarmed_AndUnarmedIsNotACarriedWeapon()
+    {
+        var client = await SignInAsync("unarmed-row");
+        Dice(1, 5);
+
+        var hit = (await PostOk(client, "/api/roll/attack", new
+        {
+            attackerRef = new { kind = "statBlock", slug = "small-prey-animal" },
+            targetRef = new { kind = "statBlock", slug = "goblin-and-night-goblin" },
+        })).GetProperty("hitResult");
+        Assert.True(hit.GetProperty("unarmed").GetBoolean());
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "statBlock", slug = "small-prey-animal" }, weaponSlug = "unarmed" },
+            HttpStatusCode.BadRequest, "weapon_not_carried");
+    }
+
+    [Fact]
     public async Task Attack_NullToHitCharacteristic_Is400AbsentCharacteristic()
     {
         var (client, ids) = await SignInWithCharactersAsync("null-bs", Character("Blind", bs: null, weapon: "longbow"));

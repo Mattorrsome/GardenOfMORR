@@ -108,7 +108,7 @@ public static class RulesEnrichment
             [.. s.Talents.OrderBy(x => x.GroupIndex).Select(x => new StatBlockTalentDto(
                 x.GroupIndex, x.Talent.Slug, x.Talent.Name, x.Talent.Description, x.Parameter))],
             [.. s.Weapons.OrderBy(x => x.GroupIndex).Select(x => new StatBlockWeaponDto(
-                x.GroupIndex, x.Weapon.Slug, x.Weapon.Name, x.Weapon.Class, x.Weapon.DamageFormula,
+                x.GroupIndex, x.Weapon.Slug, x.Weapon.Name, x.Weapon.Class, x.DamageFormula ?? x.Weapon.DamageFormula,
                 x.Weapon.Range, x.Weapon.Reload, x.Weapon.TwoHanded, x.Quantity, x.Note,
                 x.Weapon.Qualities()))],
             [.. s.Armour.Select(x => new StatBlockArmourDto(x.ArmourText, x.APHead, x.APArms, x.APBody, x.APLegs))],

@@ -12,7 +12,7 @@ using WFRP.Rules.Combat;
 
 namespace WFRP.Api.Combat;
 
-internal sealed record CombatWeapon(string Slug, string Name, string Class, string DamageFormula, IReadOnlyList<string> Qualities);
+internal sealed record CombatWeapon(string Slug, string Name, string Class, string DamageFormula, IReadOnlyList<string> Qualities, bool Natural = false);
 
 /// <summary>A character's own sheet state, read straight from the document (no arithmetic).</summary>
 internal sealed record SheetState(int Wounds, int Fortune, int Fate, int Insanity);
@@ -86,8 +86,10 @@ internal static class CombatantResolver
                 return (new CombatProfile(
                     new CombatantDto("statBlock", block.Slug, block.Name),
                     new CharacteristicsDto(c?.WS, c?.BS, c?.S, c?.T, c?.Ag, c?.Int, c?.WP, c?.Fel, c?.A, c?.W, c?.SB, c?.TB, c?.M, c?.Mag, c?.IP, c?.FP),
-                    [.. block.Weapons.Select(w => w.Weapon).DistinctBy(w => w.Slug)
-                        .Select(w => new CombatWeapon(w.Slug, w.Name, w.Class, w.DamageFormula, [.. w.QualityLinks.Select(l => l.Quality.Name)]))],
+                    // The unarmed row is skipped: the roll routes' own no-weapon path is Unarmed.
+                    [.. block.Weapons.Where(w => !w.Weapon.Unarmed).DistinctBy(w => w.Weapon.Slug)
+                        .Select(w => new CombatWeapon(w.Weapon.Slug, w.Weapon.Name, w.Weapon.Class, w.DamageFormula ?? w.Weapon.DamageFormula,
+                            [.. w.Weapon.QualityLinks.Select(l => l.Quality.Name)], w.Weapon.Natural))],
                     [.. block.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))],
                     block.HitLocationTableCode, c?.IP), null);
             }

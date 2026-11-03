@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MarginBake;
 using WFRP.Api.Data.Rules;
+using WFRP.Api.Data.Rules.Entities;
 using WFRP.Api.Filtering;
 using Xunit;
 
@@ -126,4 +127,29 @@ public class MarginBakeTests
             INSERT INTO StatBlockCharacteristics (StatBlockId, WS, Ag, SB, TB, W, A)
             VALUES ({statBlockId}, {ws}, {ag}, {sb}, {tb}, {w}, {a})
             """);
+
+    private static StatBlockWeapon Carried(string damage, bool natural = false, bool unarmed = false, string? overrideDamage = null) =>
+        new() { Weapon = new Weapon { Class = "Melee", DamageFormula = damage, Natural = natural, Unarmed = unarmed }, DamageFormula = overrideDamage };
+
+    [Fact]
+    public void ToCombatant_ClawsOnly_AttacksButCannotParry()
+    {
+        var c = MarginBaker.ToCombatant(new StatBlock { Weapons = [Carried("SB", natural: true)] }, new Dictionary<string, RandomTable>());
+
+        Assert.Equal("SB", c.DamageFormula);
+        Assert.False(c.CanParry);
+    }
+
+    [Fact]
+    public void ToCombatant_UsesThePrintedOverride_AndTheUnarmedRowIsUnarmed()
+    {
+        var horns = MarginBaker.ToCombatant(
+            new StatBlock { Weapons = [Carried("SB", natural: true, overrideDamage: "SB-1")] }, new Dictionary<string, RandomTable>());
+        var unarmed = MarginBaker.ToCombatant(
+            new StatBlock { Weapons = [Carried("SB-4", unarmed: true)] }, new Dictionary<string, RandomTable>());
+
+        Assert.Equal("SB-1", horns.DamageFormula);
+        Assert.Null(unarmed.DamageFormula);
+        Assert.False(unarmed.CanParry);
+    }
 }

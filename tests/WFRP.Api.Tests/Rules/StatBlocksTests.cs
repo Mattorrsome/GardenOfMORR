@@ -122,6 +122,29 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(0, statBlock.GetProperty("spells").GetArrayLength());
     }
 
+    // ---- natural weapons: own rows, per-creature damage override (2026-11-02) ----------------
+
+    [Theory]
+    [InlineData("bestigor", "SB")]
+    [InlineData("gor", "SB-1")]
+    public async Task Detail_NaturalWeapon_CarriesTheCreaturesOwnPrintedDamage(string slug, string damage)
+    {
+        var statBlock = await GetDetailAsync(slug);
+
+        var horns = statBlock.GetProperty("weapons").EnumerateArray().Single(w => w.GetProperty("slug").GetString() == "horns");
+        Assert.Equal(damage, horns.GetProperty("damageFormula").GetString());
+        Assert.Equal(JsonValueKind.Null, horns.GetProperty("note").ValueKind);
+    }
+
+    [Fact]
+    public async Task Detail_HandWeapon_KeepsItsNote()
+    {
+        var statBlock = await GetDetailAsync("bandit");
+
+        var weapon = statBlock.GetProperty("weapons").EnumerateArray().Single(w => w.GetProperty("slug").GetString() == "hand-weapon");
+        Assert.Equal("Sword", weapon.GetProperty("note").GetString());
+    }
+
     private async Task<JsonElement> GetDetailAsync(string slug)
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

@@ -62,7 +62,7 @@ public static class SlaughterMarginEndpoints
         var sc = soldierBlock.Characteristics;
         var soldier = Combatant.ForDuel(
             sc?.WS, sc?.Ag, sc?.SB, sc?.TB, sc?.W, sc?.A,
-            soldierBlock.Weapons.Select(w => (w.Weapon.Class, w.Weapon.DamageFormula)),
+            soldierBlock.Weapons.Select(w => (w.Weapon.Class, w.Weapon.Unarmed ? null : w.DamageFormula ?? w.Weapon.DamageFormula, w.Weapon.Natural)),
             [.. soldierBlock.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))],
             await HitLocationsAsync(db, soldierBlock.HitLocationTableCode, ct),
             soldierBlock.Skills.FirstOrDefault(sk => sk.Skill.Slug == "dodge-blow")?.Mastery);
@@ -70,7 +70,7 @@ public static class SlaughterMarginEndpoints
         var c = profile.Characteristics;
         var creature = Combatant.ForDuel(
             c.WS, c.Ag, c.SB, c.TB, c.W, c.A,
-            profile.Weapons.Select(w => (w.Class, w.DamageFormula)),
+            profile.Weapons.Select(w => (w.Class, (string?)w.DamageFormula, w.Natural)),
             profile.Armour,
             await HitLocationsAsync(db, profile.HitLocationTableCode, ct),
             profile.Sheet?.Skills.FirstOrDefault(sk => sk.Slug == "dodge-blow")?.Mastery);

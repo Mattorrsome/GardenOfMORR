@@ -95,6 +95,9 @@ public class StatBlockWeapon
     public Weapon Weapon { get; set; } = null!;
     public int? Quantity { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>This creature's own printed damage (`Horns (SB-1 Damage)`), overriding the weapon's.</summary>
+    public string? DamageFormula { get; set; }
 }
 
 public class StatBlockArmour

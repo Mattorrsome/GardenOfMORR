@@ -159,12 +159,12 @@ public static class MarginBaker
     /// <summary>Loads a <see cref="StatBlock"/>'s primitives into <see cref="Combatant.ForDuel"/>
     /// (AD-1: <c>WFRP.Rules</c> never sees an entity). Weapon choice and reactions live there now
     /// (story 29a), shared with <c>POST /api/slaughter-margin</c>.</summary>
-    private static Combatant ToCombatant(StatBlock block, IReadOnlyDictionary<string, RandomTable> hitLocationTables)
+    internal static Combatant ToCombatant(StatBlock block, IReadOnlyDictionary<string, RandomTable> hitLocationTables)
     {
         var c = block.Characteristics;
         return Combatant.ForDuel(
             c?.WS, c?.Ag, c?.SB, c?.TB, c?.W, c?.A,
-            block.Weapons.Select(w => (w.Weapon.Class, w.Weapon.DamageFormula)),
+            block.Weapons.Select(w => (w.Weapon.Class, w.Weapon.Unarmed ? null : w.DamageFormula ?? w.Weapon.DamageFormula, w.Weapon.Natural)),
             [.. block.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))],
             hitLocationTables.TryGetValue(block.HitLocationTableCode, out var table)
                 ? table.Entries.Select(e => (e.RollMin, e.RollMax, e.Result))

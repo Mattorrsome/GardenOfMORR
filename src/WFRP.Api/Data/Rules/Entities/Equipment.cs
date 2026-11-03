@@ -28,6 +28,12 @@ public class Weapon : IBookScoped
     public string? Reload { get; set; }
     public string? Availability { get; set; }
     public bool TwoHanded { get; set; }
+
+    /// <summary>A body-part weapon (`Claws`, `Horns`): never parries (WFRP.Rules decides).</summary>
+    public bool Natural { get; set; }
+
+    /// <summary>The `Unarmed` row: projected into WFRP.Rules as a null damage formula.</summary>
+    public bool Unarmed { get; set; }
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
     public List<WeaponQualityLink> QualityLinks { get; set; } = [];
