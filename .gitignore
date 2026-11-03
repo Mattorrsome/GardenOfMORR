@@ -18,3 +18,4 @@ rules.sqlite
 # WFRP.Web (src/WFRP.Web/)
 node_modules/
 dist/
+.superpowers/
