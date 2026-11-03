@@ -63,7 +63,8 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
 
   const rollRef = resolution?.status === 'resolved' ? resolution.rollRef : null;
   const disabledReason = rollRef ? null : 'This combatant no longer resolves, so it cannot roll. Wounds stay editable.';
-  const weapons = resolution?.character?.weapons ?? resolution?.statBlock?.weapons ?? [];
+  // A stat block's `unarmed` row is the panel's own "Unarmed" option (the server never carries it).
+  const weapons = (resolution?.character?.weapons ?? resolution?.statBlock?.weapons ?? []).filter((w) => w.slug !== 'unarmed');
   const target = others.find((o) => o.combatant.id === targetId);
 
   const run = async (fn: () => Promise<void>) => {
