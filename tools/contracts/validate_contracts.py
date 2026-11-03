@@ -856,7 +856,12 @@ def _check_weapon_special_rules(root: Path) -> list[str]:
     errors += [
         f"weapon: {r.get('slug')} specialRule contains mojibake"
         for r in rows
-        if any(m in (r.get("specialRule") or "") for m in ("â€", "Ã"))
+        if isinstance(r.get("specialRule"), str) and any(m in r["specialRule"] for m in ("â€", "Ã"))
+    ]
+    errors += [
+        f"weapon: {r.get('slug')} specialRule must be a string or null"
+        for r in rows
+        if r.get("specialRule") is not None and not isinstance(r["specialRule"], str)
     ]
     return errors
 

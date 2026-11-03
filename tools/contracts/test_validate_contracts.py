@@ -792,6 +792,11 @@ def test_special_rule_with_mojibake_is_flagged(tmp_path):
     assert "weapon: halberd specialRule contains mojibake" in errors_for(root)
 
 
+def test_non_string_special_rule_is_an_error_not_a_crash(tmp_path):
+    root = _root_with_weapon_seed(tmp_path, qualities=[], specialRule=5)
+    assert "weapon: halberd specialRule must be a string or null" in errors_for(root)
+
+
 def test_special_weapon_with_rule_passes(tmp_path):
     root = _root_with_weapon_seed(tmp_path, qualities=["special"], specialRule="Does a thing.")
     assert errors_for(root) == []
