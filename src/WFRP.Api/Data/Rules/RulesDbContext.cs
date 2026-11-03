@@ -33,6 +33,7 @@ public class RulesDbContext(DbContextOptions<RulesDbContext> options, IBookFilte
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<Talent> Talents => Set<Talent>();
     public DbSet<SpecialRule> SpecialRules => Set<SpecialRule>();
+    public DbSet<TestBonus> TestBonuses => Set<TestBonus>();
     public DbSet<Insanity> Insanities => Set<Insanity>();
     public DbSet<PermanentInjury> PermanentInjuries => Set<PermanentInjury>();
     public DbSet<CriticalEffect> CriticalEffects => Set<CriticalEffect>();

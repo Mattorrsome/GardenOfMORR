@@ -52,6 +52,7 @@ public class Talent : IBookScoped
     public bool HasUnextractedRules { get; set; }
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
+    public List<TestBonus> TestBonuses { get; set; } = [];
 }
 
 public class SpecialRule : IBookScoped
@@ -62,6 +63,28 @@ public class SpecialRule : IBookScoped
     public string Text { get; set; } = "";
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
+    public List<TestBonus> TestBonuses { get; set; } = [];
+}
+
+/// <summary>
+/// An authored test bonus a talent or special rule grants (docs/superpowers/specs/2026-11-03-skill-totals-design.md):
+/// exactly one owner, aimed at exactly one skill or characteristic. <c>Condition</c> null means always on.
+/// </summary>
+public class TestBonus
+{
+    public int Id { get; set; }
+    public int? TalentId { get; set; }
+    public Talent? Talent { get; set; }
+    public int? SpecialRuleId { get; set; }
+    public SpecialRule? SpecialRule { get; set; }
+    public int? SkillId { get; set; }
+    public Skill? Skill { get; set; }
+
+    /// <summary>JSON array of specialisation names, or null for every specialisation.</summary>
+    public string? Specialisations { get; set; }
+    public string? Characteristic { get; set; }
+    public int Bonus { get; set; }
+    public string? Condition { get; set; }
 }
 
 public class Insanity : IBookScoped

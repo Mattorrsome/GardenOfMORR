@@ -62,7 +62,7 @@ public static class StatBlocksEndpoints
             }
 
             var careers = await CareerReferences.ResolveAsync(db, [rows[0].CareerSlug], ct);
-            return TypedResults.Ok(rows[0].ToDetail(careers.For(rows[0].CareerSlug)));
+            return TypedResults.Ok(rows[0].ToDetail(careers.For(rows[0].CareerSlug), await TestTotalsInput.CatalogAsync(db, ct)));
         });
     }
 }
@@ -75,14 +75,14 @@ public static class StatBlockDetails
         .Include(s => s.Race)
         .Include(s => s.Characteristics)
         .Include(s => s.Skills).ThenInclude(x => x.Skill)
-        .Include(s => s.Talents).ThenInclude(x => x.Talent)
+        .Include(s => s.Talents).ThenInclude(x => x.Talent).ThenInclude(t => t.TestBonuses).ThenInclude(b => b.Skill)
         .Include(s => s.Weapons).ThenInclude(x => x.Weapon)
             .ThenInclude(w => w.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
         .Include(s => s.Armour)
         .Include(s => s.Trappings).ThenInclude(x => x.Trapping)
         // Joined to the rule's full text: the response carries the rule, never the
         // `See X for rules` pointer the book prints.
-        .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule)
+        .Include(s => s.SpecialRules).ThenInclude(x => x.SpecialRule).ThenInclude(r => r.TestBonuses).ThenInclude(b => b.Skill)
         .Include(s => s.Lores).ThenInclude(x => x.Lore).ThenInclude(l => l.Spells)
         .Include(s => s.Spells).ThenInclude(x => x.Spell).ThenInclude(sp => sp.Lore);
 
@@ -98,6 +98,6 @@ public static class StatBlockDetails
         }
 
         var careers = await CareerReferences.ResolveAsync(db, [row.CareerSlug], ct);
-        return row.ToDetail(careers.For(row.CareerSlug));
+        return row.ToDetail(careers.For(row.CareerSlug), await TestTotalsInput.CatalogAsync(db, ct));
     }
 }

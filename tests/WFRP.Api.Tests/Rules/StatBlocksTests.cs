@@ -145,6 +145,50 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal("Sword", weapon.GetProperty("note").GetString());
     }
 
+    // ---- skill totals: talent and special-rule bonuses (2026-11-03) -------------------------------
+
+    [Theory]
+    [InlineData("intimidate", 20, 61)] // +10 printed, +10 Menacing
+    [InlineData("silent-move", 20, null)] // Silent as the Beasts of the Woods
+    [InlineData("concealment", 10, null)]
+    public async Task Detail_Skill_FoldsAlwaysOnBonusesIntoItsTotal(string slug, int bonus, int? total)
+    {
+        var statBlock = await GetDetailAsync("bestigor");
+
+        var skill = statBlock.GetProperty("skills").EnumerateArray().Single(s => s.GetProperty("slug").GetString() == slug);
+        Assert.Equal(bonus, skill.GetProperty("bonus").GetInt32());
+        if (total is int t)
+        {
+            Assert.Equal(t, skill.GetProperty("effectiveValue").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task Detail_ConditionalTalent_CarriesItsOwnLines()
+    {
+        var statBlock = await GetDetailAsync("gor");
+
+        var rover = statBlock.GetProperty("talents").EnumerateArray().Single(t => t.GetProperty("slug").GetString() == "rover");
+        var lines = rover.GetProperty("lines").EnumerateArray().ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, l => Assert.Equal("rural", l.GetProperty("condition").GetString()));
+        Assert.Equal(["Concealment", "Silent Move"], lines.Select(l => l.GetProperty("skill").GetString()));
+    }
+
+    [Fact]
+    public async Task Detail_ConditionalSpecialRule_CarriesACharacteristicLine()
+    {
+        var statBlock = await GetDetailAsync("goblin-and-night-goblin");
+
+        var rule = statBlock.GetProperty("specialRules").EnumerateArray().Single(r => r.GetProperty("slug").GetString() == "night-goblins");
+        var line = rule.GetProperty("lines")[0];
+        Assert.Equal(JsonValueKind.Null, line.GetProperty("skill").ValueKind);
+        Assert.Equal("WS", line.GetProperty("characteristic").GetString());
+        Assert.Equal(5, line.GetProperty("bonus").GetInt32());
+        Assert.Equal(30, line.GetProperty("total").GetInt32());
+        Assert.Equal("vs Dwarfs", line.GetProperty("condition").GetString());
+    }
+
     private async Task<JsonElement> GetDetailAsync(string slug)
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

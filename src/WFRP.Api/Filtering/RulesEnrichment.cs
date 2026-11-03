@@ -6,9 +6,9 @@ namespace WFRP.Api.Filtering;
 
 /// <summary>
 /// Entity → DTO. **Enrichment is assembled here, never calculated here** (AD-13): every
-/// game-meaningful value comes from <c>WFRP.Rules</c>. The one derived value this layer returns —
-/// a skill's effective value — is <c>WFRP.Rules.Derived.Characteristics.EffectiveSkillValue</c>
-/// called with values read off the row. There is no arithmetic in this file.
+/// game-meaningful value comes from <c>WFRP.Rules</c>. A skill's bonus and total, and a talent's or
+/// special rule's result lines, are <c>WFRP.Rules.Derived.TestTotals.Compute</c> called with values
+/// read off the rows. There is no arithmetic in this file.
 /// </summary>
 public static class RulesEnrichment
 {
@@ -92,21 +92,30 @@ public static class RulesEnrichment
             s.SlaughterMarginPrinted, s.SlaughterMarginComputed, s.HitLocationTableCode,
             s.SourceBook.Code);
 
-    public static StatBlockDetailDto ToDetail(this StatBlock s, CareerRef? career)
+    public static StatBlockDetailDto ToDetail(this StatBlock s, CareerRef? career, IReadOnlyDictionary<string, SkillDef> catalog)
     {
         var ch = s.Characteristics;
+        var characteristics = new CharacteristicsDto(ch?.WS, ch?.BS, ch?.S, ch?.T, ch?.Ag, ch?.Int, ch?.WP, ch?.Fel,
+            ch?.A, ch?.W, ch?.SB, ch?.TB, ch?.M, ch?.Mag, ch?.IP, ch?.FP);
+        var skills = s.Skills.OrderBy(x => x.GroupIndex).ToList();
+        var totals = TestTotals.Compute(
+            TestTotalsInput.Characteristics(characteristics),
+            [.. skills.Select(x => new HeldSkill(x.Skill.Slug, x.Specialisation, x.Mastery))],
+            [.. s.Talents.Select(x => TestTotalsInput.FromTalent(x.Talent)),
+             .. s.SpecialRules.Select(x => TestTotalsInput.FromSpecialRule(x.SpecialRule))],
+            catalog);
         return new StatBlockDetailDto(
             s.Slug, s.Name, s.Kind, s.Description, s.Faction,
             s.Race is null ? null : new RaceRef(s.Race.Slug, s.Race.Name), career,
             s.SlaughterMarginPrinted, s.SlaughterMarginComputed, s.HitLocationTableCode,
             s.SourceBook.Code,
-            new CharacteristicsDto(ch?.WS, ch?.BS, ch?.S, ch?.T, ch?.Ag, ch?.Int, ch?.WP, ch?.Fel,
-                ch?.A, ch?.W, ch?.SB, ch?.TB, ch?.M, ch?.Mag, ch?.IP, ch?.FP),
-            [.. s.Skills.OrderBy(x => x.GroupIndex).Select(x => new StatBlockSkillDto(
+            characteristics,
+            [.. skills.Select((x, i) => new StatBlockSkillDto(
                 x.GroupIndex, x.Skill.Slug, x.Skill.Name, x.Specialisation, x.Skill.Characteristic,
-                x.Mastery, EffectiveValue(ch, x.Skill.Characteristic, x.Mastery), x.Skill.Description))],
+                x.Mastery, totals.Skills[i].Total, x.Skill.Description, totals.Skills[i].Bonus))],
             [.. s.Talents.OrderBy(x => x.GroupIndex).Select(x => new StatBlockTalentDto(
-                x.GroupIndex, x.Talent.Slug, x.Talent.Name, x.Talent.Description, x.Parameter))],
+                x.GroupIndex, x.Talent.Slug, x.Talent.Name, x.Talent.Description, x.Parameter,
+                TestTotalsInput.LinesFor(totals, x.Talent.Slug)))],
             [.. s.Weapons.OrderBy(x => x.GroupIndex).Select(x => new StatBlockWeaponDto(
                 x.GroupIndex, x.Weapon.Slug, x.Weapon.Name, x.Weapon.Class, x.DamageFormula ?? x.Weapon.DamageFormula,
                 x.Weapon.Range, x.Weapon.Reload, x.Weapon.TwoHanded, x.Quantity, x.Note,
@@ -114,7 +123,8 @@ public static class RulesEnrichment
             [.. s.Armour.Select(x => new StatBlockArmourDto(x.ArmourText, x.APHead, x.APArms, x.APBody, x.APLegs))],
             [.. s.Trappings.Select(x => new StatBlockTrappingDto(x.Text,
                 x.Trapping is null ? null : new TrappingRef(x.Trapping.Slug, x.Trapping.Name), x.Quantity))],
-            [.. s.SpecialRules.Select(x => new SpecialRuleDto(x.SpecialRule.Slug, x.SpecialRule.Name, x.SpecialRule.Text))
+            [.. s.SpecialRules.Select(x => new SpecialRuleDto(x.SpecialRule.Slug, x.SpecialRule.Name, x.SpecialRule.Text,
+                TestTotalsInput.LinesFor(totals, x.SpecialRule.Slug)))
                               .OrderBy(x => x.Slug, StringComparer.Ordinal)],
             // Printed talent order (link Id), and each lore's spells in printed order (Spell Id).
             [.. s.Lores.OrderBy(x => x.Id).Select(x => new StatBlockLoreDto(x.Lore.Slug, x.Lore.Name,
@@ -128,26 +138,4 @@ public static class RulesEnrichment
 
     private static List<WeaponQualityDto> Qualities(this Weapon w) =>
         [.. w.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)];
-
-    /// <summary>
-    /// Delegates to the core. A characteristic the creature does not possess yields <c>null</c> —
-    /// never coalesced to zero, because a Skeleton cannot take an Intelligence test at all (AD-14).
-    /// </summary>
-    private static int? EffectiveValue(StatBlockCharacteristics? ch, string characteristic, int mastery) =>
-        ValueOf(ch, characteristic) is int value
-            ? Characteristics.EffectiveSkillValue(value, mastery)
-            : null;
-
-    private static int? ValueOf(StatBlockCharacteristics? ch, string characteristic) => characteristic switch
-    {
-        "WS" => ch?.WS,
-        "BS" => ch?.BS,
-        "S" => ch?.S,
-        "T" => ch?.T,
-        "Ag" => ch?.Ag,
-        "Int" => ch?.Int,
-        "WP" => ch?.WP,
-        "Fel" => ch?.Fel,
-        _ => null,
-    };
 }

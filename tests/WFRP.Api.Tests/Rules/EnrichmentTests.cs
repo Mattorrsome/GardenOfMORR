@@ -59,7 +59,7 @@ public class EnrichmentTests(PostgresFixture fixture) : IAsyncLifetime
 
             Assert.Equal(
                 WFRP.Rules.Derived.Characteristics.EffectiveSkillValue(
-                    characteristic.GetInt32(), skill.GetProperty("mastery").GetInt32()),
+                    characteristic.GetInt32(), skill.GetProperty("bonus").GetInt32()),
                 effective.GetInt32());
         }
 

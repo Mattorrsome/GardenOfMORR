@@ -90,7 +90,10 @@ public class EffectiveValueTests
             Characteristics = new StatBlockCharacteristics { Int = characteristicValue, Ag = characteristicValue },
             Skills = [new StatBlockSkill { GroupIndex = 0, Skill = SkillOn(characteristic), Mastery = mastery }],
         };
-        return statBlock.ToDetail(null);
+        return statBlock.ToDetail(null, new Dictionary<string, WFRP.Rules.Derived.SkillDef>
+        {
+            ["test-skill"] = new("test-skill", "Test Skill", characteristic, IsBasic: true),
+        });
     }
 
     [Fact]

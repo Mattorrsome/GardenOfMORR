@@ -14,10 +14,14 @@ public record CharacteristicsDto(
 /// </summary>
 public record StatBlockSkillDto(
     int GroupIndex, string Slug, string Name, string? Specialisation,
-    string Characteristic, int Mastery, int? EffectiveValue, string Description);
+    string Characteristic, int Mastery, int? EffectiveValue, string Description, int Bonus);
 
 public record StatBlockTalentDto(
-    int GroupIndex, string Slug, string Name, string Description, int? Parameter);
+    int GroupIndex, string Slug, string Name, string Description, int? Parameter, IReadOnlyList<TestLineDto> Lines);
+
+/// <summary>A result shown in a talent's or special rule's entry (<c>WFRP.Rules.Derived.TestLine</c>):
+/// <c>Skill</c> is null on a characteristic line; <c>Halved</c> marks an untrained basic skill.</summary>
+public record TestLineDto(string? Skill, string Characteristic, bool Halved, int Bonus, int Total, string? Condition);
 
 public record StatBlockWeaponDto(
     int GroupIndex, string Slug, string Name, string Class, string DamageFormula,
@@ -29,7 +33,7 @@ public record StatBlockArmourDto(string ArmourText, int APHead, int APArms, int 
 public record StatBlockTrappingDto(string Text, TrappingRef? Trapping, int? Quantity);
 
 /// <summary>Resolved to full text; no `See X for rules` pointer ever reaches a response.</summary>
-public record SpecialRuleDto(string Slug, string Name, string Text);
+public record SpecialRuleDto(string Slug, string Name, string Text, IReadOnlyList<TestLineDto> Lines);
 
 /// <summary>The field set of <c>CharacterSpellDto</c>, plus the name of the spell's lore.</summary>
 public record StatBlockSpellDto(
