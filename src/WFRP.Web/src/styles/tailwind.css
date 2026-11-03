@@ -180,8 +180,11 @@ input[type='radio']:disabled {
   input[type='checkbox']::before,
   input[type='radio']::before {
     background: var(--print-fg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
+ @media (forced-colors: active) { input[type='checkbox']::before, input[type='radio']::before { forced-color-adjust: none; background: CanvasText; } }
 }
 
 /*
