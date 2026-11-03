@@ -58,6 +58,36 @@ Bonuses that apply to the same skill stack (Linguistics + Seasoned Traveller on 
 | Super-numerate | Perception | +20 | estimation |
 | Contortionist | Performer | +10 | relevant Performer tests |
 | Masters of the Lash (special rule) | Animal Training, Command | +20 | leading a pack |
+| Schemer | Charm | +10 | intrigue |
+| Artistic | Evaluate | +10 | objects d'art |
+| Trick Riding | Ride | +10 | extreme circumstances |
+
+### Conditional characteristic tests (shown in the source's own entry, user-confirmed 2026-11-03)
+
+Same treatment as conditional skill bonuses: a result line in the talent's or special rule's entry, e.g. Night Goblins: `WS (vs Dwarfs) + 5% = **X%**`. The base is the characteristic itself. A penalty reads `WS − 10% = **X%**`. No line when the creature has no value for that characteristic (`–`).
+
+| Source | Characteristic | Bonus | Condition label |
+|---|---|---|---|
+| Stout-hearted | WP | +10 | Fear, Terror, resisting Intimidate |
+| Resistance to Chaos | WP | +10 | resisting magic and Chaos |
+| Resistance to Magic | WP | +10 | resisting magic |
+| Schemer | WP | +10 | resisting Charm |
+| Resistance to Poison | T | +10 | resisting poison |
+| Resistance to Disease | T | +10 | resisting disease |
+| Contortionist | Ag | +20 | escaping bonds, squeezing through |
+| Street Fighting | WS | +10 | unarmed attacks |
+| Wrestling | WS | +10 | grappling |
+| Grudge-born Fury | WS | +5 | attacking Orcs, Goblins, Hobgoblins |
+| Fast Hands | WS | +20 | touch spells |
+| Focussed Strike | WS | +20 | aimed melee attack |
+| Sharpshooter | BS | +20 | aimed ranged attack |
+| Frenzy | S +10, WP +10, WS −10, Int −10 | — | frenzied |
+| Night Goblins (special rule) | WS | +5 | vs Dwarfs |
+| Storm Rage (special rule) | S | +10 | after a lightning hit |
+| Of Shifting Aspect (special rule) | T +20 (Ash), S +20 (Oak) | — | Ash aspect / Oak aspect |
+| Magic Sink (special rule) | WP | +30 | resisting spells |
+
+*Claude's call:* Sharpshooter and Focussed Strike show the whole aimed bonus (+20, which replaces the normal +10 Aim). Non-percentage parts (Storm Rage's +1 A, Birch's +1 A, Willow's parry) are not modelled. Surgery's +20 Toughness (the patient's) and Strike to Stun (the opponent's) are tests by someone else, so they are left out.
 
 *Claude's call:* the condition labels are short paraphrases of the printed text. Excellent Vision's Lip Reading bonus and Mimic's named Performer specialisations are unconditional in the printed text, so they sit in the always-on table. Mimic's Disguise and Speak Language clauses are not modelled.
 
@@ -67,6 +97,7 @@ Bonuses that apply to the same skill stack (Linguistics + Seasoned Traveller on 
 2. One `WFRP.Rules` function computes, for a set of characteristics, skills (slug, specialisation, mastery, Basic/Advanced) and bonus rows:
    - each skill's combined bonus and total
    - each conditional bonus's result per affected skill, including the untrained-basic half-characteristic base
+   - each conditional characteristic-test bonus's result (characteristic + bonus, penalties included)
 3. Every server path that produces skill values today calls that one function:
    - `RulesEnrichment` (bestiary)
    - `CharacterStatBlockProjection` (saved characters)
@@ -75,8 +106,7 @@ Bonuses that apply to the same skill stack (Linguistics + Seasoned Traveller on 
 
 ## Non-goals
 
-- Characteristic-test bonuses (Stout-hearted, Resistance to Poison/Disease/Magic/Chaos, Coolheaded's permanent +5%). Neither group is a skill bonus.
-- WS/BS situational bonuses (Street Fighting, Wrestling, Grudge-born Fury, Night Goblins vs Dwarfs, Sharpshooter, Fast Hands, Focussed Strike). None of them are skill bonuses.
+- Permanent characteristic talents (Coolheaded, Lightning Reflexes, Savvy, Suave, Very Strong, Very Resilient, Warrior Born, Marksman). They change the characteristic itself, which the profile already carries.
 - Itemising which talent each bonus came from.
 - Changing printed mastery data.
 
@@ -92,6 +122,7 @@ Bonuses that apply to the same skill stack (Linguistics + Seasoned Traveller on 
 - Book filtering (AD-10): a talent from a disabled book still applies to a saved character, the same as the existing saved-character exemption.
 - Unresolved choice groups (AD-16): a talent the user hasn't chosen yet grants nothing.
 - WCAG AA and axe-clean. The bold total must not be the only cue: the `=` sign and the text carry the meaning.
+- **Bold is real markup** (user-confirmed): every total renders as `<strong>…</strong>` in the HTML (and `**…**` in the Markdown export). Tests assert the element; the browser check inspects the rendered HTML, not just the text.
 
 ## Left to the builder
 
