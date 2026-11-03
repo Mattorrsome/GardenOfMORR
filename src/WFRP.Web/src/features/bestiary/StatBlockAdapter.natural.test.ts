@@ -7,7 +7,7 @@ it('natural weapon reads as its own plain name with the creature\'s damage', () 
     weapons: [
       {
         groupIndex: 0, slug: 'horns', name: 'Horns', class: 'Melee', damageFormula: 'SB-1', damage: -1, specialRule: null,
-        range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
+        range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [], displayName: 'Horns',
       },
     ],
     characteristics: {}, skills: [], talents: [], armour: [], trappings: [], specialRules: [], lores: [], spells: [],

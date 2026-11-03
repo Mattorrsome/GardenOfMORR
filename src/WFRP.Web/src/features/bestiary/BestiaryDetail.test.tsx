@@ -39,7 +39,7 @@ const detail = {
   weapons: [
     {
       groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon', class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
-      range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
+      range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [], displayName: 'Hand Weapon',
     },
   ],
   armour: [{ armourText: 'Leather Jack', apHead: 0, apArms: 1, apBody: 1, apLegs: 0 }],

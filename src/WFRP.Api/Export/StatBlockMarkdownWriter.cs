@@ -42,7 +42,7 @@ public static class StatBlockMarkdownWriter
         {
             var skill = w.Class == "Melee" ? ("WS", c.WS) : w.Class == "Missile" ? ("BS", c.BS) : default;
             var attack = skill.Item1 is null ? null : $"{skill.Item1} {(skill.Item2 is int n ? $"{n}%" : "–")}";
-            return Entry(w.Name,
+            return Entry(w.DisplayName,
                 Join(" · ", attack,
                     w.DamageFormula.Length > 0 ? $"Dmg {DamageText(w.Damage, w.DamageFormula)}" : null,
                     w.Range is null ? null : $"Range {w.Range}", w.Reload is null ? null : $"Reload {w.Reload}",

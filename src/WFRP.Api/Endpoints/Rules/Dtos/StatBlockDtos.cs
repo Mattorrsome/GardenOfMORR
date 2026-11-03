@@ -23,10 +23,12 @@ public record StatBlockTalentDto(
 /// <c>Skill</c> is null on a characteristic line; <c>Halved</c> marks an untrained basic skill.</summary>
 public record TestLineDto(string? Skill, string Characteristic, bool Halved, int Bonus, int Total, string? Condition);
 
+/// <summary><c>DisplayName</c> is the name every renderer shows (screen, Markdown, PNG): the generic
+/// row's "(… etc.)" example list dropped and the note appended.</summary>
 public record StatBlockWeaponDto(
     int GroupIndex, string Slug, string Name, string Class, string DamageFormula,
     string? Range, string? Reload, bool TwoHanded, int? Quantity, string? Note,
-    IReadOnlyList<WeaponQualityDto> Qualities, int? Damage, string? SpecialRule);
+    IReadOnlyList<WeaponQualityDto> Qualities, int? Damage, string? SpecialRule, string DisplayName);
 
 public record StatBlockArmourDto(string ArmourText, int APHead, int APArms, int APBody, int APLegs);
 

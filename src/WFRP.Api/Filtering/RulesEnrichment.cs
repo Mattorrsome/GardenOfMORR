@@ -121,7 +121,7 @@ public static class RulesEnrichment
                 x.Weapon.Range, x.Weapon.Reload, x.Weapon.TwoHanded, x.Quantity, x.Note,
                 x.Weapon.Qualities(),
                 ch?.SB is int sbv ? Damage.EvaluateDamageFormula(x.DamageFormula ?? x.Weapon.DamageFormula, sbv) : null,
-                x.Weapon.SpecialRule))],
+                x.Weapon.SpecialRule, DisplayName(x.Weapon.Name, x.Note)))],
             [.. s.Armour.Select(x => new StatBlockArmourDto(x.ArmourText, x.APHead, x.APArms, x.APBody, x.APLegs))],
             [.. s.Trappings.Select(x => new StatBlockTrappingDto(x.Text,
                 x.Trapping is null ? null : new TrappingRef(x.Trapping.Slug, x.Trapping.Name), x.Quantity))],
@@ -137,6 +137,12 @@ public static class RulesEnrichment
     private static StatBlockSpellDto ToStatBlockSpell(this Spell sp, Lore lore) =>
         new(sp.Slug, sp.Name, lore.Name, sp.CastingNumber, sp.CastingTime, sp.Range, sp.Target,
             sp.Duration, sp.Ingredient, sp.IngredientBonus, sp.Description);
+
+    /// <summary>Presentation, not a rule value: a generic row's example list ("Hand Weapon (sword etc.)")
+    /// never shows -- the note names the actual item ("Hand Weapon (Sword)"); without one it is plain "Hand Weapon".</summary>
+    private static string DisplayName(string name, string? note) =>
+        System.Text.RegularExpressions.Regex.Replace(name, @"\s*\([^)]*etc\.\)$", "")
+        + (string.IsNullOrEmpty(note) ? "" : $" ({note})");
 
     private static List<WeaponQualityDto> Qualities(this Weapon w) =>
         [.. w.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)];

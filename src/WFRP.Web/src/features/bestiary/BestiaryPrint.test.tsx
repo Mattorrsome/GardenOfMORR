@@ -26,7 +26,7 @@ const detail = {
   talents: [{ groupIndex: 0, slug: 'rover', name: 'Rover', description: 'Outdoor bonus.', parameter: null, lines: [] }],
   weapons: [{
     groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon', class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
-    range: null, reload: null, twoHanded: false, quantity: null, note: null,
+    range: null, reload: null, twoHanded: false, quantity: null, note: null, displayName: 'Hand Weapon',
     qualities: [{ slug: 'fast', name: 'Fast', description: 'Strikes first.', book: 'WFRPCore' }],
   }],
   armour: [],

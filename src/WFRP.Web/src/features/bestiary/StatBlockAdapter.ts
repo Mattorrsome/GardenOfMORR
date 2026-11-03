@@ -60,9 +60,8 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
 
   const weapons: EnrichedWeapon[] = dto.weapons.map((w) => ({
     slug: w.slug,
-    // A generic row's example list ("Hand Weapon (sword etc.)") never shows: the note names the
-    // actual item ("Hand Weapon (Sword)"), and without one it is plain "Hand Weapon".
-    name: `${w.name.replace(/\s*\([^)]*etc\.\)$/, '')}${w.note ? ` (${w.note})` : ''}`,
+    // Server-built (RulesEnrichment): "(… etc.)" example list dropped, note appended.
+    name: w.displayName,
     class: w.class,
     damage: w.damage,
     damageFormula: w.damageFormula,

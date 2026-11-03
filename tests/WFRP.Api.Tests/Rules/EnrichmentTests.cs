@@ -209,6 +209,18 @@ public class StatBlockWeaponDtoTests
     [Fact]
     public void ToDetail_NullSb_DamageIsNull() => Assert.Null(Detail(null, Carried("SB")).Weapons[0].Damage);
 
+    [Theory]
+    [InlineData("Hand Weapon (sword etc.)", "Sword", "Hand Weapon (Sword)")]
+    [InlineData("Hand Weapon (sword etc.)", null, "Hand Weapon")]
+    [InlineData("Demilance (Cavalry Spear)", null, "Demilance (Cavalry Spear)")]
+    public void ToDetail_DisplayName_DropsExampleListAndAppendsNote(string name, string? note, string expected)
+    {
+        var w = Carried("SB");
+        w.Weapon.Name = name;
+        w.Note = note;
+        Assert.Equal(expected, Detail(3, w).Weapons[0].DisplayName);
+    }
+
     [Fact]
     public void ToDetail_SpecialWeapon_CarriesSpecialRule() =>
         Assert.Equal("Due to the shield", Detail(3, Carried("SB-4", special: "Due to the shield")).Weapons[0].SpecialRule);

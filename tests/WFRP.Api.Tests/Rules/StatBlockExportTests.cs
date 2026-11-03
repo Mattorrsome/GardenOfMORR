@@ -116,7 +116,7 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var shield = new StatBlockWeaponDto(0, "shield", "Shield", "Melee", "SB-2", null, null, false, null, null,
             [new WeaponQualityDto("special", "Special", "See the weapon description.", "CRB")], -1,
-            "Due to its size, a shield parries well.");
+            "Due to its size, a shield parries well.", "Shield");
         var md = StatBlockMarkdownWriter.Write(Block([shield]), false, false);
 
         Assert.Contains("Special: Due to its size, a shield parries well.", md);
@@ -124,6 +124,17 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.DoesNotContain("See the weapon description", md);
         Assert.Contains("WS 41%", md);
         Assert.Contains("Dmg 1d10-1", md);
+    }
+
+    [Fact]
+    public void ExportMd_WeaponUsesDisplayName()
+    {
+        var sword = new StatBlockWeaponDto(0, "hand-weapon", "Hand Weapon (sword etc.)", "Melee", "SB", null, null, false,
+            null, "Sword", [], 3, null, "Hand Weapon (Sword)");
+        var md = StatBlockMarkdownWriter.Write(Block([sword]), false, false);
+
+        Assert.Contains("- **Hand Weapon (Sword)** (WS 41%", md);
+        Assert.DoesNotContain("etc.", md);
     }
 
     private sealed class FakeImageRenderer(params ImageOutcome[] outcomes) : IStatBlockImageRenderer

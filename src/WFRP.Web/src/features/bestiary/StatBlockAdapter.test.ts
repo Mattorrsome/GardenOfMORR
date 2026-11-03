@@ -66,13 +66,13 @@ describe('toStatBlockData — skills', () => {
 });
 
 describe('toStatBlockData — weapons', () => {
-  it('names a generic weapon by its note, and leaves it plain when it has no qualities', () => {
+  it('names a weapon by the server\'s displayName, and leaves it plain when it has no qualities', () => {
     const data = toStatBlockData(
       buildDetail({
         weapons: [
           {
             groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon (sword etc.)', class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
-            range: null, reload: null, twoHanded: false, quantity: null, note: 'Sword', qualities: [],
+            range: null, reload: null, twoHanded: false, quantity: null, note: 'Sword', qualities: [], displayName: 'Hand Weapon (Sword)',
           },
         ],
       }),
@@ -82,25 +82,13 @@ describe('toStatBlockData — weapons', () => {
     expect(data.weapons[0].description).toBeUndefined();
   });
 
-  it('drops a generic weapon\'s example list when no item is named, but keeps a real parenthetical', () => {
-    const weapon = (slug: string, name: string) => ({
-      groupIndex: 0, slug, name, class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
-      range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
-    });
-    const data = toStatBlockData(
-      buildDetail({ weapons: [weapon('hand-weapon', 'Hand Weapon (sword etc.)'), weapon('demilance', 'Demilance (Cavalry Spear)')] }),
-    );
-
-    expect(data.weapons.map((w) => w.name)).toEqual(['Hand Weapon', 'Demilance (Cavalry Spear)']);
-  });
-
   it('puts qualities\' descriptions into the description slot', () => {
     const data = toStatBlockData(
       buildDetail({
         weapons: [
           {
             groupIndex: 0, slug: 'sword', name: 'Sword', class: 'Melee', damageFormula: 'SB+2', damage: 3, specialRule: null,
-            range: null, reload: null, twoHanded: false, quantity: 1, note: null,
+            range: null, reload: null, twoHanded: false, quantity: 1, note: null, displayName: 'Sword',
             qualities: [{ slug: 'fast', name: 'Fast', description: 'Strikes first.', book: 'WFRPCore' }],
           },
         ],
@@ -117,7 +105,7 @@ describe('toStatBlockData — weapons', () => {
         weapons: [
           {
             groupIndex: 0, slug: 'club', name: 'Club', class: 'Melee', damageFormula: 'SB', damage: 3, specialRule: null,
-            range: null, reload: null, twoHanded: false, quantity: 1, note: null, qualities: [],
+            range: null, reload: null, twoHanded: false, quantity: 1, note: null, qualities: [], displayName: 'Club',
           },
         ],
       }),
@@ -132,7 +120,7 @@ describe('toStatBlockData — weapons', () => {
         weapons: [
           {
             groupIndex: 0, slug: 'axe', name: 'Axe', class: 'Melee', damageFormula: 'SB+3', damage: 3, specialRule: null,
-            range: null, reload: null, twoHanded: true, quantity: 1, note: 'Heavy.',
+            range: null, reload: null, twoHanded: true, quantity: 1, note: 'Heavy.', displayName: 'Axe (Heavy.)',
             qualities: [
               { slug: 'impact', name: 'Impact', description: 'Stuns.', book: 'WFRPCore' },
               { slug: 'slow', name: 'Slow', description: 'Acts last.', book: 'WFRPCore' },

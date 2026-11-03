@@ -110,6 +110,7 @@ const statBlockWeaponSchema = z.object({
   quantity: z.number().nullable(),
   note: z.string().nullable(),
   qualities: z.array(weaponQualitySchema),
+  displayName: z.string(),
 });
 
 const statBlockArmourSchema = z.object({
