@@ -149,6 +149,28 @@ def load_skill(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
     assert_family_count(conn, "Skill", "skill", len(rows), errors)
 
 
+def _load_test_bonuses(
+    conn, ids: Ids, r: dict, errors: list[str], *, source: str,
+    talent_id: int | None = None, special_rule_id: int | None = None,
+) -> None:
+    """A talent's or special rule's authored `testBonuses` -- one TestBonus row each."""
+    for b in r["testBonuses"]:
+        skill_id = None
+        if b["skillSlug"] is not None:
+            skill_id = resolve(ids, "skill", b["skillSlug"], errors=errors, source=source, row=r["slug"], field="testBonuses")
+            if skill_id is None:
+                continue
+        conn.execute(
+            "INSERT INTO TestBonus (TalentId, SpecialRuleId, SkillId, Specialisations, Characteristic, Bonus, Condition) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (
+                talent_id, special_rule_id, skill_id,
+                json.dumps(b["specialisations"]) if b["specialisations"] is not None else None,
+                b["characteristic"], b["bonus"], b["condition"],
+            ),
+        )
+
+
 def load_talent(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
     rows = doc["rows"]
     for r in rows:
@@ -169,6 +191,7 @@ def load_talent(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
             ),
         )
         ids.put("talent", r["slug"], cur.lastrowid)
+        _load_test_bonuses(conn, ids, r, errors, source="talent", talent_id=cur.lastrowid)
     assert_family_count(conn, "Talent", "talent", len(rows), errors)
 
 
@@ -605,6 +628,7 @@ def load_special_rule(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
             (r["slug"], r["name"], r["text"], book_id),
         )
         ids.put("special_rule", r["slug"], cur.lastrowid)
+        _load_test_bonuses(conn, ids, r, errors, source="special_rule", special_rule_id=cur.lastrowid)
     assert_family_count(conn, "SpecialRule", "special_rule", len(rows), errors)
 
 

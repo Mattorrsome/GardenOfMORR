@@ -76,10 +76,14 @@ def synthetic_corpus() -> dict[str, dict]:
                 {
                     "slug": "coolheaded", "name": "Coolheaded", "description": "Stay calm.", "maxTimes": None,
                     "isTrait": False, "hasUnextractedRules": False, "sourceBook": "WFRPCore",
+                    "testBonuses": [
+                        {"skillSlug": "gossip", "specialisations": None, "characteristic": None, "bonus": 20, "condition": None},
+                    ],
                 },
                 {
                     "slug": "street-fighting", "name": "Street Fighting", "description": "Fight dirty.",
                     "maxTimes": 1, "isTrait": False, "hasUnextractedRules": False, "sourceBook": "WFRPCore",
+                    "testBonuses": [],
                 },
             ],
         },
@@ -232,7 +236,12 @@ def synthetic_corpus() -> dict[str, dict]:
         "special_rule": {
             "family": "special_rule",
             "rows": [
-                {"slug": "terror", "name": "Terror", "text": "Causes fear.", "sourceBook": "WFRPCore"},
+                {
+                    "slug": "terror", "name": "Terror", "text": "Causes fear.", "sourceBook": "WFRPCore",
+                    "testBonuses": [
+                        {"skillSlug": None, "specialisations": None, "characteristic": "WP", "bonus": -10, "condition": "terrified"},
+                    ],
+                },
             ],
         },
         "stat_block": {

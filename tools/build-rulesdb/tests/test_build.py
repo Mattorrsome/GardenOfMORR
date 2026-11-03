@@ -424,6 +424,27 @@ def test_natural_flags_and_weapon_override_are_loaded(tmp_path):
         conn.close()
 
 
+def test_test_bonuses_are_loaded(tmp_path):
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        rows = conn.execute(
+            "SELECT t.Slug, sr.Slug, s.Slug, b.Specialisations, b.Characteristic, b.Bonus, b.Condition FROM TestBonus b "
+            "LEFT JOIN Talent t ON t.Id = b.TalentId LEFT JOIN SpecialRule sr ON sr.Id = b.SpecialRuleId "
+            "LEFT JOIN Skill s ON s.Id = b.SkillId ORDER BY b.Id"
+        ).fetchall()
+        assert rows == [
+            ("coolheaded", None, "gossip", None, None, 20, None),
+            (None, "terror", None, None, "WP", -10, "terrified"),
+        ]
+    finally:
+        conn.close()
+
+
 def test_weapon_encumbrance_and_availability_are_nullable(tmp_path):
     corpus = deep_copy_corpus()
     corpus["weapon"]["rows"][0]["encumbrance"] = None

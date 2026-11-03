@@ -365,6 +365,22 @@ CREATE TABLE SpecialRule (
 );
 CREATE UNIQUE INDEX UX_SpecialRule_Slug ON SpecialRule(Slug);
 
+-- Authored test bonuses (docs/superpowers/specs/2026-11-03-skill-totals-design.md):
+-- owned by exactly one talent or special rule, aimed at exactly one skill or
+-- characteristic. Condition NULL = always on; otherwise the situation's label.
+CREATE TABLE TestBonus (
+    Id INTEGER PRIMARY KEY,
+    TalentId INTEGER REFERENCES Talent(Id),
+    SpecialRuleId INTEGER REFERENCES SpecialRule(Id),
+    SkillId INTEGER REFERENCES Skill(Id),
+    Specialisations TEXT,
+    Characteristic TEXT,
+    Bonus INTEGER NOT NULL,
+    Condition TEXT,
+    CHECK ((TalentId IS NULL) <> (SpecialRuleId IS NULL)),
+    CHECK ((SkillId IS NULL) <> (Characteristic IS NULL))
+);
+
 -- Same shape as SpecialRule (`blood_gift.seed.schema.json` is a copy of
 -- `special_rule.seed.schema.json` with the family renamed) -- NDM:7-4's
 -- ResultRef points here (DEF-11: this table did not exist, so every
