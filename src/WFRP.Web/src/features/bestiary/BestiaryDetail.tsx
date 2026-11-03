@@ -4,6 +4,7 @@ import { apiGet } from '../../lib/api-client';
 import { statBlockDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { StatBlock } from '../stat-block/StatBlock';
+import { ExportDialog } from './ExportDialog';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { toStatBlockData } from './StatBlockAdapter';
 
@@ -27,7 +28,7 @@ export function BestiaryDetail() {
             Bestiary
           </h1>
           <h2>{data.name}</h2>
-          <StatBlock data={toStatBlockData(data)} showName={false} />
+          <StatBlock data={toStatBlockData(data)} showName={false} actions={<ExportDialog slug={data.slug} name={data.name} />} />
         </section>
       )}
     </RulesQueryBoundary>
