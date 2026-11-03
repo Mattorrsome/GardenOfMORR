@@ -1,6 +1,8 @@
 using System.Text;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Data.Rules.Entities;
 using WFRP.Api.Endpoints.Rules.Dtos;
@@ -60,6 +62,28 @@ public static class StatBlocksEndpoints
                 ? TypedResults.File(Encoding.UTF8.GetBytes(StatBlockMarkdownWriter.Write(d, skills == true, talents == true)),
                     "text/markdown; charset=utf-8", CharacterExportEndpoints.FileName(d.Slug, "md"))
                 : NotFound(slug));
+
+        // Anonymous like every rules route, so rate-limited per user or per IP. The limiter runs
+        // before the output cache, so a cached PNG still spends a permit.
+        statBlocks.MapGet("/{slug}/export.png",
+            async Task<Results<FileContentHttpResult, NotFound<ErrorEnvelope>, JsonHttpResult<ErrorEnvelope>>>
+            (string slug, bool? skills, bool? talents, string? books, HttpContext ctx, RulesDbContext db,
+                IStatBlockImageRenderer renderer, IOptionsMonitor<CookieAuthenticationOptions> cookies, CancellationToken ct) =>
+        {
+            if (await LoadDetailAsync(db, slug, ct) is not { } d)
+            {
+                return NotFound(slug);
+            }
+
+            var outcome = await renderer.RenderAsync(d.Slug, skills == true, talents == true, books,
+                CharacterExportEndpoints.SessionCookie(ctx, cookies), ct);
+            // A 503 is never output-cached: the cache policy stores 200s only.
+            return outcome.Png is { } png
+                ? TypedResults.File(png, "image/png", CharacterExportEndpoints.FileName(d.Slug, "png"))
+                : TypedResults.Json(new ErrorEnvelope("image_unavailable",
+                    "Image export is unavailable right now; the text export still works.", null),
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+        }).RequireRateLimiting("export-image");
     }
 
     internal static NotFound<ErrorEnvelope> NotFound(string slug) => TypedResults.NotFound(new ErrorEnvelope(

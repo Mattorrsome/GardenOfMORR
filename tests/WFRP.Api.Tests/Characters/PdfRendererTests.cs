@@ -88,6 +88,48 @@ public class PdfRendererTests
         release.SetResult();
         Assert.Null((await first).Pdf);
     }
+
+    [Fact]
+    public async Task ImageRender_PrintBaseUrlMissing_Fails()
+    {
+        var launched = false;
+        var renderer = new StubRenderer(new ExportOptions(), _ => { launched = true; throw new InvalidOperationException(); });
+
+        var outcome = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", false, false, null, null, CancellationToken.None);
+
+        Assert.Null(outcome.Png);
+        Assert.NotNull(outcome.FailureReason);
+        Assert.False(launched);
+    }
+
+    [Fact]
+    public async Task ImageRender_UsesOwnSlot_DoesNotBlockPdf()
+    {
+        var holding = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var renderer = new StubRenderer(
+            new ExportOptions { PrintBaseUrl = "http://localhost:1", QueueWaitMilliseconds = 50, RenderTimeoutSeconds = 1 },
+            async _ =>
+            {
+                holding.TrySetResult();
+                await release.Task;
+                throw new PlaywrightException("released");
+            });
+
+        var image = ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", false, false, null, null, CancellationToken.None);
+        await holding.Task; // the image render now owns the only image slot
+
+        // A second image fails fast on the image slot; a PDF gets past its own slot (and only then
+        // waits on the shared browser launch, here until its render timeout).
+        var secondImage = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", false, false, null, null, CancellationToken.None);
+        Assert.Contains("Too many", secondImage.FailureReason);
+        var pdf = await renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
+        Assert.Null(pdf.Pdf);
+        Assert.DoesNotContain("Too many", pdf.FailureReason);
+
+        release.SetResult();
+        Assert.Null((await image).Png);
+    }
 }
 
 /// <summary>Skips, naming the reason, when there is no Chromium install or no built SPA to render.</summary>
@@ -232,6 +274,22 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Contains("Money:3gc,5s,0p", text);
         Assert.Contains("Gained from", fullText);
+    }
+
+    [ChromiumFact]
+    public async Task ExportPng_RendersTheBestiaryPrintRoute_AtDoubleScale()
+    {
+        await using var factory = Start(ChromiumFactAttribute.SpaDist, out var client, out _, out _, "png-real");
+        using var http = client;
+
+        var response = await client.GetAsync("/api/statblocks/skeleton/export.png?skills=true&books=WFRPCore,OWB");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], bytes[..4]);
+        // IHDR width, big-endian at offset 16: the export root inside an 820px viewport at scale 2.
+        var width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+        Assert.InRange(width, 800, 1640);
     }
 
     [ChromiumFact]

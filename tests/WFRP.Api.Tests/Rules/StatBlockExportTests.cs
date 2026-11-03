@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Export;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using WFRP.Api.Tests.Infrastructure;
 using Xunit;
 
@@ -122,6 +124,74 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.DoesNotContain("See the weapon description", md);
         Assert.Contains("WS 41%", md);
         Assert.Contains("Dmg 1d10-1", md);
+    }
+
+    private sealed class FakeImageRenderer(params ImageOutcome[] outcomes) : IStatBlockImageRenderer
+    {
+        private readonly Queue<ImageOutcome> _outcomes = new(outcomes);
+
+        public List<(string Slug, bool Skills, bool Talents, string? Books)> Calls { get; } = [];
+
+        public Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+            KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+        {
+            Calls.Add((slug, skills, talents, books));
+            return Task.FromResult(_outcomes.Dequeue());
+        }
+    }
+
+    private HttpClient ImageClient(FakeImageRenderer renderer) =>
+        new ApiFactory(fixture.ConnectionString)
+            .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IStatBlockImageRenderer>(renderer)))
+            .CreateClient();
+
+    private static readonly byte[] Png = [0x89, (byte)'P', (byte)'N', (byte)'G'];
+
+    [Fact]
+    public async Task ImageEndpoint_RendererFails_503Envelope_NotCached()
+    {
+        var renderer = new FakeImageRenderer(ImageOutcome.Fail("down"), ImageOutcome.Ok(Png));
+        var client = ImageClient(renderer);
+
+        var failed = await client.GetAsync("/api/statblocks/skeleton/export.png");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+        var envelope = JsonDocument.Parse(await failed.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("image_unavailable", envelope.GetProperty("code").GetString());
+        Assert.Equal("Image export is unavailable right now; the text export still works.",
+            envelope.GetProperty("message").GetString());
+
+        // The 503 was not output-cached: the next identical request renders again.
+        var ok = await client.GetAsync("/api/statblocks/skeleton/export.png");
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(2, renderer.Calls.Count);
+    }
+
+    [Fact]
+    public async Task ImageEndpoint_ForwardsBooksQuery()
+    {
+        var renderer = new FakeImageRenderer(ImageOutcome.Ok(Png));
+        var client = ImageClient(renderer);
+
+        var r = await client.GetAsync("/api/statblocks/skeleton/export.png?skills=true&books=WFRPCore,OWB");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("image/png", r.Content.Headers.ContentType!.ToString());
+        Assert.Equal("skeleton.png", r.Content.Headers.ContentDisposition!.FileName);
+        Assert.Equal(Png, await r.Content.ReadAsByteArrayAsync());
+        Assert.Equal([("skeleton", true, false, (string?)"WFRPCore,OWB")], renderer.Calls);
+    }
+
+    [Fact]
+    public async Task ImageEndpoint_UnknownSlug_404_WithoutRendering()
+    {
+        var renderer = new FakeImageRenderer();
+        var client = ImageClient(renderer);
+
+        var r = await client.GetAsync("/api/statblocks/no-such-thing/export.png");
+
+        Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+        Assert.Contains("statblock_not_found", await r.Content.ReadAsStringAsync());
+        Assert.Empty(renderer.Calls);
     }
 
     private static StatBlockDetailDto Block(IReadOnlyList<StatBlockWeaponDto> weapons) => new(

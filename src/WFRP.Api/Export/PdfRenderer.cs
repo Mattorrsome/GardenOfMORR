@@ -10,8 +10,12 @@ public sealed class ExportOptions
     /// <summary>Origin that serves both the SPA and `/api` to the headless browser, e.g. `http://localhost:8080`.</summary>
     public string? PrintBaseUrl { get; set; }
 
-    /// <summary>Concurrent Chromium renders. 1 by default: the free tier has 512MB.</summary>
+    /// <summary>Concurrent Chromium PDF renders. 1 by default: the free tier has 512MB.</summary>
     public int MaxConcurrency { get; set; } = 1;
+
+    /// <summary>Concurrent bestiary PNG renders, on their own slots so anonymous image traffic never
+    /// starves a signed-in user's PDF.</summary>
+    public int ImageMaxConcurrency { get; set; } = 1;
 
     /// <summary>How long a request waits for a render slot before failing fast.</summary>
     public int QueueWaitMilliseconds { get; set; } = 2000;
@@ -38,58 +42,111 @@ public interface IPdfRenderer
     Task<PdfOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
 }
 
+/// <summary>Failure is a value: either the PNG bytes or a reason the endpoint maps to 503.</summary>
+public sealed record ImageOutcome(byte[]? Png, string? FailureReason)
+{
+    public static ImageOutcome Ok(byte[] png) => new(png, null);
+
+    public static ImageOutcome Fail(string reason) => new(null, reason);
+}
+
+public interface IStatBlockImageRenderer
+{
+    /// <param name="books">The caller's raw `?books=` query, forwarded so the headless page sees the same book filter.</param>
+    /// <param name="sessionCookie">As for <see cref="IPdfRenderer"/>: a signed-in caller's book preference rides on it.</param>
+    Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+        KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
+}
+
 /// <summary>
-/// `export.pdf` (CAP-11): Playwright over the SAME `/characters/:id/print` route the browser
-/// prints -- no second layout. One lazily launched Chromium is reused across requests (a launch is
-/// ~200MB on the 512MB free tier), a fresh <see cref="IBrowserContext"/> per render is disposed
-/// after, and a <see cref="SemaphoreSlim"/> bounds concurrency with a short wait so a burst fails
-/// fast instead of queueing unbounded.
+/// `export.pdf` (CAP-11) and the bestiary `export.png`: Playwright over the SAME print routes the
+/// browser shows -- no second layout. One lazily launched Chromium is reused across requests (a launch
+/// is ~200MB on the 512MB free tier), a fresh <see cref="IBrowserContext"/> per render is disposed
+/// after, and one <see cref="SemaphoreSlim"/> per output bounds concurrency with a short wait so a
+/// burst fails fast instead of queueing unbounded.
 /// </summary>
-public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> log) : IPdfRenderer, IAsyncDisposable
+public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> log)
+    : IPdfRenderer, IStatBlockImageRenderer, IAsyncDisposable
 {
     private readonly ExportOptions _options = options.Value;
     private readonly SemaphoreSlim _slots = new(Math.Max(1, options.Value.MaxConcurrency));
+    private readonly SemaphoreSlim _imageSlots = new(Math.Max(1, options.Value.ImageMaxConcurrency));
     private readonly SemaphoreSlim _launchLock = new(1, 1);
     private IPlaywright? _playwright;
     private IBrowser? _browser;
 
     public async Task<PdfOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
     {
+        var (pdf, failure) = await RenderAsync(_slots, "PDF", $"/characters/{characterId:D}/print",
+            new BrowserNewContextOptions { AcceptDownloads = false }, sessionCookie,
+            page => page.PdfAsync(new PagePdfOptions { Format = "A4", PrintBackground = false }), ct);
+        return pdf is null ? PdfOutcome.Fail(failure!) : PdfOutcome.Ok(pdf);
+    }
+
+    public async Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+        KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+    {
+        var path = $"/bestiary/{Uri.EscapeDataString(slug)}/print?skills={(skills ? 1 : 0)}&talents={(talents ? 1 : 0)}"
+            + (books is null ? "" : $"&books={Uri.EscapeDataString(books)}");
+        var (png, failure) = await RenderAsync(_imageSlots, "image", path,
+            new BrowserNewContextOptions
+            {
+                AcceptDownloads = false, ViewportSize = new ViewportSize { Width = 820, Height = 1200 }, DeviceScaleFactor = 2,
+            },
+            sessionCookie,
+            async page =>
+            {
+                // The parchment background and webfonts are not data: data-print-ready does not cover them.
+                await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+                await page.EvaluateAsync("document.fonts.ready");
+                return await page.Locator("[data-export-root]").ScreenshotAsync(
+                    // Screen styles (the parchment), minus the controls paper drops too (Expand all).
+                    new LocatorScreenshotOptions { Type = ScreenshotType.Png, Style = @".print\:hidden { display: none !important; }" });
+            }, ct);
+        return png is null ? ImageOutcome.Fail(failure!) : ImageOutcome.Ok(png);
+    }
+
+    private async Task<(byte[]? Bytes, string? Failure)> RenderAsync(SemaphoreSlim slots, string kind, string path,
+        BrowserNewContextOptions contextOptions, KeyValuePair<string, string>? sessionCookie,
+        Func<IPage, Task<byte[]>> capture, CancellationToken ct)
+    {
         if (!Uri.TryCreate(_options.PrintBaseUrl, UriKind.Absolute, out var baseUri))
         {
-            return PdfOutcome.Fail("Export:PrintBaseUrl is not configured.");
+            return (null, "Export:PrintBaseUrl is not configured.");
         }
 
-        if (!await _slots.WaitAsync(_options.QueueWaitMilliseconds, ct))
+        if (!await slots.WaitAsync(_options.QueueWaitMilliseconds, ct))
         {
-            return PdfOutcome.Fail("Too many PDF renders in progress.");
+            return (null, $"Too many {kind} renders in progress.");
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(_options.RenderTimeoutSeconds));
         try
         {
-            return await RenderCoreAsync(baseUri, characterId, sessionCookie, timeout.Token);
+            return await RenderCoreAsync(baseUri, path, contextOptions, sessionCookie, capture, timeout.Token);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             // Launch failure, missing browser install, timeout or a browser crash: all one answer.
-            log.LogWarning(ex, "PDF render failed for character {CharacterId}", characterId);
-            return PdfOutcome.Fail("The PDF renderer is unavailable.");
+            log.LogWarning(ex, "{Kind} render failed for {Path}", kind, path);
+            return (null, $"The {kind} renderer is unavailable.");
         }
         finally
         {
-            _slots.Release();
+            slots.Release();
         }
     }
 
-    private async Task<PdfOutcome> RenderCoreAsync(
-        Uri baseUri, Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+    private async Task<(byte[]? Bytes, string? Failure)> RenderCoreAsync(Uri baseUri, string path,
+        BrowserNewContextOptions contextOptions, KeyValuePair<string, string>? sessionCookie,
+        Func<IPage, Task<byte[]>> capture, CancellationToken ct)
     {
         var browser = await BrowserAsync(ct);
         var timeoutMs = (float)TimeSpan.FromSeconds(_options.RenderTimeoutSeconds).TotalMilliseconds;
 
-        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = false });
+        await using var context = await browser.NewContextAsync(contextOptions);
+        context.SetDefaultTimeout(timeoutMs);
         if (sessionCookie is { } cookie)
         {
             await context.AddCookiesAsync([new Cookie
@@ -113,19 +170,19 @@ public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> l
                 log.LogWarning("Print view request {Url} returned {Status}", response.Url, response.Status);
             }
         };
-        await page.GotoAsync(new Uri(baseUri, $"/characters/{characterId:D}/print").AbsoluteUri,
+        await page.GotoAsync(new Uri(baseUri, path).AbsoluteUri,
             new PageGotoOptions { WaitUntil = WaitUntilState.Commit, Timeout = timeoutMs });
 
-        // Wait for data, never for time: the route sets the marker once the projection loaded and
+        // Wait for data, never for time: the route sets the marker once its data loaded and
         // validated ("true"), or on a load/validation failure ("false", plus a visible error).
         var root = await page.WaitForSelectorAsync("[data-print-ready]",
             new PageWaitForSelectorOptions { State = WaitForSelectorState.Attached, Timeout = timeoutMs });
         if (await root!.GetAttributeAsync("data-print-ready") != "true")
         {
-            return PdfOutcome.Fail("The print view could not load this character.");
+            return (null, "The print view could not load its data.");
         }
 
-        return PdfOutcome.Ok(await page.PdfAsync(new PagePdfOptions { Format = "A4", PrintBackground = false }));
+        return (await capture(page), null);
     }
 
     /// <summary>Same scheme, host and port as <paramref name="baseUri"/>.</summary>

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router';
 import { BestiaryDetail } from './features/bestiary/BestiaryDetail';
 import { BestiaryList } from './features/bestiary/BestiaryList';
+import { BestiaryPrint } from './features/bestiary/BestiaryPrint';
 import { CareerDetail } from './features/careers/CareerDetail';
 import { CareerList } from './features/careers/CareerList';
 import { EncounterList } from './features/encounters/EncounterList';
@@ -130,6 +131,7 @@ export function App() {
             <Route path="/characters/:id/print" element={<CharacterPrint />} />
             <Route path="/bestiary" element={<BestiaryList />} />
             <Route path="/bestiary/:slug" element={<BestiaryDetail />} />
+            <Route path="/bestiary/:slug/print" element={<BestiaryPrint />} />
             <Route path="/careers" element={<CareerList />} />
             <Route path="/careers/:slug" element={<CareerDetail />} />
             <Route path="/encounters" element={<EncounterList />} />

@@ -151,9 +151,11 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 
-// CAP-11: one lazily launched Chromium for export.pdf, disposed with the host.
+// CAP-11: one lazily launched Chromium for export.pdf and the bestiary export.png, disposed with the host.
 builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection("Export"));
-builder.Services.AddSingleton<IPdfRenderer, PdfRenderer>();
+builder.Services.AddSingleton<PdfRenderer>();
+builder.Services.AddSingleton<IPdfRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
+builder.Services.AddSingleton<IStatBlockImageRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
 
 // CAP-14: one die source per request, injected so tests can replay the book's worked examples.
 builder.Services.AddScoped<IDieSource, RandomDieSource>();
@@ -162,17 +164,21 @@ builder.Services.AddScoped<IDieSource, RandomDieSource>();
 // are deliberately absent (DW-71 won't-do: the GM spams them mid-fight). In-memory is enough on one instance.
 builder.Services.AddRateLimiter(options =>
 {
-    void Policy(string name, int defaultPermits) => options.AddPolicy(name, ctx =>
+    // Anonymous callers (only the public PNG export admits them) are partitioned by client IP;
+    // UseForwardedHeaders has already put the real one in RemoteIpAddress.
+    void Policy(string name, int defaultPermits, string configKey) => options.AddPolicy(name, ctx =>
         RateLimitPartition.GetFixedWindowLimiter(
-            ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "",
+            ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? $"ip:{ctx.Connection.RemoteIpAddress}",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = builder.Configuration.GetValue($"RateLimits:{name}", defaultPermits),
+                PermitLimit = builder.Configuration.GetValue($"RateLimits:{configKey}", defaultPermits),
                 Window = TimeSpan.FromMinutes(1),
             }));
 
-    Policy("generation", 30); // config keys are case-insensitive: RateLimits:Generation
-    Policy("simulation", 5);
+    Policy("generation", 30, "Generation");
+    Policy("simulation", 5, "Simulation");
+    Policy("export-image", 10, "ExportImage");
     options.OnRejected = async (ctx, ct) =>
     {
         ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;

@@ -78,17 +78,20 @@ public static partial class CharacterExportEndpoints
                 return TypedResults.NotFound();
             }
 
-            var cookieName = cookies.Get(AllowlistValidation.SessionScheme).Cookie.Name!;
-            KeyValuePair<string, string>? session =
-                ctx.Request.Cookies.TryGetValue(cookieName, out var value) ? new(cookieName, value) : null;
-
-            var outcome = await renderer.RenderAsync(id, session, ct);
+            var outcome = await renderer.RenderAsync(id, SessionCookie(ctx, cookies), ct);
             return outcome.Pdf is { } pdf
                 ? TypedResults.File(pdf, "application/pdf", FileName(name, "pdf"))
                 : TypedResults.Json(new ErrorEnvelope("pdf_unavailable",
                     "PDF export is unavailable right now; the Markdown export still works.", null),
                     statusCode: StatusCodes.Status503ServiceUnavailable);
         });
+    }
+
+    /// <summary>The caller's session cookie, for a headless render to make its data calls as them.</summary>
+    internal static KeyValuePair<string, string>? SessionCookie(HttpContext ctx, IOptionsMonitor<CookieAuthenticationOptions> cookies)
+    {
+        var cookieName = cookies.Get(AllowlistValidation.SessionScheme).Cookie.Name!;
+        return ctx.Request.Cookies.TryGetValue(cookieName, out var value) ? new(cookieName, value) : null;
     }
 
     /// <summary>`Name` reduced to `[a-z0-9-]` (no header injection possible), `character` when nothing survives.</summary>

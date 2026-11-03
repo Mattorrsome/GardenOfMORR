@@ -22,6 +22,7 @@ public class RateLimitingTests(PostgresFixture fixture) : IAsyncLifetime
         {
             ["RateLimits:Generation"] = "1",
             ["RateLimits:Simulation"] = "1",
+            ["RateLimits:ExportImage"] = "2",
         });
     }
 
@@ -65,6 +66,28 @@ public class RateLimitingTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/slaughter-margin", body)).StatusCode);
         await AssertRateLimited(await client.PostAsJsonAsync("/api/slaughter-margin", body));
+    }
+
+    [Fact]
+    public async Task ExportImage_AnonymousCallers_PartitionedByIp()
+    {
+        var client = _factory.CreateClient();
+        Task<HttpResponseMessage> From(string ip)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "/api/statblocks/skeleton/export.png");
+            request.Headers.Add("X-Forwarded-For", ip);
+            return client.SendAsync(request);
+        }
+
+        // No PrintBaseUrl here, so a permitted request is the renderer's 503 -- the point is it is not 429.
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, (await From("203.0.113.1")).StatusCode);
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, (await From("203.0.113.2")).StatusCode);
+        }
+
+        await AssertRateLimited(await From("203.0.113.1"));
+        await AssertRateLimited(await From("203.0.113.2"));
     }
 
     [Fact]
