@@ -14,26 +14,50 @@ export function ExportDialog({ slug, name }: { slug: string; name: string }) {
   // ponytail: no `books` param — BestiaryDetail's own fetch sends none (ruling R3); the session cookie covers signed-in users.
   const url = `/api/statblocks/${encodeURIComponent(slug)}/export.${format}?skills=${skills}&talents=${talents}`;
 
-  async function copy() {
+  /** Fetches the export; on failure sets the envelope message and returns null. */
+  async function fetchExport(): Promise<Response | null> {
+    const res = await fetch(url);
+    if (res.ok) return res;
+    const env = (await res.json().catch(() => null)) as { message?: string } | null;
+    setStatus(env?.message ?? 'Export failed.');
+    return null;
+  }
+
+  async function run(action: (res: Response) => Promise<string>) {
     setStatus('');
     try {
-      if (format === 'png' && (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write)) {
-        setStatus("Copying images isn't supported in this browser — use Download.");
-        return;
-      }
-      const res = await fetch(url);
-      if (!res.ok) {
-        const env = (await res.json().catch(() => null)) as { message?: string } | null;
-        setStatus(env?.message ?? 'Export failed.');
-        return;
-      }
-      if (format === 'md') await navigator.clipboard.writeText(await res.text());
-      else await navigator.clipboard.write([new ClipboardItem({ 'image/png': await res.blob() })]);
-      setStatus('Copied.');
+      const res = await fetchExport();
+      if (res) setStatus(await action(res));
     } catch {
       setStatus('Export failed.');
     }
   }
+
+  const copy = () =>
+    run(async (res) => {
+      if (format === 'md') await navigator.clipboard.writeText(await res.text());
+      else await navigator.clipboard.write([new ClipboardItem({ 'image/png': await res.blob() })]);
+      return 'Copied.';
+    });
+
+  const download = () =>
+    run(async (res) => {
+      const href = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `${slug}.${format}`;
+      a.click();
+      URL.revokeObjectURL(href);
+      return '';
+    });
+
+  const noClipboard = () => {
+    if (format === 'png' ? typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write : !navigator.clipboard?.writeText) {
+      setStatus(format === 'png' ? "Copying images isn't supported in this browser — use Download." : 'Copying is not supported in this browser — use Download.');
+      return true;
+    }
+    return false;
+  };
 
   return (
     <>
@@ -83,12 +107,12 @@ export function ExportDialog({ slug, name }: { slug: string; name: string }) {
           <button type="button" className={btn} onClick={() => dialog.current?.close()}>
             Cancel
           </button>
-          <button type="button" className={btn} onClick={copy}>
+          <button type="button" className={btn} onClick={() => !noClipboard() && copy()}>
             Copy
           </button>
-          <a href={url} download className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline">
+          <button type="button" className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline" onClick={download}>
             Download
-          </a>
+          </button>
         </div>
       </dialog>
     </>

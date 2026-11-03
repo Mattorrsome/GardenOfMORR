@@ -33,14 +33,48 @@ describe('ExportDialog', () => {
     expect(screen.getByText('Special rules and weapon Special text are always included.')).toBeInTheDocument();
   });
 
-  it('Download href reflects choices', async () => {
+  it('Download fetches the chosen URL, then creates and revokes an object URL', async () => {
     const user = await open();
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(['x']) });
+    vi.stubGlobal('fetch', fetchMock);
+    const create = vi.fn().mockReturnValue('blob:x');
+    const revoke = vi.fn();
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = revoke;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     await user.click(screen.getByRole('radio', { name: 'Image (PNG)' }));
     await user.click(screen.getByRole('checkbox', { name: 'Skills' }));
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
-      'href',
-      '/api/statblocks/goblin/export.png?skills=true&talents=false',
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:x'));
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/statblocks/goblin/export.png?skills=true&talents=false');
+    expect(create).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
+  });
+
+  it('Download shows the envelope message on 429', async () => {
+    const user = await open();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: async () => ({ code: 'rate_limited', message: 'Too many exports.', field: null }),
+      }),
     );
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    expect(await screen.findByText('Too many exports.')).toBeInTheDocument();
+  });
+
+  it('copy text without navigator.clipboard shows a message', async () => {
+    const user = await open();
+    vi.stubGlobal('navigator', {});
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Copying is not supported in this browser — use Download.')).toBeInTheDocument();
   });
 
   it('Copy text writes the fetched body to the clipboard', async () => {
