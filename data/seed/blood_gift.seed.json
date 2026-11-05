@@ -10,7 +10,7 @@
     {
       "slug": "ndm:bat-form",
       "name": "Bat Form",
-      "text": "As a half action, transform into a Vampire Bat. You gain the characteristics, skills, talents, and traits of the new form, but retain your own Intelligence, Will Power, Wounds, Magic, and Insanity Points, as well as all your own skills, talents, and traits. All weapons, armour, and trappings are absorbed into the new form and reappear on reverting. You can remain transformed as long as you wish; changing back is another half action. Usable as often as you wish.\n> Vampire Bat Statistics\n>\n> | WS | BS | S | T | Ag | Int | WP | Fel |\n> |---|---|---|---|---|---|---|---|\n> | 33% | 0% | 31% | 30% | 34% | \\* | \\* | \\* |\n>\n> | A | W | SB | TB | M | Mag | IP | FP |\n> |---|---|---|---|---|---|---|---|\n> | 2 | \\* | 3 | 3 | 2 (8) | \\* | \\* | 0 |\n>\n> \\* Use your own characteristics instead.\n>\n> - Skills: Dodge Blow, Perception +20%\n> - Talents: Strike Mighty Blow\n> - Traits: Enhanced Senses, Flier, Frightening, Keen Senses, Natural Weapons, Undead\n> - Armour: None \u00b7 Weapons: Teeth\nEnhanced Senses *(sub-trait of Bat Form)* \u2014 You can see in complete darkness out to 30 yards by echolocation. This ability is not silent \u2014 a Character within range may attempt a Perception Test to hear your high-pitched squeaks.",
+      "text": "As a half action, transform into a Vampire Bat. You gain the characteristics, skills, talents, and traits of the new form, but retain your own Intelligence, Will Power, Wounds, Magic, and Insanity Points, as well as all your own skills, talents, and traits. All weapons, armour, and trappings are absorbed into the new form and reappear on reverting. You can remain transformed as long as you wish; changing back is another half action. Usable as often as you wish.\nVampire Bat: WS 33%, BS 0%, S 31%, T 30%, Ag 34%, Int your own, WP your own, Fel your own; A 2, W your own, SB 3, TB 3, M 2 (8), Mag your own, IP your own, FP 0. Skills: Dodge Blow, Perception +20%. Talents: Strike Mighty Blow. Traits: Enhanced Senses, Flier, Frightening, Keen Senses, Natural Weapons, Undead. Armour: None. Weapons: Teeth.\nEnhanced Senses (sub-trait of Bat Form) \u2014 You can see in complete darkness out to 30 yards by echolocation. This ability is not silent \u2014 a Character within range may attempt a Perception Test to hear your high-pitched squeaks.",
       "sourceBook": "NDM"
     },
     {
@@ -34,7 +34,7 @@
     {
       "slug": "blood-sated",
       "name": "Blood-Sated",
-      "text": "You may abstain from drinking blood for twice the standard period. Beyond that limit you must make a Will Power Test to resist every second interval.\n> *Example:* Sir Kael is a thrall with Toughness Bonus 7. Normally he could go 7 days without feeding; with this trait he can go 14 before testing, and thereafter tests only every two days. Genevieve Dieudonne is a count with Toughness Bonus 6: she can abstain 12 weeks, then tests every fortnight.",
+      "text": "You may abstain from drinking blood for twice the standard period. Beyond that limit you must make a Will Power Test to resist every second interval.\nExample: Sir Kael is a thrall with Toughness Bonus 7. Normally he could go 7 days without feeding; with this trait he can go 14 before testing, and thereafter tests only every two days. Genevieve Dieudonne is a count with Toughness Bonus 6: she can abstain 12 weeks, then tests every fortnight.",
       "sourceBook": "NDM"
     },
     {
@@ -94,7 +94,7 @@
     {
       "slug": "familiar-form",
       "name": "Familiar Form",
-      "text": "As a half action, transform into any small animal of your choice. Same retention/absorption rules as Bat Form.\n> Familiar Statistics\n>\n> | WS | BS | S | T | Ag | Int | WP | Fel |\n> |---|---|---|---|---|---|---|---|\n> | 20% | 0% | 10% | 10% | 38% | \\* | \\* | \\* |\n>\n> | A | W | SB | TB | M | Mag | IP | FP |\n> |---|---|---|---|---|---|---|---|\n> | 1 | \\* | 1 | 1 | 6 | \\* | \\* | 0 |\n>\n> \\* Use your own characteristics instead.\n>\n> - Skills: Concealment, Perception +20%, Scale Sheer Surface, Silent Move, Swim\n> - Talents: Alley Cat, Flee!\n> - Traits: Keen Senses\n> - Armour: None \u00b7 Weapons: Teeth",
+      "text": "As a half action, transform into any small animal of your choice. Same retention/absorption rules as Bat Form.\nFamiliar: WS 20%, BS 0%, S 10%, T 10%, Ag 38%, Int your own, WP your own, Fel your own; A 1, W your own, SB 1, TB 1, M 6, Mag your own, IP your own, FP 0. Skills: Concealment, Perception +20%, Scale Sheer Surface, Silent Move, Swim. Talents: Alley Cat, Flee!. Traits: Keen Senses. Armour: None. Weapons: Teeth.",
       "sourceBook": "NDM"
     },
     {
@@ -124,7 +124,7 @@
     {
       "slug": "mastery-over-flesh",
       "name": "Mastery Over Flesh",
-      "text": "When casting *curse of Vanhel*, *hellish vigour*, *raise the dead*, *re-animate*, or *spell of awakening*, you gain a +4 bonus on the Casting Roll. You must still meet all the usual requirements. This bonus also applies to Greater Necromancy.",
+      "text": "When casting curse of Vanhel, hellish vigour, raise the dead, re-animate, or spell of awakening, you gain a +4 bonus on the Casting Roll. You must still meet all the usual requirements. This bonus also applies to Greater Necromancy.",
       "sourceBook": "NDM"
     },
     {
@@ -190,7 +190,7 @@
     {
       "slug": "scent-blood",
       "name": "Scent Blood",
-      "text": "You smell the blood of living creatures within 16 yards. Concealment Tests made to hide from you automatically fail, as do spells that obscure a mortal's presence from sight such as *pall of darkness* or *shroud of invisibility*. You can pinpoint the presence of any living creature within range.",
+      "text": "You smell the blood of living creatures within 16 yards. Concealment Tests made to hide from you automatically fail, as do spells that obscure a mortal's presence from sight such as pall of darkness or shroud of invisibility. You can pinpoint the presence of any living creature within range.",
       "sourceBook": "NDM"
     },
     {
@@ -208,7 +208,7 @@
     {
       "slug": "summon-ancients",
       "name": "Summon Ancients",
-      "text": "When casting *re-animate* or *spell of awakening*, one more creature than normal is summoned. When casting *raise the dead*, you summon an extra 1d10 creatures.",
+      "text": "When casting re-animate or spell of awakening, one more creature than normal is summoned. When casting raise the dead, you summon an extra 1d10 creatures.",
       "sourceBook": "NDM"
     },
     {
@@ -292,7 +292,7 @@
     {
       "slug": "wolf-form",
       "name": "Wolf Form",
-      "text": "As a half action, transform into a Doom Wolf. Same retention/absorption rules as Bat Form.\n> Knightly Virtues (optional): Knights who are turned lose the Virtue of Chivalry (and may nevermore call upon the Lady) and the Virtue of the Quest; all other Virtues remain active, including Grail Virtues. A Knight of the Realm or Questing Knight who becomes a Vampire will not find the Grail.\n---",
+      "text": "As a half action, transform into a Doom Wolf. Same retention/absorption rules as Bat Form.\nKnightly Virtues (optional): Knights who are turned lose the Virtue of Chivalry (and may nevermore call upon the Lady) and the Virtue of the Quest; all other Virtues remain active, including Grail Virtues. A Knight of the Realm or Questing Knight who becomes a Vampire will not find the Grail.",
       "sourceBook": "NDM"
     }
   ]

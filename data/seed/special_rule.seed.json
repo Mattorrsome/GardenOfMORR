@@ -808,21 +808,21 @@
     {
       "slug": "poisoned-bite",
       "name": "Poisoned Bite",
-      "text": "An attack that inflicts at least 1 Wound deals 2 additional Wounds unless the target succeeds at a **Toughness Test**.",
+      "text": "An attack that inflicts at least 1 Wound deals 2 additional Wounds unless the target succeeds at a Toughness Test.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "chaos-mutations-chaos-steeds",
       "name": "Chaos Mutations",
-      "text": "Roll 1d10 to determine the number of mutations: 1-5=1 mutation, 6-10=2 mutations. Then roll on **Table 2-1: Expanded Chaos Mutations** to generate them and modify stats as appropriate.",
+      "text": "Roll 1d10 to determine the number of mutations: 1-5=1 mutation, 6-10=2 mutations. Then roll on Table 2-1: Expanded Chaos Mutations to generate them and modify stats as appropriate.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "chaos-mutations-daemonic-mounts",
       "name": "Chaos Mutations",
-      "text": "Huge Horns. There is a 50% chance of an additional mutation. Roll on **Table 2-1: Expanded Chaos Mutations** to generate the extra mutation if present and modify stats as appropriate.",
+      "text": "Huge Horns. There is a 50% chance of an additional mutation. Roll on Table 2-1: Expanded Chaos Mutations to generate the extra mutation if present and modify stats as appropriate.",
       "sourceBook": "OWB",
       "testBonuses": []
     },

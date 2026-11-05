@@ -254,7 +254,7 @@
     {
       "slug": "dark-magic",
       "name": "Dark Magic",
-      "description": "Mandatory for Dark Lores, optional for others. Roll **+1d10**, discard lowest for Casting Number; all dice check for Tzeentch’s Curse.",
+      "description": "Mandatory for Dark Lores, optional for others. Roll +1d10, discard lowest for Casting Number; all dice check for Tzeentch’s Curse.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -289,7 +289,7 @@
     {
       "slug": "disarm",
       "name": "Disarm",
-      "description": "On melee hit, trade damage for **Opposed Agility Test** to force foe to drop weapon. Natural weapons immune.",
+      "description": "On melee hit, trade damage for Opposed Agility Test to force foe to drop weapon. Natural weapons immune.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -524,7 +524,7 @@
     {
       "slug": "frenzy",
       "name": "Frenzy",
-      "description": "Spend 1 round psyching up. Next round, go berserk until combat ends: gain **+10% S and WP**, but suffer **–10% WS and Int**. Must melee attack the nearest enemy using only **All Out Attack**, **Charge Attack**, or **Swift Attack**; cannot flee or retreat.",
+      "description": "Spend 1 round psyching up. Next round, go berserk until combat ends: gain +10% S and WP, but suffer –10% WS and Int. Must melee attack the nearest enemy using only All Out Attack, Charge Attack, or Swift Attack; cannot flee or retreat.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -601,7 +601,7 @@
     {
       "slug": "hedge-magic",
       "name": "Hedge Magic",
-      "description": "Cast *Petty Magic (Hedge)* spells without needing *Speak Arcane Language* (still requires the talent). Roll **+1d10** when casting: it does not add to the Casting Roll, but **counts toward Tzeentch’s Curse**. Learning an Arcane Language removes this extra curse die.",
+      "description": "Cast Petty Magic (Hedge) spells without needing Speak Arcane Language (still requires the talent). Roll +1d10 when casting: it does not add to the Casting Roll, but counts toward Tzeentch’s Curse. Learning an Arcane Language removes this extra curse die.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1166,7 +1166,7 @@
     {
       "slug": "sixth-sense",
       "name": "Sixth Sense",
-      "description": "Secret **WP Test** by GM when danger looms; success warns of threat and can prevent surprise.",
+      "description": "Secret WP Test by GM when danger looms; success warns of threat and can prevent surprise.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1377,7 +1377,7 @@
     {
       "slug": "strike-to-stun",
       "name": "Strike to Stun",
-      "description": "On a melee hit, forgo damage to make a **Strength Test**. If successful, the target must pass a **Toughness Test** (+10% per Head AP) or be **Stunned** for 1d10 rounds (no actions, cannot dodge)",
+      "description": "On a melee hit, forgo damage to make a Strength Test. If successful, the target must pass a Toughness Test (+10% per Head AP) or be Stunned for 1d10 rounds (no actions, cannot dodge)",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1397,7 +1397,7 @@
     {
       "slug": "sturdy",
       "name": "Sturdy",
-      "description": "Ignore all **Movement penalties** from heavy/plate armour. If using Encumbrance rules, ignore the **Encumbrance value** of worn armour (the **–10% Agility penalty** still applies).",
+      "description": "Ignore all Movement penalties from heavy/plate armour. If using Encumbrance rules, ignore the Encumbrance value of worn armour (the –10% Agility penalty still applies).",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1427,7 +1427,7 @@
     {
       "slug": "surgery",
       "name": "Surgery",
-      "description": "Gain **+10% on Heal Tests**. Treating heavily wounded patients heals **2 Wounds**. Grants patients a **+20% Toughness bonus** to resist limb loss from Critical Hits.",
+      "description": "Gain +10% on Heal Tests. Treating heavily wounded patients heals 2 Wounds. Grants patients a +20% Toughness bonus to resist limb loss from Critical Hits.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1522,7 +1522,7 @@
     {
       "slug": "trick-riding",
       "name": "Trick Riding",
-      "description": "Perform acrobatics mounted (leaping between mounts, handstands, etc.). Only test the **Ride** skill under extreme circumstances, and gain a **+10% bonus** when doing so.",
+      "description": "Perform acrobatics mounted (leaping between mounts, handstands, etc.). Only test the Ride skill under extreme circumstances, and gain a +10% bonus when doing so.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,

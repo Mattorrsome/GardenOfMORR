@@ -284,63 +284,63 @@
     {
       "location": "Wing",
       "effectNumber": 1,
-      "text": "**Wing buffeted.** All the creature's tests take a \u201310% penalty for 1 round.",
+      "text": "Wing buffeted. All the creature's tests take a \u201310% penalty for 1 round.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 2,
-      "text": "**Glancing blow.** A flying creature must make a Routine (+10%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off on its next turn.",
+      "text": "Glancing blow. A flying creature must make a Routine (+10%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off on its next turn.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 3,
-      "text": "**Wing damaged.** The creature's Flying Movement is reduced by 2. A flying creature must make a Challenging (-10%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off on its next turn.",
+      "text": "Wing damaged. The creature's Flying Movement is reduced by 2. A flying creature must make a Challenging (-10%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off on its next turn.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 4,
-      "text": "**Wing savaged.** The creature's Flying Movement is reduced by 4. A flying creature must make a Very Hard (-30%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off for 1d10 rounds.",
+      "text": "Wing savaged. The creature's Flying Movement is reduced by 4. A flying creature must make a Very Hard (-30%) Agility Test or immediately lose one level of altitude. A creature on the ground cannot take off for 1d10 rounds.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 5,
-      "text": "**Wing incapacitated.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded.",
+      "text": "Wing incapacitated. The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 6,
-      "text": "**Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature.",
+      "text": "Base of wing cut open. The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 7,
-      "text": "**Wing is turned into a bloody ruin and the creature is considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. if the creature survives this combat, it must make a successful Toughness Test or lose the ability to fly permanently.",
+      "text": "Wing is turned into a bloody ruin and the creature is considered helpless. Base of wing cut open. The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. if the creature survives this combat, it must make a successful Toughness Test or lose the ability to fly permanently.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 8,
-      "text": "**Wing severed and creature considered helpless.** **Base of wing cut open.** The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. the creature loses the ability to fly permanently.",
+      "text": "Wing severed and creature considered helpless. Base of wing cut open. The creature's Flying Movement is reduced to 0. A flying creature falls out of the air, taking falling damage appropriate to its level of altitude. A creature on the ground cannot take off as long as it remains heavily wounded. Blood loss is such that the creature has a 20% chance of dying each round until medical attention is received. Test at the start of his turn each round. Use the Sudden Death rules for any further Critical Hits on this creature. the creature loses the ability to fly permanently.",
       "isPermanent": true,
       "sourceBook": "OWB"
     },
     {
       "location": "Wing",
       "effectNumber": 9,
-      "text": "**Major artery severed.** After a fraction of a second, character collapses with blood pouring out of the ruins of his leg. Death from shock and blood loss is almost instantaneous.",
+      "text": "Major artery severed. After a fraction of a second, character collapses with blood pouring out of the ruins of his leg. Death from shock and blood loss is almost instantaneous.",
       "isPermanent": false,
       "sourceBook": "OWB"
     },
