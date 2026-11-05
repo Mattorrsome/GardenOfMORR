@@ -489,8 +489,8 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(7, 85, 7, "**Wing is turned into a bloody ruin and the creature is considered helpless.** **Base of wing cut open.**", false)]
-    [InlineData(8, 75, 8, "**Wing severed and creature considered helpless.** **Base of wing cut open.**", true)]
+    [InlineData(7, 85, 7, "Wing is turned into a bloody ruin and the creature is considered helpless. Base of wing cut open.", false)]
+    [InlineData(8, 75, 8, "Wing severed and creature considered helpless. Base of wing cut open.", true)]
     public async Task Critical_WingSevenAndEight_ReturnTheirComposedText(int criticalValue, int roll, int expectedEffect, string expectedStart, bool expectedPermanent)
     {
         var client = await SignInAsync($"wing-{expectedEffect}");

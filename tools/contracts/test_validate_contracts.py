@@ -800,3 +800,39 @@ def test_non_string_special_rule_is_an_error_not_a_crash(tmp_path):
 def test_special_weapon_with_rule_passes(tmp_path):
     root = _root_with_weapon_seed(tmp_path, qualities=["special"], specialRule="Does a thing.")
     assert errors_for(root) == []
+
+
+# --- seed text: no markdown bold, no page/chapter pointers ---------------------
+
+
+def _root_with_seed(tmp_path, family, row):
+    root = fixture_root(tmp_path)
+    seed = root / "data" / "seed" / f"{family}.seed.json"
+    seed.parent.mkdir(parents=True)
+    seed.write_text(json.dumps({"family": family, "rows": [row]}), encoding="utf-8")
+    return root
+
+
+def test_bold_markdown_in_seed_text_is_flagged(tmp_path):
+    root = _root_with_seed(tmp_path, "spell", {"slug": "glow", "description": "for **one hour**"})
+    assert "spell: glow description contains markdown '**'" in errors_for(root)
+
+
+def test_nested_seed_text_is_checked(tmp_path):
+    root = _root_with_seed(tmp_path, "random_table", {"code": "X:1-1", "entries": [{"result": "**A** b"}]})
+    assert "random_table: X:1-1 entries.result contains markdown '**'" in errors_for(root)
+
+
+def test_page_reference_in_seed_text_is_flagged(tmp_path):
+    root = _root_with_seed(tmp_path, "stat_block", {"slug": "hobgoblin", "description": "Wolves (see page 96)."})
+    assert "stat_block: hobgoblin description contains a page reference" in errors_for(root)
+
+
+def test_chapter_reference_in_seed_text_is_flagged(tmp_path):
+    root = _root_with_seed(tmp_path, "talent", {"slug": "dark-magic", "description": "See Chapter 7: Magic."})
+    assert "talent: dark-magic description contains a page reference" in errors_for(root)
+
+
+def test_table_reference_is_allowed(tmp_path):
+    root = _root_with_seed(tmp_path, "special_rule", {"slug": "x", "text": "Roll on Table 2-1: Expanded Chaos Mutations."})
+    assert errors_for(root) == []

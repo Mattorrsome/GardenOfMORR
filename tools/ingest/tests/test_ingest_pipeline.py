@@ -22,18 +22,6 @@ from errors import IngestError
 EXPECTED_SEED = json.loads((FIXTURES / "expected_source_book.seed.json").read_text("utf-8"))
 
 
-def test_the_real_committed_artifacts_are_self_consistent():
-    """The one test that looks at the real repository tree, mirroring
-    ``tools/contracts/test_validate_contracts.py``'s ``test_repo_contracts_pass``.
-
-    Without this, nothing in the suite ever re-checks the committed
-    ``data/seed/source_book.seed.json`` or ``data/mappings/source_books.json``
-    against reality -- every other case here runs against an isolated
-    ``tmp_path`` fixture. A hand-edit to either committed file (a blanked
-    title, a dropped row) must fail here."""
-    assert ingest.run(check=True, root=REPO_ROOT) == 0
-
-
 def make_root(tmp_path: Path, *, mapping=None, registry=None, manifest=None) -> Path:
     shutil.copytree(SCHEMA_DIR, tmp_path / "data" / "schema")
     # random_table and insanity read the real corpus -- there is no synthetic

@@ -866,6 +866,39 @@ def _check_weapon_special_rules(root: Path) -> list[str]:
     return errors
 
 
+# A pointer into a printed book ("see page 96", "Chapter 7"); `Table N-N` references are allowed.
+_PAGE_REFERENCE = re.compile(r"(?i)\bpage\s*\d|\bp\.\s*\d|\bpg\.?\s*\d|\bchapter\s+\d")
+
+
+def _check_seed_text(root: Path) -> list[str]:
+    """Seed text is shown as-is: no markdown bold, no page/chapter pointers."""
+    errors: list[str] = []
+
+    def walk(node, family: str, slug, field: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                walk(value, family, slug, f"{field}.{key}" if field else key)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, family, slug, field)
+        elif isinstance(node, str):
+            if "**" in node:
+                errors.append(f"{family}: {slug} {field} contains markdown '**'")
+            if _PAGE_REFERENCE.search(node):
+                errors.append(f"{family}: {slug} {field} contains a page reference")
+
+    for path in sorted((root / "data" / "seed").glob("*.seed.json")):
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8")).get("rows", [])
+        except (OSError, ValueError, AttributeError):
+            continue  # a broken seed file is the schema/build's error to report
+        family = path.name.removesuffix(".seed.json")
+        for index, row in enumerate(rows):
+            if isinstance(row, dict):
+                walk(row, family, row.get("slug") or row.get("code") or index, "")
+    return sorted(set(errors))
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     """Validate the contracts under ``root``. Returns (checked-lines, errors)."""
     checked: list[str] = []
@@ -968,6 +1001,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors += _check_schema_partition(docs)
     errors += _check_no_book_enums(docs, registry)
     errors += _check_weapon_special_rules(root)
+    errors += _check_seed_text(root)
     return checked, errors
 
 
