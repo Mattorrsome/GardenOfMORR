@@ -15,7 +15,7 @@
       "name": "Charm",
       "characteristic": "Fel",
       "type": "Basic",
-      "description": "Used to manipulate individuals or small groups, lie convincingly, bluff, or beg. It includes innuendo and seduction. Targets may resist with a Will Power Test if the request is against their nature.",
+      "description": "Used to manipulate individuals or small groups, lie convincingly, bluff, or beg. Targets may resist with a Will Power Test if the request is against their nature.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -159,7 +159,7 @@
       "name": "Search",
       "characteristic": "Int",
       "type": "Basic",
-      "description": "Used to check a specific room or small area for clues, treasure, and hidden items (including traps).",
+      "description": "Used to check a specific room or small area for clues, treasure, hidden items and traps.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -186,7 +186,7 @@
       "name": "Academic Knowledge",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Represents deep learning in a specific field. Common fields include The Arts, Astronomy, Daemonology, Engineering, Genealogy/Heraldry, History, Law, Magic, Necromancy, Philosophy, Runes, Science, Strategy/Tactics, and Theology.",
+      "description": "Represents deep learning in a specific field.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -195,7 +195,7 @@
       "name": "Animal Training",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "Used to train animals (dogs, hawks, etc.) to perform tricks and obey commands over several weeks of training.",
+      "description": "Used to train animals to perform tricks and obey commands over several weeks of training.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -231,7 +231,7 @@
       "name": "Common Knowledge",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Represents the basic habits, traditions, and figures of a specific nation or race. Areas include the Empire, Dwarfs, Elves, Halflings, Kislev, Norsca, Chaos Wastes, and Skaven.",
+      "description": "Represents the basic habits, traditions, and figures of a specific nation or race.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -303,7 +303,7 @@
       "name": "Performer",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "Used to entertain crowds. Specialties include Acrobat, Actor, Clown, Dancer, Musician, Singer, and Storyteller.",
+      "description": "Used to entertain crowds.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -348,7 +348,7 @@
       "name": "Secret Language",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Codes used within specific professions. Types include Battle Tongue, Guild Tongue, Thieves' Tongue, and Ranger Tongue.",
+      "description": "Codes used within specific professions.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -357,7 +357,7 @@
       "name": "Secret Signs",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Coded visual messages warning of danger or marking targets. Groups include Scout, Templar, Thief, and Ranger.",
+      "description": "Coded visual messages warning of danger or marking targets.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -393,7 +393,7 @@
       "name": "Speak Arcane Language",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Required for spellcasting and reading scrolls. Languages include Magick (Lingua Praestantia), Daemonic, Arcane Elf, and High Nehekharan.",
+      "description": "Required for spellcasting and reading scrolls.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -402,7 +402,7 @@
       "name": "Speak Language",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Used for common communication. Languages include Reikspiel, Breton, Eltharin, Khazalid, Classical, Dark Tongue, Goblin Tongue, Grumbarth, Malla-room-ba-larin, and Queekish.",
+      "description": "Used for common communication.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -420,7 +420,7 @@
       "name": "Trade",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "Used to practice a craft or trade. Common trades include Apothecary (Int), Armourer (S), Artist (Ag), Cook (Int), Gunsmith (Ag), Smith (S), and Weaponsmith (S).",
+      "description": "Used to practice a craft or trade.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },

@@ -17,6 +17,11 @@ each task or batch in execution, code review, finishing-a-branch):
 
 This applies even if a skill says to continue automatically.
 
+## Seed files (MANDATORY)
+
+Never regenerate `data/seed/*.seed.json` from `Sources/` (no ingest re-run over seeds)
+unless I explicitly ask for it. Seed fixes are hand edits to the seed files.
+
 ## Plan execution mode (MANDATORY)
 
 When a plan is ready, STOP and ask exactly:

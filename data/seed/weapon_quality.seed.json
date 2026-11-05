@@ -4,13 +4,13 @@
     {
       "slug": "armour-piercing",
       "name": "Armour Piercing",
-      "description": "Attacks **ignore 1 Armour Point**. No effect if the target has no armour. Stacks with the Sure Shot talent.",
+      "description": "Attacks **ignore 1 Armour Point**. Stacks with the Sure Shot talent.",
       "sourceBook": "WFRPCore"
     },
     {
       "slug": "balanced",
       "name": "Balanced",
-      "description": "Designed for the secondary hand (usually with a rapier or foil). **No -20% WS penalty** when wielded in the secondary hand.",
+      "description": "**No -20% WS penalty** when wielded in the secondary hand.",
       "sourceBook": "WFRPCore"
     },
     {
