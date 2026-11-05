@@ -4,14 +4,14 @@
     {
       "slug": "ghostly-howl",
       "name": "Ghostly Howl",
-      "text": "Once per round, as a half action, a Banshee may emit a terrifying howl of pure evil against a single opponent who is within 16 yards (8 squares). She and her opponent make opposed Will Power Tests. If the opponent wins, he is unaffected. If the Banshee wins, she inflicts 1d10 Wounds on her victim, ignoring Toughness Bonus and armour. Those killed by a Banshee's wail appear to have been frightened to death. Creatures immune to Fear and Terror Tests are also immune to the ghostly howl. A character who is injured by a Banshee's howl, but lives to tell the tale, must make a Will Power Test at the end of the encounter or gain 1 Insanity Point. Many survivors convince themselves that they are doomed to die, and are unable to shake off the feeling.",
+      "text": "Once per round, half action: one opponent within 16 yards (8 squares). Opposed Will Power Test; if the Banshee wins, the target takes 1d10 Wounds ignoring TB and armour. Immune if immune to Fear and Terror. A survivor who was wounded must pass a Will Power Test after the encounter or gain 1 Insanity Point.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "chaos-mutations-bestigors",
       "name": "Chaos Mutations",
-      "text": "Animalistic Legs, Bestial Appearance, and Large Horns. There is a 50% chance of an additional mutation. Roll on Table 2-1: Expanded Chaos Mutations to generate the extra mutation if present and modify stats as appropriate.",
+      "text": "Animalistic Legs, Bestial Appearance and Large Horns. 50% chance of one extra mutation: roll on Table 2-1: Expanded Chaos Mutations.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -40,7 +40,7 @@
     {
       "slug": "armoured-torso-centigors",
       "name": "Armoured Torso",
-      "text": "Centigors wear armour on their torsos but not their lower halves. If using the advanced armour system, 50% of all hits to the Body ignore any armour worn on that location. Centigors cannot wear armour on their legs.",
+      "text": "Advanced armour: 50% of Body hits ignore Body armour. Cannot wear leg armour.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -54,14 +54,14 @@
     {
       "slug": "chaos-mutations-gors",
       "name": "Chaos Mutations",
-      "text": "Animalistic Legs, Bestial Appearance, and Horns. There is a 25% chance of an additional mutation. Roll on Table 2-1: Expanded Chaos Mutations to generate the extra mutation if present and modify stats as appropriate.",
+      "text": "Animalistic Legs, Bestial Appearance and Horns. 25% chance of one extra mutation: roll on Table 2-1: Expanded Chaos Mutations.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "chaos-mutations-ungors-and-brays",
       "name": "Chaos Mutations",
-      "text": "Animalistic Legs and Bestial Appearance. There is a 25% chance of an additional mutation. Roll on Table 2-1: Expanded Chaos Mutations to generate the extra mutation if present and modify stats as appropriate. If the Horns mutation is rolled, roll again.",
+      "text": "Animalistic Legs and Bestial Appearance. 25% chance of one extra mutation: roll on Table 2-1: Expanded Chaos Mutations; reroll Horns.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -82,7 +82,7 @@
     {
       "slug": "armoured-torso-bull-centaurs",
       "name": "Armoured Torso",
-      "text": "Bull Centaurs wear armour on their torsos but not their lower halves. If using the advanced armour system, 50% of all hits to the Body ignore any armour worn on that location. Bull Centaurs cannot wear armour on their legs.",
+      "text": "Advanced armour: 50% of Body hits ignore Body armour. Cannot wear leg armour.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -117,7 +117,7 @@
     {
       "slug": "instability-bloodletters-of-khorne",
       "name": "Instability",
-      "text": "Daemons are not so solidly linked to the Old World as are mortals, and may sometimes be forced back from whence they came if a battle goes against them. On any round in which a Bloodletter is injured in melee combat but fails to inflict any Wounds in return, it must succeed at a Will Power Test or be banished back to the Realm of Chaos from which it came.",
+      "text": "Any round it is injured in melee and inflicts no Wounds, it must pass a Will Power Test or be banished.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -131,7 +131,7 @@
     {
       "slug": "instability-chaos-furies",
       "name": "Instability",
-      "text": "Daemons are not so solidly linked to the Old World as are mortals, and may sometimes be forced back from whence they came if a battle goes against them. On any round in which a Chaos Fury is injured in melee combat but fails to inflict any Wounds in return, it must succeed at a Will Power Test or be banished back to the Realm of Chaos from which it came.",
+      "text": "Any round it is injured in melee and inflicts no Wounds, it must pass a Will Power Test or be banished.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -152,7 +152,7 @@
     {
       "slug": "instability-daemonettes-of-slaanesh",
       "name": "Instability",
-      "text": "Daemons are not so solidly linked to the Old World as are mortals, and may sometimes be forced back from whence they came if a battle goes against them. On any round in which a Daemonette is injured in melee combat but fails to inflict any Wounds in return, it must succeed at a Will Power Test or be banished back to the Realm of Chaos from which it came.",
+      "text": "Any round it is injured in melee and inflicts no Wounds, it must pass a Will Power Test or be banished.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -166,14 +166,14 @@
     {
       "slug": "living-magic",
       "name": "Living Magic",
-      "text": "In a very real sense, Horrors are magical energy given shape and sentience by their Lord. Their bodies continually give off energy that they are capable of directing in a manner reminiscent of spell casting. In fact, as they gather in numbers, their Magic Characteristics grow proportionally. A single Horror has a Magic Characteristic of 1. In a group of three to eight, each has a Magic Characteristic of 2. In groups of nine members or more, each has a Magic Characteristics of 3. Horrors can direct their energies towards casting the two spells noted in the Horror Magic sidebar. Note that Horrors are subject to Tzeentch's Curse, but the effects are spectacularly different. If a Horror gets a double or triple on a Casting Roll, a random Horror from the group explodes with a mad cackle of laughter and the spell is successfully cast, regardless of the Casting Roll.",
+      "text": "Magic 1 alone, 2 in a group of 3\u20138, 3 in a group of 9+. Casts Horror Magic spells. On a double or triple Casting Roll, a random Horror in the group explodes and the spell succeeds regardless of the roll.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "instability-horrors-of-tzeentch",
       "name": "Instability",
-      "text": "Daemons are not so solidly linked to the Old World as are mortals, and may sometimes be forced back from whence they came if a battle goes against them. On any round in which a Horror of Tzeentch is injured in melee combat but fails to inflict any Wounds in return, it must succeed at a Will Power Test or be banished back to the Realm of Chaos from which it came.",
+      "text": "Any round it is injured in melee and inflicts no Wounds, it must pass a Will Power Test or be banished.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -187,28 +187,28 @@
     {
       "slug": "cloud-of-flies",
       "name": "Cloud of Flies",
-      "text": "A Plaguebearer is constantly surrounded by a cloud of flies and assorted biting and stinging insects that swarm over anyone who comes near the Daemon. Melee opponents of the Plaguebearer suffer a \u201310% penalty to their Weapon Skill.",
+      "text": "Melee opponents suffer \u201310% WS.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "instability-plaguebearers-of-nurgle",
       "name": "Instability",
-      "text": "Daemons are not so solidly linked to the Old World as are mortals, and may sometimes be forced back from whence they came if a battle goes against them. On any round in which a Plaguebearer is injured in melee combat but fails to inflict any Wounds in return, it must succeed at a Will Power Test or be banished back to the Realm of Chaos from which it came.",
+      "text": "Any round it is injured in melee and inflicts no Wounds, it must pass a Will Power Test or be banished.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "plague",
       "name": "Plague",
-      "text": "Opponents that survive an encounter with a Plaguebearer may still be undone. Any character that suffered at least 1 Wound from a Plaguebearer must make a Toughness Test at the end of the combat or contract a disease of the GM's choice.",
+      "text": "Anyone who took at least 1 Wound from a Plaguebearer must pass a Toughness Test after combat or catch a disease of the GM's choice.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "stream-of-corruption",
       "name": "Stream of Corruption",
-      "text": "Once every other round, a Plaguebearer can vomit a stream of corruption at one melee opponent as a full action. This disgusting mixture of entrails, maggots, and filth hits automatically for Damage 3. It may be dodged but not parried (for obvious reasons). Anyone struck by this attack must make a Toughness Test or contract a disease of the GM's choice.",
+      "text": "Once every other round, full action: vomit on one melee opponent. Hits automatically, Damage 3. Can be dodged, not parried. Anyone hit must pass a Toughness Test or catch a disease of the GM's choice.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -243,7 +243,7 @@
     {
       "slug": "breathe-fire-dragons",
       "name": "Breathe Fire",
-      "text": "A Dragon can breathe fire as a full action. Use the cone template. Those affected take a Damage 8 hit. Note that some Dragons have a different sort of breath weapon, such as a cloud of acidic gas or a black miasma. The rules for such are effectively the same.",
+      "text": "Full action: cone template, Damage 8. Some Dragons breathe acid or a black miasma instead, same rules.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -272,7 +272,7 @@
     {
       "slug": "of-shifting-aspect",
       "name": "Of Shifting Aspect",
-      "text": "A Dryad is a natural shapeshifter. In combat her body takes on the aspects of various types of trees. For reasons unknown to other races, save perhaps the Treemen, a Dryad cannot hold the same aspect for more than one round at a time. At the start of her turn each round, the Dryad must choose a new aspect from among the following: - **Ash:** +20% bonus to her Toughness Characteristic. - **Birch:** +1 bonus to her Attacks Characteristic. - **Oak:** +20% bonus to her Strength Characteristic. - **Willow:** She may parry once as a free action any time before her next turn.",
+      "text": "Start of each turn, pick a new aspect (never the same twice in a row): Ash +20% T; Birch +1 A; Oak +20% S; Willow one free-action parry before her next turn.",
       "sourceBook": "OWB",
       "testBonuses": [
         {
@@ -294,14 +294,14 @@
     {
       "slug": "war-form",
       "name": "War Form",
-      "text": "In battle a Dryad transforms into the personification of the forest's vengeance. The switch to this war form can be made as a free action and it grants the Dryad the Frightening Talent and 2 Armour Points on all locations.",
+      "text": "Free action: gains Frightening and 2 AP on all locations.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "sea-dragon-cloaks",
       "name": "Sea Dragon Cloaks",
-      "text": "Elven Corsairs invariably sport a long cloak derived from the skin of a Sea Dragon as a sign of their position in their twisted society. These protective garments count as Medium Armour (basic method), providing 2 Armour Points to the Body location (advanced method). Sea Dragon Cloaks must be continually treated with a protective slime, which only the Druchii know how to make. Such cloaks corrode and fall to dust within a week of going untreated.",
+      "text": "Medium Armour (basic); 2 AP on the Body (advanced). Untreated, it rots away within a week.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -315,7 +315,7 @@
     {
       "slug": "sorcerous-construct",
       "name": "Sorcerous Construct",
-      "text": "Fenbeasts are created with ritual magic unknown amongst the Colleges of Magic. They are not truly alive and require magical controllers to keep their forms. A spellcasting controller with a Magic Characteristic of at least 2 must remain within 48 yards (24 squares) of a Fenbeast or the creature falls apart. Fenbeasts are immune to Fear, Terror, poison, disease, and all spells, skills, and effects that involve the manipulation of emotions and the mind.",
+      "text": "Falls apart unless a spellcaster with Magic 2+ is within 48 yards (24 squares). Immune to Fear, Terror, poison, disease and all mind-affecting effects.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -336,7 +336,7 @@
     {
       "slug": "chaos-mutations-chaos-giants-only",
       "name": "Chaos Mutations (Chaos Giants only)",
-      "text": "Giants that have thrown their lot in with the Ruinous Powers will have one or more Mutations. Roll 1d10 to determine the number of mutations: 1-5=1 mutation, 6-10=2 mutations. Then roll on Table 2-1: Expanded Chaos Mutations to generate them and modify stats as appropriate.",
+      "text": "Roll 1d10 for number of mutations: 1\u20135 = 1, 6\u201310 = 2. Roll each on Table 2-1: Expanded Chaos Mutations and adjust stats.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -350,7 +350,7 @@
     {
       "slug": "tipsy",
       "name": "Tipsy",
-      "text": "Giants are frequently drunk and seldom entirely stable on their feet. This leads to them falling over at unexpected moments. Whenever a Giant charges or takes more than 5 Wounds in a single hit, he must make an Agility Test. Failure means the Giant falls over and suffers 2 Wounds, regardless of Toughness Bonus or armour. Anyone fighting the Giant in melee combat must make a successful Challenging (-10%) Agility Test or suffer a Damage 7 hit from the falling Giant.",
+      "text": "When it charges or takes more than 5 Wounds from one hit, Agility Test or falls and takes 2 Wounds ignoring TB and armour. Its melee opponents must pass a Challenging (\u201310%) Agility Test or take a Damage 7 hit.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -364,7 +364,7 @@
     {
       "slug": "poisonous-bite",
       "name": "Poisonous Bite",
-      "text": "A Giant Spider's bite is poisonous, but the poison is intended to paralyze prey for later consumption rather than kill. A target bitten by a Giant Spider must make a Toughness Test or be paralyzed for 1d10 rounds. Paralyzed characters can take no actions and are considered to be helpless.",
+      "text": "A bitten target must pass a Toughness Test or be paralysed (helpless) for 1d10 rounds.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -378,21 +378,21 @@
     {
       "slug": "animosity-goblins-and-night-goblins",
       "name": "Animosity",
-      "text": "Goblins, like Orcs, are a fractious lot and they need very little reason to squabble amongst themselves or mix it up with other Greenskins. A Goblin offered any kind of excuse must make a Will Power Test or immediately attack the offending Greenskins, be they Hobgoblins, Orcs, or other Goblins.",
+      "text": "Given any excuse, must pass a Will Power Test or immediately attack the offending Greenskins.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "elveses-is-scary",
       "name": "Elveses is Scary",
-      "text": "Goblins find Elves extremely unnerving. Whether this is because of the ancient animosity between the two races, or simply because of the Elves' superior mannerisms and smell of cleanliness, a Goblin must make a Fear Test if it and its allies do not outnumber the Elves present by at least two to one.",
+      "text": "Must take a Fear Test unless it and its allies outnumber the Elves present at least two to one.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "night-goblins",
       "name": "Night Goblins",
-      "text": "Night Goblins have the same stats as regular Goblins with the following exceptions. They have the Specialist Weapon Group (Entangling) Talent and can have a net instead of a shield. They hate Dwarfs so passionately that they gain a +5% WS bonus when fighting them.",
+      "text": "Has Specialist Weapon Group (Entangling); may carry a net instead of a shield. +5% WS against Dwarfs.",
       "sourceBook": "OWB",
       "testBonuses": [
         {
@@ -407,21 +407,21 @@
     {
       "slug": "night-goblin-fanatics",
       "name": "Night Goblin Fanatics",
-      "text": "A Night Goblin Fanatic is an ordinary Night Goblin who has decided to prove himself (and possibly sacrifice himself) for the sake of the tribe. A Fanatic will be given a dose of Mad Cap Mushrooms before battle, which is enough to scramble his poor brain so much that he hurls himself fanatically at any opposition, whirling round in circles and swinging a heavy iron ball with all his might. Fanatics have the Specialist Weapon Group (Two-handed) Talent and the ball and chain counts as a Great Weapon. The Mad Cap Mushrooms increase the Fanatic's Strength and Toughness by 10%. In his madness, he can't dodge or parry. The effects of this drug last for 2d10 rounds. At the end of the effect, the mushrooms deal 2 Wounds to the Fanatic, regardless of Toughness Bonus or armour.",
+      "text": "Has Specialist Weapon Group (Two-handed); ball and chain counts as a Great Weapon. Mad Cap Mushrooms: +10% S and T for 2d10 rounds; cannot dodge or parry. When they wear off, takes 2 Wounds ignoring TB and armour.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "animosity-hobgoblins",
       "name": "Animosity",
-      "text": "Hobgoblins, like Orcs, are a fractious lot and they need very little reason to squabble amongst themselves or mix it up with other Greenskins. A Hobgoblin offered any kind of excuse must make a Will Power Test or immediately attack the offending Greenskins, be they Goblins, Orcs, or other Hobgoblins.",
+      "text": "Given any excuse, must pass a Will Power Test or immediately attack the offending Greenskins.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "poisoned-attacks-hobgoblins",
       "name": "Poisoned Attacks",
-      "text": "Hobgoblin skirmishers frequently poison their weapons. They use a mushroom derived poison called Kervalt. A weapon coated with this poison that inflicts at least 1 Wound deals 2 additional Wounds unless the target succeeds at a Challenging (-10%) Toughness Test.",
+      "text": "A poisoned hit that inflicts at least 1 Wound deals 2 more unless the target passes a Challenging (\u201310%) Toughness Test.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -456,63 +456,63 @@
     {
       "slug": "bloodgreed",
       "name": "Bloodgreed",
-      "text": "Minotaurs have a disturbing habit of consuming the bodies of those they've killed, sometimes while combat is still in progress. If a Minotaur slays an opponent and he isn't engaged in melee with anyone else, he must make a Routine (+10%) Will Power Test or sit down to gorge himself on the kill. He can test again at the start of his turn each round until he passes the test. If the Minotaur is attacked in melee, he snaps out of Bloodgreed immediately.",
+      "text": "After a kill, if not engaged in melee, must pass a Routine (+10%) Will Power Test or stop to eat. Retest each turn; attacked in melee ends it at once.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "ancient-will",
       "name": "Ancient Will",
-      "text": "Only individuals with iron hard wills return to the world as a Mummy. They cannot be controlled as other Undead. Indeed, their will is such that lesser Undead, such as Skeletons and Zombies, obey them and they can control Undead just like a necromancer (see *WFRP*, page 161). Mummies will almost always be encountered with a dozen or more Skeleton warriors at their beck and call.",
+      "text": "Cannot be controlled as Undead. Controls lesser Undead (Skeletons, Zombies) like a Necromancer. Usually accompanied by a dozen or more Skeletons.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "flammable-mummies",
       "name": "Flammable",
-      "text": "Ancient wrappings and embalming fluids make Mummies quite flammable. When a Mummy is hit with a fire-based attack, any Wounds suffered are doubled. This is calculated after any deductions for Toughness Bonus or armour.",
+      "text": "Wounds from fire attacks are doubled, after TB and armour.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "chaos-mutations-mutants",
       "name": "Chaos Mutations",
-      "text": "Roll 1d10 to determine the number of mutations: 1-3=1 mutation, 4-6=2 mutations, 7-9=3 mutations, 10=4 mutations. Then roll on Table 2-1: Expanded Chaos Mutations to generate them and modify stats as appropriate.",
+      "text": "Roll 1d10 for number of mutations: 1\u20133 = 1, 4\u20136 = 2, 7\u20139 = 3, 10 = 4. Roll each on Table 2-1: Expanded Chaos Mutations and adjust stats.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "quell-animosity",
       "name": "Quell Animosity",
-      "text": "Black Orcs do not squabble amongst themselves, nor do they brook such infighting among Greenskins they command. A Black Orc may quell any such infighting among Greenskins within 12 yards with a successful Routine (+10%) Command Test.",
+      "text": "Stops infighting among Greenskins within 12 yards with a Routine (+10%) Command Test.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "animosity-common-orcs",
       "name": "Animosity",
-      "text": "Orcs hate everything, even other Orcs and Goblins. Given half a chance, given even the merest shadow of an excuse, Orcs will fight amongst themselves\u2014battling a rival Orc tribe if they are present, or battering other members of their own tribe in unseemly squabbles if that is all that is available. An Orc offered any kind of excuse must make a Willpower Test or immediately attack the other Greenskins, be they Goblins, Hobgoblins, or other Orcs.",
+      "text": "Given any excuse, must pass a Will Power Test or immediately attack other Greenskins (rival Orcs first if present).",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "choppas",
       "name": "Choppas",
-      "text": "Whatever an Orc's other equipment, he will always have a Choppa. An Orc Choppa is a huge heavy blade, far too ungainly for a typical human to wield in one hand but capable of inflicting horrendous wounds. When wielded by an Orc, a Choppa inflicts SB+1 damage on the first round of melee and SB damage thereafter. If wielded by a creature other than an Orc, a Choppa is treated as a Hand Weapon but with the Slow quality.",
+      "text": "In an Orc's hands: Damage SB+1 in the first round of melee, SB after. Anyone else: hand weapon with Slow.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "warpaint",
       "name": "Warpaint",
-      "text": "Savage Orcs often paint themselves with magical designs and wear primitive lucky charms (including body parts from slain enemies). They believe this to be pleasing to Gork and Mork and that the gaze of these Gods will protect them in battle. If in full warpaint, a Savage Orc's Toughness Bonus is treated as though it were increased by +2.",
+      "text": "In full warpaint, TB counts as +2.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "in-need-of-direction",
       "name": "In Need of Direction",
-      "text": "Rat Ogres have been systematically bred for a single purpose: fighting at the command of a Clan Moulder handler. Without a clear set of orders, or a commanding Skaven to lead them, they will mill about uncertainly. Rat Ogres will attack and attempt to kill anything that harms them, but their behaviour otherwise is highly erratic if they've lost their handler or finished following their last order. A Rat Ogre that wishes to engage in any other sort of behaviour other than standing around drooling must make a Will Power Test or stare aimlessly at nothing.",
+      "text": "Without orders or a Skaven handler: attacks anything that harms it; any other action needs a Will Power Test, or it stands idle.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -541,7 +541,7 @@
     {
       "slug": "warplock-weapons",
       "name": "Warplock Weapons",
-      "text": "Clan Skryre Skirmishers use gunpowder weapons that fire a Warpstone shot. The most common of these are the Warplock Jezzail and Warplock Pistol. Treat the Warplock Jezzail as a Hochland Long Rifle with Damage 5. Treat the Warplock Pistol as a Pistol with Damage 5 and Range 10/20.",
+      "text": "Warplock Jezzail: Hochland Long Rifle with Damage 5. Warplock Pistol: pistol with Damage 5, Range 10/20.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -569,42 +569,42 @@
     {
       "slug": "fearful-touch",
       "name": "Fearful Touch",
-      "text": "The touch of a Ghost does not inflict any damage to non-ethereal creatures, but does cause the target to make a new Fear Test. This can be dodged but not parried. Ghosts must become visible for the round to use this ability.",
+      "text": "No damage to non-ethereal creatures; target takes a new Fear Test. Can be dodged, not parried. Must be visible that round.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "invisible",
       "name": "Invisible",
-      "text": "A Ghost can become invisible as a free action. While invisible, a Ghost can't be targeted with ranged attacks, including magic missiles. Because they are ethereal and silent, they also can't be attacked in melee.",
+      "text": "Turn invisible as a free action. While invisible, cannot be targeted by ranged attacks (including magic missiles) or attacked in melee.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "place-of-death",
       "name": "Place of Death",
-      "text": "A typical Ghost cannot move more than 36 yards from its place of death without necromantic compulsion. Certain Ghosts may manage to wander much further. A Ghost whose body has been physically removed from its place of death, for example, might be capable of haunting the current whereabouts of its body.",
+      "text": "Cannot move more than 36 yards from its place of death without necromantic compulsion. If its body has been moved, it may haunt the body's location instead.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "spirit-s-push",
       "name": "Spirit's Push",
-      "text": "A Poltergeist can move and manipulate light objects with otherworldly force as a half action. Any unsecured light item (Encumbrance of 10 or less) can be moved up to 12 yards (6 squares). Poltergeists can also open or close any unlocked door or knock over items with an Encumbrance of 50 or less within 24 yards (12 squares).",
+      "text": "Half action: move an unsecured item (Enc 10 or less) up to 12 yards (6 squares), or open/close an unlocked door or knock over an item (Enc 50 or less) within 24 yards (12 squares).",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "chilling-touch",
       "name": "Chilling Touch",
-      "text": "Unlike most Spirits, a Spectre can injure an opponent with its touch alone. This is a Damage 4 attack that ignores all Armour Points; it can be dodged but not parried. Furthermore, a Spectre that hits its opponent also paralyzes him with horror for 1 round unless a successful Will Power Test is made. This paralysis effect applies whether or not the Spectre's touch inflicts any damage. Paralyzed characters can take no actions and are considered to be helpless. A Spectre must become visible for the round to use this ability.",
+      "text": "Touch attack, Damage 4, ignores all AP. Can be dodged, not parried. A hit paralyses the target for 1 round (helpless) unless they pass a Will Power Test, even if no damage. Must be visible that round.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "terrifying-display",
       "name": "Terrifying Display",
-      "text": "A visible Spectre can put on a terrifying display as a full action. The Spectre is surrounded by a glowing nimbus and it radiates malice as it cackles madly. Those seeing this must immediately take a Terror Test.",
+      "text": "Full action while visible: everyone who sees it takes a Terror Test.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -639,14 +639,14 @@
     {
       "slug": "stoopid",
       "name": "Stoopid",
-      "text": "Trolls are quite stupid and they often forget what they are doing. Any time a Troll encounters something that might distract it, such as a fresh corpse to eat or a particularly ripe smell to investigate, it must make an Intelligence Test or stop whatever it was previously doing to engage with the new distraction (in the above examples, eat the corpse or investigate the smell). If the Troll is being attacked, it is far less likely to be distracted and the test becomes Easy (+20%).",
+      "text": "When distracted (food, smells), must pass an Intelligence Test or abandon its current action for the distraction. Easy (+20%) while being attacked.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "vomit",
       "name": "Vomit",
-      "text": "A Troll can vomit on a melee opponent as a full action, spraying corrosive and ill-smelling digestive juices whose foulness defies description. The vomit attack hits automatically for Damage 5 and ignores all Armour Points. It may be dodged but not parried (for obvious reasons).",
+      "text": "Full action: one melee opponent. Hits automatically, Damage 5, ignores all AP. Can be dodged, not parried.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -682,35 +682,35 @@
     {
       "slug": "natural-dispel",
       "name": "Natural Dispel",
-      "text": "A Unicorn is surrounded by a supernatural aura that protects both the Unicorn and any rider from magic. A Unicorn is allowed a Will Power Test when targeted by any spell (not just those that allow Will Power Tests to resist). If the test is successful, the spell is dispelled immediately and in total. A Unicorn can voluntarily forgo this protection if it wants to benefit from a friendly spell.",
+      "text": "Will Power Test against any spell targeting it or its rider; success dispels the spell completely. May waive this for friendly spells.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "enhanced-senses",
       "name": "Enhanced Senses",
-      "text": "Vampire Bats can \"see\" in complete darkness, up to a range of 30 yards, using a form of echolocation very similar to that possessed by more ordinary bats. Note that using this echolocation is not silent; a character within range of it may make a Perception Test to hear the high-pitched squeaks emitted by the echolocating Vampire Bat.",
+      "text": "Sees in total darkness up to 30 yards by echolocation. Anyone in range may hear it with a Perception Test.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "blademaster",
       "name": "Blademaster",
-      "text": "A Blood Dragon Vampire has spent decades, if not centuries, mastering different styles of hand-to-hand combat. At the start of his turn each round, a Blood Dragon Vampire can reduce the Attacks Characteristic of one of his melee opponents by 1 as a free action. This lasts for 1 round.",
+      "text": "Start of turn, free action: one melee opponent loses 1 Attack for 1 round.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "blood-drain",
       "name": "Blood Drain",
-      "text": "A Vampire that is grappling an opponent can drain blood with his fangs. If the Vampire inflicts at least 1 Wound on an enemy while grappling, the victim loses 1d10% from his Strength Characteristic as well. If the victim survives the encounter, 1% of the lost Strength is regained each hour.",
+      "text": "While grappling, if it inflicts at least 1 Wound the victim also loses 1d10% Strength. A survivor regains 1% Strength per hour.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "natural-necromancer",
       "name": "Natural Necromancer",
-      "text": "A Vampire can control Undead the same way necromancers do (see *WFRP*, page 161). If the Vampire actually practices Necromancy, he does not suffer the Side Effects that are typically associated with that Black Art.",
+      "text": "Controls Undead like a Necromancer. Suffers no Side Effects when casting Necromancy.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -724,21 +724,21 @@
     {
       "slug": "vampire-s-curse",
       "name": "Vampire's Curse",
-      "text": "Vampirism grants many benefits but it also has severe drawbacks. A Vampire cannot cross running water except over a bridge. A Vampire shows no reflection in a mirror. A Vampire must drink several pints of blood every day or lose 10% from all Characteristics in the Main Profile (losses are regained as soon as feeding takes place). A Vampire in direct sunlight halves all Characteristics (rounded down) and suffers 1 Wound (regardless of Toughness Bonus or Armour Points) per minute of exposure.",
+      "text": "Cannot cross running water except by bridge. No reflection. Must drink several pints of blood a day or lose 10% from every Main Profile characteristic until fed. In direct sunlight: all characteristics halved (round down) and 1 Wound per minute ignoring TB and AP.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "transfixing-gaze",
       "name": "Transfixing Gaze",
-      "text": "A von Carstein Vampire can immobilize opponents with nothing more than his gaze. He can use this ability against a single victim within 6 yards (3 squares); this is a half action. The target can resist with a successful Will Power Test. Otherwise, the victim is transfixed and is considered helpless for 1 round. The Vampire can maintain the effect each round with another half action. The victim is not allowed further Will Power Tests if the Vampire chooses to maintain his transfixing gaze.",
+      "text": "Half action: one target within 6 yards (3 squares) must pass a Will Power Test or be helpless for 1 round. Maintain each round with a half action; no further tests allowed.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "domination",
       "name": "Domination",
-      "text": "A Lahmian Vampire can use her seductive powers to put the weak willed under her spell. She may attempt to control a Humanoid within 6 yards (3 squares) as a full action. This is an opposed test that pits the Vampire's Fellowship versus her target's Will Power. If the Vampire wins, she gains complete control over her target and can compel him to do as she wishes. The target may attempt to break free of this control after 1d10 rounds by another opposed test. The Vampire can free a subject from domination at any time as a free action.",
+      "text": "Full action: one Humanoid within 6 yards (3 squares). Opposed Fellowship vs target's Will Power; if the Vampire wins, she controls the target fully. Target may retry the opposed test after 1d10 rounds. Release as a free action.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -752,14 +752,14 @@
     {
       "slug": "bat-form",
       "name": "Bat Form",
-      "text": "A Strigoi Vampire can transform into a Vampire Bat as a half action. His stats become those of a Vampire Bat (see page 113), though he retains his own Intelligence and Wounds. The Vampire can remain in bat form as long as he likes and change back as a half action.",
+      "text": "Half action to become a Vampire Bat (keeps own Int and Wounds) or change back. No time limit.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "wight-blade",
       "name": "Wight Blade",
-      "text": "Wights wield ancient and deadly weapons infused the power of undeath. In the hands of a Wight, such a blade counts as a magical weapon and inflicts SB+2 Damage. Furthermore, when a Wight causes a Critical Hit, it makes two rolls on Table 6-3: Critical Hits and inflicts the deadlier result. In the hands of anyone else, a Wight Blade counts as a hand weapon.",
+      "text": "In a Wight's hands: magical, Damage SB+2; on a Critical Hit roll twice on Table 6-3: Critical Hits and use the deadlier result. Anyone else: hand weapon.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -780,14 +780,14 @@
     {
       "slug": "chilling-attack",
       "name": "Chilling Attack",
-      "text": "A Wraith can injure mortal enemies with its scythe or even its touch. These chilling attacks suck the life out of their targets and armour offers no protection against them. Chilling attacks can be dodged but not parried.",
+      "text": "Scythe and touch attacks ignore armour. Can be dodged, not parried.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
     {
       "slug": "tail-attack",
       "name": "Tail Attack",
-      "text": "At the end of any round in which the Wyvern made a swift attack, after all other attacks (including the Wyvern's opponents' attacks) have been resolved, the Wyvern may make a tail attack as a free action. This is resolved exactly like any other natural attack of the Wyvern's, except that it is also poisoned. If the attack inflicts at least 1 Wound, the target loses 3 additional Wounds unless a successful Challenging (-10%) Toughness Test is made.",
+      "text": "End of any round it made a Swift Attack, after all other attacks: one free poisoned natural attack. If it inflicts at least 1 Wound, the target loses 3 more unless they pass a Challenging (\u201310%) Toughness Test.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
@@ -829,7 +829,7 @@
     {
       "slug": "instability-daemonic-mounts",
       "name": "Instability",
-      "text": "A Daemonic Mount doesn't have to worry about instability as long as its owner still lives. Should the mount's rider be killed, however, the following rule takes effect. On any round in which a Daemonic Mount is injured in melee combat but fails to inflict any Wounds in return, it must succeed at a Will Power Test or be banished back to the Realm of Chaos from which it came.",
+      "text": "Only while its rider is dead: any round it is injured in melee and inflicts no Wounds, it must pass a Will Power Test or be banished.",
       "sourceBook": "OWB",
       "testBonuses": []
     },
