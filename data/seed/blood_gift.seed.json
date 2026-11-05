@@ -46,7 +46,7 @@
     {
       "slug": "carrier",
       "name": "Carrier",
-      "text": "Whenever you drain blood from a victim, the target must also succeed on a Toughness Test or contract Scurvy Madness. Other diseases may be substituted at the GM's option.",
+      "text": "Whenever you use Blood Drain, the target must also succeed on a Toughness Test or contract Scurvy Madness. Other diseases may be substituted at the GM's option.",
       "sourceBook": "NDM"
     },
     {
@@ -238,7 +238,7 @@
     {
       "slug": "terrible-blows",
       "name": "Terrible Blows",
-      "text": "Whenever you make a melee attack using the Standard Attack or Charge actions, roll one extra damage die and take the higher result. If the weapon has the Impact Quality, roll three dice and choose the highest.",
+      "text": "Whenever you make a melee attack using the Standard Attack or Charge actions, roll one extra damage die and take the higher result. If the weapon has the Impact Quality, roll three dice and choose the highest. If you also have Furious Charge, both benefits apply.",
       "sourceBook": "NDM"
     },
     {
