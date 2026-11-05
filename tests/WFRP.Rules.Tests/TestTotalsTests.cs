@@ -131,6 +131,6 @@ public class TestTotalsTests
             [new HeldSkill("speak-language", "Reikspiel", 0)],
             new BonusSource("mimic-ish", [Skill("speak-language", 10, "accents")]));
 
-        Assert.Equal([new TestLine("Speak Language: Reikspiel", "Int", false, 10, 40, "accents")], result.Lines["mimic-ish"]);
+        Assert.Equal([new TestLine("Speak Language (Reikspiel)", "Int", false, 10, 40, "accents")], result.Lines["mimic-ish"]);
     }
 }
