@@ -46,7 +46,7 @@
     {
       "slug": "carrier",
       "name": "Carrier",
-      "text": "Whenever you use Blood Drain, the target must also succeed on a Toughness Test or contract Scurvy Madness. Other diseases may be substituted at the GM's option.",
+      "text": "Whenever you drain blood from a victim, the target must also succeed on a Toughness Test or contract Scurvy Madness. Other diseases may be substituted at the GM's option.",
       "sourceBook": "NDM"
     },
     {
@@ -94,7 +94,7 @@
     {
       "slug": "familiar-form",
       "name": "Familiar Form",
-      "text": "As a half action, transform into any small animal of your choice. Same retention/absorption rules as Bat Form.\nFamiliar: WS 20%, BS 0%, S 10%, T 10%, Ag 38%, Int your own, WP your own, Fel your own; A 1, W your own, SB 1, TB 1, M 6, Mag your own, IP your own, FP 0. Skills: Concealment, Perception +20%, Scale Sheer Surface, Silent Move, Swim. Talents: Alley Cat, Flee!. Traits: Keen Senses. Armour: None. Weapons: Teeth.",
+      "text": "As a half action, transform into any small animal of your choice. You gain the characteristics, skills, talents, and traits of the new form, but retain your own Intelligence, Will Power, Wounds, Magic, and Insanity Points, as well as all your own skills, talents, and traits. All weapons, armour, and trappings are absorbed into the new form and reappear on reverting. You can remain transformed as long as you wish; changing back is another half action. Usable as often as you wish.\nFamiliar: WS 20%, BS 0%, S 10%, T 10%, Ag 38%, Int your own, WP your own, Fel your own; A 1, W your own, SB 1, TB 1, M 6, Mag your own, IP your own, FP 0. Skills: Concealment, Perception +20%, Scale Sheer Surface, Silent Move, Swim. Talents: Alley Cat, Flee!. Traits: Keen Senses. Armour: None. Weapons: Teeth.",
       "sourceBook": "NDM"
     },
     {
@@ -226,7 +226,7 @@
     {
       "slug": "summon-wolves",
       "name": "Summon Wolves",
-      "text": "Once per day, as a full action, summon wolves or dire wolves. Roll 1d10 on Table 7-5: Summoned Creatures (Dire Wolves / Wolves). 1\u20133: 4 / 5, arriving in 2 rounds; 4\u20136: 5 / 6 in 3 rounds; 7\u20139: 6 / 7 in 4 rounds; 10: 7 / 8 in 5 rounds. Same reality and duration caveats as Summon Vermin.",
+      "text": "Once per day, as a full action, summon wolves or dire wolves. Roll 1d10 on Table 7-5: Summoned Creatures (Dire Wolves / Wolves). 1\u20133: 4 / 5, arriving in 2 rounds; 4\u20136: 5 / 6 in 3 rounds; 7\u20139: 6 / 7 in 4 rounds; 10: 7 / 8 in 5 rounds. They act on your Initiative and obey all your commands. These creatures are real, not summoned from the Aethyr, and must occur naturally in the environment. They disperse after a number of hours equal to your Magic Characteristic (minimum 1 hour).",
       "sourceBook": "NDM"
     },
     {
@@ -238,7 +238,7 @@
     {
       "slug": "terrible-blows",
       "name": "Terrible Blows",
-      "text": "Whenever you make a melee attack using the Standard Attack or Charge actions, roll one extra damage die and take the higher result. If the weapon has the Impact Quality, roll three dice and choose the highest. If you also have Furious Charge, both benefits apply.",
+      "text": "Whenever you make a melee attack using the Standard Attack or Charge actions, roll one extra damage die and take the higher result. If the weapon has the Impact Quality, roll three dice and choose the highest.",
       "sourceBook": "NDM"
     },
     {
@@ -292,7 +292,7 @@
     {
       "slug": "wolf-form",
       "name": "Wolf Form",
-      "text": "As a half action, transform into a Doom Wolf. Same retention/absorption rules as Bat Form.",
+      "text": "As a half action, transform into a Doom Wolf. You gain the characteristics, skills, talents, and traits of the new form, but retain your own Intelligence, Will Power, Wounds, Magic, and Insanity Points, as well as all your own skills, talents, and traits. All weapons, armour, and trappings are absorbed into the new form and reappear on reverting. You can remain transformed as long as you wish; changing back is another half action. Usable as often as you wish.",
       "sourceBook": "NDM"
     }
   ]
