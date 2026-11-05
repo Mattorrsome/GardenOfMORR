@@ -178,7 +178,7 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Detail_ConditionalSpecialRule_CarriesACharacteristicLine()
     {
-        var statBlock = await GetDetailAsync("goblin-and-night-goblin");
+        var statBlock = await GetDetailAsync("night-goblin");
 
         var rule = statBlock.GetProperty("specialRules").EnumerateArray().Single(r => r.GetProperty("slug").GetString() == "night-goblins");
         var line = rule.GetProperty("lines")[0];
@@ -187,6 +187,32 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(5, line.GetProperty("bonus").GetInt32());
         Assert.Equal(30, line.GetProperty("total").GetInt32());
         Assert.Equal("vs Dwarfs", line.GetProperty("condition").GetString());
+    }
+
+    [Theory]
+    [InlineData("ungor", "Ungor", "Routine", "chaos-mutations-ungors-and-brays,silent-as-the-beasts-of-the-woods")]
+    [InlineData("bray", "Bray", "Routine", "chaos-mutations-ungors-and-brays,silent-as-the-beasts-of-the-woods")]
+    [InlineData("goblin", "Goblin", "Easy", "animosity-goblins-and-night-goblins,elveses-is-scary")]
+    [InlineData("night-goblin", "Night Goblin", "Easy", "animosity-goblins-and-night-goblins,elveses-is-scary,night-goblins")]
+    [InlineData("night-goblin-fanatic", "Night Goblin Fanatic", "Routine",
+        "animosity-goblins-and-night-goblins,elveses-is-scary,night-goblins,night-goblin-fanatics")]
+    public async Task Detail_SplitEntry_CarriesOnlyItsOwnRules(string slug, string name, string margin, string rules)
+    {
+        var statBlock = await GetDetailAsync(slug);
+
+        Assert.Equal(name, statBlock.GetProperty("name").GetString());
+        Assert.Equal(margin, statBlock.GetProperty("slaughterMarginPrinted").GetString());
+        Assert.Equal(rules.Split(',').Order(), statBlock.GetProperty("specialRules").EnumerateArray().Select(r => r.GetProperty("slug").GetString()).Order());
+    }
+
+    [Theory]
+    [InlineData("ungor-and-bray")]
+    [InlineData("goblin-and-night-goblin")]
+    public async Task Detail_CombinedEntryIsGone(string slug)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var response = await factory.CreateClient().GetAsync($"/api/statblocks/{slug}");
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
     }
 
     private async Task<JsonElement> GetDetailAsync(string slug)

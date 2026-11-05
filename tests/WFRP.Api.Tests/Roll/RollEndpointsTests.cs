@@ -307,7 +307,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var hit = (await PostOk(client, "/api/roll/attack?books=WFRPCore", new
         {
             attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "longbow",
-            targetRef = new { kind = "statBlock", slug = "goblin-and-night-goblin" },
+            targetRef = new { kind = "statBlock", slug = "goblin" },
         })).GetProperty("hitResult");
 
         Assert.Equal("Body", hit.GetProperty("location").GetString());
@@ -367,7 +367,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var hit = (await PostOk(client, "/api/roll/attack", new
         {
             attackerRef = new { kind = "statBlock", slug = "small-prey-animal" },
-            targetRef = new { kind = "statBlock", slug = "goblin-and-night-goblin" },
+            targetRef = new { kind = "statBlock", slug = "goblin" },
         })).GetProperty("hitResult");
         Assert.True(hit.GetProperty("unarmed").GetBoolean());
 
@@ -574,7 +574,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var client = await SignInAsync("terror-sb");
         Dice(99);
 
-        var body = await PostOk(client, "/api/roll/fear", new { targetRef = new { kind = "statBlock", slug = "goblin-and-night-goblin" }, kind = "terror" });
+        var body = await PostOk(client, "/api/roll/fear", new { targetRef = new { kind = "statBlock", slug = "goblin" }, kind = "terror" });
 
         Assert.Equal(30, body.GetProperty("target").GetInt32());
         Assert.True(body.GetProperty("terrified").GetBoolean());

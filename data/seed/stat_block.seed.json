@@ -615,10 +615,138 @@
       "sourceBook": "OWB"
     },
     {
-      "slug": "ungor-and-bray",
-      "name": "Ungor and Bray",
+      "slug": "ungor",
+      "name": "Ungor",
       "kind": "Creature",
-      "description": "Beastmen with small horns are known as Ungors, whereas those with no horns are referred to as Brays. Ungors and Brays are subservient to their larger, stronger Gor and Bestigor cousins.",
+      "description": "Beastmen with small horns are known as Ungors. Ungors are subservient to their larger, stronger Gor and Bestigor cousins.",
+      "faction": "Beastmen, Chaos",
+      "race": null,
+      "careerSlug": null,
+      "slaughterMarginPrinted": "Routine",
+      "slaughterMarginComputed": null,
+      "hitLocationTableCode": "OWB:AP-1",
+      "characteristics": {
+        "WS": 30,
+        "BS": 21,
+        "S": 31,
+        "T": 35,
+        "Ag": 30,
+        "Int": 24,
+        "WP": 24,
+        "Fel": 20,
+        "A": 1,
+        "W": 10,
+        "SB": 3,
+        "TB": 3,
+        "M": 5,
+        "Mag": 0,
+        "IP": 0,
+        "FP": 0
+      },
+      "skills": [
+        [
+          {
+            "skillSlug": "concealment",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "follow-trail",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "outdoor-survival",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "shadowing",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "silent-move",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Dark Tongue",
+            "mastery": 0
+          }
+        ]
+      ],
+      "talents": [
+        [
+          {
+            "talentSlug": "keen-senses",
+            "parameter": null
+          }
+        ],
+        [
+          {
+            "talentSlug": "rover",
+            "parameter": null
+          }
+        ]
+      ],
+      "weapons": [
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          },
+          {
+            "weaponSlug": "shield",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "spear-melee",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ]
+      ],
+      "armour": [],
+      "trappings": [],
+      "specialRules": [
+        "chaos-mutations-ungors-and-brays",
+        "silent-as-the-beasts-of-the-woods"
+      ],
+      "lores": [],
+      "spells": [],
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "bray",
+      "name": "Bray",
+      "kind": "Creature",
+      "description": "Beastmen with no horns are known as Brays. Brays are subservient to their larger, stronger Gor and Bestigor cousins.",
       "faction": "Beastmen, Chaos",
       "race": null,
       "careerSlug": null,
@@ -3650,14 +3778,315 @@
       "sourceBook": "OWB"
     },
     {
-      "slug": "goblin-and-night-goblin",
-      "name": "Goblin and Night Goblin",
+      "slug": "goblin",
+      "name": "Goblin",
       "kind": "Creature",
-      "description": "Goblins are short, green-skinned humanoids that rarely exceed four feet in height. They are vicious, quarrelsome, and disorganized. Goblin tribes live deep in the forests of the Empire, often under the heel of their powerful Orc kin. When not controlled by strong leaders, goblins inevitably begin to squabble amongst themselves. This, and their penchant for running when battles turn against them, makes most Goblin threats ephemeral but their cruelty and wickedness ensures that Goblins remain the bogeymen of the peasantry.\n\nNight Goblins are similar to their cousins, but live deep underground in the World's Edge Mountains. They often lair near Squig caves, since they use Squigs in battle and also for food.",
+      "description": "Goblins are short, green-skinned humanoids that rarely exceed four feet in height. They are vicious, quarrelsome, and disorganized. Goblin tribes live deep in the forests of the Empire, often under the heel of their powerful Orc kin. When not controlled by strong leaders, goblins inevitably begin to squabble amongst themselves. This, and their penchant for running when battles turn against them, makes most Goblin threats ephemeral but their cruelty and wickedness ensures that Goblins remain the bogeymen of the peasantry.",
       "faction": "Greenskins",
       "race": null,
       "careerSlug": null,
-      "slaughterMarginPrinted": "Easy (Routine for Night Goblin Fanatics)",
+      "slaughterMarginPrinted": "Easy",
+      "slaughterMarginComputed": null,
+      "hitLocationTableCode": "OWB:AP-1",
+      "characteristics": {
+        "WS": 25,
+        "BS": 30,
+        "S": 30,
+        "T": 30,
+        "Ag": 25,
+        "Int": 25,
+        "WP": 30,
+        "Fel": 20,
+        "A": 1,
+        "W": 8,
+        "SB": 3,
+        "TB": 3,
+        "M": 4,
+        "Mag": 0,
+        "IP": 0,
+        "FP": 0
+      },
+      "skills": [
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Greenskins",
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "concealment",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "outdoor-survival",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null,
+            "mastery": 0
+          },
+          {
+            "skillSlug": "swim",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "silent-move",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "scale-sheer-surface",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Goblin Tongue",
+            "mastery": 0
+          }
+        ]
+      ],
+      "talents": [
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
+      ],
+      "weapons": [
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shortbow",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          },
+          {
+            "weaponSlug": "spear-melee",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ]
+      ],
+      "armour": [
+        {
+          "armourText": "Light Armour (Leather Jerkin)",
+          "apHead": 0,
+          "apArms": 0,
+          "apBody": 1,
+          "apLegs": 0
+        }
+      ],
+      "trappings": [],
+      "specialRules": [
+        "animosity-goblins-and-night-goblins",
+        "elveses-is-scary"
+      ],
+      "lores": [],
+      "spells": [],
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "night-goblin",
+      "name": "Night Goblin",
+      "kind": "Creature",
+      "description": "Night Goblins are similar to their Goblin cousins, but live deep underground in the World's Edge Mountains. They often lair near Squig caves, since they use Squigs in battle and also for food.",
+      "faction": "Greenskins",
+      "race": null,
+      "careerSlug": null,
+      "slaughterMarginPrinted": "Easy",
+      "slaughterMarginComputed": null,
+      "hitLocationTableCode": "OWB:AP-1",
+      "characteristics": {
+        "WS": 25,
+        "BS": 30,
+        "S": 30,
+        "T": 30,
+        "Ag": 25,
+        "Int": 25,
+        "WP": 30,
+        "Fel": 20,
+        "A": 1,
+        "W": 8,
+        "SB": 3,
+        "TB": 3,
+        "M": 4,
+        "Mag": 0,
+        "IP": 0,
+        "FP": 0
+      },
+      "skills": [
+        [
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Greenskins",
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "concealment",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "outdoor-survival",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "perception",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "ride",
+            "specialisation": null,
+            "mastery": 0
+          },
+          {
+            "skillSlug": "swim",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "silent-move",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "scale-sheer-surface",
+            "specialisation": null,
+            "mastery": 0
+          }
+        ],
+        [
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Goblin Tongue",
+            "mastery": 0
+          }
+        ]
+      ],
+      "talents": [
+        [
+          {
+            "talentSlug": "night-vision",
+            "parameter": null
+          }
+        ]
+      ],
+      "weapons": [
+        [
+          {
+            "weaponSlug": "hand-weapon",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shortbow",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          },
+          {
+            "weaponSlug": "spear-melee",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ],
+        [
+          {
+            "weaponSlug": "shield",
+            "quantity": null,
+            "note": null,
+            "damageFormula": null
+          }
+        ]
+      ],
+      "armour": [
+        {
+          "armourText": "Light Armour (Leather Jerkin)",
+          "apHead": 0,
+          "apArms": 0,
+          "apBody": 1,
+          "apLegs": 0
+        }
+      ],
+      "trappings": [],
+      "specialRules": [
+        "animosity-goblins-and-night-goblins",
+        "elveses-is-scary",
+        "night-goblins"
+      ],
+      "lores": [],
+      "spells": [],
+      "sourceBook": "OWB"
+    },
+    {
+      "slug": "night-goblin-fanatic",
+      "name": "Night Goblin Fanatic",
+      "kind": "Creature",
+      "description": "Night Goblins are similar to their Goblin cousins, but live deep underground in the World's Edge Mountains. They often lair near Squig caves, since they use Squigs in battle and also for food.",
+      "faction": "Greenskins",
+      "race": null,
+      "careerSlug": null,
+      "slaughterMarginPrinted": "Routine",
       "slaughterMarginComputed": null,
       "hitLocationTableCode": "OWB:AP-1",
       "characteristics": {

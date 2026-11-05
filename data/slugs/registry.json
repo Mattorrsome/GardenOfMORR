@@ -7096,7 +7096,53 @@
       "name": "Pincer Hand",
       "book": "OWB",
       "issued": "2026-11-02"
+    },
+    {
+      "slug": "ungor",
+      "family": "stat_block",
+      "name": "Ungor",
+      "book": "OWB",
+      "issued": "2026-11-05"
+    },
+    {
+      "slug": "bray",
+      "family": "stat_block",
+      "name": "Bray",
+      "book": "OWB",
+      "issued": "2026-11-05"
+    },
+    {
+      "slug": "goblin",
+      "family": "stat_block",
+      "name": "Goblin",
+      "book": "OWB",
+      "issued": "2026-11-05"
+    },
+    {
+      "slug": "night-goblin",
+      "family": "stat_block",
+      "name": "Night Goblin",
+      "book": "OWB",
+      "issued": "2026-11-05"
+    },
+    {
+      "slug": "night-goblin-fanatic",
+      "family": "stat_block",
+      "name": "Night Goblin Fanatic",
+      "book": "OWB",
+      "issued": "2026-11-05"
     }
   ],
-  "tombstones": []
+  "tombstones": [
+    {
+      "slug": "ungor-and-bray",
+      "family": "stat_block",
+      "retired": "2026-11-05"
+    },
+    {
+      "slug": "goblin-and-night-goblin",
+      "family": "stat_block",
+      "retired": "2026-11-05"
+    }
+  ]
 }
