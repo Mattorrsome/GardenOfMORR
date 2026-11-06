@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -64,6 +64,27 @@ describe('SiteHeader', () => {
     await user.click(screen.getByRole('link', { name: 'Careers' }));
 
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each([
+    ['/bestiary/goblin', 'Bestiary', '/bestiary'],
+    ['/npcs/abc123', 'NPC', '/npcs/new'],
+    ['/characters/new', 'Character', '/characters/new'],
+    ['/careers/soldier', 'Careers', '/careers'],
+  ])('on %s the breadcrumb names the menu section %s, linking to its root', (route, label, href) => {
+    stubMe(null);
+    renderWithProviders(<SiteHeader />, { route, path: '*' });
+
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'The Garden of Morr' })).toHaveAttribute('href', '/');
+    expect(within(crumbs).getByRole('link', { name: label })).toHaveAttribute('href', href);
+  });
+
+  it('on the home page the breadcrumb is just the site name', () => {
+    stubMe(null);
+    renderWithProviders(<SiteHeader />, { route: '/', path: '*' });
+
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link')).toHaveLength(1);
   });
 
   it('has zero axe violations with the menu open', async () => {

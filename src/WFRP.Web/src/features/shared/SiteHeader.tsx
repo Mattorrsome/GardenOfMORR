@@ -1,17 +1,20 @@
 import { useState, type FocusEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { apiGet, apiPost } from '../../lib/api-client';
 
+/** `section` is the breadcrumb name for every route under the link's first path segment. */
 export const NAV_LINKS = [
-  { to: '/npcs/new', label: 'New NPC', blurb: 'Roll or build a non-player character.' },
-  { to: '/characters/new', label: 'New Character', blurb: 'Build a player character step by step.' },
-  { to: '/bestiary', label: 'Bestiary', blurb: 'Creature and NPC stat blocks.' },
-  { to: '/careers', label: 'Careers', blurb: 'Careers, their schemes and exits.' },
-  { to: '/encounters', label: 'Encounters', blurb: 'Run a fight round by round.' },
-  { to: '/settings', label: 'Settings', blurb: 'Choose which books are in play.' },
+  { to: '/npcs/new', label: 'New NPC', section: 'NPC', blurb: 'Roll or build a non-player character.' },
+  { to: '/characters/new', label: 'New Character', section: 'Character', blurb: 'Build a player character step by step.' },
+  { to: '/bestiary', label: 'Bestiary', section: 'Bestiary', blurb: 'Creature and NPC stat blocks.' },
+  { to: '/careers', label: 'Careers', section: 'Careers', blurb: 'Careers, their schemes and exits.' },
+  { to: '/encounters', label: 'Encounters', section: 'Encounters', blurb: 'Run a fight round by round.' },
+  { to: '/settings', label: 'Settings', section: 'Settings', blurb: 'Choose which books are in play.' },
 ];
+
+const firstSegment = (path: string) => path.split('/')[1];
 
 const meSchema = z.object({ id: z.string(), displayName: z.string().nullable() });
 export const ME_QUERY_KEY = ['auth', 'me'];
@@ -23,6 +26,8 @@ const menuLink = 'flex min-h-11 items-center px-4 text-ink no-underline hover:bg
  * simply means signed out. The menu closes on Escape, on a followed link, and when focus leaves it. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const section = NAV_LINKS.find((link) => firstSegment(link.to) === firstSegment(pathname));
   const queryClient = useQueryClient();
   const me = useQuery({
     queryKey: ME_QUERY_KEY,
@@ -93,9 +98,20 @@ export function SiteHeader() {
           ) : null}
         </div>
 
-        <Link to="/" onClick={close} className="font-display text-[length:var(--fs-h3)] uppercase tracking-[0.08em] text-band-ink no-underline">
-          The Garden of Morr
-        </Link>
+        {/* Never deeper than the menu: a bestiary entry still reads "The Garden of Morr → Bestiary". */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 font-display text-[length:var(--fs-h3)] uppercase tracking-[0.08em]">
+          <Link to="/" onClick={close} className="text-band-ink no-underline">
+            The Garden of Morr
+          </Link>
+          {section ? (
+            <>
+              <span aria-hidden="true">→</span>
+              <Link to={section.to} onClick={close} className="text-band-ink no-underline">
+                {section.section}
+              </Link>
+            </>
+          ) : null}
+        </nav>
       </div>
     </header>
   );

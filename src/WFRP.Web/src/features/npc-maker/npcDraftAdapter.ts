@@ -31,7 +31,7 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
 };
 
 /**
- * Entry path "from a bestiary/creature stat block" and "from a Common NPC template" (all three
+ * Entry paths "From a bestiary entry" and "From a NPC template" (both
  * are just a `StatBlock` row, `frontend.md` §2): seeds what a `StatBlockDetail` can honestly
  * supply -- race, characteristics, career -- and leaves the rest for the nine steps to fill in,
  * still overridable exactly like a from-scratch draft. `ponytail:` skills/talents/weapons/armour

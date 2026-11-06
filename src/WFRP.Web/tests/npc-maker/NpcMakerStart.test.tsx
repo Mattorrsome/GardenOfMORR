@@ -93,29 +93,32 @@ function stubFetchRoutes(routes: Record<string, unknown>) {
 }
 
 describe('NpcMakerStart — entry paths', () => {
-  it('shows four entry cards and a vampire toggle before any path is chosen', () => {
+  it('introduces the page and shows the four entry cards before any path is chosen', () => {
     stubFetch();
     renderWithProviders(<NpcMakerStart />);
 
-    expect(screen.getByRole('button', { name: /From scratch/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Common NPC template/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /bestiary stat block/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /creature career/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /As Vampire/ })).toBeInTheDocument();
+    expect(screen.getByText('Create a New Warhammer Fantasy Roleplay Second Edition NPC')).toBeInTheDocument();
+    expect(screen.getByText('How would you like to start?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /As PC from Scratch/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /From a NPC template/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /From a bestiary entry/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /From Scratch as A Vampire/ })).toBeInTheDocument();
+    // A creature career is picked in the builder's career step, not from its own card.
+    expect(screen.queryByRole('button', { name: /creature career/ })).not.toBeInTheDocument();
   });
 
-  it('picking "From scratch" enters the builder inline, on the same screen', async () => {
+  it('picking "As PC from Scratch" enters the builder inline, on the same screen', async () => {
     stubFetch();
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /From scratch/ }));
+    await user.click(screen.getByRole('button', { name: /As PC from Scratch/ }));
 
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument();
     // The entry cards are gone -- one screen reused, not a second route.
-    expect(screen.queryByRole('button', { name: /From scratch/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /As PC from Scratch/ })).not.toBeInTheDocument();
   });
 
   it('"Start over" returns to the entry cards, confirming the path can be changed', async () => {
@@ -123,14 +126,14 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /From scratch/ }));
+    await user.click(screen.getByRole('button', { name: /As PC from Scratch/ }));
     await user.click(screen.getByRole('button', { name: 'Start over' }));
 
-    expect(screen.getByRole('button', { name: /From scratch/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /As PC from Scratch/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
   });
 
-  it('selecting the vampire toggle then "From scratch" rolls a full vampire via /generate and enters the builder', async () => {
+  it('"From Scratch as A Vampire" rolls a full vampire via /generate and enters the builder', async () => {
     stubFetchRoutes({
       '/api/auth/antiforgery-token': { token: 'test-token' },
       '/api/npcs/generate': VAMPIRE_DRAFT,
@@ -139,13 +142,12 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /As Vampire/ }));
-    await user.click(screen.getByRole('button', { name: /From scratch/ }));
+    await user.click(screen.getByRole('button', { name: /From Scratch as A Vampire/ }));
 
     // Entered the builder off the vampire draft `/api/npcs/generate` returned -- no "not built
     // yet" block, no separate confirmation step.
     expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
-    expect(screen.getByText(/From scratch — As Vampire/)).toBeInTheDocument(); // entryLabel
+    expect(screen.getByText(/From Scratch as A Vampire/)).toBeInTheDocument(); // entryLabel
   });
 
   it('a failed vampire generate call surfaces an error and stays on the entry-card screen', async () => {
@@ -156,37 +158,13 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /As Vampire/ }));
-    await user.click(screen.getByRole('button', { name: /From scratch/ }));
+    await user.click(screen.getByRole('button', { name: /From Scratch as A Vampire/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn.t generate a vampire/i);
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
   });
 
-  it('checking the vampire toggle disables and blocks the three non-scratch entry cards', async () => {
-    stubFetch();
-    const user = userEvent.setup();
-    renderWithProviders(<NpcMakerStart />);
-
-    await user.click(screen.getByRole('button', { name: /As Vampire/ }));
-
-    const templateCard = screen.getByRole('button', { name: /Common NPC template/ });
-    const bestiaryCard = screen.getByRole('button', { name: /bestiary stat block/ });
-    const creatureCard = screen.getByRole('button', { name: /creature career/ });
-    expect(templateCard).toBeDisabled();
-    expect(bestiaryCard).toBeDisabled();
-    expect(creatureCard).toBeDisabled();
-    // "From scratch" is the only vampire-capable path -- stays enabled.
-    expect(screen.getByRole('button', { name: /From scratch/ })).not.toBeDisabled();
-
-    // Disabled buttons don't dispatch click handlers -- confirms it's genuinely blocked, not just
-    // styled, and never silently produces a non-vampire NPC.
-    await user.click(templateCard);
-    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /As Vampire/ })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('picking "From a bestiary stat block" then a creature seeds the builder via fromStatBlockDetail', async () => {
+  it('picking "From a bestiary entry" then a creature seeds the builder via fromStatBlockDetail', async () => {
     stubFetchRoutes({
       '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
       '/api/statblocks/giant-rat': GIANT_RAT_DETAIL,
@@ -195,14 +173,14 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /bestiary stat block/ }));
+    await user.click(screen.getByRole('button', { name: /From a bestiary entry/ }));
     await user.click(await screen.findByRole('button', { name: 'Giant Rat' }));
 
     // Entered the builder (same screen, story-17's own rule) with what fromStatBlockDetail maps:
     // race is null for a pure creature, characteristics and the (absent) career step reflect it.
     expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
     expect(screen.getByText('25 0 15 20 30 18 15 0')).toBeInTheDocument(); // Characteristics step
-    expect(screen.getByText(/bestiary stat block.*Giant Rat/)).toBeInTheDocument(); // entryLabel
+    expect(screen.getByText(/bestiary entry.*Giant Rat/)).toBeInTheDocument(); // entryLabel
   });
 
   it('an unknown slug 404 from the picker surfaces the existing /statblocks error, not a blank screen', async () => {
@@ -213,7 +191,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /bestiary stat block/ }));
+    await user.click(screen.getByRole('button', { name: /From a bestiary entry/ }));
     await user.click(await screen.findByRole('button', { name: 'Giant Rat' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/statblock_not_found/i);
