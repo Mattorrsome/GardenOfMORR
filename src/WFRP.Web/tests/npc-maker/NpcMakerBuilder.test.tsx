@@ -142,6 +142,7 @@ const OPTIONS = {
   startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }],
   otherCareers: [{ slug: 'outlaw-chief', name: 'Outlaw Chief' }],
   freeAdvanceKeys: [],
+  creatureCareers: [],
 };
 
 /** Like `stubFetch`, but records each POST body to `/api/npcs/generate` so a test can assert what
@@ -213,6 +214,28 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
 
     await user.selectOptions(select, 'Outlaw Chief');
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ careerSlug: 'outlaw-chief' }));
+  });
+
+  it('a bestiary NPC is offered its creature careers in their own group', async () => {
+    const bodies = stubPickerFetch(EMPTY_NPC_DRAFT, { ...OPTIONS, creatureCareers: [{ slug: 'brute', name: 'Brute' }] });
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(
+      <NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human', statBlockSlug: 'gor' }} />,
+      { route: '/npcs/new', path: '/npcs/new' },
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Starting career' }));
+    const select = await screen.findByRole('combobox', { name: 'Starting career' });
+    const group = within(select).getByRole('group', { name: 'Creature careers' });
+    expect(within(group).getByRole('option', { name: 'Brute' })).toBeInTheDocument();
+    const fetchMock = globalThis.fetch as unknown as { mock: { calls: [string][] } };
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/api/npcs/options') && url.includes('statBlockSlug=gor'))).toBe(true);
+
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
+
+    await user.selectOptions(select, 'Brute');
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ careerSlug: 'brute' }));
   });
 
   it('an overridden career offers Restore roll, which posts the rolled slug', async () => {

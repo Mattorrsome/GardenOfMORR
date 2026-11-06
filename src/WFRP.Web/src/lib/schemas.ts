@@ -339,6 +339,8 @@ export const npcStepOptionsSchema = z.object({
   startingCareers: z.array(npcOptionSchema),
   otherCareers: z.array(npcOptionSchema),
   freeAdvanceKeys: z.array(z.string()),
+  // Vampire careers only for a vampire; empty for a PC-shaped draft.
+  creatureCareers: z.array(npcOptionSchema).default([]),
 });
 export type NpcStepOptions = z.infer<typeof npcStepOptionsSchema>;
 

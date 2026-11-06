@@ -37,6 +37,22 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     lines: t.lines,
   }));
 
+  return {
+    slug: dto.slug,
+    name: dto.name,
+    mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
+    secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
+    skills,
+    talents,
+    ...entryContent(dto),
+  };
+}
+
+/** A stat block's special rules, armour, weapons and spells as renderer rows -- shared with the
+ * NPC Maker preview of a bestiary-seeded draft (its `entry`). */
+export function entryContent(
+  dto: Pick<StatBlockDetail, 'slug' | 'specialRules' | 'armour' | 'weapons' | 'lores' | 'spells'>,
+): Pick<StatBlockData, 'specialRules' | 'armour' | 'armourPoints' | 'weapons' | 'spells'> {
   const specialRules: EnrichedSpecialRule[] = dto.specialRules.map((r) => ({
     slug: r.slug,
     name: r.name,
@@ -83,12 +99,6 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
   );
 
   return {
-    slug: dto.slug,
-    name: dto.name,
-    mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
-    secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
-    skills,
-    talents,
     specialRules,
     armour,
     armourPoints:

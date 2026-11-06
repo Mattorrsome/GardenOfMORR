@@ -133,6 +133,10 @@ describe('fromStatBlockDetail', () => {
     expect(draft.advances).toEqual({});
   });
 
+  it('records the stat block slug, so the server carries the entry\'s own content', () => {
+    expect(fromStatBlockDetail(buildStatBlockDetail()).statBlockSlug).toBe('bandit');
+  });
+
   it('leaves race and career null when the stat block is a pure creature (no race, no career)', () => {
     const draft = fromStatBlockDetail(buildStatBlockDetail({ race: null, career: null }));
 
@@ -231,7 +235,7 @@ describe('a bestiary entry on the draft (character.v3)', () => {
         { text: 'Rope', trapping: { slug: 'rope', name: 'Rope' }, quantity: 2 },
         { text: 'A trophy skull', trapping: null, quantity: null },
       ],
-      specialRules: [],
+      specialRules: [{ slug: 'beastman', name: 'Beastman', text: 'Hates dwarfs.', lines: [] }],
       lores: [],
       spells: [{
         slug: 'magic-dart', name: 'Magic Dart', lore: 'Petty Magic', castingNumber: 4, castingTime: 'Half action',
@@ -265,6 +269,25 @@ describe('a bestiary entry on the draft (character.v3)', () => {
     const doc = toCharacterDocument(gorDraft(), 'Gor', ['OWB']);
 
     expect(doc.equipment.trappings.some((t) => t.trappingSlug.startsWith('text:'))).toBe(false);
+  });
+
+  it('previews the entry weapons, armour, special rules and spells', () => {
+    const block = toStatBlockData(gorDraft(), 'Gor');
+
+    expect(block.weapons.map((w) => w.name)).toEqual(['Horns']);
+    expect(block.armour.map((a) => a.name)).toEqual(['Leather Jerkin']);
+    expect(block.armourPoints).toBe('Head 0, Arms 1, Body 1, Legs 0');
+    expect(block.specialRules).toEqual([{ slug: 'beastman', name: 'Beastman', description: 'Hates dwarfs.', lines: [] }]);
+    expect(block.spells?.map((s) => s.name)).toEqual(['Magic Dart']);
+  });
+
+  it('previews the entry skill once, at its merged mastery, and the entry talents', () => {
+    const block = toStatBlockData(gorDraft(), 'Gor');
+
+    expect(block.skills.filter((s) => s.slug === 'intimidate')).toEqual([
+      expect.objectContaining({ mastery: '+10%', effectiveValue: 51 }),
+    ]);
+    expect(block.talents.map((t) => t.slug)).toContain('menacing');
   });
 
   it('reads statBlockSlug back from a saved document', () => {

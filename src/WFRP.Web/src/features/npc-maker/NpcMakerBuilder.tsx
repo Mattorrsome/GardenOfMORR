@@ -150,6 +150,7 @@ function optionsUrl(draft: NpcDraft): string {
   if (draft.race) params.set('race', draft.race);
   if (draft.vampire?.type) params.set('vampireType', draft.vampire.type);
   if (draft.careerSlug) params.set('careerSlug', draft.careerSlug);
+  if (draft.statBlockSlug) params.set('statBlockSlug', draft.statBlockSlug);
   return `/api/npcs/options?${params}`;
 }
 
@@ -211,7 +212,7 @@ export function NpcMakerBuilder({
 
   // Each step's legal hand-pick values -- immutable rules data per race/bloodline/career.
   const optionsQuery = useQuery({
-    queryKey: ['npc-options', draft.race, draft.vampire?.type, draft.careerSlug],
+    queryKey: ['npc-options', draft.race, draft.vampire?.type, draft.careerSlug, draft.statBlockSlug],
     queryFn: () => apiGet(optionsUrl(draft), npcStepOptionsSchema),
     staleTime: Infinity,
     // Keep the last options while a new race/career's load -- unmounting every picker would drop focus.
@@ -256,7 +257,7 @@ export function NpcMakerBuilder({
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
   const careerName = (slug: string) =>
-    [...(options?.startingCareers ?? []), ...(options?.otherCareers ?? [])].find((c) => c.slug === slug)?.name ?? slug;
+    [...(options?.startingCareers ?? []), ...(options?.otherCareers ?? []), ...(options?.creatureCareers ?? [])].find((c) => c.slug === slug)?.name ?? slug;
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
 
   return (
@@ -486,6 +487,15 @@ export function NpcMakerBuilder({
                         </option>
                       ))}
                     </optgroup>
+                    {options.creatureCareers.length > 0 ? (
+                      <optgroup label="Creature careers">
+                        {options.creatureCareers.map((c) => (
+                          <option key={c.slug} value={c.slug}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
                   </PickSelect>
                 ) : undefined
               }

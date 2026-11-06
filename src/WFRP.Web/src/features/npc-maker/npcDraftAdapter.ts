@@ -1,5 +1,6 @@
 import type { NpcDraft, StatBlockDetail } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
+import { entryContent } from '../bestiary/StatBlockAdapter';
 
 /** The empty draft every "from scratch" entry path starts from -- mirrors the API's own
  * `EmptyDraft()` (`NpcGenerationEndpoints.cs`). */
@@ -35,12 +36,9 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
 
 /**
  * Entry paths "From a bestiary entry" and "From a NPC template" (both
- * are just a `StatBlock` row, `frontend.md` §2): seeds what a `StatBlockDetail` can honestly
- * supply -- race, characteristics, career -- and leaves the rest for the nine steps to fill in,
- * still overridable exactly like a from-scratch draft. `ponytail:` skills/talents/weapons/armour
- * already on the stat block are not copied across (the nine-step generator does not have a "seed
- * skills" concept to reconcile them with); upgrade path: extend `NpcDraftDto` with a seeded-extras
- * bucket if the entry-path acceptance criterion needs a byte-for-byte carry-over.
+ * are just a `StatBlock` row, `frontend.md` §2): seeds race, characteristics and career, and
+ * records `statBlockSlug` -- the server rebuilds the entry's own skills/talents/weapons/armour/
+ * rules/lores/spells (`draft.entry`) from it on every generate call, so they are not copied here.
  */
 export function fromStatBlockDetail(detail: StatBlockDetail): NpcDraft {
   const c = detail.characteristics;
@@ -56,6 +54,7 @@ export function fromStatBlockDetail(detail: StatBlockDetail): NpcDraft {
     // title-casing the slug is the best honest fill; matches the roll/override path, which stores
     // the career row's real `Name`.
     careerName: detail.career ? titleCase(detail.career.slug) : null,
+    statBlockSlug: detail.slug,
   };
 }
 
@@ -131,7 +130,8 @@ function titleCase(slug: string): string {
 export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
   const c = draft.characteristics;
 
-  const racialSkills: EnrichedSkill[] = draft.racialSkills.map((s) => ({
+  const entry = draft.entry;
+  const toSkill = (s: NpcDraft['racialSkills'][number]): EnrichedSkill => ({
     slug: s.skillSlug,
     name: titleCase(s.skillSlug),
     specialisation: s.specialisation ?? undefined,
@@ -140,10 +140,17 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
     bonus: s.bonus,
     effectiveValue: s.effectiveValue ?? undefined,
     description: '',
-  }));
+  });
+  const racialSkills = draft.racialSkills.map(toSkill);
+  const entrySkills = (entry?.skills ?? []).map(toSkill);
 
+  // A pick the entry already holds is already in its mastery (server-side `HeldSkills.Merge`).
   const careerSkills: EnrichedSkill[] = draft.careerChoiceGroups
     .filter((g) => g.kind === 'skill' && g.chosenSlug)
+    .filter((g) => {
+      const spec = (g.options.find((o) => o.slug === g.chosenSlug)?.specialisation ?? '').toLowerCase();
+      return !entry?.skills.some((s) => s.skillSlug === g.chosenSlug && (s.specialisation ?? '').toLowerCase() === spec);
+    })
     .map((g) => {
       const option = g.options.find((o) => o.slug === g.chosenSlug);
       return {
@@ -156,7 +163,7 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
       };
     });
 
-  const racialTalents: EnrichedTalent[] = draft.racialTalents.map((t) => ({
+  const racialTalents: EnrichedTalent[] = [...draft.racialTalents, ...(entry?.talents ?? [])].map((t) => ({
     slug: t.talentSlug,
     name: titleCase(t.talentSlug),
     description: '',
@@ -184,11 +191,9 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
     name,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
-    skills: [...racialSkills, ...careerSkills],
-    talents: [...racialTalents, ...randomTalents, ...chosenTalents],
-    specialRules: [],
-    armour: [],
-    weapons: [],
+    skills: [...racialSkills, ...entrySkills, ...careerSkills],
+    talents: [...racialTalents, ...randomTalents, ...chosenTalents.filter((t) => !entry?.talents.some((e) => e.talentSlug === t.slug))],
+    ...(entry ? entryContent({ slug: draft.statBlockSlug ?? 'draft', ...entry }) : { specialRules: [], armour: [], weapons: [] }),
   };
 }
 
