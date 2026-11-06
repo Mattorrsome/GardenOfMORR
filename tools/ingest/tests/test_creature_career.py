@@ -260,6 +260,7 @@ def test_build_merges_vampire_rules_data_over_the_stale_creature_careers_copy():
     ]
     assert "You must be a Vampire to enter this career." in thrall["description"]
     assert "Vampire thralls are Vampires" in thrall["description"]
+    assert thrall["vampireOnly"] is True
 
 
 class _FakeRegistry:
@@ -288,6 +289,7 @@ def test_the_real_corpus_yields_nine_creature_careers_across_three_books():
     assert sorted(by_book["WFRPCore"]) == ["Brute", "Chief", "Sneak"]
     assert sorted(by_book["OWB"]) == ["Apprentice Shaman", "Shaman", "Shaman Lord"]
     assert sorted(by_book["NDM"]) == ["Thrall", "Vampire Count", "Vampire Lord"]
+    assert sorted(r["name"] for r in rows if r["vampireOnly"]) == ["Thrall", "Vampire Count", "Vampire Lord"]
 
 
 def test_the_real_thrall_vampire_count_lord_chain_is_wired_by_exits():

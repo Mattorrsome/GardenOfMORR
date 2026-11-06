@@ -99,6 +99,8 @@ public class CreatureCareer : IBookScoped
     public string Slug { get; set; } = "";
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>Only a vampire may enter it (Thrall, Vampire Count, Vampire Lord).</summary>
+    public bool VampireOnly { get; set; }
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
 

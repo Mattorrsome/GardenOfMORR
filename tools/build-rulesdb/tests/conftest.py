@@ -187,7 +187,7 @@ def synthetic_corpus() -> dict[str, dict]:
             "family": "creature_career",
             "rows": [
                 {
-                    "slug": "bandit-chief", "name": "Bandit Chief", "description": "Leads bandits.",
+                    "slug": "bandit-chief", "name": "Bandit Chief", "description": "Leads bandits.", "vampireOnly": False,
                     "advances": [{"stat": "WS", "value": 5}],
                     "skillOptions": [[{"skillSlug": "gossip", "specialisation": None}]],
                     "talentOptions": [], "trappingOptions": [],
@@ -195,7 +195,7 @@ def synthetic_corpus() -> dict[str, dict]:
                     "sourceBook": "WFRPCore",
                 },
                 {
-                    "slug": "bandit-lord", "name": "Bandit Lord", "description": "Leads bandit chiefs.",
+                    "slug": "bandit-lord", "name": "Bandit Lord", "description": "Leads bandit chiefs.", "vampireOnly": True,
                     "advances": [], "skillOptions": [], "talentOptions": [], "trappingOptions": [],
                     "exits": [],
                     "sourceBook": "WFRPCore",

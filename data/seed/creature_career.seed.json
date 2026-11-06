@@ -5,6 +5,7 @@
       "slug": "brute",
       "name": "Brute",
       "description": "Brutes are lethally tough monsters. They have proved themselves in battle and defeated many rivals. Some are born leaders, while others are just dumb muscle. Brutes tend to stand out from the crowd. They are large, often scarred, and heavily armed. Many carry grisly trophies from previous victories.",
+      "vampireOnly": false,
       "advances": [
         {
           "stat": "WS",
@@ -134,6 +135,7 @@
       "slug": "sneak",
       "name": "Sneak",
       "description": "Sneaks are scouts and skirmishers, the eyes and ears of their tribes. They use stealth to reconnoitre and gather information. Sneaks prefer guerrilla tactics, excelling at hit and run attacks. They are sometimes used as assassins and many are skilled poisoners.",
+      "vampireOnly": false,
       "advances": [
         {
           "stat": "WS",
@@ -182,6 +184,7 @@
       "slug": "chief",
       "name": "Chief",
       "description": "Chiefs are powerful monsters and leaders of their kind. They command warbands ranging in size from a dozen to several hundred. While they retain their positions through strength and ruthlessness, the best chiefs are also canny.",
+      "vampireOnly": false,
       "advances": [
         {
           "stat": "WS",
@@ -336,6 +339,7 @@
       "slug": "apprentice-shaman",
       "name": "Apprentice Shaman",
       "description": "The touch of magic is rarely a welcome one amongst the monstrous tribes. Those with magical aptitude are often driven mad by unsettling dreams and their strange behaviour can lead to their deaths at the hands of superstitious tribesman. A few learn to cast minor spells in a manner akin to the hedge wizards of the Empire. The best of these candidates are taken as apprentices by tribal shamans. While this does safeguard them against murder, they become virtual slaves of their shamans and must endure years of pain and humiliation before finishing their apprenticeships. If they survive the experience, they have taken the first step on a path to power among their tribe.",
+      "vampireOnly": false,
       "advances": [
         {
           "stat": "WS",
@@ -485,6 +489,7 @@
       "slug": "shaman",
       "name": "Shaman",
       "description": "Shamans are the key religious figures of the monstrous tribes. It is their job to act as intermediaries between the mortal realm and the spirit realm. They must drive off evil spirits, while placating benevolent ones. They have a special relationship with their tribe's tutelary spirits. Frequently ancestors, these spirits watch over the tribe and protect it, as long as the shamans show proper respect and make frequent sacrifices.",
+      "vampireOnly": false,
       "advances": [
         {
           "stat": "WS",
@@ -652,6 +657,7 @@
       "slug": "shaman-lord",
       "name": "Shaman Lord",
       "description": "The most powerful shamans are the shaman lords. They have mastered spirit magic and kept their tribes strong. Tribal chiefs look to them for advice on nearly everything and they treated with something approaching awe. In some tribes, shaman lords become chiefs themselves. A few become powerful enough that they dominate several tribes and have many lesser shamans in their service. Like all powerful figures in the monstrous tribes, however, shaman lords must keep an eye on ambitious subordinates and make examples of those who dare to challenge them.",
+      "vampireOnly": false,
       "advances": [
         {
           "stat": "WS",
@@ -823,6 +829,7 @@
       "slug": "thrall",
       "name": "Thrall",
       "description": "Vampire thralls are Vampires who have sought out a mentor, usually the Vampire who created him, to learn some measure of self-control and to understand his limitations and powers as a creature of the night. Thralls rarely drift far from their advisors, since these more powerful Vampires protect them from Vampire hunters and other enemies of Undead.\n\nYou must be a Vampire to enter this career.",
+      "vampireOnly": true,
       "advances": [
         {
           "stat": "WS",
@@ -918,6 +925,7 @@
       "slug": "vampire-count",
       "name": "Vampire Count",
       "description": "The Vampire count is nothing like the wild, bestial creature he started out as; instead, he is a patient and meticulous hunter of men. He is also a man with a plan and the means to carry it out, and he fears no rag-tag group of adventurers who think they can stop him.",
+      "vampireOnly": true,
       "advances": [
         {
           "stat": "WS",
@@ -1190,6 +1198,7 @@
       "slug": "vampire-lord",
       "name": "Vampire Lord",
       "description": "Vampire Lords are ancient by Human reckoning and have powers far beyond those of their Thralls.",
+      "vampireOnly": true,
       "advances": [
         {
           "stat": "WS",

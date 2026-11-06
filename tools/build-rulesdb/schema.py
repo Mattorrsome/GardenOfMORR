@@ -252,6 +252,7 @@ CREATE TABLE CreatureCareer (
     Slug TEXT NOT NULL,
     Name TEXT NOT NULL,
     Description TEXT NOT NULL,
+    VampireOnly INTEGER NOT NULL,
     SourceBookId INTEGER NOT NULL REFERENCES SourceBook(Id)
 );
 CREATE UNIQUE INDEX UX_CreatureCareer_Slug ON CreatureCareer(Slug);

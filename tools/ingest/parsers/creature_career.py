@@ -339,6 +339,8 @@ def build(
                 "slug": slug,
                 "name": e["name"],
                 "description": e["description"],
+                # The three NDM vampire careers ("You must be a Vampire to enter this career.").
+                "vampireOnly": e["name"] in vampire_overrides,
                 "advances": e["advances"],
                 "skillOptions": skill_options,
                 "talentOptions": talent_options,

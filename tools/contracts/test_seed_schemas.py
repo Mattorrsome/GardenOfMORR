@@ -349,6 +349,7 @@ VALID_ROWS: dict[str, list[dict]] = {
             "slug": "vampire-thrall",
             "name": "Vampire Thrall",
             "description": "You serve a vampire lord in life and in death.",
+            "vampireOnly": True,
             # Flat +X, no percentage scheme (data-model.md §1.6).
             "advances": [{"stat": "WS", "value": 5}, {"stat": "W", "value": 4}],
             "skillOptions": [[{"skillSlug": "concealment", "specialisation": None}]],
@@ -2050,3 +2051,8 @@ def test_the_invariants_json_schema_cannot_express_are_left_to_ingest():
     for row in (reversed_range, mixed_keys, self_superseding, dangling_ref):
         doc = seed_file("random_table", [row])
         assert validator("random_table").is_valid(doc), why("random_table", doc)
+
+
+def test_a_creature_career_requires_vampire_only():
+    """Thrall, Vampire Count and Vampire Lord are vampire-only; the flag is required, never absent."""
+    assert rejects("creature_career", {k: v for k, v in row_of("creature_career").items() if k != "vampireOnly"})

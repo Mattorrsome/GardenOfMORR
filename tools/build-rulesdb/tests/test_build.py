@@ -543,3 +543,17 @@ def test_weapon_special_rule_loads(tmp_path):
         assert conn.execute("SELECT SpecialRule FROM Weapon WHERE Slug = 'hand-weapon'").fetchone() == ("x",)
     finally:
         conn.close()
+
+
+def test_creature_career_vampire_only_is_loaded(tmp_path):
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        rows = conn.execute("SELECT Slug, VampireOnly FROM CreatureCareer ORDER BY Slug").fetchall()
+        assert rows == [("bandit-chief", 0), ("bandit-lord", 1)]
+    finally:
+        conn.close()

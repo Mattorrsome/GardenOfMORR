@@ -491,8 +491,8 @@ def load_creature_career(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
         if book_id is None:
             continue
         cur = conn.execute(
-            "INSERT INTO CreatureCareer (Slug, Name, Description, SourceBookId) VALUES (?,?,?,?)",
-            (r["slug"], r["name"], r["description"], book_id),
+            "INSERT INTO CreatureCareer (Slug, Name, Description, VampireOnly, SourceBookId) VALUES (?,?,?,?,?)",
+            (r["slug"], r["name"], r["description"], int(r["vampireOnly"]), book_id),
         )
         cc_id = cur.lastrowid
         ids.put("creature_career", r["slug"], cc_id)

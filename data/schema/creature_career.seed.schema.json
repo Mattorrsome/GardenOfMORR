@@ -202,6 +202,7 @@
         "slug",
         "name",
         "description",
+        "vampireOnly",
         "advances",
         "skillOptions",
         "talentOptions",
@@ -224,6 +225,10 @@
           "description": "The career's descriptive text as printed.",
           "type": "string",
           "minLength": 1
+        },
+        "vampireOnly": {
+          "description": "True for a career only a vampire may enter (NDM's Thrall, Vampire Count, Vampire Lord: \"You must be a Vampire to enter this career.\"). The NPC Maker offers it only to a vampire.",
+          "type": "boolean"
         },
         "advances": {
           "description": "The career's advance scheme, flat `+X`. A child collection with its parent key dropped.",
