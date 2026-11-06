@@ -1028,6 +1028,30 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Generate_CreatureCareer_DraftShowsCharacteristicsWithItsAdvances()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-current");
+        var seeded = await StatBlockDraftAsync(client, "gor");
+
+        var draft = await GenerateAsync(client, new { draft = seeded, careerSlug = "brute" });
+
+        var baseValues = draft.GetProperty("characteristics");
+        var current = draft.GetProperty("current");
+        var advances = draft.GetProperty("advances");
+        Assert.Equal(baseValues.GetProperty("ws").GetInt32() + advances.GetProperty("WS").GetInt32(), current.GetProperty("ws").GetInt32());
+        var s = baseValues.GetProperty("s").GetInt32() + advances.GetProperty("S").GetInt32();
+        Assert.Equal(s, current.GetProperty("s").GetInt32());
+        Assert.Equal(s / 10, current.GetProperty("sb").GetInt32());
+        var plain = await GenerateAsync(client, new { draft = seeded });
+        var unadvanced = EntrySkill(plain, "intimidate").GetProperty("effectiveValue").GetInt32();
+        // +S advance, and +10: the Brute's own one-option Intimidate group merges into the entry's skill.
+        Assert.Equal(unadvanced + advances.GetProperty("S").GetInt32() + 10, EntrySkill(draft, "intimidate").GetProperty("effectiveValue").GetInt32());
+        static int Horns(JsonElement d) => d.GetProperty("entry").GetProperty("weapons").EnumerateArray()
+            .First(w => w.GetProperty("slug").GetString() == "horns").GetProperty("damage").GetInt32();
+        Assert.Equal(Horns(plain) + s / 10 - baseValues.GetProperty("s").GetInt32() / 10, Horns(draft));
+    }
+
+    [Fact]
     public async Task Generate_UnknownStatBlockSlug_HasNoEntry()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-entry-unknown");

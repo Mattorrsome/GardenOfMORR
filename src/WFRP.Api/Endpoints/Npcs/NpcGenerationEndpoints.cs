@@ -104,6 +104,10 @@ public sealed record NpcDraftDto(
     /// <summary>What <see cref="StatBlockSlug"/>'s entry carries, rebuilt from the slug on every
     /// response (a client copy is ignored); null with no entry or a slug that no longer exists.</summary>
     public NpcEntryContentDto? Entry { get; init; }
+
+    /// <summary>Enrichment (AD-13): <see cref="Characteristics"/> plus <see cref="Advances"/>, with SB/TB
+    /// from the advanced S/T -- what the preview shows and the test totals use. Rebuilt every call.</summary>
+    public NpcCharacteristicsDto? Current { get; init; }
 }
 
 /// <summary>A bestiary entry's own content on an NPC draft. Skills and talents carry
@@ -852,8 +856,9 @@ public static class NpcGenerationEndpoints
             var entry = draft.StatBlockSlug is null ? null : await StatBlockDetails.LoadIgnoringFilterAsync(db, draft.StatBlockSlug, ct);
             var entrySource = $"statblock:{draft.StatBlockSlug}";
             List<NpcTalentDto> entryTalents = entry is null ? [] : [.. entry.Talents.Select(t => new NpcTalentDto(t.Slug, 1, entrySource))];
+            var current = CurrentCharacteristics(draft.Characteristics, draft.Advances);
             var totals = await DraftTestTotals.ComputeAsync(
-                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups,
+                db, current, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups,
                 entry is null ? [] : [.. entry.Skills.Select(x => new NpcSkillDto(x.Slug, x.Specialisation, x.Mastery, entrySource, x.Characteristic))],
                 entryTalents,
                 entry is null ? [] : [.. entry.SpecialRules.Select(x => x.Slug)],
@@ -861,14 +866,31 @@ public static class NpcGenerationEndpoints
             draft = draft with
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
+                Current = current,
                 Entry = entry is null ? null : new NpcEntryContentDto(
-                    totals.EntrySkills, entryTalents, entry.Weapons, entry.Armour, entry.Trappings,
+                    totals.EntrySkills, entryTalents,
+                    // The entry's weapon damage follows the NPC's own SB (a creature career can raise S).
+                    [.. entry.Weapons.Select(w => current.SB is int sb ? w with { Damage = Damage.EvaluateDamageFormula(w.DamageFormula, sb) } : w)],
+                    entry.Armour, entry.Trappings,
                     [.. entry.SpecialRules.Select(x => x with { Lines = totals.SpecialRuleLines.GetValueOrDefault(x.Slug, x.Lines) })],
                     entry.Lores, entry.Spells),
             };
 
             return TypedResults.Ok(draft);
         }).RequireRateLimiting("generation");
+    }
+
+    private static NpcCharacteristicsDto CurrentCharacteristics(NpcCharacteristicsDto c, IReadOnlyDictionary<string, int> advances)
+    {
+        int? Cur(int? start, string key) =>
+            start is int v ? Characteristics.CurrentCharacteristic(v, advances.GetValueOrDefault(key)) : null;
+        var s = Cur(c.S, "S");
+        var t = Cur(c.T, "T");
+        return new NpcCharacteristicsDto(
+            Cur(c.WS, "WS"), Cur(c.BS, "BS"), s, t, Cur(c.Ag, "Ag"), Cur(c.Int, "Int"), Cur(c.WP, "WP"), Cur(c.Fel, "Fel"),
+            Cur(c.A, "A"), Cur(c.W, "W"),
+            s is int sv ? Characteristics.StrengthBonus(sv) : c.SB, t is int tv ? Characteristics.ToughnessBonus(tv) : c.TB,
+            Cur(c.M, "M"), Cur(c.Mag, "Mag"), Cur(c.IP, "IP"), Cur(c.FP, "FP"));
     }
 
     // ---- Choice groups ---------------------------------------------------------------------

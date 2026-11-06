@@ -441,6 +441,8 @@ export const npcDraftSchema = z.object({
   careerKind: z.enum(['career', 'creature-career']).nullable().default(null),
   statBlockSlug: z.string().nullable().default(null),
   entry: npcEntryContentSchema.nullable().default(null),
+  // Server enrichment: characteristics plus advances (SB/TB from the advanced S/T); null until generated.
+  current: npcCharacteristicsSchema.nullable().default(null),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;
 

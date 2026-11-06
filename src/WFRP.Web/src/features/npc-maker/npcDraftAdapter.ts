@@ -32,6 +32,7 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
   careerKind: null,
   statBlockSlug: null,
   entry: null,
+  current: null,
 };
 
 /**
@@ -128,7 +129,8 @@ function titleCase(slug: string): string {
  * `/api/statblocks/{slug}` / `/api/characters/{id}` reads) already provides once the NPC is saved.
  */
 export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
-  const c = draft.characteristics;
+  // The server's base-plus-advances profile when it has sent one; never computed here (AD-13).
+  const c = draft.current ?? draft.characteristics;
 
   const entry = draft.entry;
   const toSkill = (s: NpcDraft['racialSkills'][number]): EnrichedSkill => ({

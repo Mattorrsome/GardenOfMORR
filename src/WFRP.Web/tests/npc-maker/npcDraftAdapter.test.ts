@@ -75,6 +75,15 @@ describe('toStatBlockData', () => {
     expect(data.talents.map((t) => t.slug)).not.toContain('streetwise');
   });
 
+  it('shows the server\'s current characteristics (base plus advances) when the draft carries them', () => {
+    const current = { ...buildDraft().characteristics, ws: 63, s: 46, sb: 4 };
+    const block = toStatBlockData(buildDraft({ current }), 'Grethe');
+
+    expect(block.mainProfile.ws).toBe(63);
+    expect(block.mainProfile.s).toBe(46);
+    expect(block.secondaryProfile.sb).toBe(4);
+  });
+
   it('title-cases a bare slug when no enriched name is available', () => {
     const data = toStatBlockData(buildDraft(), 'Grethe Vogel');
     const savvy = data.talents.find((t) => t.slug === 'savvy');
