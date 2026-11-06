@@ -162,9 +162,9 @@ public static class NpcGenerationEndpoints
         var npcs = app.MapGroup("/api/npcs").RequireAuthorization();
 
         npcs.MapGet("/options", async Task<Results<Ok<NpcStepOptionsDto>, BadRequest<ErrorEnvelope>>>
-            (string? race, string? vampireType, string? careerSlug, RulesDbContext db, CancellationToken ct) =>
+            (string? race, string? vampireType, string? careerSlug, string? statBlockSlug, RulesDbContext db, CancellationToken ct) =>
         {
-            var (options, error) = await NpcStepOptions.LoadAsync(db, race, vampireType, careerSlug, ct);
+            var (options, error) = await NpcStepOptions.LoadAsync(db, race, vampireType, careerSlug, statBlockSlug, ct);
             return error is not null ? TypedResults.BadRequest(error) : TypedResults.Ok(options!);
         });
 
@@ -291,7 +291,7 @@ public static class NpcGenerationEndpoints
                 // Advance pick is checked against its scheme.
                 var careerForOptions = request.CareerSlug ?? draft.CareerSlug;
                 var (loaded, optionsError) = await NpcStepOptions.LoadAsync(
-                    db, draft.Race, isVampire ? draft.Vampire?.Type : null, careerForOptions, ct);
+                    db, draft.Race, isVampire ? draft.Vampire?.Type : null, careerForOptions, statBlockSlug: null, ct);
                 if (optionsError is not null)
                 {
                     return TypedResults.BadRequest(optionsError);

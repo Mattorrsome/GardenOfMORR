@@ -133,4 +133,55 @@ public class NpcStepOptionsTests(PostgresFixture fixture) : IAsyncLifetime
         var error = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(code, error.GetProperty("code").GetString());
     }
+
+    // ---- creature careers (2026-11-06 design) ------------------------------------------------
+
+    private static readonly string[] OrdinaryCreatureCareers =
+        ["apprentice-shaman", "brute", "chief", "shaman", "shaman-lord", "sneak"];
+
+    [Fact]
+    public async Task Options_ListCreatureCareers_WithoutVampireOnes_ForAnOrdinaryNpc()
+    {
+        var client = await AuthedClientAsync("npc-options-creature");
+
+        var options = await client.GetFromJsonAsync<JsonElement>("/api/npcs/options");
+
+        Assert.Equal(OrdinaryCreatureCareers, Slugs(options.GetProperty("creatureCareers")).Order());
+    }
+
+    [Fact]
+    public async Task Options_IncludeVampireCareers_ForAVampireBloodline()
+    {
+        var client = await AuthedClientAsync("npc-options-creature-bloodline");
+
+        var options = await client.GetFromJsonAsync<JsonElement>("/api/npcs/options?race=human&vampireType=lahmian");
+
+        Assert.Equal(
+            [.. OrdinaryCreatureCareers, "thrall", "vampire-count", "vampire-lord"],
+            Slugs(options.GetProperty("creatureCareers")).Order());
+    }
+
+    [Theory]
+    [InlineData("lahmian", true)]
+    [InlineData("goblin", false)]
+    public async Task Options_IncludeVampireCareers_ForAVampireStatBlock(string statBlockSlug, bool vampire)
+    {
+        var client = await AuthedClientAsync($"npc-options-creature-{statBlockSlug}");
+
+        var options = await client.GetFromJsonAsync<JsonElement>($"/api/npcs/options?statBlockSlug={statBlockSlug}");
+
+        Assert.Equal(vampire, Slugs(options.GetProperty("creatureCareers")).Contains("vampire-count"));
+    }
+
+    [Fact]
+    public async Task Options_AcceptACreatureCareerSlug_WithNoFreeAdvanceKeys()
+    {
+        var client = await AuthedClientAsync("npc-options-creature-slug");
+
+        var response = await client.GetAsync("/api/npcs/options?careerSlug=brute");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var options = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Empty(options.GetProperty("freeAdvanceKeys").EnumerateArray());
+    }
 }
