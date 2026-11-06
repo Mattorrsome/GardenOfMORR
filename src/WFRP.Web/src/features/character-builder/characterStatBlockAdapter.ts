@@ -50,7 +50,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
       lines: t.lines,
       ...flag(t.disabledBookCode),
     })),
-    specialRules: [],
+    specialRules: dto.specialRules.map((r) => ({ slug: uid(r.slug), name: r.name, description: r.text, lines: r.lines })),
     armour: dto.armour.map((a) => ({
       slug: uid(a.slug),
       name: withCraftsmanship(a.name, a.craftsmanship),
@@ -72,13 +72,22 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
       description: w.qualities.filter((q) => !(w.specialRule && q.name === 'Special')).map((q) => `${q.name}: ${q.description}`).join(' ') || undefined,
       ...flag(w.disabledBookCode),
     })),
-    spells: dto.spells.map((s) => ({
-      slug: uid(s.slug),
-      name: s.name,
-      description: s.description,
-      details: spellDetails(s),
-      ...flag(s.disabledBookCode),
-    })),
+    spells: [
+      // A bestiary entry's lores: one flat row per spell, lore name leading (as the bestiary page).
+      ...dto.lores.flatMap((l) => l.spells).map((s) => ({
+        slug: uid(s.slug),
+        name: s.name,
+        description: s.description,
+        details: [s.lore, spellDetails(s)].join(' · '),
+      })),
+      ...dto.spells.map((s) => ({
+        slug: uid(s.slug),
+        name: s.name,
+        description: s.description,
+        details: spellDetails(s),
+        ...flag(s.disabledBookCode),
+      })),
+    ],
     trappings: dto.trappings.map((t) => ({ slug: uid(t.slug), name: t.name, quantity: t.quantity, ...flag(t.disabledBookCode) })),
     money: dto.money,
     insanities: dto.insanities.map((i) => ({

@@ -78,4 +78,19 @@ describe('characterStatBlockToData', () => {
 
     expect(data.skills.map((s) => s.slug)).toEqual(['academic-knowledge', 'academic-knowledge-2']);
   });
+
+  it('shows a bestiary entry\'s special rules, and its lores\' spells with the lore name', () => {
+    const spell = {
+      slug: 'raise-the-dead', name: 'Raise the Dead', lore: 'Necromancy', castingNumber: 18, castingTime: 'Full action',
+      range: null, target: null, duration: null, ingredient: null, ingredientBonus: null, description: 'They rise.',
+    };
+    const data = characterStatBlockToData(casterStatBlock({
+      specialRules: [{ slug: 'vampire-s-curse', name: "Vampire's Curse", text: 'Undead.', lines: [] }],
+      lores: [{ slug: 'the-lore-of-necromancy', name: 'The Lore of Necromancy', spells: [spell] }],
+    }));
+
+    expect(data.specialRules).toEqual([{ slug: 'vampire-s-curse', name: "Vampire's Curse", description: 'Undead.', lines: [] }]);
+    expect(data.spells).toContainEqual(expect.objectContaining({ name: 'Raise the Dead', description: 'They rise.' }));
+    expect(data.spells?.find((s) => s.name === 'Raise the Dead')?.details).toContain('Necromancy');
+  });
 });

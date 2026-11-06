@@ -76,6 +76,46 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
 
     // ---- /statblock ----------------------------------------------------------------------
     [Fact]
+    public async Task Statblock_NpcFromBestiary_ShowsTheEntrysSpecialRulesAndArmour()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-entry");
+        var doc = ExportFixtures.Character("Bestigor");
+        doc["kind"] = "npc";
+        doc["statBlockSlug"] = "bestigor";
+        doc["equipment"]!["armour"] = new JsonArray();
+        var id = await InsertAsync(db, userId, doc);
+        var entry = await GetJsonAsync(client, "/api/statblocks/bestigor");
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        Assert.Equal(
+            entry.GetProperty("specialRules").EnumerateArray().Select(r => r.GetProperty("slug").GetString()),
+            body.GetProperty("specialRules").EnumerateArray().Select(r => r.GetProperty("slug").GetString()));
+        Assert.NotEqual(0, body.GetProperty("specialRules").GetArrayLength());
+        var armourNames = body.GetProperty("armour").EnumerateArray().Select(a => a.GetProperty("name").GetString()).ToList();
+        Assert.All(entry.GetProperty("armour").EnumerateArray(), a => Assert.Contains(a.GetProperty("armourText").GetString(), armourNames));
+        Assert.Equal(0, body.GetProperty("lores").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Statblock_RetiredStatBlockSlug_RendersWithoutEntryContent()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-entry-retired");
+        var doc = ExportFixtures.Character("Gone");
+        doc["kind"] = "npc";
+        doc["statBlockSlug"] = "no-longer-in-the-bestiary";
+        var id = await InsertAsync(db, userId, doc);
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        Assert.Equal(0, body.GetProperty("specialRules").GetArrayLength());
+        Assert.Equal(0, body.GetProperty("lores").GetArrayLength());
+        Assert.Equal(["Leather Jack"], body.GetProperty("armour").EnumerateArray().Select(a => a.GetProperty("name").GetString()));
+    }
+
+    [Fact]
     public async Task Statblock_HandWeaponAtSb4_CarriesResolvedDamage_AndMarkdownShowsIt()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

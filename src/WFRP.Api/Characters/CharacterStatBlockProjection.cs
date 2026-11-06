@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
@@ -47,15 +48,19 @@ public sealed record CharacterStatBlockDto(
     IReadOnlyList<CharacterTrappingDto> Trappings,
     CharacterMoneyDto Money,
     IReadOnlyList<CharacterInsanityDto> Insanities,
-    IReadOnlyList<CharacterInjuryDto> Injuries);
+    IReadOnlyList<CharacterInjuryDto> Injuries,
+    IReadOnlyList<SpecialRuleDto> SpecialRules,
+    IReadOnlyList<StatBlockLoreDto> Lores);
 
 /// <summary>
-/// The enriched projection of a saved <c>character.v2</c> document: the one shape the builder
+/// The enriched projection of a saved <c>character.v3</c> document: the one shape the builder
 /// preview, the print route and <c>export.md</c> all read (AD-12). **Assembled here, never
 /// calculated here** (AD-13): every derived value is a <c>WFRP.Rules.Derived.Characteristics</c>
 /// call, and a characteristic that is null on the document stays null (AD-14). A slug that no
 /// longer resolves keeps its entry with a title-cased name and no description, and is logged --
-/// never dropped, never a 500.
+/// never dropped, never a 500. A bestiary NPC (<c>statBlockSlug</c>) also shows its entry's special
+/// rules (bonus sources too), lores, armour text and text-only trappings, read from the entry on
+/// every call; an entry that no longer resolves contributes nothing and is logged.
 /// </summary>
 public static class CharacterStatBlockProjection
 {
@@ -85,6 +90,12 @@ public static class CharacterStatBlockProjection
             return null;
         }
 
+        var entry = rules.Entry;
+        if (entry is null && document["statBlockSlug"] is JsonValue missingEntry && missingEntry.TryGetValue<string>(out var missingSlug))
+        {
+            log.LogWarning("Saved character {CharacterId} references stat block '{Slug}' which no longer resolves", id, missingSlug);
+        }
+
         var strength = Current("S");
         var toughness = Current("T");
         var characteristics = new CharacteristicsDto(
@@ -103,7 +114,8 @@ public static class CharacterStatBlockProjection
             [.. Items(document, "talents")
                 .Select(i => rules.Talents.GetValueOrDefault(Str(i, "talentSlug")!))
                 .OfType<Data.Rules.Entities.Talent>()
-                .Select(TestTotalsInput.FromTalent)],
+                .Select(TestTotalsInput.FromTalent),
+             .. rules.EntrySpecialRules.Select(TestTotalsInput.FromSpecialRule)],
             rules.SkillCatalog);
 
         var skills = skillItems.Select((i, index) =>
@@ -149,6 +161,7 @@ public static class CharacterStatBlockProjection
                 slug, row?.Name ?? TitleCase(slug), row?.Type ?? "", row?.LocationsCovered ?? "", row?.ArmourPoints,
                 Str(i, "craftsmanship") ?? "Common", row is null ? null : Disabled(row.SourceBook.Code));
         }).ToList();
+        armour.AddRange(entry?.Armour.SelectMany(EntryArmour) ?? []);
 
         var spells = Items(document, "spells").Select(i =>
         {
@@ -168,6 +181,8 @@ public static class CharacterStatBlockProjection
                 slug, row?.Name ?? TitleCase(slug), i["quantity"]?.GetValue<int>() ?? 1,
                 row is null ? null : Disabled(row.SourceBook.Code));
         }).ToList();
+        trappings.AddRange(entry?.Trappings.Where(t => t.Trapping is null)
+            .Select(t => new CharacterTrappingDto("", t.Text, t.Quantity ?? 1, null)) ?? []);
 
         var insanities = Items(document, "insanities").Select(i =>
         {
@@ -192,7 +207,23 @@ public static class CharacterStatBlockProjection
             id, name, characteristics, skills, talents, weapons, armour, spells, trappings,
             new CharacterMoneyDto(
                 money?["gc"]?.GetValue<int>() ?? 0, money?["s"]?.GetValue<int>() ?? 0, money?["p"]?.GetValue<int>() ?? 0),
-            insanities, injuries);
+            insanities, injuries,
+            [.. entry?.SpecialRules.Select(r => r with { Lines = TestTotalsInput.LinesFor(totals, r.Slug) }) ?? []],
+            entry?.Lores ?? []);
+    }
+
+    /// <summary>A stat block's armour line ("Leather Jerkin", AP per location) as armour rows: one
+    /// per distinct AP value covering the locations at it, so combat reads the right AP; a line with
+    /// no AP anywhere is one display-only row.</summary>
+    private static IEnumerable<CharacterArmourDto> EntryArmour(StatBlockArmourDto a)
+    {
+        var rows = new[] { ("Head", a.APHead), ("Arms", a.APArms), ("Body", a.APBody), ("Legs", a.APLegs) }
+            .Where(x => x.Item2 > 0)
+            .GroupBy(x => x.Item2)
+            .Select(g => new CharacterArmourDto(
+                "", a.ArmourText, "", JsonSerializer.Serialize(g.Select(x => x.Item1)), g.Key, "Common", null))
+            .ToList();
+        return rows.Count > 0 ? rows : [new CharacterArmourDto("", a.ArmourText, "", "", null, "Common", null)];
     }
 
     /// <summary>`slug-case` to `Title Case` -- same convention the client's draft adapters use for a

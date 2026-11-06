@@ -542,5 +542,9 @@ export const characterStatBlockSchema = z.object({
       disabledBookCode: disabledBook,
     }),
   ),
+  // A bestiary entry's own rules and lores (character.v3 `statBlockSlug`); empty for everyone else.
+  // Defaulted so an encounter combatant snapshot taken before v3 still parses.
+  specialRules: z.array(specialRuleSchema).default([]),
+  lores: z.array(statBlockLoreSchema).default([]),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;

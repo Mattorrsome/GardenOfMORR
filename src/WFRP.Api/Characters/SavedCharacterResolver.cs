@@ -2,13 +2,17 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Data.Rules.Entities;
+using WFRP.Api.Endpoints.Rules;
+using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
 using WFRP.Rules.Derived;
 
 namespace WFRP.Api.Characters;
 
 /// <summary>The rules rows a saved document points at, by slug. A slug absent from a dictionary no
-/// longer resolves (a row retired after a redeploy) -- the caller decides how to degrade.</summary>
+/// longer resolves (a row retired after a redeploy) -- the caller decides how to degrade.
+/// <c>Entry</c> is the bestiary entry a v3 NPC's <c>statBlockSlug</c> names (null when there is none
+/// or it no longer resolves); <c>EntrySpecialRules</c> are its special rules' rows, for their test bonuses.</summary>
 public sealed record ResolvedRules(
     IReadOnlyDictionary<string, Skill> Skills,
     IReadOnlyDictionary<string, Talent> Talents,
@@ -18,7 +22,9 @@ public sealed record ResolvedRules(
     IReadOnlyDictionary<string, Spell> Spells,
     IReadOnlyDictionary<string, Insanity> Insanities,
     IReadOnlyDictionary<string, PermanentInjury> Injuries,
-    IReadOnlyDictionary<string, SkillDef> SkillCatalog);
+    IReadOnlyDictionary<string, SkillDef> SkillCatalog,
+    StatBlockDetailDto? Entry,
+    IReadOnlyList<SpecialRule> EntrySpecialRules);
 
 /// <summary>
 /// AD-10: the ONE place a saved character's rules rows are read for display. A saved character
@@ -42,6 +48,10 @@ public static class SavedCharacterResolver
         var spells = Slugs(document, "spells", "spellSlug");
         var insanities = Slugs(document, "insanities", "insanitySlug");
         var injuries = Slugs(document, "injuries", "injurySlug");
+        var entry = document["statBlockSlug"] is JsonValue v && v.TryGetValue<string>(out var statBlockSlug)
+            ? await StatBlockDetails.LoadIgnoringFilterAsync(db, statBlockSlug, ct)
+            : null;
+        var entryRules = entry is null ? [] : entry.SpecialRules.Select(r => r.Slug).ToList();
 
         return new ResolvedRules(
             await Load(skills, s => db.Skills.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
@@ -56,7 +66,11 @@ public static class SavedCharacterResolver
             await Load(spells, s => db.Spells.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(insanities, s => db.Insanities.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(injuries, s => db.PermanentInjuries.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
-            await TestTotalsInput.CatalogAsync(db, ct));
+            await TestTotalsInput.CatalogAsync(db, ct),
+            entry,
+            [.. (await Load(entryRules, s => db.SpecialRules.IgnoreQueryFilters()
+                .Include(x => x.TestBonuses).ThenInclude(b => b.Skill)
+                .Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values]);
     }
 
     private static async Task<Dictionary<string, T>> Load<T>(

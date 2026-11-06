@@ -65,6 +65,8 @@ export function casterStatBlock(overrides: Partial<CharacterStatBlock> = {}): Ch
         location: 'Arm', disabledBookCode: null,
       },
     ],
+    specialRules: [],
+    lores: [],
     ...overrides,
   };
 }
