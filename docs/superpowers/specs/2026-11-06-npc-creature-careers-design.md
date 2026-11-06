@@ -70,9 +70,8 @@ The NPC Maker start page still shows the placeholder "Creature-career picking is
 - A draft with `vampire` set (the scratch-as-vampire path), or
 - **(call)** a draft seeded from a stat block carrying the special rule `vampire-s-curse`. That rule is on exactly
   the five vampire stat blocks (Carstein, Lahmian, Necrarch, Strigoi, Blood Dragon); faction (`Undead`) and race
-  (`null`) can't tell a vampire from a zombie. The seeding adapter sets a new draft flag `vampireCreature: true`
-  from the stat block detail it already fetches; the flag round-trips through `/api/npcs/generate` like the rest
-  of the draft.
+  (`null`) can't tell a vampire from a zombie. The server decides this from the draft's `statBlockSlug` (below);
+  the client sends no vampire flag of its own.
 
 ### Carrying a bestiary entry's own content
 
@@ -82,10 +81,16 @@ The NPC Maker start page still shows the placeholder "Creature-career picking is
   and test lines match the bestiary page (AD-12/AD-13).
 - A creature career's skill or talent that the entry already has is not added twice. **(call)** A repeated skill
   becomes +10 mastery, the same as an ordinary career repeat.
-- The builder preview (`toStatBlockData`) and the saved document (`toCharacterDocument`) include this content
-  instead of the empty `weapons`/`armour`/`specialRules`/`spells` they hard-code today.
-- Reopening a saved NPC (`/npcs/:id`) reads it back from the saved document. It does not re-fetch the stat block,
-  so a later seed change doesn't silently rewrite a saved NPC.
+- The builder preview (`toStatBlockData`) includes this content instead of the empty
+  `weapons`/`armour`/`specialRules` it hard-codes today.
+- **Saving (user chose, 2026-11-06):** `character.v2` is frozen and has no field for special rules or lores, and
+  stat-block armour (and some trappings) are free text with no slug. A new `character.v3.schema.json` is v2 plus
+  one required field, `statBlockSlug` (a stat block slug, or null). Skills, talents, weapons, spells and slugged
+  trappings are saved in their existing v2 fields. Special rules, lores, armour text and text-only trappings are
+  read from the referenced stat block whenever the saved NPC is shown (preview, `/statblock` projection, export,
+  encounters). A v2 document migrates to v3 with `statBlockSlug: null`. Consequence the user accepted: a later
+  seed correction to that stat block's rules shows on NPCs saved from it, as slug references already do.
+- Reopening a saved NPC (`/npcs/:id`) restores `statBlockSlug`, and the server reloads the entry's content from it.
 
 ### API
 
@@ -108,9 +113,9 @@ The NPC Maker start page still shows the placeholder "Creature-career picking is
 
 - `NpcMakerBuilder`'s "Starting career" select gets a third `<optgroup label="Creature careers">` from
   `options.creatureCareers`, shown only when non-empty.
-- `NpcMakerStart` drops the `creature` entry card and its placeholder paragraph; `npcDraftAdapter` sets
-  `vampireCreature`.
-- Zod schemas gain `creatureCareers` and `vampireCreature`.
+- `NpcMakerStart` dropped the `creature` entry card and its placeholder paragraph (done, 9eaf69b);
+  `npcDraftAdapter` sets `statBlockSlug`.
+- Zod schemas gain `creatureCareers`, `statBlockSlug` and the entry content.
 
 ## Left to the builder
 
@@ -124,3 +129,4 @@ The NPC Maker start page still shows the placeholder "Creature-career picking is
 
 - A bestiary entry keeps its own content when seeded: fix it as part of this work (goal 5).
 - Creature career advances are a flat bonus straight onto the profile: yes.
+- Saving: a `character.v3` that adds only `statBlockSlug`, with rules/lores/armour read from the stat block: yes.
