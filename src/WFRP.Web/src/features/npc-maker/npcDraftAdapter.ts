@@ -251,7 +251,7 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
       .map((slug) => ({ talentSlug: slug, times: 1, source: `career:${draft.careerSlug}` })),
   ]);
 
-  // A `text:` pick (a creature career's unslugged trapping) has no row to point at.
+  // A `text:` pick (a creature career's unslugged trapping) has no row to point at: it is kept as text.
   const trappings = [
     ...(entry?.trappings ?? []).flatMap((t) => (t.trapping ? [{ trappingSlug: t.trapping.slug, quantity: t.quantity ?? 1 }] : [])),
     ...chosen('trapping').filter((slug) => !slug.startsWith('text:')).map((slug) => ({ trappingSlug: slug, quantity: 1 })),
@@ -288,5 +288,6 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,
     statBlockSlug: draft.statBlockSlug,
+    textTrappings: chosen('trapping').filter((slug) => slug.startsWith('text:')).map((slug) => ({ text: slug.slice('text:'.length), quantity: 1 })),
   };
 }

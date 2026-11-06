@@ -1086,11 +1086,17 @@ def test_character_v3_accepts_null_stat_block_slug():
     assert not v3_validator().is_valid(v3_doc(statBlockSlug="Not A Slug"))
 
 
-def test_character_v3_is_v2_plus_stat_block_slug_only():
+def test_character_v3_accepts_text_trappings():
+    assert v3_validator().is_valid(v3_doc(textTrappings=[{"text": "Flail", "quantity": 1}]))
+    assert not v3_validator().is_valid(v3_doc(textTrappings=[{"text": "", "quantity": 1}]))
+    assert not v3_validator().is_valid(v3_doc(textTrappings=[{"text": "Flail", "quantity": 0}]))
+
+
+def test_character_v3_is_v2_plus_npc_fields_only():
     v2, v3 = _load(V2_NAME), _load(V3_NAME)
     assert v3["required"] == [*v2["required"], "statBlockSlug"]
     assert v3["properties"]["schemaVersion"]["const"] == 3
-    rest = {k: v for k, v in v3["properties"].items() if k not in ("schemaVersion", "statBlockSlug")}
+    rest = {k: v for k, v in v3["properties"].items() if k not in ("schemaVersion", "statBlockSlug", "textTrappings")}
     assert rest == {k: v for k, v in v2["properties"].items() if k != "schemaVersion"}
 
 

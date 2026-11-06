@@ -265,10 +265,11 @@ describe('a bestiary entry on the draft (character.v3)', () => {
     expect(doc.equipment.trappings).toEqual([{ trappingSlug: 'rope', quantity: 2 }]);
   });
 
-  it('never writes a text-only trapping pick (it has no slug to save)', () => {
+  it('writes a text-only trapping pick to textTrappings, never as a slug', () => {
     const doc = toCharacterDocument(gorDraft(), 'Gor', ['OWB']);
 
     expect(doc.equipment.trappings.some((t) => t.trappingSlug.startsWith('text:'))).toBe(false);
+    expect(doc.textTrappings).toEqual([{ text: 'Flail', quantity: 1 }]);
   });
 
   it('previews the entry weapons, armour, special rules and spells', () => {

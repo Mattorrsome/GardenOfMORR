@@ -521,6 +521,30 @@
       "description": "New in v2 (story 17). Shallya's Mercy applies exactly once per character, ever, at generation only (`WFRP.Rules.Advancement.ShallyaMercy`) -- this is that bookkeeping made real and persisted, since `WFRP.Rules` holds no state of its own and v1 had nowhere to put it. `false` for every migrated v1 document (it could not have been used before this field existed) and for every fresh character until the offer is accepted.",
       "type": "boolean"
     },
+    "textTrappings": {
+      "description": "Trappings with no Trapping row to point at -- a creature career's free-text picks (\"Flail\"), kept as the career prints them. Optional; absent means none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The trapping as printed.",
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "description": "How many are carried. At least 1.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
     "statBlockSlug": {
       "description": "The bestiary entry (StatBlock slug) an NPC was seeded from, or null. Its special rules, lores, armour text and text-only trappings are read from that stat block whenever the document is shown; the writer refuses a slug that does not resolve.",
       "oneOf": [

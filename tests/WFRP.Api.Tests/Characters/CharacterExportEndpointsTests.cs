@@ -118,6 +118,21 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task Statblock_TextTrappings_AreListedWithTheTrappings()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-text-trappings");
+        var doc = ExportFixtures.Character("Brute");
+        doc["kind"] = "npc";
+        doc["textTrappings"] = new JsonArray(new JsonObject { ["text"] = "Flail", ["quantity"] = 1 });
+        var id = await InsertAsync(db, userId, doc);
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        Assert.Contains("Flail", body.GetProperty("trappings").EnumerateArray().Select(t => t.GetProperty("name").GetString()));
+    }
+
+    [Fact]
     public async Task Statblock_RetiredStatBlockSlug_RendersWithoutEntryContent()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

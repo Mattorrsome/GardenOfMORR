@@ -183,6 +183,8 @@ public static class CharacterStatBlockProjection
         }).ToList();
         trappings.AddRange(entry?.Trappings.Where(t => t.Trapping is null)
             .Select(t => new CharacterTrappingDto("", t.Text, t.Quantity ?? 1, null)) ?? []);
+        trappings.AddRange(Items(document, "textTrappings")
+            .Select(i => new CharacterTrappingDto("", Str(i, "text")!, i["quantity"]?.GetValue<int>() ?? 1, null)));
 
         var insanities = Items(document, "insanities").Select(i =>
         {
