@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
+using WFRP.Api.Endpoints.Npcs;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
 
@@ -51,6 +52,20 @@ public static class CharacterReferenceValidator
                 return new ErrorEnvelope(
                     "creature_career_not_for_pc", $"'{careerSlugs[creatureIndex]}' is a creature career; a player character cannot take one.",
                     $"careerHistory[{creatureIndex}].careerSlug");
+            }
+
+            // Thrall/Vampire Count/Vampire Lord: a vampire's only -- a bloodline, or a Vampire's Curse entry.
+            var vampireOnly = await db.CreatureCareers.IgnoreQueryFilters()
+                .Where(c => c.VampireOnly && careerSlugs.Contains(c.Slug)).Select(c => c.Slug).ToListAsync(ct);
+            var vampireIndex = careerSlugs.FindIndex(vampireOnly.Contains);
+            if (vampireIndex >= 0
+                && !(root.TryGetProperty("vampire", out var vampire) && vampire.ValueKind == JsonValueKind.Object)
+                && !await NpcStepOptions.IsVampireAsync(
+                    db, null, TryGetString(root, "statBlockSlug", out var entrySlug) ? entrySlug : null, ct))
+            {
+                return new ErrorEnvelope(
+                    "vampire_career_requires_vampire", $"Only a vampire may enter '{careerSlugs[vampireIndex]}'.",
+                    $"careerHistory[{vampireIndex}].careerSlug");
             }
         }
 

@@ -622,13 +622,6 @@ public static class NpcGenerationEndpoints
                         "career_not_found", $"No career with slug '{request.CareerSlug}'.", "careerSlug"));
                 }
 
-                if (creature is { VampireOnly: true }
-                    && !isVampire && !await NpcStepOptions.IsVampireAsync(db, null, draft.StatBlockSlug, ct))
-                {
-                    return TypedResults.BadRequest(new ErrorEnvelope(
-                        "vampire_career_requires_vampire", $"Only a vampire may enter {creature.Name}.", "careerSlug"));
-                }
-
                 var (slug, name, kind) = career is not null
                     ? (career.Slug, career.Name, CareerKindCareer)
                     : (creature!.Slug, creature.Name, CareerKindCreature);
@@ -656,6 +649,22 @@ public static class NpcGenerationEndpoints
                 draft = ClearStale(
                     draft with { CareerSlug = career.Slug, CareerName = career.Name, CareerKind = CareerKindCareer, RolledCareerSlug = career.Slug },
                     "career");
+            }
+
+            // The career's kind is the server's to know, never the client's: a forged or missing
+            // `careerKind` (a reopened saved NPC has none) is re-derived from the slug every call, and
+            // a vampire-only career is refused however it arrived (picked, or already on the draft).
+            if (draft.CareerSlug is not null)
+            {
+                var creature = await db.CreatureCareers.FirstOrDefaultAsync(c => c.Slug == draft.CareerSlug, ct);
+                if (creature is { VampireOnly: true }
+                    && !isVampire && !await NpcStepOptions.IsVampireAsync(db, null, draft.StatBlockSlug, ct))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope(
+                        "vampire_career_requires_vampire", $"Only a vampire may enter {creature.Name}.", "careerSlug"));
+                }
+
+                draft = draft with { CareerKind = creature is null ? CareerKindCareer : CareerKindCreature };
             }
 
             if (careerChanged)

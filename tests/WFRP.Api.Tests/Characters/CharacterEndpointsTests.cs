@@ -691,6 +691,33 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Post_NonVampireNpcWithVampireCareer_Returns400()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("v3-npc-vampire-career");
+        await using var _f = factory;
+
+        var response = await PostCharacterAsync(client, token, WithCareer(ValidCharacter(), "npc", "thrall"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("vampire_career_requires_vampire", error!.Code);
+        Assert.Equal("careerHistory[0].careerSlug", error.Field);
+    }
+
+    [Fact]
+    public async Task Post_VampireStatBlockNpcWithVampireCareer_Succeeds()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("v3-npc-vampire-entry");
+        await using var _f = factory;
+        var document = WithCareer(ValidCharacter(), "npc", "thrall");
+        document["statBlockSlug"] = "lahmian";
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Post_UnknownStatBlockSlug_Returns400()
     {
         var (client, token, _, _, factory) = await SignInAsync("v3-unknown-entry");

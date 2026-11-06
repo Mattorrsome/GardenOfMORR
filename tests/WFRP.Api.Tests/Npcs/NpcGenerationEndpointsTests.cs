@@ -911,6 +911,47 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Generate_DraftAlreadyHoldingAVampireCareer_RefusedForANonVampire()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-vampire-draft");
+        var brute = await GenerateAsync(client, new { race = "human", careerSlug = "brute" });
+        var draft = JsonSerializer.Deserialize<Dictionary<string, object?>>(brute.GetRawText())!;
+        draft["careerSlug"] = "vampire-lord";
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { draft });
+
+        Assert.Equal("vampire_career_requires_vampire", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Generate_ForgedCareerKind_IsIgnored()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-forged-kind");
+        var soldier = await GenerateAsync(client, new { race = "human", careerSlug = "soldier" });
+        var draft = JsonSerializer.Deserialize<Dictionary<string, object?>>(soldier.GetRawText())!;
+        draft["careerKind"] = "creature-career";
+
+        var resent = await GenerateAsync(client, new { draft });
+
+        Assert.Equal("career", resent.GetProperty("careerKind").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_ReopenedCreatureDraftWithoutAKind_KeepsItsFlatAdvances()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-reopened");
+        var brute = await GenerateAsync(client, new { race = "human", careerSlug = "brute" });
+        var draft = JsonSerializer.Deserialize<Dictionary<string, object?>>(brute.GetRawText())!;
+        draft["careerKind"] = null;
+        draft["advances"] = new Dictionary<string, int>();
+
+        var resent = await GenerateAsync(client, new { draft });
+
+        Assert.Equal("creature-career", resent.GetProperty("careerKind").GetString());
+        Assert.Equal(20, resent.GetProperty("advances").GetProperty("WS").GetInt32());
+    }
+
+    [Fact]
     public async Task Generate_VampireCareer_AllowedForAVampireDraft()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-creature-vampire-ok");
