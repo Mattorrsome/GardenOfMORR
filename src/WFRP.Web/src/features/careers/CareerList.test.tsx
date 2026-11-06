@@ -12,23 +12,24 @@ afterEach(() => {
 /** `body` answers the list; the exit-graph panel hosted on the same page gets an empty graph. */
 function mockFetchOnce(body: unknown) {
   const graph = { nodes: [], edges: [], booksExplicitlyEmpty: false };
+  const books = { items: [{ code: 'WFRPCore', title: 'WFRP Core book', description: null }], booksExplicitlyEmpty: false };
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => ({
       ok: true,
       status: 200,
-      json: async () => (url.includes('/api/careers/graph') ? graph : body),
+      json: async () => (url.includes('/api/careers/graph') ? graph : url.endsWith('/api/books') ? books : body),
     })),
   );
 }
 
 const items = [
   {
-    slug: 'outlaw', name: 'Outlaw', type: 'Rogue', description: 'Preys on travellers.',
+    slug: 'outlaw', name: 'Outlaw', type: 'Basic', description: 'Preys on travellers.',
     note: null, raceRestriction: null, requiresInsanity: false, book: 'WFRPCore',
   },
   {
-    slug: 'soldier', name: 'Soldier', type: 'Warrior', description: 'Fights for coin.',
+    slug: 'soldier', name: 'Soldier', type: 'Advanced', description: 'Fights for coin.',
     note: null, raceRestriction: null, requiresInsanity: false, book: 'WFRPCore',
   },
 ];
@@ -42,16 +43,26 @@ describe('CareerList', () => {
     expect(screen.getByRole('link', { name: 'Soldier' })).toHaveAttribute('href', '/careers/soldier');
   });
 
-  it('a type facet chip narrows the table', async () => {
+  it('type is a pair of Basic/Advanced toggle buttons that narrow the table', async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     const user = userEvent.setup();
     renderWithProviders(<CareerList />);
     await screen.findByRole('link', { name: 'Outlaw' });
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Add type' }), 'Warrior');
+    expect(screen.queryByRole('combobox', { name: 'Add type' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
 
+    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('link', { name: 'Outlaw' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Soldier' })).toBeInTheDocument();
+  });
+
+  it('the book code names its book on hover', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    renderWithProviders(<CareerList />);
+    await screen.findByRole('link', { name: 'Outlaw' });
+
+    expect((await screen.findAllByTitle('WFRP Core book'))[0]).toHaveTextContent('WFRPCore');
   });
 
   it('shows "no books selected" instead of a "no matches" message when every book is deselected', async () => {

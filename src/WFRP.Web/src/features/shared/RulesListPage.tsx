@@ -7,6 +7,8 @@ export interface FacetSpec<T> {
   label: string;
   /** Every value the item carries for this facet -- an item can sit under several chips. */
   valueOf: (item: T) => string[];
+  /** Few, fixed values: show each as a toggle button instead of an "Add" picker. */
+  buttons?: boolean;
 }
 
 export interface Column<T> {
@@ -72,8 +74,9 @@ export function RulesListPage<T>({
     <section className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>{heading}</h1>
 
-      <label className="mb-4 flex max-w-xs flex-col text-[length:var(--fs-small)]">
-        {searchLabel}
+      <label className="mb-4 flex flex-col">
+        {/* Looks like the facet titles below, but stays a label, not a heading. */}
+        <span className="title-label text-[length:var(--fs-h3)]">{searchLabel}</span>
         <input
           type="search"
           value={search}
@@ -96,23 +99,26 @@ export function RulesListPage<T>({
                     </button>
                   ) : null}
                 </div>
-                {g.selected.length > 0 ? (
-                  <ul className="m-0 mb-2 flex list-none flex-wrap gap-2 p-0">
-                    {g.selected.map((value) => (
-                      <li key={value}>
-                        <button
-                          type="button"
-                          aria-label={`Remove filter: ${value}`}
-                          onClick={() => setGroup(g.key, g.selected.filter((v) => v !== value))}
-                          className="min-h-11 border border-ink bg-ink px-3 text-[length:var(--fs-small)] text-parchment"
-                        >
-                          {value} <span aria-hidden="true">×</span>
-                        </button>
-                      </li>
-                    ))}
+                {g.buttons ? (
+                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                    {g.options.map((value) => {
+                      const on = g.selected.includes(value);
+                      return (
+                        <li key={value}>
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setGroup(g.key, on ? g.selected.filter((v) => v !== value) : [...g.selected, value])}
+                            className={`min-h-11 border border-woodcut px-3 text-[length:var(--fs-small)] ${on ? 'bg-woodcut text-parchment-light' : 'bg-parchment-light text-woodcut'}`}
+                          >
+                            {value}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : null}
-                {g.unselected.length > 0 ? (
+                {!g.buttons && g.unselected.length > 0 ? (
                   <label className="flex flex-col text-[length:var(--fs-small)]">
                     <span className="sr-only">Add {lower}</span>
                     <select
@@ -130,6 +136,22 @@ export function RulesListPage<T>({
                       ))}
                     </select>
                   </label>
+                ) : null}
+                {!g.buttons && g.selected.length > 0 ? (
+                  <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
+                    {g.selected.map((value) => (
+                      <li key={value}>
+                        <button
+                          type="button"
+                          aria-label={`Remove filter: ${value}`}
+                          onClick={() => setGroup(g.key, g.selected.filter((v) => v !== value))}
+                          className="min-h-11 border border-ink bg-ink px-3 text-[length:var(--fs-small)] text-parchment"
+                        >
+                          {value} <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </div>
             );
