@@ -5,6 +5,7 @@ import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
 import { EMPTY_NPC_DRAFT } from '../../src/features/npc-maker/npcDraftAdapter';
+import type { NpcDraft } from '../../src/lib/schemas';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -128,6 +129,50 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     );
     // Never a second, brand-new character forked off the one being edited.
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/characters')).toBe(false);
+  });
+
+  it('reopening a bestiary NPC asks the server for its entry content, so the preview and the next save keep it', async () => {
+    const existingId = 'gor-npc-id';
+    const document = {
+      schemaVersion: 3, name: 'Gor', kind: 'npc', race: null, sex: null, books: ['OWB'],
+      baseCharacteristics: { WS: 35, BS: 25, S: 35, T: 45, Ag: 30, Int: 25, WP: 30, Fel: 25, A: 1, W: 11, M: 5, Mag: 0, IP: 0, FP: 0 },
+      advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+      spells: [], vampire: null, insanities: [], injuries: [],
+      state: { wounds: 11, insanity: 0, fate: 0, fortune: 0 }, xp: { total: 0, spent: 0 },
+      notes: '', shallyaMercyUsed: false, statBlockSlug: 'gor',
+    };
+    const horns = {
+      groupIndex: 0, slug: 'horns', name: 'Horns', class: 'Natural', damageFormula: 'SB', damage: 3,
+      specialRule: null, range: null, reload: null, twoHanded: false, quantity: null, note: null,
+      qualities: [], displayName: 'Horns',
+    };
+    const generateBodies: { draft: { statBlockSlug: string | null } }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+        if (url.includes('/api/settings/books')) return ok([]);
+        if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+        if (url.includes('/api/npcs/options')) return ok(OPTIONS);
+        if (url.includes('/api/npcs/generate')) {
+          const body = JSON.parse(init!.body as string) as { draft: NpcDraft };
+          generateBodies.push(body);
+          return ok({
+            ...body.draft,
+            entry: { skills: [], talents: [], weapons: [horns], armour: [], trappings: [], specialRules: [], lores: [], spells: [] },
+          });
+        }
+        if (url.includes(`/api/characters/${existingId}`)) {
+          return ok({ id: existingId, schemaVersion: 3, name: 'Gor', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 });
+        }
+        throw new Error(`Unhandled fetch in test: ${url}`);
+      }),
+    );
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+
+    await waitFor(() => expect(generateBodies.at(0)?.draft.statBlockSlug).toBe('gor'));
+    expect(await screen.findByText('Horns')).toBeInTheDocument();
   });
 });
 

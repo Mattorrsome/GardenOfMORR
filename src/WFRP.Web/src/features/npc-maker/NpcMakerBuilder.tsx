@@ -196,9 +196,13 @@ export function NpcMakerBuilder({
 
   useEffect(() => {
     if (loadQuery.data) {
-      setDraft(fromCharacterDocument(loadQuery.data.document));
+      const reopened = fromCharacterDocument(loadQuery.data.document);
+      setDraft(reopened);
       setName(loadQuery.data.name);
       setAdvanceCountInput('0');
+      // A bestiary NPC's entry content is never read back from the document: the server rebuilds
+      // it from `statBlockSlug`, so the preview and the next save keep it.
+      if (reopened.statBlockSlug) generate.mutate({ draft: reopened });
     }
   }, [loadQuery.data]);
 
