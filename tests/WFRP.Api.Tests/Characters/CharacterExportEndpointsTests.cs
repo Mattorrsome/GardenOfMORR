@@ -99,6 +99,25 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task ExportMd_NpcFromBestiary_ListsTheEntrysSpecialRulesAndLores()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-entry-md");
+        var doc = ExportFixtures.Character("Lahmian");
+        doc["kind"] = "npc";
+        doc["statBlockSlug"] = "lahmian";
+        var id = await InsertAsync(db, userId, doc);
+        var entry = await GetJsonAsync(client, "/api/statblocks/lahmian");
+
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+
+        Assert.Contains("## Special Rules", md);
+        Assert.Contains("## Lores", md);
+        Assert.All(entry.GetProperty("specialRules").EnumerateArray(), r => Assert.Contains(r.GetProperty("name").GetString()!, md));
+        Assert.All(entry.GetProperty("lores").EnumerateArray(), l => Assert.Contains(l.GetProperty("name").GetString()!, md));
+    }
+
+    [Fact]
     public async Task Statblock_RetiredStatBlockSlug_RendersWithoutEntryContent()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

@@ -35,6 +35,10 @@ public static class CharacterMarkdownWriter
             t.Times > 1 ? $"{t.Name} ×{t.Times}" : t.Name, null, t.Description, t.DisabledBookCode)
             + string.Concat(t.Lines.Select(l => $"\n  - {Line(l)}"))));
 
+        // A bestiary NPC's own rules and lores, read from its entry (character.v3 `statBlockSlug`).
+        Section(sb, "Special Rules", d.SpecialRules.Select(r => Entry(r.Name, null, r.Text, null)
+            + string.Concat(r.Lines.Select(l => $"\n  - {Line(l)}"))));
+
         Section(sb, "Armour", d.Armour.Select(a => Entry(
             WithCraftsmanship(a.Name, a.Craftsmanship), null,
             Join(". ", a.Type, a.LocationsCovered.Length > 0 ? $"Covers {a.LocationsCovered}" : null,
@@ -55,6 +59,9 @@ public static class CharacterMarkdownWriter
                 s.Duration is null ? null : $"Duration {s.Duration}",
                 s.Ingredient is null ? null : $"Ingredient {s.Ingredient}" + (s.IngredientBonus is int b ? $" (+{b})" : "")),
             s.Description, s.DisabledBookCode)));
+
+        Section(sb, "Lores", d.Lores.Select(l => Entry(l.Name, null, "", null)
+            + string.Concat(l.Spells.Select(s => "\n  " + StatBlockMarkdownWriter.Spell(s)))));
 
         Section(sb, "Insanities", d.Insanities.Select(i => Entry(
             i.Name, i.GainedFrom is null ? null : $"Gained from: {i.GainedFrom}", i.Description, i.DisabledBookCode)));

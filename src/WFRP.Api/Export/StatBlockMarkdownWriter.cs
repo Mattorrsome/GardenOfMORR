@@ -63,7 +63,7 @@ public static class StatBlockMarkdownWriter
         return sb.ToString().ReplaceLineEndings("\n");
     }
 
-    private static string Spell(StatBlockSpellDto s) => Entry(s.Name,
+    internal static string Spell(StatBlockSpellDto s) => Entry(s.Name,
         Join(" · ", $"CN {s.CastingNumber}", $"Casting time {s.CastingTime}",
             s.Range is null ? null : $"Range {s.Range}", s.Target is null ? null : $"Target {s.Target}",
             s.Duration is null ? null : $"Duration {s.Duration}",
