@@ -826,4 +826,109 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         var intelligence = draft.GetProperty("characteristics").GetProperty("int").GetInt32();
         Assert.Equal(intelligence + expected, perception.GetProperty("chosenEffectiveValue").GetInt32());
     }
+
+    // ---- creature careers (2026-11-06 design) ------------------------------------------------
+
+    private static async Task<JsonElement> GenerateAsync(HttpClient client, object body)
+    {
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", body);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static object Resend(JsonElement draft, object extra) =>
+        new Dictionary<string, object?>(
+            JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(extra))!)
+        {
+            ["draft"] = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+        };
+
+    [Fact]
+    public async Task Generate_CreatureCareer_AddsItsFlatAdvances()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-advances");
+
+        var draft = await GenerateAsync(client, new { race = "human", careerSlug = "brute" });
+
+        Assert.Equal("creature-career", draft.GetProperty("careerKind").GetString());
+        var advances = draft.GetProperty("advances");
+        Assert.Equal(20, advances.GetProperty("WS").GetInt32());
+        Assert.Equal(1, advances.GetProperty("A").GetInt32());
+        Assert.Equal(6, advances.GetProperty("W").GetInt32());
+        Assert.Equal(JsonValueKind.Null, draft.GetProperty("freeAdvanceKey").ValueKind);
+    }
+
+    [Fact]
+    public async Task Generate_CreatureCareer_KeepsAdvances_WhenAdvanceCountIsSet()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-count");
+
+        var draft = await GenerateAsync(client, new { race = "human", careerSlug = "brute", advanceCount = 3, steps = new[] { "freeAdvance" } });
+
+        Assert.Equal(20, draft.GetProperty("advances").GetProperty("WS").GetInt32());
+        Assert.Equal(JsonValueKind.Null, draft.GetProperty("freeAdvanceKey").ValueKind);
+    }
+
+    [Fact]
+    public async Task Generate_CreatureCareer_ExpandsAWildcardTalentGroup()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-wildcard");
+
+        var draft = await GenerateAsync(client, new { race = "human", careerSlug = "chief" });
+
+        var weaponGroups = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Where(g => g.GetProperty("kind").GetString() == "talent")
+            .Select(g => g.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("slug").GetString()!).ToList())
+            .Where(slugs => slugs.All(s => s.StartsWith("specialist-weapon-group-")))
+            .ToList();
+        Assert.Equal(2, weaponGroups.Count);
+        Assert.All(weaponGroups, slugs => Assert.Equal(12, slugs.Count));
+    }
+
+    [Fact]
+    public async Task Generate_CreatureCareer_TextTrappingsAreChoosable()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-trappings");
+
+        var draft = await GenerateAsync(client, new { race = "human", careerSlug = "brute" });
+
+        var labels = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Where(g => g.GetProperty("kind").GetString() == "trapping")
+            .SelectMany(g => g.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("label").GetString()))
+            .ToList();
+        Assert.Contains("Flail", labels);
+        Assert.Contains("Two-handed Weapon", labels);
+    }
+
+    [Fact]
+    public async Task Generate_VampireCareer_RefusedForANonVampire()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-vampire-refused");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "vampire-count" });
+
+        Assert.Equal("vampire_career_requires_vampire", await ErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Generate_VampireCareer_AllowedForAVampireDraft()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-vampire-ok");
+
+        var draft = await GenerateAsync(client, new { draft = VampireDraftFor("lahmian"), careerSlug = "thrall" });
+
+        Assert.Equal("thrall", draft.GetProperty("careerSlug").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_SwitchingFromCreatureCareerToCareer_ClearsCreatureAdvances()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-creature-switch");
+        var brute = await GenerateAsync(client, new { race = "human", careerSlug = "brute" });
+
+        var soldier = await GenerateAsync(client, Resend(brute, new { careerSlug = "soldier" }));
+
+        Assert.Equal("career", soldier.GetProperty("careerKind").GetString());
+        Assert.False(soldier.GetProperty("advances").TryGetProperty("WS", out var ws) && ws.GetInt32() == 20);
+    }
 }

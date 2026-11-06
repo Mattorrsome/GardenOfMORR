@@ -89,7 +89,11 @@ public sealed record NpcDraftDto(
     /// <summary>NDM Chapter VII's randomised-method overlay -- bloodline + Blood Gift slugs, or
     /// null until the vampire steps roll it (always null for a non-vampire draft). Mapped straight
     /// into `character.v2`'s `vampire` block by `npcDraftAdapter.ts` on Save.</summary>
-    NpcVampireDto? Vampire)
+    NpcVampireDto? Vampire,
+    /// <summary>"career" or "creature-career" for <see cref="CareerSlug"/>; null with no career.</summary>
+    string? CareerKind = null,
+    /// <summary>The bestiary entry this NPC was seeded from, or null.</summary>
+    string? StatBlockSlug = null)
 {
     /// <summary>Result lines per talent slug (random, racial and chosen talents alike), from
     /// <c>TestTotals</c>; a talent with none is absent. Recomputed on every response.</summary>
@@ -291,7 +295,7 @@ public static class NpcGenerationEndpoints
                 // Advance pick is checked against its scheme.
                 var careerForOptions = request.CareerSlug ?? draft.CareerSlug;
                 var (loaded, optionsError) = await NpcStepOptions.LoadAsync(
-                    db, draft.Race, isVampire ? draft.Vampire?.Type : null, careerForOptions, statBlockSlug: null, ct);
+                    db, draft.Race, isVampire ? draft.Vampire?.Type : null, careerForOptions, draft.StatBlockSlug, ct);
                 if (optionsError is not null)
                 {
                     return TypedResults.BadRequest(optionsError);
@@ -592,14 +596,27 @@ public static class NpcGenerationEndpoints
             if (request.CareerSlug is not null)
             {
                 var career = await db.Careers.FirstOrDefaultAsync(c => c.Slug == request.CareerSlug, ct);
-                if (career is null)
+                var creature = career is null
+                    ? await db.CreatureCareers.FirstOrDefaultAsync(c => c.Slug == request.CareerSlug, ct)
+                    : null;
+                if (career is null && creature is null)
                 {
                     return TypedResults.BadRequest(new ErrorEnvelope(
                         "career_not_found", $"No career with slug '{request.CareerSlug}'.", "careerSlug"));
                 }
 
-                careerChanged = career.Slug != draft.CareerSlug;
-                draft = ClearStale(draft with { CareerSlug = career.Slug, CareerName = career.Name }, "career");
+                if (creature is { VampireOnly: true }
+                    && !isVampire && !await NpcStepOptions.IsVampireAsync(db, null, draft.StatBlockSlug, ct))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope(
+                        "vampire_career_requires_vampire", $"Only a vampire may enter {creature.Name}.", "careerSlug"));
+                }
+
+                var (slug, name, kind) = career is not null
+                    ? (career.Slug, career.Name, CareerKindCareer)
+                    : (creature!.Slug, creature.Name, CareerKindCreature);
+                careerChanged = slug != draft.CareerSlug;
+                draft = ClearStale(draft with { CareerSlug = slug, CareerName = name, CareerKind = kind }, "career");
             }
             else if (raceEnum is not null && steps.Contains("career"))
             {
@@ -620,7 +637,7 @@ public static class NpcGenerationEndpoints
 
                 careerChanged = career.Slug != draft.CareerSlug;
                 draft = ClearStale(
-                    draft with { CareerSlug = career.Slug, CareerName = career.Name, RolledCareerSlug = career.Slug },
+                    draft with { CareerSlug = career.Slug, CareerName = career.Name, CareerKind = CareerKindCareer, RolledCareerSlug = career.Slug },
                     "career");
             }
 
@@ -660,6 +677,9 @@ public static class NpcGenerationEndpoints
             // explicit step request refuses on failure; a `RandomiseAll` batch degrades instead of
             // discarding every other step it already rolled over one career's tight scheme.
             var explicitFreeAdvanceRoll = !request.RandomiseAll && (request.Steps?.Contains("freeAdvance") ?? false);
+            // A creature career's advances are a flat bonus (data-model.md §1.6): no Free Advance, no
+            // advance-count spend -- its own advances are the whole of `Advances`.
+            var creatureCareer = draft.CareerKind == CareerKindCreature;
             if (request.FreeAdvanceKey is not null)
             {
                 if (draft.CareerSlug is null || !options!.FreeAdvanceKeys.Contains(request.FreeAdvanceKey))
@@ -674,7 +694,7 @@ public static class NpcGenerationEndpoints
                 // The advance-count block below re-merges `Advances` from this key.
                 draft = draft with { FreeAdvanceKey = request.FreeAdvanceKey };
             }
-            else if (draft.CareerSlug is not null && draft.FreeAdvanceKey is null
+            else if (!creatureCareer && draft.CareerSlug is not null && draft.FreeAdvanceKey is null
                 && (steps.Contains("freeAdvance") || request.RandomiseAll))
             {
                 var scheme = await BuildCareerSchemeAsync(db, draft.CareerSlug, ct);
@@ -727,7 +747,15 @@ public static class NpcGenerationEndpoints
                     "invalid_free_advance_key", $"'{draft.FreeAdvanceKey}' is not an advanceable characteristic.", "freeAdvanceKey"));
             }
 
-            if (draft.CareerSlug is not null && advanceCount > 0)
+            if (creatureCareer)
+            {
+                draft = draft with
+                {
+                    FreeAdvanceKey = null,
+                    Advances = await CreatureCareerProjection.AdvancesAsync(db, draft.CareerSlug!, ct) ?? new Dictionary<string, int>(),
+                };
+            }
+            else if (draft.CareerSlug is not null && advanceCount > 0)
             {
                 var scheme = await BuildCareerSchemeAsync(db, draft.CareerSlug, ct);
                 if (scheme is not null)
@@ -815,32 +843,12 @@ public static class NpcGenerationEndpoints
         RulesDbContext db, string careerSlug, IReadOnlyDictionary<string, string>? selections,
         NpcCharacteristicsDto characteristics, WFRP.Rules.Dice.IDieSource? randomiseWith, CancellationToken ct)
     {
-        var career = await db.Careers
-            .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
-            .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
-            .Include(c => c.TrappingOptions).ThenInclude(o => o.Trapping)
-            .FirstOrDefaultAsync(c => c.Slug == careerSlug, ct);
-
-        if (career is null)
+        var specs = await CareerChoiceSpecsAsync(db, careerSlug, ct)
+            ?? await CreatureCareerProjection.ChoiceSpecsAsync(db, careerSlug, ct);
+        if (specs is null)
         {
             return new ChoiceResolution(null, 0, new ErrorEnvelope("career_not_found", $"No career with slug '{careerSlug}'.", "careerSlug"));
         }
-
-        var specs = new List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>();
-
-        specs.AddRange(career.SkillOptions.GroupBy(o => o.GroupIndex).Select(g => (
-            Kind: "skill", GroupIndex: g.Key,
-            Options: g.Select(o => new NpcChoiceGroupOptionDto(
-                o.Skill.Slug, o.Specialisation is null ? o.Skill.Name : $"{o.Skill.Name} ({o.Specialisation})",
-                o.Skill.Characteristic, o.Specialisation)).ToList())));
-
-        specs.AddRange(career.TalentOptions.Where(o => o.Talent is not null).GroupBy(o => o.GroupIndex).Select(g => (
-            Kind: "talent", GroupIndex: g.Key,
-            Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Talent!.Slug, o.Talent.Name)).ToList())));
-
-        specs.AddRange(career.TrappingOptions.Where(o => o.Trapping is not null).GroupBy(o => o.GroupIndex).Select(g => (
-            Kind: "trapping", GroupIndex: g.Key,
-            Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Trapping!.Slug, o.Trapping.Name)).ToList())));
 
         selections ??= new Dictionary<string, string>();
 
@@ -902,6 +910,84 @@ public static class NpcGenerationEndpoints
 
         return new ChoiceResolution(resolvedGroups, unresolvedCount, null);
     }
+
+    private static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>?> CareerChoiceSpecsAsync(
+        RulesDbContext db, string careerSlug, CancellationToken ct)
+    {
+        var career = await db.Careers
+            .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
+            .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Trapping)
+            .FirstOrDefaultAsync(c => c.Slug == careerSlug, ct);
+        if (career is null)
+        {
+            return null;
+        }
+
+        var specs = new List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>();
+
+        specs.AddRange(career.SkillOptions.GroupBy(o => o.GroupIndex).Select(g => (
+            Kind: "skill", GroupIndex: g.Key,
+            Options: g.Select(o => new NpcChoiceGroupOptionDto(
+                o.Skill.Slug, o.Specialisation is null ? o.Skill.Name : $"{o.Skill.Name} ({o.Specialisation})",
+                o.Skill.Characteristic, o.Specialisation)).ToList())));
+
+        specs.AddRange(await TalentSpecsAsync(
+            db, career.TalentOptions.Select(o => (o.GroupIndex, o.Talent, o.WildcardFamily, o.WildcardCount)), ct));
+
+        specs.AddRange(career.TrappingOptions.Where(o => o.Trapping is not null).GroupBy(o => o.GroupIndex).Select(g => (
+            Kind: "trapping", GroupIndex: g.Key,
+            Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Trapping!.Slug, o.Trapping.Name)).ToList())));
+
+        return specs;
+    }
+
+    /// <summary>Talent choice groups from option rows. A wildcard ("any two Specialist Weapon Group
+    /// talents") offers every talent in its family -- the talents whose slug starts with
+    /// <c>{family}-</c>. A group that is only a wildcard of count N becomes N groups with the same
+    /// candidates; the extra ones take indices after the career's highest, so existing picks keep
+    /// their keys. A choose-N-from row (no talent, no family) is still left out.</summary>
+    internal static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>> TalentSpecsAsync(
+        RulesDbContext db, IEnumerable<(int GroupIndex, WFRP.Api.Data.Rules.Entities.Talent? Talent, string? WildcardFamily, int? WildcardCount)> rows,
+        CancellationToken ct)
+    {
+        var groups = rows.GroupBy(r => r.GroupIndex).OrderBy(g => g.Key).ToList();
+        var nextIndex = groups.Count == 0 ? 0 : groups.Max(g => g.Key) + 1;
+        var specs = new List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>();
+        foreach (var group in groups)
+        {
+            var options = new List<NpcChoiceGroupOptionDto>();
+            foreach (var row in group)
+            {
+                if (row.Talent is { } talent)
+                {
+                    options.Add(new NpcChoiceGroupOptionDto(talent.Slug, talent.Name));
+                }
+                else if (row.WildcardFamily is { } family)
+                {
+                    options.AddRange(await db.Talents.Where(t => t.Slug.StartsWith(family + "-"))
+                        .OrderBy(t => t.Name).Select(t => new NpcChoiceGroupOptionDto(t.Slug, t.Name)).ToListAsync(ct));
+                }
+            }
+
+            if (options.Count == 0)
+            {
+                continue;
+            }
+
+            specs.Add(("talent", group.Key, options));
+            var copies = group.Count() == 1 ? (group.Single().WildcardCount ?? 1) : 1;
+            for (var i = 1; i < copies; i++)
+            {
+                specs.Add(("talent", nextIndex++, options));
+            }
+        }
+
+        return specs;
+    }
+
+    private const string CareerKindCareer = "career";
+    private const string CareerKindCreature = "creature-career";
 
     // ---- Career scheme / Free Advance ------------------------------------------------------
 
