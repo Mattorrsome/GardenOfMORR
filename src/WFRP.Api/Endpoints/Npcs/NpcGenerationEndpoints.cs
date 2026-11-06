@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
+using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Generation;
 using WFRP.Rules.Advancement;
@@ -99,7 +100,23 @@ public sealed record NpcDraftDto(
     /// <c>TestTotals</c>; a talent with none is absent. Recomputed on every response.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<TestLineDto>> TalentLines { get; init; } =
         new Dictionary<string, IReadOnlyList<TestLineDto>>();
+
+    /// <summary>What <see cref="StatBlockSlug"/>'s entry carries, rebuilt from the slug on every
+    /// response (a client copy is ignored); null with no entry or a slug that no longer exists.</summary>
+    public NpcEntryContentDto? Entry { get; init; }
 }
+
+/// <summary>A bestiary entry's own content on an NPC draft. Skills and talents carry
+/// <c>Source = "statblock:{slug}"</c>; skill totals use the draft's characteristics.</summary>
+public sealed record NpcEntryContentDto(
+    IReadOnlyList<NpcSkillDto> Skills,
+    IReadOnlyList<NpcTalentDto> Talents,
+    IReadOnlyList<StatBlockWeaponDto> Weapons,
+    IReadOnlyList<StatBlockArmourDto> Armour,
+    IReadOnlyList<StatBlockTrappingDto> Trappings,
+    IReadOnlyList<SpecialRuleDto> SpecialRules,
+    IReadOnlyList<StatBlockLoreDto> Lores,
+    IReadOnlyList<StatBlockSpellDto> Spells);
 
 public sealed record NpcGenerateRequest(
     NpcDraftDto? Draft,
@@ -823,11 +840,22 @@ public static class NpcGenerationEndpoints
                 PendingShallyaMercyOffer = draft.ShallyaMercyUsed || isVampire ? null : FindBestShallyaMercyOffer(draft)
             };
 
+            var entry = draft.StatBlockSlug is null ? null : await StatBlockDetails.LoadIgnoringFilterAsync(db, draft.StatBlockSlug, ct);
+            var entrySource = $"statblock:{draft.StatBlockSlug}";
+            List<NpcTalentDto> entryTalents = entry is null ? [] : [.. entry.Talents.Select(t => new NpcTalentDto(t.Slug, 1, entrySource))];
             var totals = await DraftTestTotals.ComputeAsync(
-                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, ct);
+                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups,
+                entry is null ? [] : [.. entry.Skills.Select(x => new NpcSkillDto(x.Slug, x.Specialisation, x.Mastery, entrySource, x.Characteristic))],
+                entryTalents,
+                entry is null ? [] : [.. entry.SpecialRules.Select(x => x.Slug)],
+                ct);
             draft = draft with
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
+                Entry = entry is null ? null : new NpcEntryContentDto(
+                    totals.EntrySkills, entryTalents, entry.Weapons, entry.Armour, entry.Trappings,
+                    [.. entry.SpecialRules.Select(x => x with { Lines = totals.SpecialRuleLines.GetValueOrDefault(x.Slug, x.Lines) })],
+                    entry.Lores, entry.Spells),
             };
 
             return TypedResults.Ok(draft);

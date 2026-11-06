@@ -931,4 +931,70 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         Assert.Equal("career", soldier.GetProperty("careerKind").GetString());
         Assert.False(soldier.GetProperty("advances").TryGetProperty("WS", out var ws) && ws.GetInt32() == 20);
     }
+
+    // ---- bestiary entry content (2026-11-06 design, goal 5) ------------------------------------
+
+    /// <summary>A rolled draft re-seeded from <paramref name="slug"/>: its slug and its characteristics.</summary>
+    private static async Task<Dictionary<string, object?>> StatBlockDraftAsync(HttpClient client, string slug)
+    {
+        var rolled = await GenerateAsync(client, new { race = "human" });
+        var entry = await client.GetFromJsonAsync<JsonElement>($"/api/statblocks/{slug}");
+        var draft = JsonSerializer.Deserialize<Dictionary<string, object?>>(rolled.GetRawText())!;
+        draft["statBlockSlug"] = slug;
+        draft["characteristics"] = JsonSerializer.Deserialize<object>(entry.GetProperty("characteristics").GetRawText());
+        return draft;
+    }
+
+    private static JsonElement EntrySkill(JsonElement draft, string slug) =>
+        draft.GetProperty("entry").GetProperty("skills").EnumerateArray()
+            .Single(s => s.GetProperty("skillSlug").GetString() == slug);
+
+    [Fact]
+    public async Task Generate_FromStatBlock_CarriesTheEntrysContent()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-entry-content");
+
+        var draft = await GenerateAsync(client, new { draft = await StatBlockDraftAsync(client, "bestigor") });
+
+        var intimidate = EntrySkill(draft, "intimidate");
+        Assert.Equal(20, intimidate.GetProperty("bonus").GetInt32());
+        Assert.Equal(61, intimidate.GetProperty("effectiveValue").GetInt32());
+        var entry = draft.GetProperty("entry");
+        Assert.Contains("horns", entry.GetProperty("weapons").EnumerateArray().Select(w => w.GetProperty("slug").GetString()));
+        Assert.NotEqual(0, entry.GetProperty("specialRules").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Generate_CreatureCareerSkillAlreadyHeld_IsPlusTen()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-entry-plus-ten");
+        var seeded = await StatBlockDraftAsync(client, "gor");
+        var own = EntrySkill(await GenerateAsync(client, new { draft = seeded }), "intimidate").GetProperty("mastery").GetInt32();
+        var brute = await GenerateAsync(client, new { draft = seeded, careerSlug = "brute" });
+        var group = brute.GetProperty("careerChoiceGroups").EnumerateArray().First(g =>
+            g.GetProperty("kind").GetString() == "skill"
+            && g.GetProperty("options").EnumerateArray().Any(o => o.GetProperty("slug").GetString() == "intimidate"));
+
+        var draft = await GenerateAsync(client, Resend(brute, new
+        {
+            careerChoiceSelections = new Dictionary<string, string> { [$"skill:{group.GetProperty("groupIndex").GetInt32()}"] = "intimidate" },
+        }));
+
+        var intimidates = draft.GetProperty("entry").GetProperty("skills").EnumerateArray()
+            .Where(s => s.GetProperty("skillSlug").GetString() == "intimidate").ToList();
+        Assert.Single(intimidates);
+        Assert.Equal(own + 10, intimidates[0].GetProperty("mastery").GetInt32());
+    }
+
+    [Fact]
+    public async Task Generate_UnknownStatBlockSlug_HasNoEntry()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-entry-unknown");
+        var seeded = await StatBlockDraftAsync(client, "gor");
+        seeded["statBlockSlug"] = "no-such-thing";
+
+        var draft = await GenerateAsync(client, new { draft = seeded });
+
+        Assert.Equal(JsonValueKind.Null, draft.GetProperty("entry").ValueKind);
+    }
 }

@@ -358,7 +358,7 @@ public static class CharacterGenerationEndpoints
             };
 
             var totals = await DraftTestTotals.ComputeAsync(
-                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, ct);
+                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, [], [], [], ct);
             draft = draft with
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
