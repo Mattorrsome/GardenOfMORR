@@ -28,6 +28,9 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
   staleReasons: {},
   talentLines: {},
   vampire: null,
+  careerKind: null,
+  statBlockSlug: null,
+  entry: null,
 };
 
 /**
@@ -56,7 +59,7 @@ export function fromStatBlockDetail(detail: StatBlockDetail): NpcDraft {
   };
 }
 
-/** Best-effort rehydration of an already-saved `character.v2` document back into a draft, for
+/** Best-effort rehydration of an already-saved `character.v3` document back into a draft, for
  * `/npcs/:id` reopening a saved NPC to keep adjusting it. `ponytail:` covers the fields the nine
  * steps themselves produce (race/sex/characteristics/career/advances/freeAdvance/shallyaMercyUsed);
  * skills/talents bought outside generation (Special Training, manual edits) do not round-trip back
@@ -85,6 +88,8 @@ export function fromCharacterDocument(doc: Record<string, unknown>): NpcDraft {
     freeAdvanceKey: (doc.freeAdvance as string | null | undefined) ?? null,
     advances: (doc.advances as Record<string, number> | undefined) ?? {},
     shallyaMercyUsed: Boolean(doc.shallyaMercyUsed),
+    // The server reloads the entry's content from this slug on the next generate call.
+    statBlockSlug: (doc.statBlockSlug as string | null | undefined) ?? null,
   };
 }
 
@@ -188,23 +193,34 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
 }
 
 /**
- * Draft → the `character.v2` document Save (`POST /api/characters`) expects. Unresolved career
+ * Draft → the `character.v3` document Save (`POST /api/characters`) expects. Unresolved career
  * choice groups are simply absent from `skills`/`talents`/`trappings` -- never blocking, never a
- * persisted "unresolved" flag (this story's own rule).
+ * persisted "unresolved" flag (this story's own rule). A bestiary entry's skills (at the mastery
+ * the server already merged career repeats into), talents, weapons, spells and slugged trappings
+ * are written too; its special rules, lores, armour text and text-only trappings are read from
+ * `statBlockSlug` on display, so are never copied here.
  */
 export function toCharacterDocument(draft: NpcDraft, name: string, books: string[]) {
   const c = draft.characteristics;
   const chosen = (kind: 'skill' | 'talent' | 'trapping') =>
     draft.careerChoiceGroups.filter((g) => g.kind === kind && g.chosenSlug).map((g) => g.chosenSlug!);
 
+  const entry = draft.entry;
+  const toSkill = (s: NpcDraft['racialSkills'][number]) => ({
+    skillSlug: s.skillSlug,
+    spec: s.specialisation,
+    mastery: s.mastery,
+    source: s.source,
+  });
+  const entrySkills = (entry?.skills ?? []).map(toSkill);
+  const sameSkill = (a: { skillSlug: string; spec: string | null }, b: { skillSlug: string; spec: string | null }) =>
+    a.skillSlug === b.skillSlug && (a.spec ?? '').toLowerCase() === (b.spec ?? '').toLowerCase();
+
   const skills = [
-    ...draft.racialSkills.map((s) => ({
-      skillSlug: s.skillSlug,
-      spec: s.specialisation,
-      mastery: s.mastery,
-      source: s.source,
-    })),
+    ...draft.racialSkills.map(toSkill),
+    ...entrySkills,
     // The option carries its own specialisation (DW-46) -- the client copies it, never guesses one.
+    // A pick the entry already holds is already in its mastery (server-side `HeldSkills.Merge`).
     ...draft.careerChoiceGroups
       .filter((g) => g.kind === 'skill' && g.chosenSlug)
       .map((g) => ({
@@ -212,23 +228,35 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
         spec: g.options.find((o) => o.slug === g.chosenSlug)?.specialisation ?? null,
         mastery: 0,
         source: `career:${draft.careerSlug}`,
-      })),
+      }))
+      .filter((s) => !entrySkills.some((e) => sameSkill(e, s))),
   ];
 
   // `randomTalents` can legally roll the same slug twice (story 16) -- a byte-identical
   // `{talentSlug, times: 1, source}` entry twice violates `character.v2.schema.json`'s
   // `uniqueItems` on `talents` and fails Save with an undiagnosable `schema_validation_failed`.
   // Merge same-slug-same-source repeats into one entry with `times` incremented instead.
+  const entryTalents = (entry?.talents ?? []).map((t) => ({ talentSlug: t.talentSlug, times: t.times, source: t.source }));
   const talents = dedupeTalents([
     ...draft.racialTalents.map((t) => ({ talentSlug: t.talentSlug, times: t.times, source: t.source })),
+    ...entryTalents,
     ...draft.randomTalents.map((slug) => ({ talentSlug: slug, times: 1, source: 'table:2-4' })),
-    ...chosen('talent').map((slug) => ({ talentSlug: slug, times: 1, source: `career:${draft.careerSlug}` })),
+    ...chosen('talent')
+      .filter((slug) => !entryTalents.some((t) => t.talentSlug === slug))
+      .map((slug) => ({ talentSlug: slug, times: 1, source: `career:${draft.careerSlug}` })),
   ]);
 
-  const trappings = chosen('trapping').map((slug) => ({ trappingSlug: slug, quantity: 1 }));
+  // A `text:` pick (a creature career's unslugged trapping) has no row to point at.
+  const trappings = [
+    ...(entry?.trappings ?? []).flatMap((t) => (t.trapping ? [{ trappingSlug: t.trapping.slug, quantity: t.quantity ?? 1 }] : [])),
+    ...chosen('trapping').filter((slug) => !slug.startsWith('text:')).map((slug) => ({ trappingSlug: slug, quantity: 1 })),
+  ];
+  const weapons = [...new Set((entry?.weapons ?? []).map((w) => w.slug))]
+    .map((slug) => ({ weaponSlug: slug, craftsmanship: 'Common' as const, equipped: true }));
+  const spells = [...new Set((entry?.spells ?? []).map((s) => s.slug))].map((slug) => ({ spellSlug: slug }));
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     name,
     kind: 'npc' as const,
     race: draft.race,
@@ -245,8 +273,8 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     freeAdvance: draft.freeAdvanceKey,
     skills,
     talents,
-    equipment: { weapons: [], armour: [], trappings, money: { gc: 0, s: 0, p: 0 } },
-    spells: [],
+    equipment: { weapons, armour: [], trappings, money: { gc: 0, s: 0, p: 0 } },
+    spells,
     vampire: draft.vampire ? { type: draft.vampire.type, bloodGifts: draft.vampire.bloodGifts } : null,
     insanities: [],
     injuries: [],
@@ -254,5 +282,6 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     xp: { total: 0, spent: 0 },
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,
+    statBlockSlug: draft.statBlockSlug,
   };
 }

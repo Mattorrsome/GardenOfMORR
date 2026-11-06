@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints;
+using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
 
 namespace WFRP.Api.Characters;
@@ -42,6 +43,21 @@ public static class CharacterReferenceValidator
             {
                 return Unresolved(missingCareer, "careerHistory.careerSlug");
             }
+
+            // A creature career is an NPC's only (2026-11-06 design): never a player character's.
+            var creatureIndex = careerSlugs.FindIndex(s => careers[s].Kind == CareerRef.CreatureCareer);
+            if (creatureIndex >= 0 && TryGetString(root, "kind", out var kind) && kind == "pc")
+            {
+                return new ErrorEnvelope(
+                    "creature_career_not_for_pc", $"'{careerSlugs[creatureIndex]}' is a creature career; a player character cannot take one.",
+                    $"careerHistory[{creatureIndex}].careerSlug");
+            }
+        }
+
+        if (TryGetString(root, "statBlockSlug", out var statBlock)
+            && !await db.StatBlocks.IgnoreQueryFilters().AnyAsync(x => x.Slug == statBlock, ct))
+        {
+            return Unresolved(statBlock!, "statBlockSlug");
         }
 
         var equipment = root.TryGetProperty("equipment", out var eq) ? eq : default;

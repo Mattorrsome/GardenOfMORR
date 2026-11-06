@@ -36,12 +36,12 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var id = body.GetProperty("id").GetGuid();
-        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("Grethe Vogel", body.GetProperty("name").GetString());
 
         var row = await db.Characters.SingleAsync(c => c.Id == id);
         Assert.Equal(userId, row.OwnerId);
-        Assert.Equal(2, row.SchemaVersion);
+        Assert.Equal(3, row.SchemaVersion);
         Assert.Equal("Grethe Vogel", row.Name);
     }
 
@@ -643,6 +643,92 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         return body.GetProperty("id").GetGuid();
     }
 
+    // ---- character.v3: creature careers and the bestiary entry (2026-11-06) --------------------
+
+    private async Task<(HttpClient Client, string Token, AppDbContext Db, Guid UserId, ApiFactory Factory)> SignInAsync(string subject)
+    {
+        var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        var db = factory.Services.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>();
+        var userId = await TestAuth.CompleteFirstLoginAsync(client, db, "Google", subject, subject);
+        return (client, await TestAuth.GetAntiforgeryTokenAsync(client), db, userId, factory);
+    }
+
+    private static JsonObject WithCareer(JsonObject document, string kind, string careerSlug)
+    {
+        document["kind"] = kind;
+        document["careerHistory"]![0]!["careerSlug"] = careerSlug;
+        return document;
+    }
+
+    [Fact]
+    public async Task Post_PcWithCreatureCareer_Returns400()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("v3-pc-creature");
+        await using var _f = factory;
+
+        var response = await PostCharacterAsync(client, token, WithCareer(ValidCharacter(), "pc", "brute"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("creature_career_not_for_pc", error!.Code);
+        Assert.Equal("careerHistory[0].careerSlug", error.Field);
+    }
+
+    [Fact]
+    public async Task Post_NpcWithCreatureCareer_Succeeds()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("v3-npc-creature");
+        await using var _f = factory;
+        var document = WithCareer(ValidCharacter(), "npc", "brute");
+        document["statBlockSlug"] = "gor";
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("gor", body.GetProperty("document").GetProperty("statBlockSlug").GetString());
+    }
+
+    [Fact]
+    public async Task Post_UnknownStatBlockSlug_Returns400()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("v3-unknown-entry");
+        await using var _f = factory;
+        var document = ValidCharacter();
+        document["kind"] = "npc";
+        document["statBlockSlug"] = "no-such-thing";
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("statBlockSlug", error!.Field);
+    }
+
+    [Fact]
+    public async Task Get_V2Document_MigratesWithNullStatBlockSlug()
+    {
+        var (client, _, db, userId, factory) = await SignInAsync("v3-migrate");
+        await using var _f = factory;
+        var v2 = ValidCharacter();
+        v2["schemaVersion"] = 2;
+        v2.Remove("statBlockSlug");
+        var row = new CharacterDocument
+        {
+            Id = Guid.NewGuid(), OwnerId = userId, SchemaVersion = 2, Name = "Grethe Vogel",
+            Document = v2.ToJsonString(), CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow,
+        };
+        db.Characters.Add(row);
+        await db.SaveChangesAsync();
+
+        var body = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{row.Id}");
+
+        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, body.GetProperty("document").GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("document").GetProperty("statBlockSlug").ValueKind);
+    }
+
     private static async Task<HttpResponseMessage> PostCharacterAsync(HttpClient client, string token, JsonObject document)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/characters")
@@ -669,7 +755,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     /// <see cref="Put_WithInjuries_Returns200_AndRoundTripsUnchanged"/>.</summary>
     private static JsonObject ValidCharacter(string name = "Grethe Vogel") => new()
     {
-        ["schemaVersion"] = 2,
+        ["schemaVersion"] = 3,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -706,7 +792,8 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
         ["xp"] = new JsonObject { ["total"] = 400, ["spent"] = 300 },
         ["notes"] = "",
-        ["shallyaMercyUsed"] = false
+        ["shallyaMercyUsed"] = false,
+        ["statBlockSlug"] = null
     };
 
     private record ErrorBody(string Code, string Message, string? Field);

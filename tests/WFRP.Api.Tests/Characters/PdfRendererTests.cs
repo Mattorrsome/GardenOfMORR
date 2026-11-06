@@ -241,7 +241,7 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var row = new CharacterDocument
         {
-            Id = Guid.NewGuid(), OwnerId = ownerId, SchemaVersion = 2, Name = document["name"]!.GetValue<string>(),
+            Id = Guid.NewGuid(), OwnerId = ownerId, SchemaVersion = 3, Name = document["name"]!.GetValue<string>(),
             Document = document.ToJsonString(), CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow,
         };
         db.Characters.Add(row);

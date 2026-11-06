@@ -119,7 +119,7 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
 }
 
 /**
- * Draft -> the `character.v2` document Save (`POST /api/characters`) expects, `kind: 'pc'`
+ * Draft -> the `character.v3` document Save (`POST /api/characters`) expects, `kind: 'pc'`
  * (mirrors `npcDraftAdapter.ts`'s `toCharacterDocument`, `kind: 'npc'` swapped for the one PC
  * value). Unresolved career choice groups are simply absent, never blocking (this story's own
  * rule, same as story 17's).
@@ -156,7 +156,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
   const trappings = chosen('trapping').map((slug) => ({ trappingSlug: slug, quantity: 1 }));
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     name,
     kind: 'pc' as const,
     race: draft.race,
@@ -182,6 +182,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     xp: { total: 0, spent: 0 },
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,
+    statBlockSlug: null,
   };
 }
 

@@ -152,7 +152,7 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
 
         return new JsonObject
         {
-            ["schemaVersion"] = 2,
+            ["schemaVersion"] = 3,
             ["name"] = name,
             ["kind"] = "pc",
             ["race"] = draft.GetProperty("race").GetString(),
@@ -184,6 +184,7 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
             ["xp"] = new JsonObject { ["total"] = 0, ["spent"] = 0 },
             ["notes"] = "",
             ["shallyaMercyUsed"] = draft.GetProperty("shallyaMercyUsed").GetBoolean(),
+            ["statBlockSlug"] = null,
         };
     }
 

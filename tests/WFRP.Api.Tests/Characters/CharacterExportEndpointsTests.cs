@@ -59,7 +59,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     {
         var row = new CharacterDocument
         {
-            Id = Guid.NewGuid(), OwnerId = ownerId, SchemaVersion = 2, Name = document["name"]!.GetValue<string>(),
+            Id = Guid.NewGuid(), OwnerId = ownerId, SchemaVersion = 3, Name = document["name"]!.GetValue<string>(),
             Document = document.ToJsonString(), CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow,
         };
         db.Characters.Add(row);
@@ -576,7 +576,7 @@ internal static class ExportFixtures
     /// <summary>Built only from slugs in the real seed: concealment/rover/buckler/leather-jack/rags/magic-dart/the-beast-within.</summary>
     public static JsonObject Character(string name = "Grethe Vogel") => JsonNode.Parse($$$"""
         {
-          "schemaVersion": 2, "name": {{{JsonSerializer.Serialize(name)}}}, "kind": "pc", "race": "human", "sex": "female",
+          "schemaVersion": 3, "name": {{{JsonSerializer.Serialize(name)}}}, "kind": "pc", "race": "human", "sex": "female",
           "books": ["WFRPCore"],
           "baseCharacteristics": {"WS":31,"BS":28,"S":30,"T":34,"Ag":33,"Int":29,"WP":31,"Fel":27,"A":1,"W":12,"M":4,"Mag":0,"IP":0,"FP":2},
           "advances": {"WS":10,"Ag":5,"W":2},
@@ -592,7 +592,7 @@ internal static class ExportFixtures
           },
           "spells": [], "vampire": null, "insanities": [], "injuries": [],
           "state": {"wounds":12,"insanity":0,"fate":2,"fortune":2},
-          "xp": {"total":400,"spent":300}, "notes": "", "shallyaMercyUsed": false
+          "xp": {"total":400,"spent":300}, "notes": "", "shallyaMercyUsed": false, "statBlockSlug": null
         }
         """)!.AsObject();
 

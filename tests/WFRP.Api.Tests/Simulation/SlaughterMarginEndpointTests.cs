@@ -117,7 +117,7 @@ public class SlaughterMarginEndpointTests(PostgresFixture fixture) : IAsyncLifet
 
     private static JsonObject Character(string name, string? weapon) => new()
     {
-        ["schemaVersion"] = 2,
+        ["schemaVersion"] = 3,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -150,6 +150,7 @@ public class SlaughterMarginEndpointTests(PostgresFixture fixture) : IAsyncLifet
         ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
         ["xp"] = new JsonObject { ["total"] = 0, ["spent"] = 0 },
         ["notes"] = "",
-        ["shallyaMercyUsed"] = false
+        ["shallyaMercyUsed"] = false,
+        ["statBlockSlug"] = null
     };
 }

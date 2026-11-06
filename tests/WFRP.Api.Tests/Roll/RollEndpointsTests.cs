@@ -646,7 +646,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         string name, int? ws = 30, int? bs = 30, int s = 30, int t = 30, int? wp = 30, int insanity = 0,
         string? weapon = null, string? armour = null) => new()
     {
-        ["schemaVersion"] = 2,
+        ["schemaVersion"] = 3,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -681,6 +681,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = insanity, ["fate"] = 2, ["fortune"] = 2 },
         ["xp"] = new JsonObject { ["total"] = 0, ["spent"] = 0 },
         ["notes"] = "",
-        ["shallyaMercyUsed"] = false
+        ["shallyaMercyUsed"] = false,
+        ["statBlockSlug"] = null
     };
 }

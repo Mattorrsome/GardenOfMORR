@@ -287,7 +287,7 @@ public class CharacterVampireOverlayTests(PostgresFixture fixture) : IAsyncLifet
     /// the overlay's "add to the existing total" behaviour has something real to add onto.</summary>
     private static JsonObject LivingNpc() => new()
     {
-        ["schemaVersion"] = 2,
+        ["schemaVersion"] = 3,
         ["name"] = "Mortal Grethe",
         ["kind"] = "npc",
         ["race"] = "human",
@@ -324,6 +324,7 @@ public class CharacterVampireOverlayTests(PostgresFixture fixture) : IAsyncLifet
         ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
         ["xp"] = new JsonObject { ["total"] = 400, ["spent"] = 300 },
         ["notes"] = "",
-        ["shallyaMercyUsed"] = false
+        ["shallyaMercyUsed"] = false,
+        ["statBlockSlug"] = null
     };
 }

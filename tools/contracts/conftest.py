@@ -43,6 +43,7 @@ DIALECT = "https://json-schema.org/draft/2020-12/schema"
 USER_DOCUMENTS = (
     "character.v1.schema.json",
     "character.v2.schema.json",
+    "character.v3.schema.json",
     "encounter.v1.schema.json",
 )
 # A duplicated entry would collapse in the `set()` the partition check compares

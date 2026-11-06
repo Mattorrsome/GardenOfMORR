@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NpcDraft, StatBlockDetail } from '../../src/lib/schemas';
 import {
   EMPTY_NPC_DRAFT,
+  fromCharacterDocument,
   fromStatBlockDetail,
   toCharacterDocument,
   toStatBlockData,
@@ -142,10 +143,11 @@ describe('fromStatBlockDetail', () => {
 });
 
 describe('toCharacterDocument', () => {
-  it('writes schemaVersion 2 with shallyaMercyUsed carried from the draft', () => {
+  it('writes schemaVersion 3 with shallyaMercyUsed carried from the draft', () => {
     const doc = toCharacterDocument(buildDraft({ shallyaMercyUsed: true }), 'Grethe Vogel', ['WFRPCore']);
 
-    expect(doc.schemaVersion).toBe(2);
+    expect(doc.schemaVersion).toBe(3);
+    expect(doc.statBlockSlug).toBeNull();
     expect(doc.kind).toBe('npc');
     expect(doc.shallyaMercyUsed).toBe(true);
   });
@@ -195,5 +197,78 @@ describe('toCharacterDocument', () => {
     );
 
     expect(doc.vampire).toEqual({ type: 'blood-dragon', bloodGifts: ['ndm:blood-drain', 'ndm:pass-for-human'] });
+  });
+});
+
+describe('a bestiary entry on the draft (character.v3)', () => {
+  const gorDraft = () => buildDraft({
+    statBlockSlug: 'gor',
+    careerSlug: 'brute',
+    careerKind: 'creature-career',
+    careerChoiceGroups: [
+      {
+        kind: 'skill', groupIndex: 0, chosenSlug: 'intimidate', chosenEffectiveValue: 41, chosenBonus: 0,
+        options: [{ slug: 'intimidate', label: 'Intimidate', characteristic: 'S', specialisation: null }],
+      },
+      {
+        kind: 'trapping', groupIndex: 0, chosenSlug: 'text:Flail', chosenEffectiveValue: null, chosenBonus: 0,
+        options: [{ slug: 'text:Flail', label: 'Flail', characteristic: null, specialisation: null }],
+      },
+    ],
+    entry: {
+      skills: [{
+        skillSlug: 'intimidate', specialisation: null, mastery: 10, source: 'statblock:gor',
+        characteristic: 'S', effectiveValue: 51, bonus: 0,
+      }],
+      talents: [{ talentSlug: 'menacing', times: 1, source: 'statblock:gor' }],
+      weapons: [{
+        groupIndex: 0, slug: 'horns', name: 'Horns', class: 'Natural', damageFormula: 'SB', damage: 3,
+        specialRule: null, range: null, reload: null, twoHanded: false, quantity: null, note: null,
+        qualities: [], displayName: 'Horns',
+      }],
+      armour: [{ armourText: 'Leather Jerkin', apHead: 0, apArms: 1, apBody: 1, apLegs: 0 }],
+      trappings: [
+        { text: 'Rope', trapping: { slug: 'rope', name: 'Rope' }, quantity: 2 },
+        { text: 'A trophy skull', trapping: null, quantity: null },
+      ],
+      specialRules: [],
+      lores: [],
+      spells: [{
+        slug: 'magic-dart', name: 'Magic Dart', lore: 'Petty Magic', castingNumber: 4, castingTime: 'Half action',
+        range: null, target: null, duration: null, ingredient: null, ingredientBonus: null, description: '',
+      }],
+    },
+  });
+
+  it('records the entry slug', () => {
+    expect(toCharacterDocument(gorDraft(), 'Gor', ['OWB']).statBlockSlug).toBe('gor');
+  });
+
+  it('writes the entry skill once, at the merged mastery, instead of the career pick that repeats it', () => {
+    const doc = toCharacterDocument(gorDraft(), 'Gor', ['OWB']);
+
+    expect(doc.skills.filter((s) => s.skillSlug === 'intimidate')).toEqual([
+      { skillSlug: 'intimidate', spec: null, mastery: 10, source: 'statblock:gor' },
+    ]);
+  });
+
+  it('writes the entry talents, weapons, spells and slugged trappings', () => {
+    const doc = toCharacterDocument(gorDraft(), 'Gor', ['OWB']);
+
+    expect(doc.talents).toContainEqual({ talentSlug: 'menacing', times: 1, source: 'statblock:gor' });
+    expect(doc.equipment.weapons).toEqual([{ weaponSlug: 'horns', craftsmanship: 'Common', equipped: true }]);
+    expect(doc.spells).toEqual([{ spellSlug: 'magic-dart' }]);
+    expect(doc.equipment.trappings).toEqual([{ trappingSlug: 'rope', quantity: 2 }]);
+  });
+
+  it('never writes a text-only trapping pick (it has no slug to save)', () => {
+    const doc = toCharacterDocument(gorDraft(), 'Gor', ['OWB']);
+
+    expect(doc.equipment.trappings.some((t) => t.trappingSlug.startsWith('text:'))).toBe(false);
+  });
+
+  it('reads statBlockSlug back from a saved document', () => {
+    expect(fromCharacterDocument({ statBlockSlug: 'gor' }).statBlockSlug).toBe('gor');
+    expect(fromCharacterDocument({}).statBlockSlug).toBeNull();
   });
 });

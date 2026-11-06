@@ -727,11 +727,11 @@ def test_a_user_document_lying_about_its_version_is_caught(tmp_path):
 
 
 def test_a_version_gap_leaves_the_migration_chain_unwritable(tmp_path):
-    """v(n) -> v(n+1) is applied on read, so a v4 with no v3 has a missing link."""
+    """v(n) -> v(n+1) is applied on read, so a v5 with no v4 has a missing link."""
     errors = broken(
-        tmp_path, name="character.v4.schema.json", properties__schemaVersion={"const": 4}
+        tmp_path, name="character.v5.schema.json", properties__schemaVersion={"const": 5}
     )
-    assert any("no v3" in e for e in errors), joined(errors)
+    assert any("no v4" in e for e in errors), joined(errors)
 
 
 def test_two_files_cannot_own_one_version(tmp_path):
@@ -1050,3 +1050,51 @@ def test_a_value_the_document_has_no_reading_for_is_rejected(over):
     own value, so it never reaches a null where the fixture holds an int, nor a
     non-array where it holds a list."""
     assert not accepts(doc(**over)), over
+
+
+# --- character.v3: the NPC's bestiary entry (2026-11-06) --------------------
+#
+# v3 is v2 plus one required field. The two files are compared directly, so
+# anything else changing in the copy fails here rather than in a saved row.
+
+V2_NAME = "character.v2.schema.json"
+V3_NAME = "character.v3.schema.json"
+
+
+def _load(name: str) -> dict:
+    return json.loads((SCHEMA_SRC / name).read_text("utf-8"))
+
+
+@lru_cache(maxsize=None)
+def v3_validator() -> Draft202012Validator:
+    return Draft202012Validator(_load(V3_NAME), registry=_resources())
+
+
+def v3_doc(**over) -> dict:
+    return doc(**{"schemaVersion": 3, "shallyaMercyUsed": False, "statBlockSlug": "bestigor", **over})
+
+
+def test_character_v3_requires_stat_block_slug():
+    assert v3_validator().is_valid(v3_doc()), list(v3_validator().iter_errors(v3_doc()))
+    d = v3_doc()
+    del d["statBlockSlug"]
+    assert not v3_validator().is_valid(d)
+
+
+def test_character_v3_accepts_null_stat_block_slug():
+    assert v3_validator().is_valid(v3_doc(statBlockSlug=None))
+    assert not v3_validator().is_valid(v3_doc(statBlockSlug="Not A Slug"))
+
+
+def test_character_v3_is_v2_plus_stat_block_slug_only():
+    v2, v3 = _load(V2_NAME), _load(V3_NAME)
+    assert v3["required"] == [*v2["required"], "statBlockSlug"]
+    assert v3["properties"]["schemaVersion"]["const"] == 3
+    rest = {k: v for k, v in v3["properties"].items() if k not in ("schemaVersion", "statBlockSlug")}
+    assert rest == {k: v for k, v in v2["properties"].items() if k != "schemaVersion"}
+
+
+def test_character_v2_is_untouched():
+    v2 = _load(V2_NAME)
+    assert v2["properties"]["schemaVersion"]["const"] == 2
+    assert "statBlockSlug" not in v2["properties"]

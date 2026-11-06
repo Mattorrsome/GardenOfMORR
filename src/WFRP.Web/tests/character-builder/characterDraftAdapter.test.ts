@@ -74,10 +74,11 @@ describe('toStatBlockData', () => {
 });
 
 describe('toCharacterDocument', () => {
-  it('writes schemaVersion 2, kind: pc, and vampire: null -- a PC never has a vampire overlay', () => {
+  it('writes schemaVersion 3, kind: pc, vampire: null and statBlockSlug: null -- a PC has neither', () => {
     const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
 
-    expect(doc.schemaVersion).toBe(2);
+    expect(doc.schemaVersion).toBe(3);
+    expect(doc.statBlockSlug).toBeNull();
     expect(doc.kind).toBe('pc');
     expect(doc.vampire).toBeNull();
   });

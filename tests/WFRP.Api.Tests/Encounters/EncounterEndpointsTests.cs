@@ -787,7 +787,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     private static JsonObject Character(
         string name, int wounds = 12, int insanity = 0, string? armour = null, bool noWounds = false) => new()
     {
-        ["schemaVersion"] = 2,
+        ["schemaVersion"] = 3,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -821,5 +821,6 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         ["xp"] = new JsonObject { ["total"] = 0, ["spent"] = 0 },
         ["notes"] = "",
         ["shallyaMercyUsed"] = false,
+        ["statBlockSlug"] = null,
     };
 }

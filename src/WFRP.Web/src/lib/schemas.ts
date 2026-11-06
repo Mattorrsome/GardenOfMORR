@@ -401,6 +401,19 @@ export const advanceResponseSchema = z.object({
 });
 export type AdvanceResponse = z.infer<typeof advanceResponseSchema>;
 
+/** A bestiary entry's own content on an NPC draft (`NpcEntryContentDto`), rebuilt by the server
+ * from `statBlockSlug` on every response. */
+const npcEntryContentSchema = z.object({
+  skills: z.array(npcSkillSchema),
+  talents: z.array(npcTalentSchema),
+  weapons: z.array(statBlockWeaponSchema),
+  armour: z.array(statBlockArmourSchema),
+  trappings: z.array(statBlockTrappingSchema),
+  specialRules: z.array(specialRuleSchema),
+  lores: z.array(statBlockLoreSchema),
+  spells: z.array(statBlockSpellSchema),
+});
+
 export const npcDraftSchema = z.object({
   sex: z.string().nullable(),
   race: z.string().nullable(),
@@ -423,6 +436,9 @@ export const npcDraftSchema = z.object({
   staleReasons: z.record(z.string(), z.string()),
   vampire: npcVampireSchema.nullable(),
   talentLines: z.record(z.string(), z.array(testLineSchema)).default({}),
+  careerKind: z.enum(['career', 'creature-career']).nullable().default(null),
+  statBlockSlug: z.string().nullable().default(null),
+  entry: npcEntryContentSchema.nullable().default(null),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;
 

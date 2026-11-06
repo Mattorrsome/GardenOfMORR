@@ -29,6 +29,7 @@ using System.Threading.RateLimiting;
 // §2.3/AD-6: the migration chain's registration point. One call per new version; the chain
 // runner (CharacterMigrations) stays generic and knows nothing about any one version's shape.
 CharacterMigrations.Register(1, CharacterMigrationV1ToV2.Transform);
+CharacterMigrations.Register(2, CharacterMigrationV2ToV3.Transform);
 
 var builder = WebApplication.CreateBuilder(args);
 

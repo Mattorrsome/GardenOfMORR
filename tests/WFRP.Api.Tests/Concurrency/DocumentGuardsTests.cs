@@ -193,9 +193,9 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         var id = await CreateCharacter(client);
         await RewriteCharacter(id, row =>
         {
-            row.SchemaVersion = 3;
+            row.SchemaVersion = 4;
             var doc = JsonNode.Parse(row.Document)!.AsObject();
-            doc["schemaVersion"] = 3;
+            doc["schemaVersion"] = 4;
             doc["fromTheFuture"] = true;
             row.Document = doc.ToJsonString();
         });
@@ -218,7 +218,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         }
 
         var after = await CharacterRow(id);
-        Assert.Equal(3, after.SchemaVersion);
+        Assert.Equal(4, after.SchemaVersion);
         Assert.Equal(before, after.Document);
     }
 
@@ -387,7 +387,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
     /// <summary>The encounter tests' minimal valid character: no advances, outlaw career.</summary>
     private static JsonObject Character(string name) => new()
     {
-        ["schemaVersion"] = 2,
+        ["schemaVersion"] = 3,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -419,5 +419,6 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         ["xp"] = new JsonObject { ["total"] = 500, ["spent"] = 0 },
         ["notes"] = "",
         ["shallyaMercyUsed"] = false,
+        ["statBlockSlug"] = null,
     };
 }

@@ -41,7 +41,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null) =>
         new()
         {
-            ["schemaVersion"] = 2,
+            ["schemaVersion"] = 3,
             ["name"] = name,
             ["kind"] = "pc",
             ["race"] = "human",
@@ -72,7 +72,8 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
             ["state"] = new JsonObject { ["wounds"] = 12, ["insanity"] = 0, ["fate"] = 2, ["fortune"] = 2 },
             ["xp"] = new JsonObject { ["total"] = xpTotal, ["spent"] = xpSpent },
             ["notes"] = "",
-            ["shallyaMercyUsed"] = false
+            ["shallyaMercyUsed"] = false,
+            ["statBlockSlug"] = null
         };
 
     private static async Task<(Guid Id, HttpClient Client, string Token)> CreateCharacterAsync(
