@@ -253,3 +253,55 @@ input[type='radio']:disabled {
 h1[tabindex='-1']:focus {
   outline: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  /* Loader hourglass: 2.4s cycle, sand drains/fills 0-75%, then the glass turns 75-100%. */
+  .hourglass-turn {
+    animation: hourglass-turn 2.4s ease-in-out infinite;
+    transform-origin: 50% 50%;
+  }
+  .hourglass-drain,
+  .hourglass-fill {
+    transform-origin: 50% 100%;
+    transform-box: fill-box;
+  }
+  .hourglass-drain {
+    animation: hourglass-drain 2.4s linear infinite;
+  }
+  .hourglass-fill {
+    animation: hourglass-fill 2.4s linear infinite;
+  }
+  .hourglass-stream {
+    animation: hourglass-stream 2.4s linear infinite;
+  }
+  .fade-in {
+    animation: fade-in 250ms ease-out;
+  }
+  @keyframes hourglass-turn {
+    0%, 75% { transform: rotate(0); }
+    100% { transform: rotate(180deg); }
+  }
+  @keyframes hourglass-drain {
+    0% { transform: scaleY(1); }
+    75%, 100% { transform: scaleY(0); }
+  }
+  @keyframes hourglass-fill {
+    0% { transform: scaleY(0); }
+    75%, 100% { transform: scaleY(1); }
+  }
+  @keyframes hourglass-stream {
+    0%, 72% { opacity: 1; }
+    75%, 100% { opacity: 0; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+/* Reduced motion: still hourglass, top bulb full, bottom empty, no stream. */
+@media (prefers-reduced-motion: reduce) {
+  .hourglass-fill,
+  .hourglass-stream {
+    opacity: 0;
+  }
+}
+
