@@ -1,5 +1,8 @@
 import { useParams } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { ErrorPanel } from '../shared/ErrorPanel';
+import { errorCode } from '../shared/errorCopy';
+import { PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { useCharacterStatBlock } from './useCharacterStatBlock';
 
@@ -33,8 +36,16 @@ export function CharacterPrint() {
         </button>
       </div>
 
-      {query.isPending ? <p className="print:hidden">Loading…</p> : null}
-      {query.isError ? <p role="alert">Couldn&apos;t load this character for printing.</p> : null}
+      {query.isPending ? <PageLoader /> : null}
+      {query.isError ? (
+        <ErrorPanel
+          kind="general"
+          text="We couldn't load this character for printing."
+          code={errorCode(query.error)}
+          onRetry={() => void query.refetch()}
+          headingLevel={2}
+        />
+      ) : null}
       {query.isSuccess ? (
         <>
           <h2 className="sr-only">Stat block</h2>

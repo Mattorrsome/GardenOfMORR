@@ -11,6 +11,11 @@ import {
 } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ConflictBanner } from '../shared/ConflictBanner';
+import { ErrorPanel } from '../shared/ErrorPanel';
+import { errorCode, isNotFound } from '../shared/errorCopy';
+import { InlineError } from '../shared/InlineError';
+import { LocalLoader } from '../shared/LocalLoader';
+import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
 import { z } from 'zod';
@@ -251,18 +256,24 @@ export function CharacterBuilder({
     onSuccess: (saved) => navigate(`/characters/${saved.id}`),
   });
 
-  if (isExistingId && loadQuery.isPending) {
-    return <p>Loading…</p>;
-  }
+  if (isExistingId && loadQuery.isPending) return <PageLoader />;
 
   if (isExistingId && loadQuery.isError) {
-    return <p role="alert">Couldn&apos;t load this character.</p>;
+    const notFound = isNotFound(loadQuery.error);
+    return (
+      <ErrorPanel
+        kind={notFound ? 'not-found' : 'general'}
+        text={notFound ? undefined : "We couldn't load this character."}
+        code={errorCode(loadQuery.error)}
+        onRetry={notFound ? undefined : () => void loadQuery.refetch()}
+      />
+    );
   }
 
   // ---- Post-save mode: the saved document drives the advancement panel + preview ------------
   if (isExistingId && document) {
     return (
-      <section aria-label="Character Builder">
+      <FadeIn><section aria-label="Character Builder">
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {name || 'Character'}
         </h1>
@@ -283,12 +294,13 @@ export function CharacterBuilder({
               <a href={`/api/characters/${id}/export.pdf`} className="inline-flex min-h-11 items-center">Export PDF</a>
               <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">Print view</Link>
             </nav>
-            {previewQuery.isError ? <p role="alert">Couldn&apos;t load the preview.</p> : null}
-            {previewQuery.isPending ? <p>Loading preview…</p> : null}
-            {previewQuery.data ? <StatBlock data={previewQuery.data} /> : null}
+            <InlineError error={previewQuery.error} action="load the preview" />
+            <LocalLoader busy={previewQuery.isFetching || generate.isPending}>
+              {previewQuery.data ? <StatBlock data={previewQuery.data} /> : <div className="min-h-32" />}
+            </LocalLoader>
           </div>
         </div>
-      </section>
+      </section></FadeIn>
     );
   }
 
@@ -297,7 +309,7 @@ export function CharacterBuilder({
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
 
   return (
-    <section aria-label="Character Builder">
+    <FadeIn><section aria-label="Character Builder">
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {name || 'New Character'}
       </h1>
@@ -445,9 +457,11 @@ export function CharacterBuilder({
 
         <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
           <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-          <StatBlock data={previewData} />
+          <LocalLoader busy={generate.isPending}>
+            <StatBlock data={previewData} />
+          </LocalLoader>
         </div>
       </div>
-    </section>
+    </section></FadeIn>
   );
 }

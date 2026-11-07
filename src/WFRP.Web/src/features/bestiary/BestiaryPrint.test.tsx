@@ -79,4 +79,12 @@ describe('BestiaryPrint', () => {
     await screen.findByRole('alert');
     expect(container.querySelector('[data-print-ready]')?.getAttribute('data-print-ready')).toBe('false');
   });
+
+  it('a failed load shows the error panel text, still not ready', async () => {
+    stubFetch({ code: 'boom', message: 'nope' }, { ok: false, status: 500 });
+    const { container } = render('');
+
+    expect(await screen.findByText("We couldn't load this stat block.")).toBeInTheDocument();
+    expect(container.querySelector('[data-print-ready]')?.getAttribute('data-print-ready')).toBe('false');
+  });
 });

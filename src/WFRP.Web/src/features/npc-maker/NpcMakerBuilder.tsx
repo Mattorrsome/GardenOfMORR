@@ -5,6 +5,10 @@ import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { bookSettingSchema, characterResponseSchema, npcDraftSchema, npcStepOptionsSchema, type NpcDraft } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ConflictBanner } from '../shared/ConflictBanner';
+import { ErrorPanel } from '../shared/ErrorPanel';
+import { errorCode, isNotFound } from '../shared/errorCopy';
+import { LocalLoader } from '../shared/LocalLoader';
+import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { EMPTY_NPC_DRAFT, fromCharacterDocument, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
@@ -223,6 +227,9 @@ export function NpcMakerBuilder({
     placeholderData: keepPreviousData,
   });
   const options = optionsQuery.data;
+  // Page-level wait for the first options answer only; later race/career changes keep the page up.
+  const [optionsSettled, setOptionsSettled] = useState(false);
+  if (!optionsQuery.isPending && !optionsSettled) setOptionsSettled(true);
 
   const generate = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiPost('/api/npcs/generate', { draft, ...body }, npcDraftSchema),
@@ -249,12 +256,18 @@ export function NpcMakerBuilder({
     },
   });
 
-  if (isExistingId && loadQuery.isPending) {
-    return <p>Loading…</p>;
-  }
+  if ((isExistingId && loadQuery.isPending) || !optionsSettled) return <PageLoader />;
 
   if (isExistingId && loadQuery.isError) {
-    return <p role="alert">Couldn&apos;t load this NPC.</p>;
+    const notFound = isNotFound(loadQuery.error);
+    return (
+      <ErrorPanel
+        kind={notFound ? 'not-found' : 'general'}
+        text={notFound ? undefined : "We couldn't load this NPC."}
+        code={errorCode(loadQuery.error)}
+        onRetry={notFound ? undefined : () => void loadQuery.refetch()}
+      />
+    );
   }
 
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
@@ -265,7 +278,7 @@ export function NpcMakerBuilder({
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
 
   return (
-    <section aria-label="NPC Maker">
+    <FadeIn><section aria-label="NPC Maker">
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {name || 'NPC Maker'}
       </h1>
@@ -552,9 +565,11 @@ export function NpcMakerBuilder({
 
         <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
           <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-          <StatBlock data={previewData} />
+          <LocalLoader busy={generate.isPending}>
+            <StatBlock data={previewData} />
+          </LocalLoader>
         </div>
       </div>
-    </section>
+    </section></FadeIn>
   );
 }

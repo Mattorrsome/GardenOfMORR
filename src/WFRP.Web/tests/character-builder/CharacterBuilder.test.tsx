@@ -221,3 +221,45 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/statblock')).length).toBeGreaterThan(before));
   });
 });
+
+describe('CharacterBuilder -- loading and failures', () => {
+  const existingId = 'existing-pc-id';
+
+  it('a 500 loading the saved character says so, with Try again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes(`/api/characters/${existingId}`)
+          ? { ok: false, status: 500, statusText: 'x', json: async () => ({ code: 'boom', message: 'nope' }) }
+          : { ok: true, status: 200, json: async () => [] },
+      ),
+    );
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
+
+    expect(await screen.findByText("We couldn't load this character.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('a pending preview shows Updating…, not "Loading preview…"', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/statblock')) return new Promise(() => {});
+        if (url.includes(`/api/characters/${existingId}`)) {
+          return {
+            ok: true, status: 200,
+            json: async () => ({
+              id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument(),
+              createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => [] };
+      }),
+    );
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
+
+    expect(await screen.findByText('Updating…')).toBeInTheDocument();
+    expect(screen.queryByText('Loading preview…')).not.toBeInTheDocument();
+  });
+});

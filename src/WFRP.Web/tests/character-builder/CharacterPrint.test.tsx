@@ -50,7 +50,7 @@ describe('CharacterPrint', () => {
     renderPrint();
 
     await waitFor(() => expect(readyRoot()).toHaveAttribute('data-print-ready', 'false'));
-    expect(screen.getByRole('alert')).toHaveTextContent(/couldn.t load this character/i);
+    expect(screen.getByRole('alert')).toHaveTextContent("We couldn't load this character for printing.");
     expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
   });
 

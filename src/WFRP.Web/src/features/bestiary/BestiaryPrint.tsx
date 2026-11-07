@@ -4,6 +4,9 @@ import { apiGet } from '../../lib/api-client';
 import { statBlockDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { StatBlock } from '../stat-block/StatBlock';
+import { ErrorPanel } from '../shared/ErrorPanel';
+import { errorCode } from '../shared/errorCopy';
+import { PageLoader } from '../shared/PageLoader';
 import { toStatBlockData } from './StatBlockAdapter';
 
 /**
@@ -33,8 +36,16 @@ export function BestiaryPrint() {
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         Print stat block
       </h1>
-      {query.isPending ? <p>Loading…</p> : null}
-      {query.isError ? <p role="alert">Couldn&apos;t load this stat block.</p> : null}
+      {query.isPending ? <PageLoader /> : null}
+      {query.isError ? (
+        <ErrorPanel
+          kind="general"
+          text="We couldn't load this stat block."
+          code={errorCode(query.error)}
+          onRetry={() => void query.refetch()}
+          headingLevel={2}
+        />
+      ) : null}
       {data ? (
         <>
           <h2 className="sr-only">Stat block</h2>

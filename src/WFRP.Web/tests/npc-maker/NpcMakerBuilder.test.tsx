@@ -424,3 +424,60 @@ describe('NpcMakerBuilder -- 409 edit_conflict (story 29b)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('NpcMakerBuilder -- loading and load failures', () => {
+  /** Characters endpoint answers with `status`; every other endpoint is an empty 200. */
+  function stubLoad(status: number, calls: FetchCall[] = []) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ method: init?.method ?? 'GET', url });
+        if (url.includes('/api/characters/npc-1')) {
+          return { ok: false, status, statusText: 'x', json: async () => ({ code: 'boom', message: 'nope' }) };
+        }
+        return { ok: true, status: 200, json: async () => (url.includes('/api/settings/books') ? [] : {}) };
+      }),
+    );
+    return calls;
+  }
+
+  it('a 404 on /npcs/:id renders the Not found panel as the page heading', async () => {
+    stubLoad(404);
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/npc-1', path: '/npcs/:id' });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Not found' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('a 500 on /npcs/:id says it could not load the NPC, and Try again refetches', async () => {
+    const calls = stubLoad(500);
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/npc-1', path: '/npcs/:id' });
+
+    expect(await screen.findByText("We couldn't load this NPC.")).toBeInTheDocument();
+    const loads = () => calls.filter((c) => c.url === '/api/characters/npc-1').length;
+    const before = loads();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(loads()).toBeGreaterThan(before));
+  });
+
+  it('the preview dims and says Updating… while a roll is pending, keeping its content', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/api/npcs/generate')) return new Promise(() => {});
+        const body = url.includes('/api/auth/antiforgery-token') ? { token: 't' } : [];
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
+
+    expect(await screen.findByText('Updating…')).toBeInTheDocument();
+    const region = screen.getByText('Updating…').closest('[aria-busy]')!;
+    expect(region).toHaveAttribute('aria-busy', 'true');
+    expect(within(region as HTMLElement).getByText('Unnamed NPC')).toBeInTheDocument();
+  });
+});

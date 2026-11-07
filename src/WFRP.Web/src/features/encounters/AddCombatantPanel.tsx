@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
 import { characterResponseSchema, rulesListSchema, statBlockSummarySchema } from '../../lib/schemas';
 import { z } from 'zod';
+import { InlineError } from '../shared/InlineError';
+import { LocalLoader } from '../shared/LocalLoader';
 
 const characterList = z.array(characterResponseSchema);
 const statBlockList = rulesListSchema(statBlockSummarySchema);
@@ -26,7 +28,9 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
     <section aria-labelledby="add-heading">
       <h2 id="add-heading">Add combatants</h2>
       <h3>Saved characters</h3>
-      <ul className="m-0 list-none p-0">
+      <InlineError error={characters.error} action="load characters" />
+      <LocalLoader busy={characters.isPending}>
+      <ul className="m-0 min-h-11 list-none p-0">
         {characters.data?.map((c) => (
           <li key={c.id}>
             {c.name}{' '}
@@ -40,6 +44,7 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
           </li>
         ))}
       </ul>
+      </LocalLoader>
       <h3>Bestiary</h3>
       <label className="mr-3">
         <span className="mr-1">Search stat blocks</span>
@@ -56,7 +61,9 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
           className="w-16 border border-ink bg-parchment-light px-1"
         />
       </label>
-      <ul className="m-0 max-h-64 list-none overflow-y-auto p-0">
+      <InlineError error={blocks.error} action="load stat blocks" />
+      <LocalLoader busy={blocks.isPending}>
+      <ul className="m-0 max-h-64 min-h-11 list-none overflow-y-auto p-0">
         {blocks.data?.items.slice(0, 50).map((s) => (
           <li key={s.slug}>
             {s.name}{' '}
@@ -70,6 +77,7 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
           </li>
         ))}
       </ul>
+      </LocalLoader>
     </section>
   );
 }
