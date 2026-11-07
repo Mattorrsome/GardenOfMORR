@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
 import { characterResponseSchema, rulesListSchema, statBlockSummarySchema } from '../../lib/schemas';
 import { z } from 'zod';
@@ -22,6 +22,8 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
   const blocks = useQuery({
     queryKey: ['statblocks', q],
     queryFn: () => apiGet(`/api/statblocks${q ? `?q=${encodeURIComponent(q)}` : ''}`, statBlockList),
+    // Keep the last list while a new search loads -- the list dims in place instead of collapsing.
+    placeholderData: keepPreviousData,
   });
 
   return (
@@ -30,20 +32,20 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
       <h3>Saved characters</h3>
       <InlineError error={characters.error} action="load characters" />
       <LocalLoader busy={characters.isPending}>
-      <ul className="m-0 min-h-11 list-none p-0">
-        {characters.data?.map((c) => (
-          <li key={c.id}>
-            {c.name}{' '}
-            <button
-              type="button"
-              className="min-h-11 px-2"
-              onClick={() => onAdd({ ref: { type: 'character', id: c.id } })}
-            >
-              Add {c.name}
-            </button>
-          </li>
-        ))}
-      </ul>
+        <ul className="m-0 min-h-11 list-none p-0">
+          {characters.data?.map((c) => (
+            <li key={c.id}>
+              {c.name}{' '}
+              <button
+                type="button"
+                className="min-h-11 px-2"
+                onClick={() => onAdd({ ref: { type: 'character', id: c.id } })}
+              >
+                Add {c.name}
+              </button>
+            </li>
+          ))}
+        </ul>
       </LocalLoader>
       <h3>Bestiary</h3>
       <label className="mr-3">
@@ -62,21 +64,21 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
         />
       </label>
       <InlineError error={blocks.error} action="load stat blocks" />
-      <LocalLoader busy={blocks.isPending}>
-      <ul className="m-0 max-h-64 min-h-11 list-none overflow-y-auto p-0">
-        {blocks.data?.items.slice(0, 50).map((s) => (
-          <li key={s.slug}>
-            {s.name}{' '}
-            <button
-              type="button"
-              className="min-h-11 px-2"
-              onClick={() => onAdd({ ref: { type: 'statblock', slug: s.slug }, count })}
-            >
-              Add {s.name}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <LocalLoader busy={blocks.isFetching}>
+        <ul className="m-0 max-h-64 min-h-11 list-none overflow-y-auto p-0">
+          {blocks.data?.items.slice(0, 50).map((s) => (
+            <li key={s.slug}>
+              {s.name}{' '}
+              <button
+                type="button"
+                className="min-h-11 px-2"
+                onClick={() => onAdd({ ref: { type: 'statblock', slug: s.slug }, count })}
+              >
+                Add {s.name}
+              </button>
+            </li>
+          ))}
+        </ul>
       </LocalLoader>
     </section>
   );

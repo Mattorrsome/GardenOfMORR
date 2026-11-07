@@ -481,3 +481,59 @@ describe('NpcMakerBuilder -- loading and load failures', () => {
     expect(within(region as HTMLElement).getByText('Unnamed NPC')).toBeInTheDocument();
   });
 });
+
+describe('NpcMakerBuilder -- options loading is page-level only the first time', () => {
+  it('shows the page loader while the first options load is pending', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.includes('/api/npcs/options')
+          ? new Promise(() => {})
+          : Promise.resolve({ ok: true, status: 200, json: async () => [] }),
+      ),
+    );
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
+
+    expect(await screen.findByText('Loading…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+  });
+
+  it('a later options change (new race) keeps the builder up instead of the page loader', async () => {
+    let optionCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.includes('/api/npcs/options')) {
+          optionCalls += 1;
+          if (optionCalls > 1) return new Promise(() => {});
+        }
+        const body = url.includes('/api/auth/antiforgery-token') ? { token: 't' } : url.includes('/api/npcs/options') ? {} : url.includes('/api/npcs/generate') ? { ...EMPTY_NPC_DRAFT, race: 'dwarf' } : [];
+        return Promise.resolve({ ok: true, status: 200, json: async () => body });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
+    await waitFor(() => expect(optionCalls).toBeGreaterThan(1));
+    await new Promise((r) => setTimeout(r, 400)); // past the loader's 200ms delay
+
+    expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+  });
+
+  it('a failed NPC load shows the error panel even while options never resolve', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.includes('/api/npcs/options')) return new Promise(() => {});
+        if (url.includes('/api/characters/npc-1'))
+          return Promise.resolve({ ok: false, status: 500, statusText: 'x', json: async () => ({ code: 'boom', message: 'nope' }) });
+        return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      }),
+    );
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/npc-1', path: '/npcs/:id' });
+
+    expect(await screen.findByText("We couldn't load this NPC.")).toBeInTheDocument();
+  });
+});

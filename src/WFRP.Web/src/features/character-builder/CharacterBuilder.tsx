@@ -273,34 +273,36 @@ export function CharacterBuilder({
   // ---- Post-save mode: the saved document drives the advancement panel + preview ------------
   if (isExistingId && document) {
     return (
-      <FadeIn><section aria-label="Character Builder">
-        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-          {name || 'Character'}
-        </h1>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-            <AdvancementPanel id={id!} document={document} onAdvanced={(next) => {
-                setDocument(next);
-                void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
-              }} onReload={() => {
-                void loadQuery.refetch();
-                void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
-              }} />
+      <FadeIn>
+        <section aria-label="Character Builder">
+          <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+            {name || 'Character'}
+          </h1>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+              <AdvancementPanel id={id!} document={document} onAdvanced={(next) => {
+                  setDocument(next);
+                  void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
+                }} onReload={() => {
+                  void loadQuery.refetch();
+                  void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
+                }} />
+            </div>
+            <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+              <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+              <nav aria-label="Export" className="mb-2 flex flex-wrap gap-4 text-[length:var(--fs-small)]">
+                <a href={`/api/characters/${id}/export.md`} className="inline-flex min-h-11 items-center">Export Markdown</a>
+                <a href={`/api/characters/${id}/export.pdf`} className="inline-flex min-h-11 items-center">Export PDF</a>
+                <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">Print view</Link>
+              </nav>
+              <InlineError error={previewQuery.error} action="load the preview" />
+              <LocalLoader busy={previewQuery.isFetching}>
+                {previewQuery.data ? <StatBlock data={previewQuery.data} /> : <div className="min-h-32" />}
+              </LocalLoader>
+            </div>
           </div>
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
-            <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-            <nav aria-label="Export" className="mb-2 flex flex-wrap gap-4 text-[length:var(--fs-small)]">
-              <a href={`/api/characters/${id}/export.md`} className="inline-flex min-h-11 items-center">Export Markdown</a>
-              <a href={`/api/characters/${id}/export.pdf`} className="inline-flex min-h-11 items-center">Export PDF</a>
-              <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">Print view</Link>
-            </nav>
-            <InlineError error={previewQuery.error} action="load the preview" />
-            <LocalLoader busy={previewQuery.isFetching || generate.isPending}>
-              {previewQuery.data ? <StatBlock data={previewQuery.data} /> : <div className="min-h-32" />}
-            </LocalLoader>
-          </div>
-        </div>
-      </section></FadeIn>
+        </section>
+      </FadeIn>
     );
   }
 
@@ -309,159 +311,161 @@ export function CharacterBuilder({
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
 
   return (
-    <FadeIn><section aria-label="Character Builder">
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {name || 'New Character'}
-      </h1>
+    <FadeIn>
+      <section aria-label="Character Builder">
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+          {name || 'New Character'}
+        </h1>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <label className="flex min-h-11 items-center gap-2">
-              <span className="[font-variant-caps:all-small-caps]">Name</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="min-h-11 border border-woodcut bg-parchment-light px-2"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => generate.mutate({ randomiseAll: true })}
-              disabled={generate.isPending}
-              className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
-            >
-              Randomise all
-            </button>
-            <button
-              type="button"
-              onClick={() => save.mutate()}
-              disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-              className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
-            >
-              Save
-            </button>
-          </div>
-
-          {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
-          {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
-
-          {draft.pendingShallyaMercyOffer ? (
-            <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
-              <p>
-                Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
-                {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
-                {draft.pendingShallyaMercyOffer.replacementValue}?
-              </p>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <label className="flex min-h-11 items-center gap-2">
+                <span className="[font-variant-caps:all-small-caps]">Name</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="min-h-11 border border-woodcut bg-parchment-light px-2"
+                />
+              </label>
               <button
                 type="button"
-                onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                onClick={() => generate.mutate({ randomiseAll: true })}
+                disabled={generate.isPending}
+                className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
               >
-                Accept
+                Randomise all
+              </button>
+              <button
+                type="button"
+                onClick={() => save.mutate()}
+                disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+              >
+                Save
               </button>
             </div>
-          ) : null}
 
-          <div className="border-t border-parchment-shade">
-            <StepRow
-              number={1}
-              label="Sex"
-              value={draft.sex ?? ''}
-              isResolved={draft.sex !== null}
-              onRoll={() => generate.mutate({ steps: ['sex'] })}
-            />
-            <StepRow
-              number={2}
-              label="Race"
-              value={draft.race ?? ''}
-              isResolved={draft.race !== null}
-              onRoll={() => generate.mutate({ steps: ['race'] })}
-            />
-            <StepRow
-              number={3}
-              label="Characteristics"
-              value={formatCharacteristics(draft)}
-              isResolved={Boolean(draft.characteristics.ws)}
-              onRoll={() => generate.mutate({ steps: ['characteristics'] })}
-              rollDisabled={!draft.race}
-              stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
-            />
-            <StepRow
-              number={4}
-              label="Wounds & Fate"
-              value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
-              isResolved={draft.characteristics.w !== null}
-              onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
-              rollDisabled={!draft.race}
-              stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
-            />
-            <StepRow
-              number={5}
-              label="Random talents"
-              value={draft.randomTalents.join(', ')}
-              isResolved={draft.randomTalents.length > 0}
-              onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
-              rollDisabled={!draft.race}
-              stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
-            />
-            <StepRow
-              number={6}
-              label="Racial skills & talents"
-              value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
-              isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
-            />
-            <StepRow
-              number={7}
-              label="Starting career"
-              value={draft.careerName ?? ''}
-              isResolved={draft.careerSlug !== null}
-              onRoll={() => generate.mutate({ steps: ['career'] })}
-              rollDisabled={!draft.race}
-              stale={
-                draft.staleSteps.includes('career')
-                  ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
-                  : undefined
-              }
-            />
-            <StepRow
-              number={8}
-              label="Career choices"
-              value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
-              isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
-              onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
-              rollDisabled={!draft.careerSlug}
-            >
-              <ChoiceGroupPicker
-                groups={draft.careerChoiceGroups}
-                onPick={(kind, groupIndex, slug) =>
-                  generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+            {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
+            {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
+
+            {draft.pendingShallyaMercyOffer ? (
+              <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
+                <p>
+                  Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
+                  {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
+                  {draft.pendingShallyaMercyOffer.replacementValue}?
+                </p>
+                <button
+                  type="button"
+                  onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                  className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                >
+                  Accept
+                </button>
+              </div>
+            ) : null}
+
+            <div className="border-t border-parchment-shade">
+              <StepRow
+                number={1}
+                label="Sex"
+                value={draft.sex ?? ''}
+                isResolved={draft.sex !== null}
+                onRoll={() => generate.mutate({ steps: ['sex'] })}
+              />
+              <StepRow
+                number={2}
+                label="Race"
+                value={draft.race ?? ''}
+                isResolved={draft.race !== null}
+                onRoll={() => generate.mutate({ steps: ['race'] })}
+              />
+              <StepRow
+                number={3}
+                label="Characteristics"
+                value={formatCharacteristics(draft)}
+                isResolved={Boolean(draft.characteristics.ws)}
+                onRoll={() => generate.mutate({ steps: ['characteristics'] })}
+                rollDisabled={!draft.race}
+                stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
+              />
+              <StepRow
+                number={4}
+                label="Wounds & Fate"
+                value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
+                isResolved={draft.characteristics.w !== null}
+                onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
+                rollDisabled={!draft.race}
+                stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
+              />
+              <StepRow
+                number={5}
+                label="Random talents"
+                value={draft.randomTalents.join(', ')}
+                isResolved={draft.randomTalents.length > 0}
+                onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
+                rollDisabled={!draft.race}
+                stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
+              />
+              <StepRow
+                number={6}
+                label="Racial skills & talents"
+                value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
+                isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
+              />
+              <StepRow
+                number={7}
+                label="Starting career"
+                value={draft.careerName ?? ''}
+                isResolved={draft.careerSlug !== null}
+                onRoll={() => generate.mutate({ steps: ['career'] })}
+                rollDisabled={!draft.race}
+                stale={
+                  draft.staleSteps.includes('career')
+                    ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
+                    : undefined
                 }
               />
-            </StepRow>
-            <StepRow
-              number={9}
-              label="Free Advance"
-              value={draft.freeAdvanceKey ?? ''}
-              isResolved={draft.freeAdvanceKey !== null}
-              onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
-              rollDisabled={!draft.careerSlug}
-            />
+              <StepRow
+                number={8}
+                label="Career choices"
+                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
+                isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
+                onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
+                rollDisabled={!draft.careerSlug}
+              >
+                <ChoiceGroupPicker
+                  groups={draft.careerChoiceGroups}
+                  onPick={(kind, groupIndex, slug) =>
+                    generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+                  }
+                />
+              </StepRow>
+              <StepRow
+                number={9}
+                label="Free Advance"
+                value={draft.freeAdvanceKey ?? ''}
+                isResolved={draft.freeAdvanceKey !== null}
+                onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
+                rollDisabled={!draft.careerSlug}
+              />
+            </div>
+
+            <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
+              Unresolved choices never block save, preview, print or export. Saving opens the
+              advancement panel for spending xp against the live character.
+            </p>
           </div>
 
-          <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
-            Unresolved choices never block save, preview, print or export. Saving opens the
-            advancement panel for spending xp against the live character.
-          </p>
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+            <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+            <LocalLoader busy={generate.isPending}>
+              <StatBlock data={previewData} />
+            </LocalLoader>
+          </div>
         </div>
-
-        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
-          <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-          <LocalLoader busy={generate.isPending}>
-            <StatBlock data={previewData} />
-          </LocalLoader>
-        </div>
-      </div>
-    </section></FadeIn>
+      </section>
+    </FadeIn>
   );
 }

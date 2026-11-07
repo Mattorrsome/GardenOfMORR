@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { AddCombatantPanel } from './AddCombatantPanel';
@@ -28,5 +29,26 @@ describe('AddCombatantPanel', () => {
     renderWithProviders(<AddCombatantPanel onAdd={() => {}} />);
 
     expect(await screen.findAllByText('Updating…')).toHaveLength(2);
+  });
+
+  it("keeps the old stat blocks, dimmed and busy, while a new search loads", async () => {
+    const bandit = {
+      slug: "bandit", name: "Bandit", kind: "NPC", description: null, faction: null, race: null, career: null,
+      slaughterMarginPrinted: null, hitLocationTableCode: "standard", book: "WFRPCore",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.includes("q=")) return new Promise(() => {});
+        const body = url.startsWith("/api/statblocks") ? { items: [bandit], total: 1, booksExplicitlyEmpty: false } : [];
+        return Promise.resolve({ ok: true, status: 200, json: async () => body });
+      }),
+    );
+    renderWithProviders(<AddCombatantPanel onAdd={() => {}} />);
+    await screen.findByRole("button", { name: "Add Bandit" });
+
+    await userEvent.type(screen.getByLabelText("Search stat blocks"), "g");
+
+    expect(screen.getByRole("button", { name: "Add Bandit" }).closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
   });
 });

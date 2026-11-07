@@ -256,8 +256,6 @@ export function NpcMakerBuilder({
     },
   });
 
-  if ((isExistingId && loadQuery.isPending) || !optionsSettled) return <PageLoader />;
-
   if (isExistingId && loadQuery.isError) {
     const notFound = isNotFound(loadQuery.error);
     return (
@@ -270,6 +268,8 @@ export function NpcMakerBuilder({
     );
   }
 
+  if ((isExistingId && loadQuery.isPending) || !optionsSettled) return <PageLoader />;
+
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
@@ -278,298 +278,300 @@ export function NpcMakerBuilder({
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
 
   return (
-    <FadeIn><section aria-label="NPC Maker">
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {name || 'NPC Maker'}
-      </h1>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        {entryLabel ? <p className="text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
-        {onStartOver ? (
-          <button type="button" onClick={onStartOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">
-            Start over
-          </button>
-        ) : null}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <label className="flex min-h-11 items-center gap-2">
-              <span className="[font-variant-caps:all-small-caps]">Name</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="min-h-11 border border-woodcut bg-parchment-light px-2"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => generate.mutate({ randomiseAll: true })}
-              disabled={generate.isPending}
-              className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
-            >
-              Randomise all
+    <FadeIn>
+      <section aria-label="NPC Maker">
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+          {name || 'NPC Maker'}
+        </h1>
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          {entryLabel ? <p className="text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
+          {onStartOver ? (
+            <button type="button" onClick={onStartOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">
+              Start over
             </button>
-            <button
-              type="button"
-              onClick={() => save.mutate()}
-              disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-              className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
-            >
-              Save
-            </button>
-            <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">
-              Advances
-              <input
-                value={advanceCountInput}
-                onChange={(e) => setAdvanceCountInput(e.target.value)}
-                onBlur={() => generate.mutate({ advanceCount: Number(advanceCountInput) || 0 })}
-                inputMode="numeric"
-                className="min-h-11 w-12 border border-woodcut bg-parchment-light px-1 text-center"
-              />
-            </label>
-          </div>
+          ) : null}
+        </div>
 
-          <ConflictBanner
-            error={save.error}
-            onReload={() => {
-              save.reset();
-              void loadQuery.refetch();
-            }}
-          />
-          {save.isError && !(save.error instanceof ConflictError) ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
-          {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
-
-          {draft.pendingShallyaMercyOffer ? (
-            <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
-              <p>
-                Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
-                {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
-                {draft.pendingShallyaMercyOffer.replacementValue}?
-              </p>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <label className="flex min-h-11 items-center gap-2">
+                <span className="[font-variant-caps:all-small-caps]">Name</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="min-h-11 border border-woodcut bg-parchment-light px-2"
+                />
+              </label>
               <button
                 type="button"
-                onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                onClick={() => generate.mutate({ randomiseAll: true })}
+                disabled={generate.isPending}
+                className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
               >
-                Accept
+                Randomise all
               </button>
+              <button
+                type="button"
+                onClick={() => save.mutate()}
+                disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+              >
+                Save
+              </button>
+              <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">
+                Advances
+                <input
+                  value={advanceCountInput}
+                  onChange={(e) => setAdvanceCountInput(e.target.value)}
+                  onBlur={() => generate.mutate({ advanceCount: Number(advanceCountInput) || 0 })}
+                  inputMode="numeric"
+                  className="min-h-11 w-12 border border-woodcut bg-parchment-light px-1 text-center"
+                />
+              </label>
             </div>
-          ) : null}
 
-          <div className="border-t border-parchment-shade">
-            <StepRow
-              number={1}
-              label="Sex"
-              value={draft.sex ?? ''}
-              isResolved={draft.sex !== null}
-              onRoll={() => generate.mutate({ steps: ['sex'] })}
-              picker={
-                options ? (
-                  <PickSelect label="Sex" value={draft.sex} onPick={(sex) => generate.mutate({ sex })}>
-                    {options.sexes.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </PickSelect>
-                ) : undefined
-              }
+            <ConflictBanner
+              error={save.error}
+              onReload={() => {
+                save.reset();
+                void loadQuery.refetch();
+              }}
             />
-            <StepRow
-              number={2}
-              label="Race"
-              value={draft.race ?? ''}
-              isResolved={draft.race !== null}
-              onRoll={() => generate.mutate({ steps: ['race'] })}
-              picker={
-                options ? (
-                  <PickSelect label="Race" value={draft.race} onPick={(race) => generate.mutate({ race })}>
-                    {options.races.map((r) => (
-                      <option key={r} value={r}>
-                        {RACE_LABELS[r] ?? r}
-                      </option>
-                    ))}
-                  </PickSelect>
-                ) : undefined
-              }
-            />
-            <StepRow
-              number={3}
-              label="Characteristics"
-              value={formatCharacteristics(draft)}
-              isResolved={Boolean(draft.characteristics.ws)}
-              onRoll={() => generate.mutate({ steps: ['characteristics'] })}
-              rollDisabled={!draft.race}
-              stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
-              picker={
-                options?.characteristics ? (
-                  <CharacteristicsPicker
-                    ranges={options.characteristics}
-                    current={draft.characteristics}
-                    onApply={(characteristics) => generate.mutate({ characteristics })}
-                  />
-                ) : undefined
-              }
-            />
-            <StepRow
-              number={4}
-              label="Wounds & Fate"
-              value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
-              isResolved={draft.characteristics.w !== null}
-              onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
-              rollDisabled={!draft.race}
-              stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
-              picker={
-                options?.wounds && options.fate ? (
-                  <div className="flex flex-wrap gap-4">
-                    <PickSelect label="Wounds" value={draft.characteristics.w} onPick={(w) => generate.mutate({ wounds: Number(w) })}>
-                      {options.wounds.map((w) => (
-                        <option key={w} value={w}>
-                          {w}
+            {save.isError && !(save.error instanceof ConflictError) ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
+            {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
+
+            {draft.pendingShallyaMercyOffer ? (
+              <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
+                <p>
+                  Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
+                  {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
+                  {draft.pendingShallyaMercyOffer.replacementValue}?
+                </p>
+                <button
+                  type="button"
+                  onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                  className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                >
+                  Accept
+                </button>
+              </div>
+            ) : null}
+
+            <div className="border-t border-parchment-shade">
+              <StepRow
+                number={1}
+                label="Sex"
+                value={draft.sex ?? ''}
+                isResolved={draft.sex !== null}
+                onRoll={() => generate.mutate({ steps: ['sex'] })}
+                picker={
+                  options ? (
+                    <PickSelect label="Sex" value={draft.sex} onPick={(sex) => generate.mutate({ sex })}>
+                      {options.sexes.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
                         </option>
                       ))}
                     </PickSelect>
-                    <PickSelect label="Fate" value={draft.characteristics.fp} onPick={(fp) => generate.mutate({ fate: Number(fp) })}>
-                      {options.fate.map((fp) => (
-                        <option key={fp} value={fp}>
-                          {fp}
-                        </option>
-                      ))}
-                    </PickSelect>
-                  </div>
-                ) : undefined
-              }
-            />
-            <StepRow
-              number={5}
-              label="Random talents"
-              value={draft.randomTalents.join(', ')}
-              isResolved={draft.randomTalents.length > 0}
-              onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
-              rollDisabled={!draft.race}
-              stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
-              picker={
-                options && options.randomTalentCount > 0 ? (
-                  <RandomTalentsPicker
-                    key={`${draft.race}:${draft.randomTalents.join(',')}`}
-                    count={options.randomTalentCount}
-                    talents={options.randomTalents}
-                    current={draft.randomTalents}
-                    onPick={(randomTalents) => generate.mutate({ randomTalents })}
-                  />
-                ) : undefined
-              }
-            />
-            <StepRow
-              number={6}
-              label="Racial skills & talents"
-              value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
-              isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
-            />
-            <StepRow
-              number={7}
-              label="Starting career"
-              value={draft.careerName ?? ''}
-              isResolved={draft.careerSlug !== null}
-              onRoll={() => generate.mutate({ steps: ['career'] })}
-              rollDisabled={!draft.race}
-              stale={
-                draft.staleSteps.includes('career')
-                  ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
-                  : careerOverridden
-                    ? {
-                        reason: `Overridden — rolled ${careerName(draft.rolledCareerSlug!)} on Table 2-5: Starting Career.`,
-                        onRestore: () => generate.mutate({ careerSlug: draft.rolledCareerSlug }),
-                        restoreLabel: 'Restore roll',
-                      }
-                    : undefined
-              }
-              picker={
-                options ? (
-                  <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => generate.mutate({ careerSlug })}>
-                    {options.startingCareers.length > 0 ? (
-                      <optgroup label="Starting careers">
-                        {options.startingCareers.map((c) => (
-                          <option key={c.slug} value={c.slug}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ) : null}
-                    <optgroup label="Other careers">
-                      {options.otherCareers.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    {options.creatureCareers.length > 0 ? (
-                      <optgroup label="Creature careers">
-                        {options.creatureCareers.map((c) => (
-                          <option key={c.slug} value={c.slug}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ) : null}
-                  </PickSelect>
-                ) : undefined
-              }
-            />
-            <StepRow
-              number={8}
-              label="Career choices"
-              value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
-              isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
-              onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
-              rollDisabled={!draft.careerSlug}
-            >
-              <ChoiceGroupPicker
-                groups={draft.careerChoiceGroups}
-                onPick={(kind, groupIndex, slug) =>
-                  generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+                  ) : undefined
                 }
               />
-            </StepRow>
-            <StepRow
-              number={9}
-              label="Free Advance"
-              value={draft.freeAdvanceKey ?? ''}
-              isResolved={draft.freeAdvanceKey !== null}
-              onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
-              rollDisabled={!draft.careerSlug}
-              picker={
-                options && draft.careerSlug ? (
-                  options.freeAdvanceKeys.length > 0 ? (
-                    <PickSelect label="Free Advance" value={draft.freeAdvanceKey} onPick={(freeAdvanceKey) => generate.mutate({ freeAdvanceKey })}>
-                      {options.freeAdvanceKeys.map((k) => (
-                        <option key={k} value={k}>
-                          {k}
+              <StepRow
+                number={2}
+                label="Race"
+                value={draft.race ?? ''}
+                isResolved={draft.race !== null}
+                onRoll={() => generate.mutate({ steps: ['race'] })}
+                picker={
+                  options ? (
+                    <PickSelect label="Race" value={draft.race} onPick={(race) => generate.mutate({ race })}>
+                      {options.races.map((r) => (
+                        <option key={r} value={r}>
+                          {RACE_LABELS[r] ?? r}
                         </option>
                       ))}
                     </PickSelect>
-                  ) : (
-                    <p>No characteristic in this career&apos;s scheme can take a Free Advance.</p>
-                  )
-                ) : undefined
-              }
-            />
+                  ) : undefined
+                }
+              />
+              <StepRow
+                number={3}
+                label="Characteristics"
+                value={formatCharacteristics(draft)}
+                isResolved={Boolean(draft.characteristics.ws)}
+                onRoll={() => generate.mutate({ steps: ['characteristics'] })}
+                rollDisabled={!draft.race}
+                stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
+                picker={
+                  options?.characteristics ? (
+                    <CharacteristicsPicker
+                      ranges={options.characteristics}
+                      current={draft.characteristics}
+                      onApply={(characteristics) => generate.mutate({ characteristics })}
+                    />
+                  ) : undefined
+                }
+              />
+              <StepRow
+                number={4}
+                label="Wounds & Fate"
+                value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
+                isResolved={draft.characteristics.w !== null}
+                onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
+                rollDisabled={!draft.race}
+                stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
+                picker={
+                  options?.wounds && options.fate ? (
+                    <div className="flex flex-wrap gap-4">
+                      <PickSelect label="Wounds" value={draft.characteristics.w} onPick={(w) => generate.mutate({ wounds: Number(w) })}>
+                        {options.wounds.map((w) => (
+                          <option key={w} value={w}>
+                            {w}
+                          </option>
+                        ))}
+                      </PickSelect>
+                      <PickSelect label="Fate" value={draft.characteristics.fp} onPick={(fp) => generate.mutate({ fate: Number(fp) })}>
+                        {options.fate.map((fp) => (
+                          <option key={fp} value={fp}>
+                            {fp}
+                          </option>
+                        ))}
+                      </PickSelect>
+                    </div>
+                  ) : undefined
+                }
+              />
+              <StepRow
+                number={5}
+                label="Random talents"
+                value={draft.randomTalents.join(', ')}
+                isResolved={draft.randomTalents.length > 0}
+                onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
+                rollDisabled={!draft.race}
+                stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
+                picker={
+                  options && options.randomTalentCount > 0 ? (
+                    <RandomTalentsPicker
+                      key={`${draft.race}:${draft.randomTalents.join(',')}`}
+                      count={options.randomTalentCount}
+                      talents={options.randomTalents}
+                      current={draft.randomTalents}
+                      onPick={(randomTalents) => generate.mutate({ randomTalents })}
+                    />
+                  ) : undefined
+                }
+              />
+              <StepRow
+                number={6}
+                label="Racial skills & talents"
+                value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
+                isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
+              />
+              <StepRow
+                number={7}
+                label="Starting career"
+                value={draft.careerName ?? ''}
+                isResolved={draft.careerSlug !== null}
+                onRoll={() => generate.mutate({ steps: ['career'] })}
+                rollDisabled={!draft.race}
+                stale={
+                  draft.staleSteps.includes('career')
+                    ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
+                    : careerOverridden
+                      ? {
+                          reason: `Overridden — rolled ${careerName(draft.rolledCareerSlug!)} on Table 2-5: Starting Career.`,
+                          onRestore: () => generate.mutate({ careerSlug: draft.rolledCareerSlug }),
+                          restoreLabel: 'Restore roll',
+                        }
+                      : undefined
+                }
+                picker={
+                  options ? (
+                    <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => generate.mutate({ careerSlug })}>
+                      {options.startingCareers.length > 0 ? (
+                        <optgroup label="Starting careers">
+                          {options.startingCareers.map((c) => (
+                            <option key={c.slug} value={c.slug}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      <optgroup label="Other careers">
+                        {options.otherCareers.map((c) => (
+                          <option key={c.slug} value={c.slug}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {options.creatureCareers.length > 0 ? (
+                        <optgroup label="Creature careers">
+                          {options.creatureCareers.map((c) => (
+                            <option key={c.slug} value={c.slug}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                    </PickSelect>
+                  ) : undefined
+                }
+              />
+              <StepRow
+                number={8}
+                label="Career choices"
+                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
+                isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
+                onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
+                rollDisabled={!draft.careerSlug}
+              >
+                <ChoiceGroupPicker
+                  groups={draft.careerChoiceGroups}
+                  onPick={(kind, groupIndex, slug) =>
+                    generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+                  }
+                />
+              </StepRow>
+              <StepRow
+                number={9}
+                label="Free Advance"
+                value={draft.freeAdvanceKey ?? ''}
+                isResolved={draft.freeAdvanceKey !== null}
+                onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
+                rollDisabled={!draft.careerSlug}
+                picker={
+                  options && draft.careerSlug ? (
+                    options.freeAdvanceKeys.length > 0 ? (
+                      <PickSelect label="Free Advance" value={draft.freeAdvanceKey} onPick={(freeAdvanceKey) => generate.mutate({ freeAdvanceKey })}>
+                        {options.freeAdvanceKeys.map((k) => (
+                          <option key={k} value={k}>
+                            {k}
+                          </option>
+                        ))}
+                      </PickSelect>
+                    ) : (
+                      <p>No characteristic in this career&apos;s scheme can take a Free Advance.</p>
+                    )
+                  ) : undefined
+                }
+              />
+            </div>
+
+            <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
+              Unresolved choices never block save, preview, print or export. An NPC with an open choice
+              is a legitimate thing to take to the table.
+            </p>
           </div>
 
-          <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
-            Unresolved choices never block save, preview, print or export. An NPC with an open choice
-            is a legitimate thing to take to the table.
-          </p>
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+            <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+            <LocalLoader busy={generate.isPending}>
+              <StatBlock data={previewData} />
+            </LocalLoader>
+          </div>
         </div>
-
-        <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
-          <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-          <LocalLoader busy={generate.isPending}>
-            <StatBlock data={previewData} />
-          </LocalLoader>
-        </div>
-      </div>
-    </section></FadeIn>
+      </section>
+    </FadeIn>
   );
 }
