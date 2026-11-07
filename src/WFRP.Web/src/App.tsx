@@ -16,6 +16,7 @@ import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
 import { CompleteProfile } from './features/auth/CompleteProfile';
 import { NAV_LINKS, SiteHeader } from './features/shared/SiteHeader';
+import { ErrorPanel } from './features/shared/ErrorPanel';
 import { retryTransient } from './lib/api-client';
 import { usePageHeading } from './lib/usePageHeading';
 
@@ -100,19 +101,7 @@ export function GoShortcuts() {
 }
 
 /** Never a blank screen (this story's own principle) for an unmatched route either. */
-function NotFound() {
-  const headingRef = usePageHeading<HTMLHeadingElement>('Not found');
-  return (
-    <section className="mx-auto max-w-4xl p-6">
-      <h1 ref={headingRef} tabIndex={-1}>
-        Not found
-      </h1>
-      <p>
-        There's nothing at this address. <Link to="/">Back to the start</Link>.
-      </p>
-    </section>
-  );
-}
+const NotFound = () => <ErrorPanel kind="not-found" />;
 
 export function App() {
   return (
@@ -138,6 +127,8 @@ export function App() {
             <Route path="/encounters/:id" element={<EncounterRunner />} />
             <Route path="/settings" element={<BookSettings />} />
             <Route path="/auth/complete-profile" element={<CompleteProfile />} />
+            <Route path="/auth/not-authorized" element={<ErrorPanel kind="not-authorized" />} />
+            <Route path="/auth/sign-in-failed" element={<ErrorPanel kind="sign-in-failed" />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

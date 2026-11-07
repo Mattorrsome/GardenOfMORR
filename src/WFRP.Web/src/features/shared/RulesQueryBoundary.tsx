@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ApiError, ResponseShapeError } from '../../lib/api-client';
+import { ErrorPanel } from './ErrorPanel';
+import { errorCode, isNotFound } from './errorCopy';
+import { LocalLoader } from './LocalLoader';
+import { FadeIn, PageLoader } from './PageLoader';
 
 /**
  * Loading / error / data states shared by every rules query. A Zod rejection (seed regression,
- * contract drift) and a non-2xx `ErrorEnvelope` both render a named, visible message here —
+ * contract drift) and a non-2xx `ErrorEnvelope` both render a named, visible error panel —
  * never a blank screen.
  */
 export function RulesQueryBoundary<T>({
@@ -13,39 +17,30 @@ export function RulesQueryBoundary<T>({
   children,
 }: {
   query: UseQueryResult<T>;
-  /** Set when the boundary wraps a whole page whose h1 lives in `children`, so the error state
-   * still has a page title ("Not found" on a 404). */
+  /** Set when the boundary wraps a whole page whose h1 lives in `children`: the error panel then
+   * takes the page's h1 ("Not found" on a 404); otherwise it is an h2 inside the page. */
   title?: string;
   children: (data: T) => ReactNode;
 }) {
-  if (query.isPending) {
-    return <p>Loading…</p>;
-  }
+  if (query.isPending) return <PageLoader />;
 
   if (query.isError) {
     const error = query.error;
-    // ApiError's own `code` (the server's ErrorEnvelope.Code, e.g. "statblock_not_found") is the
-    // more useful "name" for a failed request; ResponseShapeError has no server code, so its
-    // class name stands in for one.
-    const label = error instanceof ApiError ? error.code : error instanceof Error ? error.name : 'Error';
-    const message =
-      error instanceof ResponseShapeError || error instanceof ApiError
-        ? error.message
-        : 'Something went wrong loading this page.';
-    const alert = (
-      <p role="alert">
-        {label}: {message}
-      </p>
-    );
-    return title ? (
-      <section className="mx-auto max-w-4xl">
-        <h1>{error instanceof ApiError && error.status === 404 ? 'Not found' : title}</h1>
-        {alert}
-      </section>
-    ) : (
-      alert
+    const notFound = isNotFound(error);
+    return (
+      <ErrorPanel
+        kind={notFound ? 'not-found' : 'general'}
+        code={errorCode(error)}
+        text={error instanceof ResponseShapeError || error instanceof ApiError ? error.message : undefined}
+        onRetry={notFound ? undefined : () => void query.refetch()}
+        headingLevel={title ? 1 : 2}
+      />
     );
   }
 
-  return <>{children(query.data as T)}</>;
+  return (
+    <FadeIn>
+      <LocalLoader busy={query.isPlaceholderData}>{children(query.data as T)}</LocalLoader>
+    </FadeIn>
+  );
 }
