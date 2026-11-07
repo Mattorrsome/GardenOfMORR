@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet, apiPost, ApiError } from '../../lib/api-client';
+import { apiGet, apiPost } from '../../lib/api-client';
 import { npcDraftSchema, rulesListSchema, statBlockDetailSchema, statBlockSummarySchema, type StatBlockSummary } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { EMPTY_NPC_DRAFT, fromStatBlockDetail } from './npcDraftAdapter';
 import { NpcMakerBuilder } from './NpcMakerBuilder';
 import type { NpcDraft } from '../../lib/schemas';
+import { InlineError } from '../shared/InlineError';
 
 type EntryPath = 'scratch' | 'vampire' | 'template' | 'bestiary';
 
@@ -33,7 +34,7 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
   // The list only ever offers real slugs, but a stat block can vanish between listing and picking
   // (deleted book, race condition) -- the same 404 `/statblocks/{slug}` (BestiaryDetail) already
   // surfaces via RulesQueryBoundary, reused here since this lookup isn't itself a useQuery.
-  const [pickError, setPickError] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<unknown>(null);
   // Two picks clicked in quick succession race their fetches -- without this, whichever response
   // lands second wins even if it was the FIRST click, silently seeding the wrong creature.
   const latestRequestId = useRef(0);
@@ -47,9 +48,7 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
       onPick(fromStatBlockDetail(detail), name);
     } catch (err) {
       if (requestId !== latestRequestId.current) return;
-      const label = err instanceof ApiError ? err.code : 'Error';
-      const message = err instanceof Error ? err.message : 'Something went wrong loading this stat block.';
-      setPickError(`${label}: ${message}`);
+      setPickError(err);
     }
   };
 
@@ -73,7 +72,7 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
                 </li>
               ))}
             </ul>
-            {pickError ? <p role="alert">{pickError}</p> : null}
+            <InlineError error={pickError} action="start this NPC" />
           </>
         )
       }
@@ -90,7 +89,7 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
 export function NpcMakerStart() {
   const headingRef = usePageHeading<HTMLHeadingElement>('NPC Maker');
   const [entryPath, setEntryPath] = useState<EntryPath | null>(null);
-  const [vampireError, setVampireError] = useState<string | null>(null);
+  const [vampireError, setVampireError] = useState<unknown>(null);
   const [seed, setSeed] = useState<{ draft: NpcDraft; label: string } | null>(null);
 
   const startOver = () => {
@@ -110,8 +109,7 @@ export function NpcMakerStart() {
         setEntryPath(path);
         setSeed({ draft, label: 'From Scratch as A Vampire' });
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Something went wrong generating this vampire.';
-        setVampireError(message);
+        setVampireError(err);
       }
       return;
     }
@@ -167,11 +165,7 @@ export function NpcMakerStart() {
       <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
         Changing path after picking one means starting over.
       </p>
-      {vampireError ? (
-        <p role="alert" className="text-[length:var(--fs-small)] text-blood">
-          Couldn&apos;t generate a vampire: {vampireError}
-        </p>
-      ) : null}
+      <InlineError error={vampireError} action="generate a vampire" />
     </section>
   );
 }

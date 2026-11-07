@@ -6,6 +6,7 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { encounterListSchema, encounterResponseSchema } from './schemas';
+import { InlineError } from '../shared/InlineError';
 
 export function EncounterList() {
   const headingRef = usePageHeading<HTMLHeadingElement>('Encounters');
@@ -48,7 +49,7 @@ export function EncounterList() {
           New encounter
         </button>
       </form>
-      {create.isError ? <p role="alert">{create.error.message}</p> : null}
+      <InlineError error={create.error} action="create the encounter" />
       <ConflictBanner
         error={remove.error}
         onReload={() => {

@@ -10,6 +10,7 @@ import {
   type FearRoll,
   type Resolution,
 } from './schemas';
+import { InlineError } from '../shared/InlineError';
 
 export interface ApplyDamageRequest {
   combatantId: string;
@@ -59,7 +60,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
   const [expression, setExpression] = useState('1d10');
   const [attack, setAttack] = useState<AttackRoll | null>(null);
   const [last, setLast] = useState<(() => Promise<void>) | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const rollRef = resolution?.status === 'resolved' ? resolution.rollRef : null;
   const disabledReason = rollRef ? null : 'This combatant no longer resolves, so it cannot roll. Wounds stay editable.';
@@ -73,7 +74,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Roll failed');
+      setError(e);
     }
   };
 
@@ -170,7 +171,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           Apply damage to {target?.combatant.label}
         </button>
       ) : null}
-      {error ? <p role="alert">{error}</p> : null}
+      <InlineError error={error} action="roll" />
       {resolution?.characterState ? (
         <FortuneControl
           label={subject.label}

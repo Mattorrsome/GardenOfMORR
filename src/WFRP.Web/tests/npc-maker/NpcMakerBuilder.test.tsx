@@ -537,3 +537,31 @@ describe('NpcMakerBuilder -- options loading is page-level only the first time',
     expect(await screen.findByText("We couldn't load this NPC.")).toBeInTheDocument();
   });
 });
+
+describe('NpcMakerBuilder -- signed-out save keeps the work', () => {
+  it('a 401 on save shows the signed-out notice with new-tab sign-in links and keeps the typed name', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === '/api/characters' && init?.method === 'POST') {
+          return { ok: false, status: 401, statusText: 'Unauthorized', json: async () => { throw new Error('empty body'); } };
+        }
+        const body = url.includes('/api/auth/antiforgery-token') ? { token: 'test-token' } : [];
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="Grethe" />,
+      { route: '/npcs/new', path: '/npcs/new' },
+    );
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    await user.click(saveButton);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/signed out/i);
+    for (const link of within(alert).getAllByRole('link')) expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.getByLabelText('Name')).toHaveValue('Grethe');
+  });
+});

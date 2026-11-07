@@ -13,6 +13,7 @@ import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { EMPTY_NPC_DRAFT, fromCharacterDocument, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { ChoiceGroupPicker, StepRow } from './StepRow';
+import { InlineError } from '../shared/InlineError';
 
 const RACE_LABELS: Record<string, string> = { human: 'Human', halfling: 'Halfling', dwarf: 'Dwarf', 'wood-elf': 'Wood Elf' };
 
@@ -338,8 +339,8 @@ export function NpcMakerBuilder({
                 void loadQuery.refetch();
               }}
             />
-            {save.isError && !(save.error instanceof ConflictError) ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
-            {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
+            {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
+            <InlineError error={generate.error} action="roll" />
 
             {draft.pendingShallyaMercyOffer ? (
               <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">

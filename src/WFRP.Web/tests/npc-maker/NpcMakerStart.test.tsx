@@ -194,7 +194,7 @@ describe('NpcMakerStart — entry paths', () => {
     await user.click(screen.getByRole('button', { name: /From a bestiary entry/ }));
     await user.click(await screen.findByRole('button', { name: 'Giant Rat' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/statblock_not_found/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i);
     // Never entered the builder off a 404 -- the picker stays put so another slug can be tried.
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Giant Rat' })).toBeInTheDocument();

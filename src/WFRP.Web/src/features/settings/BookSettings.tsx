@@ -4,6 +4,7 @@ import { apiGet, apiPut } from '../../lib/api-client';
 import { bookSettingSchema, type BookSetting } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { InlineError } from '../shared/InlineError';
 
 const booksSchema = z.array(bookSettingSchema);
 const SETTINGS_QUERY_KEY = ['settings', 'books'];
@@ -59,9 +60,7 @@ export function BookSettings() {
               </label>
             ))}
           </fieldset>
-          {mutation.isError ? (
-            <p role="alert">Couldn&apos;t save: {(mutation.error as Error).message}</p>
-          ) : null}
+          <InlineError error={mutation.error} action="save" />
         </section>
       )}
     </RulesQueryBoundary>

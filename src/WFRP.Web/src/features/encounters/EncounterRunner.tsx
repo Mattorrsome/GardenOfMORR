@@ -12,6 +12,7 @@ import { appendLog, dropCombatant, moveCombatant, nextTurn, patchCombatant } fro
 import { RollPanel, type ApplyDamageRequest } from './RollPanel';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
+import { InlineError } from '../shared/InlineError';
 
 const TABLET = '(min-width: 48rem)';
 
@@ -181,11 +182,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         </p>
       ) : null}
       <ConflictBanner error={writer.error} onReload={() => void writer.reload()} />
-      {writer.error && !(writer.error instanceof ConflictError) ? (
-        <p role="alert">
-          {writer.error instanceof Error ? writer.error.message : 'That change was not saved.'}
-        </p>
-      ) : null}
+      {writer.error && !(writer.error instanceof ConflictError) ? <InlineError error={writer.error} action="save that change" /> : null}
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className="min-h-11 px-3" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>

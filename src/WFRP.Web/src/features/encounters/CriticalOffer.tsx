@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { apiPost } from '../../lib/api-client';
 import { criticalRollSchema, type CriticalRoll, type DamageResult } from './schemas';
+import { InlineError } from '../shared/InlineError';
 
 interface Props {
   result: DamageResult;
@@ -14,7 +15,7 @@ interface Props {
 /** Appears only when the server says `criticalOffered`. Everything here is an offer the GM may ignore. */
 export function CriticalOffer({ result, label, isCharacter, announce, onAcceptInsanity, onClearCritical }: Props) {
   const [effect, setEffect] = useState<CriticalRoll | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   if (!result.criticalOffered) return null;
 
   const rollEffect = async () => {
@@ -30,7 +31,7 @@ export function CriticalOffer({ result, label, isCharacter, announce, onAcceptIn
         `${label} critical: rolled ${r.roll} on the +${r.criticalValue} column, effect ${r.effectNumber}, ${r.criticalLocation}. ${r.effectText ?? ''}`,
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Roll failed');
+      setError(e);
     }
   };
 
@@ -64,7 +65,7 @@ export function CriticalOffer({ result, label, isCharacter, announce, onAcceptIn
           Effect {effect.effectNumber}: {effect.effectText ?? 'no text on file'}
         </p>
       ) : null}
-      {error ? <p role="alert">{error}</p> : null}
+      <InlineError error={error} action="roll" />
     </section>
   );
 }

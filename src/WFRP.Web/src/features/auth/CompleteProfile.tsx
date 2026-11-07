@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { apiPost } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ME_QUERY_KEY } from '../shared/SiteHeader';
+import { InlineError } from '../shared/InlineError';
 
 /** First sign-in lands here (the API redirects an allowlisted, profile-less login to this path):
  * pick a display name, which turns the provisional cookie into a real session. */
@@ -46,11 +47,7 @@ export function CompleteProfile() {
         <button type="submit" disabled={submit.isPending} className="min-h-11 self-start border border-woodcut px-4">
           Continue
         </button>
-        {submit.isError ? (
-          <p role="alert" className="text-blood">
-            {submit.error.message}
-          </p>
-        ) : null}
+        <InlineError error={submit.error} action="save your profile" />
       </form>
     </section>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
-import { apiGet, apiPost, ApiError, ConflictError } from '../../lib/api-client';
+import { apiGet, apiPost, ConflictError } from '../../lib/api-client';
 import {
   advanceResponseSchema,
   bookSettingSchema,
@@ -178,11 +178,7 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
           onReload();
         }}
       />
-      {advance.isError && !(advance.error instanceof ConflictError) ? (
-        <p role="alert" className="mt-2 text-[length:var(--fs-small)] text-blood">
-          {advance.error instanceof ApiError ? advance.error.message : 'Something went wrong buying this advance.'}
-        </p>
-      ) : null}
+      {advance.error instanceof ConflictError ? null : <InlineError error={advance.error} action="advance" />}
 
       {flags ? (
         <p role="status" className="mt-2 text-[length:var(--fs-small)] text-ink-muted">
@@ -346,8 +342,8 @@ export function CharacterBuilder({
               </button>
             </div>
 
-            {save.isError ? <p role="alert">Couldn&apos;t save: {(save.error as Error).message}</p> : null}
-            {generate.isError ? <p role="alert" className="text-blood">Couldn&apos;t roll: {generate.error.message}</p> : null}
+            {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
+            <InlineError error={generate.error} action="roll" />
 
             {draft.pendingShallyaMercyOffer ? (
               <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">

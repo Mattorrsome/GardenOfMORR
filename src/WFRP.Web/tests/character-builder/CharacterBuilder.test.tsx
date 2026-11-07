@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
@@ -261,5 +261,33 @@ describe('CharacterBuilder -- loading and failures', () => {
 
     expect(await screen.findByText('Updating…')).toBeInTheDocument();
     expect(screen.queryByText('Loading preview…')).not.toBeInTheDocument();
+  });
+});
+
+describe('CharacterBuilder -- signed-out save keeps the work', () => {
+  it('a 401 on save shows the signed-out notice with new-tab sign-in links and keeps the typed name', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === '/api/characters' && init?.method === 'POST') {
+          return { ok: false, status: 401, statusText: 'Unauthorized', json: async () => { throw new Error('empty body'); } };
+        }
+        const body = url.includes('/api/auth/antiforgery-token') ? { token: 'test-token' } : [];
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" />,
+      { route: '/characters/new', path: '/characters/new' },
+    );
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    await user.click(saveButton);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/signed out/i);
+    for (const link of within(alert).getAllByRole('link')) expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.getByLabelText('Name')).toHaveValue('Grethe');
   });
 });
