@@ -15,9 +15,9 @@ export function LocalLoader({
   const show = useDelayedFlag(busy);
   return (
     <div className="relative" aria-busy={busy}>
-      <div className={`transition-opacity duration-200 ${show ? 'opacity-40' : ''}`}>{children}</div>
+      <div className={`motion-safe:transition-opacity duration-200 ${show ? 'opacity-40' : ''}`}>{children}</div>
       {show && (
-        <div className="absolute right-2 top-2 flex items-center gap-1.5 print:hidden">
+        <div className="absolute right-2 top-2 flex items-center gap-1.5 bg-parchment-light px-2 py-1 print:hidden">
           <Hourglass size="local" />
           <span role="status">{label}</span>
         </div>

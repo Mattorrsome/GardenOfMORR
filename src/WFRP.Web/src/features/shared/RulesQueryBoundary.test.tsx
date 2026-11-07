@@ -70,4 +70,25 @@ describe('RulesQueryBoundary', () => {
     expect(screen.queryByText('Loading…')).toBeNull();
     expect(screen.getByText('old rows').closest('[aria-busy="true"]')).not.toBeNull();
   });
+
+  it('page loader stays at least 300ms once shown (resolve at 250ms: present at 400, gone by 550)', async () => {
+    vi.useFakeTimers();
+    setup(() => new Promise<string>((r) => setTimeout(() => r('data'), 250)));
+    await act(() => vi.advanceTimersByTimeAsync(260));
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    await act(() => vi.advanceTimersByTimeAsync(140));
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.queryByText('data')).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(150));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('data')).toBeInTheDocument();
+  });
+
+  it('a load under 200ms never shows the loader', async () => {
+    vi.useFakeTimers();
+    setup(() => new Promise<string>((r) => setTimeout(() => r('data'), 100)));
+    await act(() => vi.advanceTimersByTimeAsync(150));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('data')).toBeInTheDocument();
+  });
 });

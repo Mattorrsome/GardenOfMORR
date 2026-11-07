@@ -8,6 +8,7 @@ import { ConflictBanner } from '../shared/ConflictBanner';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode, isNotFound } from '../shared/errorCopy';
 import { LocalLoader } from '../shared/LocalLoader';
+import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
@@ -257,6 +258,8 @@ export function NpcMakerBuilder({
     },
   });
 
+  const holdLoader = usePageHold((isExistingId && loadQuery.isPending) || !optionsSettled);
+
   if (isExistingId && loadQuery.isError) {
     const notFound = isNotFound(loadQuery.error);
     return (
@@ -269,7 +272,7 @@ export function NpcMakerBuilder({
     );
   }
 
-  if ((isExistingId && loadQuery.isPending) || !optionsSettled) return <PageLoader />;
+  if (holdLoader) return <PageLoader />;
 
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.

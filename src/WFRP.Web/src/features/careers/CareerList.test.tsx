@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -86,5 +86,15 @@ describe('CareerList', () => {
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);
+  });
+
+  it('cold load shows exactly one page loader', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    renderWithProviders(<CareerList />);
+    act(() => void vi.advanceTimersByTime(250));
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getAllByText('Loading…')).toHaveLength(1);
+    vi.useRealTimers();
   });
 });

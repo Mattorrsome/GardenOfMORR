@@ -4,6 +4,7 @@ import { ApiError, ResponseShapeError } from '../../lib/api-client';
 import { ErrorPanel } from './ErrorPanel';
 import { errorCode, isNotFound } from './errorCopy';
 import { LocalLoader } from './LocalLoader';
+import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from './PageLoader';
 
 /**
@@ -14,15 +15,23 @@ import { FadeIn, PageLoader } from './PageLoader';
 export function RulesQueryBoundary<T>({
   query,
   title,
+  ownLocalLoader,
+  local,
   children,
 }: {
   query: UseQueryResult<T>;
   /** Set when the boundary wraps a whole page whose h1 lives in `children`: the error panel then
    * takes the page's h1 ("Not found" on a 404); otherwise it is an h2 inside the page. */
   title?: string;
-  children: (data: T) => ReactNode;
+  /** The page wraps only its results in a LocalLoader (via `busy`), so inputs are never dimmed. */
+  ownLocalLoader?: boolean;
+  /** A change on a working page (not a page load): pending shows the local loader, never the page one. */
+  local?: boolean;
+  children: (data: T, busy: boolean) => ReactNode;
 }) {
-  if (query.isPending) return <PageLoader />;
+  const held = usePageHold(query.isPending && !local);
+  if (held) return <PageLoader />;
+  if (query.isPending) return <div className="min-h-10"><LocalLoader busy>{null}</LocalLoader></div>;
 
   if (query.isError) {
     const error = query.error;
@@ -40,7 +49,11 @@ export function RulesQueryBoundary<T>({
 
   return (
     <FadeIn>
-      <LocalLoader busy={query.isPlaceholderData}>{children(query.data as T)}</LocalLoader>
+      {ownLocalLoader ? (
+        children(query.data as T, query.isPlaceholderData)
+      ) : (
+        <LocalLoader busy={query.isPlaceholderData}>{children(query.data as T, false)}</LocalLoader>
+      )}
     </FadeIn>
   );
 }

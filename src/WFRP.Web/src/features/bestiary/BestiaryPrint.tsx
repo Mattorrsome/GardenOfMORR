@@ -7,6 +7,7 @@ import { StatBlock } from '../stat-block/StatBlock';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode } from '../shared/errorCopy';
 import { PageLoader } from '../shared/PageLoader';
+import { usePageHold } from '../../lib/useDelayedFlag';
 import { toStatBlockData } from './StatBlockAdapter';
 
 /**
@@ -36,7 +37,7 @@ export function BestiaryPrint() {
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         Print stat block
       </h1>
-      {query.isPending ? <PageLoader /> : null}
+      {usePageHold(query.isPending) ? <PageLoader /> : null}
       {query.isError ? (
         <ErrorPanel
           kind="general"

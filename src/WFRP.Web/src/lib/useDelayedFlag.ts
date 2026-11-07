@@ -21,3 +21,9 @@ export function useDelayedFlag(active: boolean, delayMs = 200, minMs = 300): boo
 
   return on;
 }
+
+/** True while `pending`, and until a page loader that has appeared has stayed its minimum time. */
+export function usePageHold(pending: boolean): boolean {
+  const shown = useDelayedFlag(pending);
+  return pending || shown;
+}

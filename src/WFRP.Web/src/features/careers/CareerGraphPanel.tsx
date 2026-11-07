@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { z } from 'zod';
 import { Link, useSearchParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { careerGraphSchema, careerPathSchema, type CareerGraphNode } from '../../lib/schemas';
@@ -36,38 +37,43 @@ function Neighbours({ title, careers, hrefFor }: {
   );
 }
 
+function pathContent(result: z.infer<typeof careerPathSchema>) {
+  if (result.booksExplicitlyEmpty) {
+    return <NoBooks />;
+  }
+  const fromName = result.from?.name;
+  const toName = result.to?.name;
+  if (result.path === null) {
+    return <p>No path from {fromName} to {toName}.</p>;
+  }
+  if (result.path.length === 1) {
+    return <p>Already at {fromName}: no exits needed.</p>;
+  }
+  return (
+    <ol aria-label={`Path from ${fromName} to ${toName}`} className="flex flex-wrap items-center gap-2">
+      {result.path.map((step, i) => (
+        <li key={step.slug} className="flex items-center gap-2">
+          {i > 0 ? <span aria-hidden="true">→</span> : null}
+          <Link to={`/careers/${encodeURIComponent(step.slug)}`} className={linkClass}>{step.name}</Link>
+        </li>
+      ))}
+    </ol>
+  );
+
+}
+
 function PathResult({ from, to }: { from: string; to: string }) {
   const query = useQuery({
     queryKey: ['career-path', from, to],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       apiGet(`/api/careers/path?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, careerPathSchema),
   });
 
+  // The status region wraps only the result, so the local loader's own status is never nested in it.
   return (
-    <RulesQueryBoundary query={query}>
-      {(result) => {
-        if (result.booksExplicitlyEmpty) {
-          return <NoBooks />;
-        }
-        const fromName = result.from?.name;
-        const toName = result.to?.name;
-        if (result.path === null) {
-          return <p>No path from {fromName} to {toName}.</p>;
-        }
-        if (result.path.length === 1) {
-          return <p>Already at {fromName}: no exits needed.</p>;
-        }
-        return (
-          <ol aria-label={`Path from ${fromName} to ${toName}`} className="flex flex-wrap items-center gap-2">
-            {result.path.map((step, i) => (
-              <li key={step.slug} className="flex items-center gap-2">
-                {i > 0 ? <span aria-hidden="true">→</span> : null}
-                <Link to={`/careers/${encodeURIComponent(step.slug)}`} className={linkClass}>{step.name}</Link>
-              </li>
-            ))}
-          </ol>
-        );
-      }}
+    <RulesQueryBoundary query={query} local>
+      {(result) => <div role="status">{pathContent(result)}</div>}
     </RulesQueryBoundary>
   );
 }
@@ -163,7 +169,7 @@ export function CareerGraphPanel() {
                       hrefFor={hrefFor}
                     />
                   </div>
-                  <div role="status" className="mt-4">
+                  <div className="mt-4">
                     {destination ? <PathResult from={selected.slug} to={destination.slug} /> : null}
                   </div>
                 </>

@@ -39,6 +39,14 @@ describe('loaders', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('LocalLoader fades only under motion-safe and its badge sits on a parchment background', () => {
+    const { container } = render(<LocalLoader busy>rows here</LocalLoader>);
+    advance(200);
+    expect(container.innerHTML).toContain('motion-safe:transition-opacity');
+    expect(container.innerHTML).not.toMatch(/(^|[ "])transition-opacity/);
+    expect(screen.getByRole('status').parentElement).toHaveClass('bg-parchment-light');
+  });
+
   it('LocalLoader is axe clean', async () => {
     const { container } = render(<LocalLoader busy>rows here</LocalLoader>);
     advance(200);

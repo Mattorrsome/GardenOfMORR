@@ -15,6 +15,7 @@ import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode, isNotFound } from '../shared/errorCopy';
 import { InlineError } from '../shared/InlineError';
 import { LocalLoader } from '../shared/LocalLoader';
+import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
@@ -252,7 +253,7 @@ export function CharacterBuilder({
     onSuccess: (saved) => navigate(`/characters/${saved.id}`),
   });
 
-  if (isExistingId && loadQuery.isPending) return <PageLoader />;
+  if (usePageHold(isExistingId && loadQuery.isPending)) return <PageLoader />;
 
   if (isExistingId && loadQuery.isError) {
     const notFound = isNotFound(loadQuery.error);

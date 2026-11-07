@@ -3,6 +3,7 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode } from '../shared/errorCopy';
 import { PageLoader } from '../shared/PageLoader';
+import { usePageHold } from '../../lib/useDelayedFlag';
 import { StatBlock } from '../stat-block/StatBlock';
 import { useCharacterStatBlock } from './useCharacterStatBlock';
 
@@ -36,7 +37,7 @@ export function CharacterPrint() {
         </button>
       </div>
 
-      {query.isPending ? <PageLoader /> : null}
+      {usePageHold(query.isPending) ? <PageLoader /> : null}
       {query.isError ? (
         <ErrorPanel
           kind="general"

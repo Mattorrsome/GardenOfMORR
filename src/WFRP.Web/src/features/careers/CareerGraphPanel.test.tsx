@@ -181,4 +181,16 @@ describe('CareerGraphPanel', () => {
 
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it('picking a path destination shows the local loader, not a page loader or nested status', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      url.includes('/api/careers/path')
+        ? new Promise(() => {})
+        : Promise.resolve({ ok: true, status: 200, json: async () => graph })));
+    renderAt('/careers?career=outlaw&to=soldier');
+
+    expect(await screen.findByText('Updating…', undefined, { timeout: 1500 })).toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).toBeNull();
+    for (const s of screen.getAllByRole('status')) expect(s.parentElement?.closest('[role="status"]')).toBeNull();
+  });
 });

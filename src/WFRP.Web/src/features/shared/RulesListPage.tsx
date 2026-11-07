@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { LocalLoader } from './LocalLoader';
 import { Link } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
 
@@ -28,6 +29,8 @@ export interface RulesListPageProps<T> {
   searchLabel: string;
   search: string;
   onSearchChange: (value: string) => void;
+  /** Results are refetching (placeholder data): only the results dim, never the inputs. */
+  busy?: boolean;
 }
 
 /**
@@ -49,6 +52,7 @@ export function RulesListPage<T>({
   searchLabel,
   search,
   onSearchChange,
+  busy = false,
 }: RulesListPageProps<T>) {
   // Selected values per facet. Values within a facet match any; facets combine with all.
   const [active, setActive] = useState<Record<string, string[]>>({});
@@ -168,6 +172,7 @@ export function RulesListPage<T>({
         </div>
       ) : null}
 
+      <LocalLoader busy={busy}>
       {booksExplicitlyEmpty ? (
         <p>no books selected</p>
       ) : filtered.length === 0 ? (
@@ -212,6 +217,7 @@ export function RulesListPage<T>({
           </table>
         </div>
       )}
+      </LocalLoader>
     </section>
   );
 }

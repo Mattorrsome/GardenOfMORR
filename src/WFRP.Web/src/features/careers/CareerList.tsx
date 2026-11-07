@@ -22,8 +22,8 @@ export function CareerList() {
 
   return (
     <>
-      <RulesQueryBoundary query={query}>
-        {(data) => (
+      <RulesQueryBoundary query={query} ownLocalLoader>
+        {(data, busy) => (
           <RulesListPage
             heading="Careers"
             items={data.items}
@@ -40,10 +40,12 @@ export function CareerList() {
             searchLabel="Search"
             search={search}
             onSearchChange={setSearch}
+            busy={busy}
           />
         )}
       </RulesQueryBoundary>
-      <CareerGraphPanel />
+      {/* One page loader at a time: the panel mounts once the list can work. */}
+      {query.isPending ? null : <CareerGraphPanel />}
     </>
   );
 }

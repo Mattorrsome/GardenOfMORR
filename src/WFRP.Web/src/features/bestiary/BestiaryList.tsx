@@ -25,8 +25,8 @@ export function BestiaryList() {
   });
 
   return (
-    <RulesQueryBoundary query={query}>
-      {(data) => (
+    <RulesQueryBoundary query={query} ownLocalLoader>
+      {(data, busy) => (
         <RulesListPage
           heading="Bestiary"
           items={data.items}
@@ -44,6 +44,7 @@ export function BestiaryList() {
           searchLabel="Search"
           search={search}
           onSearchChange={setSearch}
+          busy={busy}
         />
       )}
     </RulesQueryBoundary>
