@@ -36,6 +36,7 @@ public static class DiscordAuthenticationExtensions
 
             options.Events = new OAuthEvents
             {
+                OnRemoteFailure = AllowlistValidation.HandleRemoteFailureAsync,
                 OnCreatingTicket = async ctx =>
                 {
                     using var request = new HttpRequestMessage(HttpMethod.Get, ctx.Options.UserInformationEndpoint);

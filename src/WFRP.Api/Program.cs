@@ -135,6 +135,7 @@ builder.Services
         options.ClientId = builder.Configuration["Authentication:Google:ClientId"] ?? "unconfigured";
         options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"] ?? "unconfigured";
         options.SignInScheme = AllowlistValidation.ProvisionalScheme; // overridden in OnTicketReceived below
+        options.Events.OnRemoteFailure = AllowlistValidation.HandleRemoteFailureAsync;
         options.Events.OnTicketReceived = async ctx =>
         {
             var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();

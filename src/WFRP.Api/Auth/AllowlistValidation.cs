@@ -68,6 +68,24 @@ public static class AllowlistValidation
         return Results.Redirect("/");
     }
 
+    /// <summary>
+    /// A provider error, cancelled consent or forged/expired callback: send the browser to the
+    /// sign-in-failed page instead of letting the exception become a 500. Logs scheme + reason
+    /// only — never an email or display name (AD-15, story 10).
+    /// </summary>
+    public static Task HandleRemoteFailureAsync(RemoteFailureContext ctx)
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            @event = "signin_failed",
+            provider = ctx.Scheme.Name,
+            reason = ctx.Failure?.Message
+        }));
+        ctx.Response.Redirect("/auth/sign-in-failed");
+        ctx.HandleResponse();
+        return Task.CompletedTask;
+    }
+
     public static ClaimsPrincipal BuildProvisionalPrincipal(string provider, string providerSubjectId)
     {
         var identity = new ClaimsIdentity(

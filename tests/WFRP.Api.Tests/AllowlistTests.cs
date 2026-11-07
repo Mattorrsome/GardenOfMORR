@@ -14,6 +14,22 @@ public class AllowlistTests(PostgresFixture fixture) : IAsyncLifetime
     public Task InitializeAsync() => fixture.ResetDatabaseAsync();
     public Task DisposeAsync() => Task.CompletedTask;
 
+    [Theory]
+    [InlineData("/signin-google")]
+    [InlineData("/signin-discord")]
+    public async Task OAuthCallbackFailure_RedirectsToSignInFailedPage(string callback)
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient(); // no auto-redirect
+        // No state/correlation cookie: the remote handler fails exactly as a cancelled or forged callback does.
+        var response = await client.GetAsync($"{callback}?error=access_denied");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/auth/sign-in-failed", response.Headers.Location!.OriginalString);
+        // Default cookie name for the "Session" scheme is ".AspNetCore.Session".
+        var setCookies = response.Headers.TryGetValues("Set-Cookie", out var v) ? v : [];
+        Assert.DoesNotContain(setCookies, c => c.Contains("Session"));
+    }
+
     [Fact]
     public async Task RefusedSignIn_LogsProviderAndSubjectId_IssuesNoCookie()
     {
