@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { apiGet, apiPost } from '../../lib/api-client';
+import { SignInLinks } from './SignInLinks';
 
 /** `section` is the breadcrumb name for every route under the link's first path segment. */
 export const NAV_LINKS = [
@@ -83,15 +84,7 @@ export function SiteHeader() {
                     </button>
                   </>
                 ) : me.isError ? (
-                  <>
-                    {/* Full-page navigations: the OAuth challenge is a server redirect, not an SPA route. */}
-                    <a href="/api/auth/login/google" className={menuLink}>
-                      Sign in with Google
-                    </a>
-                    <a href="/api/auth/login/discord" className={menuLink}>
-                      Sign in with Discord
-                    </a>
-                  </>
+                  <SignInLinks className={menuLink} />
                 ) : null}
               </div>
             </nav>
