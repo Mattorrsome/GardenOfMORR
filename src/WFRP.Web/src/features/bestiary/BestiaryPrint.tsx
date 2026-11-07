@@ -32,13 +32,16 @@ export function BestiaryPrint() {
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Print stat block');
   const data = query.data ? toStatBlockData(query.data) : null;
 
+  // Loader, content and the ready mark never overlap: content waits out the loader's minimum.
+  const held = usePageHold(query.isPending);
+
   return (
-    <div data-export-root data-print-ready={query.isSuccess ? 'true' : query.isError ? 'false' : undefined} className="p-4">
+    <div data-export-root data-print-ready={held ? undefined : query.isSuccess ? 'true' : query.isError ? 'false' : undefined} className="p-4">
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         Print stat block
       </h1>
-      {usePageHold(query.isPending) ? <PageLoader /> : null}
-      {query.isError ? (
+      {held ? <PageLoader /> : null}
+      {!held && query.isError ? (
         <ErrorPanel
           kind="general"
           text="We couldn't load this stat block."
@@ -47,7 +50,7 @@ export function BestiaryPrint() {
           headingLevel={2}
         />
       ) : null}
-      {data ? (
+      {!held && data ? (
         <>
           <h2 className="sr-only">Stat block</h2>
           <StatBlock

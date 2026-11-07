@@ -22,8 +22,11 @@ export function CharacterPrint() {
   const query = useCharacterStatBlock(id);
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Print character');
 
+  // Loader, content and the ready mark never overlap: content waits out the loader's minimum.
+  const held = usePageHold(query.isPending);
+
   return (
-    <div data-print-ready={query.isSuccess ? 'true' : query.isError ? 'false' : undefined}>
+    <div data-print-ready={held ? undefined : query.isSuccess ? 'true' : query.isError ? 'false' : undefined}>
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {query.data?.name ?? 'Print character'}
       </h1>
@@ -37,8 +40,8 @@ export function CharacterPrint() {
         </button>
       </div>
 
-      {usePageHold(query.isPending) ? <PageLoader /> : null}
-      {query.isError ? (
+      {held ? <PageLoader /> : null}
+      {!held && query.isError ? (
         <ErrorPanel
           kind="general"
           text="We couldn't load this character for printing."
@@ -47,7 +50,7 @@ export function CharacterPrint() {
           headingLevel={2}
         />
       ) : null}
-      {query.isSuccess ? (
+      {!held && query.isSuccess ? (
         <>
           <h2 className="sr-only">Stat block</h2>
           <StatBlock data={query.data} />

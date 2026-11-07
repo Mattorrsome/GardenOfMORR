@@ -5,6 +5,7 @@ import { rulesListSchema, careerSummarySchema, type CareerSummary } from '../../
 import { BookCode } from '../shared/BookCode';
 import { RulesListPage, type FacetSpec } from '../shared/RulesListPage';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { usePageHold } from '../../lib/useDelayedFlag';
 import { CareerGraphPanel } from './CareerGraphPanel';
 
 const listSchema = rulesListSchema(careerSummarySchema);
@@ -19,6 +20,8 @@ export function CareerList() {
     placeholderData: keepPreviousData,
     queryFn: () => apiGet(`/api/careers${search ? `?q=${encodeURIComponent(search)}` : ''}`, listSchema),
   });
+  // Same hold the boundary uses, so the graph mounts only once the list's page loader is gone.
+  const listHeld = usePageHold(query.isPending);
 
   return (
     <>
@@ -45,7 +48,7 @@ export function CareerList() {
         )}
       </RulesQueryBoundary>
       {/* One page loader at a time: the panel mounts once the list can work. */}
-      {query.isPending ? null : <CareerGraphPanel />}
+      {listHeld ? null : <CareerGraphPanel />}
     </>
   );
 }

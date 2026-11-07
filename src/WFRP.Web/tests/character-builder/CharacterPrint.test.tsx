@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
@@ -6,6 +6,7 @@ import { CharacterPrint } from '../../src/features/character-builder/CharacterPr
 import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -30,6 +31,25 @@ const hiddenInPrint = (el: Element | null): boolean =>
   el !== null && (el.classList.contains('print:hidden') || hiddenInPrint(el.parentElement));
 
 describe('CharacterPrint', () => {
+  it('never shows the held hourglass together with the stat block or the ready mark', async () => {
+    vi.useFakeTimers();
+    let resolve!: (v: unknown) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((r) => { resolve = r; })));
+    renderPrint();
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    resolve({ ok: true, status: 200, statusText: 'x', json: async () => casterStatBlock() });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByText('Loading…')).toBeInTheDocument(); // held to its minimum
+    expect(readyRoot()).not.toHaveAttribute('data-print-ready');
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+    expect(readyRoot()).toHaveAttribute('data-print-ready', 'true');
+    expect(screen.getByRole('heading', { level: 3, name: 'Grethe Vogel' })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it('reads the /statblock projection and marks itself ready only after it loaded', async () => {
     const fetchMock = stubFetch({ ok: true, status: 200, body: casterStatBlock() });
     renderPrint();

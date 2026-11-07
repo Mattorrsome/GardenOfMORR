@@ -97,4 +97,17 @@ describe('CareerList', () => {
     expect(screen.getAllByText('Loading…')).toHaveLength(1);
     vi.useRealTimers();
   });
+
+  it('a slow exit graph never puts a page loader under the working list', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      url.includes('/api/careers/graph')
+        ? new Promise(() => {})
+        : Promise.resolve({ ok: true, status: 200, json: async () => ({ items, booksExplicitlyEmpty: false }) })));
+    renderWithProviders(<CareerList />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByRole('link', { name: 'Outlaw' })).toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });
