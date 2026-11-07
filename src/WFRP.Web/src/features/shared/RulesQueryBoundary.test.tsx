@@ -1,22 +1,22 @@
 import { QueryClient, QueryClientProvider, keepPreviousData, useQuery } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/api-client';
 import { RulesQueryBoundary } from './RulesQueryBoundary';
 
-function Harness({ fn, keyPart = 'a' }: { fn: () => Promise<string>; keyPart?: string }) {
+function Harness({ fn, keyPart = 'a', title = 'Page' }: { fn: () => Promise<string>; keyPart?: string; title?: string }) {
   const query = useQuery({ queryKey: ['t', keyPart], queryFn: fn, placeholderData: keepPreviousData });
-  return <RulesQueryBoundary query={query} title="Page">{(d) => <p>{d}</p>}</RulesQueryBoundary>;
+  return <RulesQueryBoundary query={query} title={title || undefined}>{(d) => <p>{d}</p>}</RulesQueryBoundary>;
 }
 
-function setup(fn: () => Promise<string>, keyPart = 'a') {
+function setup(fn: () => Promise<string>, keyPart = 'a', title = 'Page') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   const ui = (k: string) => (
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <Harness fn={fn} keyPart={k} />
+        <Harness fn={fn} keyPart={k} title={title} />
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -40,7 +40,7 @@ describe('RulesQueryBoundary', () => {
 
   it('404 shows Not found without Try again', async () => {
     setup(() => Promise.reject(new ApiError(404, 'statblock_not_found', 'No such statblock.')));
-    expect(await screen.findByRole('heading', { name: 'Not found' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Not found' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
@@ -50,7 +50,13 @@ describe('RulesQueryBoundary', () => {
     expect(await screen.findByText('Error code: boom_code')).toBeInTheDocument();
     expect(screen.getByText('Kaboom.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(fn).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(fn).toHaveBeenCalledTimes(2));
+  });
+
+  it('without a title the error heading is level 2', async () => {
+    setup(() => Promise.reject(new ApiError(500, 'boom_code', 'Kaboom.')), 'a', '');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Something went wrong' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
   it('placeholder data keeps old children, aria-busy, and Updating… after 200ms', async () => {
@@ -61,6 +67,7 @@ describe('RulesQueryBoundary', () => {
     expect(screen.getByText('old rows')).toBeInTheDocument();
     advance(200);
     expect(screen.getByText('Updating…')).toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).toBeNull();
     expect(screen.getByText('old rows').closest('[aria-busy="true"]')).not.toBeNull();
   });
 });
