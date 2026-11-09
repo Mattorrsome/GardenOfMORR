@@ -124,6 +124,96 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         Assert.Equal(before - 1, updated.GetProperty("unresolvedGroupCount").GetInt32());
     }
 
+    private static JsonElement[] MultiOptionGroups(JsonElement draft) =>
+        [.. draft.GetProperty("careerChoiceGroups").EnumerateArray().Where(g => g.GetProperty("options").GetArrayLength() > 1)];
+
+    private static JsonElement GroupOf(JsonElement draft, JsonElement like) =>
+        draft.GetProperty("careerChoiceGroups").EnumerateArray().Single(g =>
+            g.GetProperty("kind").GetString() == like.GetProperty("kind").GetString()
+            && g.GetProperty("groupIndex").GetInt32() == like.GetProperty("groupIndex").GetInt32());
+
+    private static string KeyOf(JsonElement group) =>
+        $"{group.GetProperty("kind").GetString()}:{group.GetProperty("groupIndex").GetInt32()}";
+
+    private static string OptionSlug(JsonElement group, int i) =>
+        group.GetProperty("options")[i].GetProperty("slug").GetString()!;
+
+    private static async Task<JsonElement> PickAsync(HttpClient client, JsonElement draft, JsonElement group, string slug)
+    {
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            careerChoiceSelections = new Dictionary<string, string> { [KeyOf(group)] = slug },
+        });
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    [Fact]
+    public async Task TwoSequentialPicks_OnDifferentGroups_BothStayChosen()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-two-picks");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var before = draft.GetProperty("unresolvedGroupCount").GetInt32();
+        var groups = MultiOptionGroups(draft);
+        Assert.True(groups.Length >= 2);
+        var (a, b) = (groups[0], groups[1]);
+
+        var afterA = await PickAsync(client, draft, a, OptionSlug(a, 0));
+        var afterB = await PickAsync(client, afterA, b, OptionSlug(b, 1));
+
+        Assert.Equal(OptionSlug(a, 0), GroupOf(afterB, a).GetProperty("chosenSlug").GetString());
+        Assert.Equal(OptionSlug(b, 1), GroupOf(afterB, b).GetProperty("chosenSlug").GetString());
+        Assert.Equal(before - 2, afterB.GetProperty("unresolvedGroupCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task RollingCareerChoices_AfterAPick_ReRollsEveryGroup()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-reroll-choices");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var a = MultiOptionGroups(draft)[0];
+        var picked = await PickAsync(client, draft, a, OptionSlug(a, 1));
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(picked.GetRawText()),
+            steps = new[] { "careerChoices" },
+        });
+        response.EnsureSuccessStatusCode();
+        var rolled = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(0, rolled.GetProperty("unresolvedGroupCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task ChangingCareer_AfterPicks_ResetsGroups()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-career-change-resets");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var a = MultiOptionGroups(draft)[0];
+        var picked = await PickAsync(client, draft, a, OptionSlug(a, 0));
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(picked.GetRawText()),
+            careerSlug = "boatman",
+        });
+        response.EnsureSuccessStatusCode();
+        var changed = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.All(MultiOptionGroups(changed), g => Assert.Equal(JsonValueKind.Null, g.GetProperty("chosenSlug").ValueKind));
+    }
+
     [Fact]
     public async Task ChoiceGroupSelection_NotAmongAlternatives_Refuses()
     {

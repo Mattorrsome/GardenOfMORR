@@ -688,8 +688,18 @@ public static class NpcGenerationEndpoints
                 && (draft.CareerChoiceGroups.Count == 0 || steps.Contains("careerChoices")
                     || (request.CareerChoiceSelections?.Count ?? 0) > 0))
             {
+                // A pick on one group keeps every earlier pick; a dice roll on this step re-rolls them all.
+                var selections = steps.Contains("careerChoices")
+                    ? new Dictionary<string, string>()
+                    : draft.CareerChoiceGroups
+                        .Where(g => g.ChosenSlug is not null && g.Options.Count > 1)
+                        .ToDictionary(g => $"{g.Kind}:{g.GroupIndex}", g => g.ChosenSlug!);
+                foreach (var (key, slug) in request.CareerChoiceSelections ?? new Dictionary<string, string>())
+                {
+                    selections[key] = slug;
+                }
                 var resolution = await ResolveCareerChoicesAsync(
-                    db, draft.CareerSlug, request.CareerChoiceSelections, draft.Characteristics,
+                    db, draft.CareerSlug, selections, draft.Characteristics,
                     steps.Contains("careerChoices") ? dice : null, ct);
                 if (resolution.Error is not null)
                 {
