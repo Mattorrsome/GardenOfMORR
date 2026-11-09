@@ -305,3 +305,30 @@ h1[tabindex='-1']:focus {
   }
 }
 
+
+/* A glyph-only button (dice, pick, expand/collapse all): 44px target, terracotta at rest, blood on
+ * hover/focus; it grows on hover and twists on click unless the reader asked for less motion. */
+@layer components {
+  .icon-button {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded text-terracotta;
+  }
+  .icon-button:not(:disabled):hover,
+  .icon-button:not(:disabled):focus-visible {
+    @apply bg-parchment-mid text-blood;
+  }
+  .icon-button:disabled {
+    @apply text-ink-faint;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .icon-button {
+      transition: color 0.12s, background-color 0.12s, transform 0.12s;
+    }
+    .icon-button:not(:disabled):hover {
+      transform: scale(1.12);
+    }
+    .icon-button:not(:disabled):active {
+      transform: scale(0.92) rotate(-12deg);
+    }
+  }
+}
