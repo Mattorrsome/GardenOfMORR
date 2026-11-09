@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { NpcDraft, StatBlockDetail } from '../../src/lib/schemas';
 import {
   EMPTY_NPC_DRAFT,
+  careerPicksFromDocument,
   fromCharacterDocument,
+  selectionsForPicks,
   fromStatBlockDetail,
   toCharacterDocument,
   toStatBlockData,
@@ -341,5 +343,46 @@ describe('a bestiary entry on the draft (character.v3)', () => {
   it('reads statBlockSlug back from a saved document', () => {
     expect(fromCharacterDocument({ statBlockSlug: 'gor' }).statBlockSlug).toBe('gor');
     expect(fromCharacterDocument({}).statBlockSlug).toBeNull();
+  });
+});
+
+describe('reopening a saved NPC', () => {
+  const doc = {
+    skills: [
+      { skillSlug: 'common-knowledge', spec: 'The Empire', mastery: 0, source: 'race:human' },
+      { skillSlug: 'dodge-blow', spec: null, mastery: 0, source: 'career:boatman' },
+    ],
+    talents: [
+      { talentSlug: 'savvy', times: 1, source: 'race:human' },
+      { talentSlug: 'luck', times: 2, source: 'table:2-4' },
+      { talentSlug: 'swimmer', times: 1, source: 'career:boatman' },
+    ],
+    equipment: { trappings: [{ trappingSlug: 'rope', quantity: 1 }] },
+    textTrappings: [{ text: 'A boat', quantity: 1 }],
+  };
+
+  it('fromCharacterDocument restores racial skills/talents and random talents', () => {
+    const draft = fromCharacterDocument(doc);
+    expect(draft.racialSkills.map((s) => [s.skillSlug, s.specialisation, s.source])).toEqual([['common-knowledge', 'The Empire', 'race:human']]);
+    expect(draft.racialTalents).toEqual([{ talentSlug: 'savvy', times: 1, source: 'race:human' }]);
+    expect(draft.randomTalents).toEqual(['luck', 'luck']);
+  });
+
+  it('careerPicksFromDocument reads career skills, talents and trappings', () => {
+    expect(careerPicksFromDocument(doc)).toEqual([
+      { kind: 'skill', slug: 'dodge-blow' },
+      { kind: 'talent', slug: 'swimmer' },
+      { kind: 'trapping', slug: 'rope' },
+      { kind: 'trapping', slug: 'text:A boat' },
+    ]);
+  });
+
+  it('selectionsForPicks assigns one pick to one group even when two groups offer it', () => {
+    const option = (slug: string) => ({ slug, label: slug, characteristic: null, specialisation: null });
+    const group = (groupIndex: number, slugs: string[]) => ({
+      kind: 'talent' as const, groupIndex, options: slugs.map(option), chosenSlug: null, chosenEffectiveValue: null, chosenBonus: 0,
+    });
+    const groups = [group(0, ['swimmer', 'luck']), group(1, ['swimmer', 'savvy']), group(2, ['only'])];
+    expect(selectionsForPicks(groups, [{ kind: 'talent', slug: 'swimmer' }, { kind: 'skill', slug: 'savvy' }])).toEqual({ 'talent:0': 'swimmer' });
   });
 });

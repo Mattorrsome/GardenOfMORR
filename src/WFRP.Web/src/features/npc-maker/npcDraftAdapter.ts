@@ -1,4 +1,4 @@
-import type { NpcDraft, StatBlockDetail } from '../../lib/schemas';
+import type { NpcChoiceGroup, NpcDraft, StatBlockDetail } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
 import { entryContent } from '../bestiary/StatBlockAdapter';
 import { entryId } from '../stat-block/StatBlock';
@@ -63,9 +63,10 @@ export function fromStatBlockDetail(detail: StatBlockDetail): NpcDraft {
 
 /** Best-effort rehydration of an already-saved `character.v3` document back into a draft, for
  * `/npcs/:id` reopening a saved NPC to keep adjusting it. `ponytail:` covers the fields the nine
- * steps themselves produce (race/sex/characteristics/career/advances/freeAdvance/shallyaMercyUsed);
- * skills/talents bought outside generation (Special Training, manual edits) do not round-trip back
- * into `racialSkills`/`careerChoiceGroups` -- they stay on the saved document and simply are not
+ * steps themselves produce (race/sex/characteristics/career/advances/freeAdvance/shallyaMercyUsed,
+ * racial and random skills/talents); career picks come back through `careerPicksFromDocument`.
+ * Skills/talents bought outside generation (Special Training, manual edits) do not round-trip back
+ * into a step -- they stay on the saved document and simply are not
  * re-shown as part of a step. Upgrade path: a dedicated character->draft reconciliation once the
  * Character Builder (story 18+) needs the same round trip for PCs.
  */
@@ -73,8 +74,15 @@ export function fromCharacterDocument(doc: Record<string, unknown>): NpcDraft {
   const bc = (doc.baseCharacteristics ?? {}) as Record<string, number | null>;
   const careerHistory = (doc.careerHistory as { careerSlug: string }[] | undefined) ?? [];
   const lastCareer = careerHistory.at(-1)?.careerSlug ?? null;
+  const { skills, talents } = docSkillsAndTalents(doc);
   return {
     ...EMPTY_NPC_DRAFT,
+    // The server re-totals these (and fills each skill's characteristic) on the next generate call.
+    racialSkills: skills
+      .filter((s) => s.source.startsWith('race:'))
+      .map((s) => ({ skillSlug: s.skillSlug, specialisation: s.spec, mastery: s.mastery, source: s.source, characteristic: '', effectiveValue: null, bonus: 0 })),
+    racialTalents: talents.filter((t) => t.source.startsWith('race:')),
+    randomTalents: talents.filter((t) => t.source === 'table:2-4').flatMap((t) => Array<string>(t.times).fill(t.talentSlug)),
     sex: (doc.sex as string | undefined) ?? null,
     race: (doc.race as string | undefined) ?? null,
     characteristics: {
@@ -93,6 +101,44 @@ export function fromCharacterDocument(doc: Record<string, unknown>): NpcDraft {
     // The server reloads the entry's content from this slug on the next generate call.
     statBlockSlug: (doc.statBlockSlug as string | null | undefined) ?? null,
   };
+}
+
+function docSkillsAndTalents(doc: Record<string, unknown>) {
+  return {
+    skills: (doc.skills as { skillSlug: string; spec: string | null; mastery: number; source: string }[] | undefined) ?? [],
+    talents: (doc.talents as NpcDraft['racialTalents'] | undefined) ?? [],
+  };
+}
+
+type CareerPick = { kind: 'skill' | 'talent' | 'trapping'; slug: string };
+
+/** A saved NPC's career-choice picks: skills/talents sourced `career:`, and its trappings (a
+ * `text:` pick was saved as `textTrappings`). Groups are rebuilt by the server on reopen; these
+ * are matched back onto them by `selectionsForPicks`. */
+export function careerPicksFromDocument(doc: Record<string, unknown>): CareerPick[] {
+  const { skills, talents } = docSkillsAndTalents(doc);
+  const equipment = (doc.equipment as { trappings?: { trappingSlug: string }[] } | undefined) ?? {};
+  const textTrappings = (doc.textTrappings as { text: string }[] | undefined) ?? [];
+  return [
+    ...skills.filter((s) => s.source.startsWith('career:')).map((s) => ({ kind: 'skill' as const, slug: s.skillSlug })),
+    ...talents.filter((t) => t.source.startsWith('career:')).map((t) => ({ kind: 'talent' as const, slug: t.talentSlug })),
+    ...(equipment.trappings ?? []).map((t) => ({ kind: 'trapping' as const, slug: t.trappingSlug })),
+    ...textTrappings.map((t) => ({ kind: 'trapping' as const, slug: `text:${t.text}` })),
+  ];
+}
+
+/** `careerChoiceSelections` for the server: each multi-option group gets the first unused pick of
+ * its kind among its options -- a pick is used at most once, so two groups offering it don't both take it. */
+export function selectionsForPicks(groups: NpcChoiceGroup[], picks: CareerPick[]): Record<string, string> {
+  const unused = [...picks];
+  const selections: Record<string, string> = {};
+  for (const g of groups.filter((g) => g.options.length > 1)) {
+    const i = unused.findIndex((p) => p.kind === g.kind && g.options.some((o) => o.slug === p.slug));
+    if (i < 0) continue;
+    selections[`${g.kind}:${g.groupIndex}`] = unused[i].slug;
+    unused.splice(i, 1);
+  }
+  return selections;
 }
 
 /** Merges same-`talentSlug`-same-`source` entries into one with `times` summed -- the same talent

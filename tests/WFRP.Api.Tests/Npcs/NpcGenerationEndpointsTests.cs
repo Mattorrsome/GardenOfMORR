@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WFRP.Api.Data;
@@ -239,6 +240,25 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
                     $"ruleTexts lacks {kind}:{option.GetProperty("slug").GetString()}");
             }
         }
+    }
+
+    [Fact]
+    public async Task Generate_FillsCharacteristic_OnRacialSkillsRestoredFromASavedDocument()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-restored-skill");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human" });
+        seed.EnsureSuccessStatusCode();
+        var draft = JsonNode.Parse(await seed.Content.ReadAsStringAsync())!;
+        var expected = draft["racialSkills"]![0]!["characteristic"]!.GetValue<string>();
+        // A reopened document carries no characteristic on its skills (the client sends "").
+        foreach (var skill in draft["racialSkills"]!.AsArray()) skill!["characteristic"] = "";
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { draft });
+        response.EnsureSuccessStatusCode();
+        var reopened = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(expected, reopened.GetProperty("racialSkills")[0].GetProperty("characteristic").GetString());
     }
 
     [Fact]

@@ -565,3 +565,88 @@ describe('NpcMakerBuilder -- signed-out save keeps the work', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Grethe');
   });
 });
+
+describe('NpcMakerBuilder -- Save keeps the NPC; reopening restores picks', () => {
+  const option = (slug: string) => ({ slug, label: slug, characteristic: null, specialisation: null });
+  const talentGroup = (chosenSlug: string | null) => ({
+    kind: 'talent' as const, groupIndex: 0, options: [option('swimmer'), option('luck')], chosenSlug, chosenEffectiveValue: null, chosenBonus: 0,
+  });
+  const thinDocument = {
+    schemaVersion: 3, name: 'Grethe', kind: 'npc', race: 'human', sex: 'female', books: [],
+    baseCharacteristics: { WS: 30, BS: 30, S: 30, T: 30, Ag: 30, Int: 30, WP: 30, Fel: 30, A: 1, W: 12, M: 4, Mag: 0, IP: 0, FP: 2 },
+    advances: {}, careerHistory: [{ careerSlug: 'boatman', completed: false, advancesTaken: {} }], freeAdvance: null,
+    skills: [],
+    talents: [
+      { talentSlug: 'savvy', times: 1, source: 'race:human' },
+      { talentSlug: 'swimmer', times: 1, source: 'career:boatman' },
+    ],
+    equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+    spells: [], vampire: null, insanities: [], injuries: [],
+    state: { wounds: 12, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 },
+    notes: '', shallyaMercyUsed: false, statBlockSlug: null,
+  };
+  const characterRow = (document: unknown) => ({
+    id: 'abc', schemaVersion: 3, name: 'Grethe', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+  });
+
+  it('after Save the builder keeps the full draft instead of rebuilding it', async () => {
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/npcs/options': OPTIONS,
+      // The thin saved document drops the racial talent's step state -- a rebuild from it would lose it.
+      '/api/characters/abc': characterRow({ ...thinDocument, talents: [] }),
+      '/api/characters': characterRow(thinDocument),
+    });
+    const user = userEvent.setup();
+    const draft: NpcDraft = {
+      ...EMPTY_NPC_DRAFT,
+      race: 'human',
+      sex: 'female',
+      careerSlug: 'boatman',
+      racialTalents: [{ talentSlug: 'savvy', times: 1, source: 'race:human' }],
+      careerChoiceGroups: [talentGroup('swimmer')],
+    };
+    // In the app `/npcs/new` is `NpcMakerStart`, so `/npcs/:id` mounts a fresh builder; the div mirrors that.
+    renderWithProviders(<div><NpcMakerBuilder initialDraft={draft} initialName="Grethe" /></div>, {
+      route: '/npcs/new',
+      path: '/npcs/new',
+      extraRoutes: [{ path: '/npcs/:id', element: <NpcMakerBuilder /> }],
+    });
+
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    await user.click(saveButton);
+    await waitFor(() => expect(calls.some((c) => c.method === 'GET' && c.url === '/api/characters/abc')).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(screen.getAllByText(/Savvy/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Swimmer/).length).toBeGreaterThan(0);
+  });
+
+  it('reopening a saved NPC re-resolves its career picks', async () => {
+    const generateBodies: { draft: NpcDraft; careerChoiceSelections?: Record<string, string> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+        if (url.includes('/api/settings/books')) return ok([]);
+        if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+        if (url.includes('/api/npcs/options')) return ok(OPTIONS);
+        if (url.includes('/api/npcs/generate')) {
+          const body = JSON.parse(init!.body as string) as (typeof generateBodies)[number];
+          generateBodies.push(body);
+          // The server rebuilds the career's groups; the second call resolves the pick.
+          return ok({ ...body.draft, careerChoiceGroups: [talentGroup(body.careerChoiceSelections?.['talent:0'] ?? null)] });
+        }
+        if (url.includes('/api/characters/abc')) return ok(characterRow(thinDocument));
+        throw new Error(`Unhandled fetch in test: ${url}`);
+      }),
+    );
+    renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/abc', path: '/npcs/:id' });
+
+    await waitFor(() => expect(generateBodies).toHaveLength(2));
+    expect(generateBodies[0].draft.racialTalents).toEqual([{ talentSlug: 'savvy', times: 1, source: 'race:human' }]);
+    expect(generateBodies[1].careerChoiceSelections).toEqual({ 'talent:0': 'swimmer' });
+  });
+});

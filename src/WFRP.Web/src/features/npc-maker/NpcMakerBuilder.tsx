@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { bookSettingSchema, characterResponseSchema, npcDraftSchema, npcStepOptionsSchema, type NpcDraft } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
@@ -12,7 +12,7 @@ import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
-import { EMPTY_NPC_DRAFT, fromCharacterDocument, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { careerPicksFromDocument, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { ChoiceGroupPicker, StepRow } from './StepRow';
 import { InlineError } from '../shared/InlineError';
 
@@ -175,6 +175,9 @@ function formatCharacteristics(draft: NpcDraft): string {
  * current draft to `/api/npcs/generate` and replaces it with the response (this story's own
  * "stateless endpoint" rule) -- nothing here re-implements a table roll or a choice resolution.
  */
+/** What Save hands `/npcs/:id` in router state: the draft and name it just saved. */
+export type SavedNpcState = { draft: NpcDraft; name: string };
+
 export function NpcMakerBuilder({
   initialDraft,
   initialName,
@@ -196,19 +199,35 @@ export function NpcMakerBuilder({
     enabled: isExistingId,
   });
 
-  const [draft, setDraft] = useState<NpcDraft>(initialDraft ?? EMPTY_NPC_DRAFT);
-  const [name, setName] = useState(initialName ?? '');
+  // Save hands the draft it just saved to `/npcs/:id`: the document is lossy (no groups, no
+  // option lists), so rebuilding from it would reset what the user was looking at.
+  const carried = useLocation().state as SavedNpcState | null;
+  const [draft, setDraft] = useState<NpcDraft>(carried?.draft ?? initialDraft ?? EMPTY_NPC_DRAFT);
+  const [name, setName] = useState(carried?.name ?? initialName ?? '');
   const [advanceCountInput, setAdvanceCountInput] = useState('0');
+  // Rebuild from the document on first load and on a conflict's Reload -- never after our own save.
+  const rehydrateNext = useRef(!carried);
 
   useEffect(() => {
-    if (loadQuery.data) {
+    if (loadQuery.data && rehydrateNext.current) {
+      rehydrateNext.current = false;
       const reopened = fromCharacterDocument(loadQuery.data.document);
+      const picks = careerPicksFromDocument(loadQuery.data.document);
       setDraft(reopened);
       setName(loadQuery.data.name);
       setAdvanceCountInput('0');
-      // A bestiary NPC's entry content is never read back from the document: the server rebuilds
-      // it from `statBlockSlug`, so the preview and the next save keep it.
-      if (reopened.statBlockSlug) generate.mutate({ draft: reopened });
+      // The server re-totals the racial skills, rebuilds the career's choice groups (and a bestiary
+      // NPC's entry content from `statBlockSlug`); the saved picks are then matched back onto those groups.
+      if (reopened.racialSkills.length || reopened.careerSlug || reopened.statBlockSlug) {
+        generate
+          .mutateAsync({ draft: reopened })
+          .then((d) => {
+            const careerChoiceSelections = selectionsForPicks(d.careerChoiceGroups, picks);
+            if (Object.keys(careerChoiceSelections).length) generate.mutate({ draft: d, careerChoiceSelections });
+          })
+          // Shown by the roll alert (`generate.error`).
+          .catch(() => {});
+      }
     }
   }, [loadQuery.data]);
 
@@ -254,7 +273,7 @@ export function NpcMakerBuilder({
     onSuccess: (saved) => {
       // The row's version moved: refetch so the next save's If-Match is current, not a 409 against itself.
       if (isExistingId) void loadQuery.refetch();
-      navigate(`/npcs/${saved.id}`);
+      navigate(`/npcs/${saved.id}`, { state: { draft, name } satisfies SavedNpcState });
     },
   });
 
@@ -339,6 +358,7 @@ export function NpcMakerBuilder({
               error={save.error}
               onReload={() => {
                 save.reset();
+                rehydrateNext.current = true;
                 void loadQuery.refetch();
               }}
             />

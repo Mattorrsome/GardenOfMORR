@@ -3,10 +3,16 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
-/** Every routed screen needs a router + query client; this is the one place that wires both up. */
+/** Every routed screen needs a router + query client; this is the one place that wires both up.
+ * `extraRoutes` registers further routes a test navigates into (each its own element, so a
+ * navigation between them remounts like the app does). */
 export function renderWithProviders(
   ui: ReactElement,
-  { route = '/', path = '/' }: { route?: string; path?: string } = {},
+  {
+    route = '/',
+    path = '/',
+    extraRoutes = [],
+  }: { route?: string; path?: string; extraRoutes?: { path: string; element: ReactElement }[] } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -17,6 +23,9 @@ export function renderWithProviders(
       <MemoryRouter initialEntries={[route]}>
         <Routes>
           <Route path={path} element={ui} />
+          {extraRoutes.map((r) => (
+            <Route key={r.path} path={r.path} element={r.element} />
+          ))}
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
