@@ -438,6 +438,8 @@ export const npcDraftSchema = z.object({
   staleReasons: z.record(z.string(), z.string()),
   vampire: npcVampireSchema.nullable(),
   talentLines: z.record(z.string(), z.array(testLineSchema)).default({}),
+  // Server enrichment: name + rule text keyed "skill:{slug}" / "talent:{slug}".
+  ruleTexts: z.record(z.string(), z.object({ name: z.string(), description: z.string() })).default({}),
   careerKind: z.enum(['career', 'creature-career']).nullable().default(null),
   statBlockSlug: z.string().nullable().default(null),
   entry: npcEntryContentSchema.nullable().default(null),

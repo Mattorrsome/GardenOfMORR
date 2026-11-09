@@ -215,6 +215,33 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Generate_ReturnsRuleTexts_ForRacialSkillsAndEveryChoiceOption()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-rule-texts");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var ruleTexts = draft.GetProperty("ruleTexts");
+
+        var racialSkill = draft.GetProperty("racialSkills")[0].GetProperty("skillSlug").GetString();
+        var racialText = ruleTexts.GetProperty($"skill:{racialSkill}");
+        Assert.False(string.IsNullOrWhiteSpace(racialText.GetProperty("name").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(racialText.GetProperty("description").GetString()));
+
+        foreach (var group in draft.GetProperty("careerChoiceGroups").EnumerateArray())
+        {
+            var kind = group.GetProperty("kind").GetString();
+            if (kind is not ("skill" or "talent")) continue;
+            foreach (var option in group.GetProperty("options").EnumerateArray())
+            {
+                Assert.True(ruleTexts.TryGetProperty($"{kind}:{option.GetProperty("slug").GetString()}", out _),
+                    $"ruleTexts lacks {kind}:{option.GetProperty("slug").GetString()}");
+            }
+        }
+    }
+
+    [Fact]
     public async Task ChoiceGroupSelection_NotAmongAlternatives_Refuses()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-choice-refuse");

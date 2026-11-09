@@ -108,7 +108,14 @@ public sealed record NpcDraftDto(
     /// <summary>Enrichment (AD-13): <see cref="Characteristics"/> plus <see cref="Advances"/>, with SB/TB
     /// from the advanced S/T -- what the preview shows and the test totals use. Rebuilt every call.</summary>
     public NpcCharacteristicsDto? Current { get; init; }
+
+    /// <summary>Enrichment (AD-13): name and rule text keyed <c>"skill:{slug}"</c>/<c>"talent:{slug}"</c>
+    /// for every skill/talent the draft names, every career choice option included. Rebuilt every call.</summary>
+    public IReadOnlyDictionary<string, NpcRuleTextDto> RuleTexts { get; init; } =
+        new Dictionary<string, NpcRuleTextDto>();
 }
+
+public sealed record NpcRuleTextDto(string Name, string Description);
 
 /// <summary>A bestiary entry's own content on an NPC draft. Skills and talents carry
 /// <c>Source = "statblock:{slug}"</c>; skill totals use the draft's characteristics.</summary>
@@ -885,9 +892,35 @@ public static class NpcGenerationEndpoints
                     [.. entry.SpecialRules.Select(x => x with { Lines = totals.SpecialRuleLines.GetValueOrDefault(x.Slug, x.Lines) })],
                     entry.Lores, entry.Spells),
             };
+            draft = draft with { RuleTexts = await RuleTextsAsync(db, draft, ct) };
 
             return TypedResults.Ok(draft);
         }).RequireRateLimiting("generation");
+    }
+
+    private static async Task<IReadOnlyDictionary<string, NpcRuleTextDto>> RuleTextsAsync(
+        RulesDbContext db, NpcDraftDto draft, CancellationToken ct)
+    {
+        IEnumerable<string> Options(string kind) =>
+            draft.CareerChoiceGroups.Where(g => g.Kind == kind).SelectMany(g => g.Options.Select(o => o.Slug));
+        var skillSlugs = draft.RacialSkills.Select(s => s.SkillSlug)
+            .Concat(draft.Entry?.Skills.Select(s => s.SkillSlug) ?? [])
+            .Concat(Options("skill"))
+            .ToHashSet();
+        var talentSlugs = draft.RacialTalents.Select(t => t.TalentSlug)
+            .Concat(draft.RandomTalents)
+            .Concat(draft.Entry?.Talents.Select(t => t.TalentSlug) ?? [])
+            .Concat(Options("talent"))
+            .ToHashSet();
+
+        var skills = await db.Skills.IgnoreQueryFilters().AsNoTracking()
+            .Where(s => skillSlugs.Contains(s.Slug)).Select(s => new { s.Slug, s.Name, s.Description }).ToListAsync(ct);
+        var talents = await db.Talents.IgnoreQueryFilters().AsNoTracking()
+            .Where(t => talentSlugs.Contains(t.Slug)).Select(t => new { t.Slug, t.Name, t.Description }).ToListAsync(ct);
+
+        return skills.Select(s => KeyValuePair.Create($"skill:{s.Slug}", new NpcRuleTextDto(s.Name, s.Description)))
+            .Concat(talents.Select(t => KeyValuePair.Create($"talent:{t.Slug}", new NpcRuleTextDto(t.Name, t.Description))))
+            .ToDictionary();
     }
 
     private static NpcCharacteristicsDto CurrentCharacteristics(NpcCharacteristicsDto c, IReadOnlyDictionary<string, int> advances)
