@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { statBlockDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
-import { StatBlock } from '../stat-block/StatBlock';
+import { entryId, StatBlock } from '../stat-block/StatBlock';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode } from '../shared/errorCopy';
 import { PageLoader } from '../shared/PageLoader';
@@ -58,7 +58,7 @@ export function BestiaryPrint() {
             initialOpenIds={[
               ...data.specialRules.map((r) => r.slug),
               ...(data.spells ?? []).filter((s) => s.description).map((s) => s.slug),
-              ...(search.get('skills') === '1' ? data.skills.map((s) => s.slug) : []),
+              ...(search.get('skills') === '1' ? data.skills.map(entryId) : []),
               ...(search.get('talents') === '1' ? data.talents.map((t) => t.slug) : []),
             ]}
           />

@@ -1,6 +1,7 @@
 import type { NpcDraft, StatBlockDetail } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
 import { entryContent } from '../bestiary/StatBlockAdapter';
+import { entryId } from '../stat-block/StatBlock';
 
 /** The empty draft every "from scratch" entry path starts from -- mirrors the API's own
  * `EmptyDraft()` (`NpcGenerationEndpoints.cs`). */
@@ -134,15 +135,23 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
   const c = draft.current ?? draft.characteristics;
 
   const entry = draft.entry;
+  // The server's name and rule text (AD-13 enrichment); a title-cased slug and no panel without one.
+  const text = (kind: 'skill' | 'talent', slug: string) => draft.ruleTexts[`${kind}:${slug}`];
+  const talent = (slug: string): EnrichedTalent => ({
+    slug,
+    name: text('talent', slug)?.name ?? titleCase(slug),
+    description: text('talent', slug)?.description ?? '',
+    lines: draft.talentLines[slug],
+  });
   const toSkill = (s: NpcDraft['racialSkills'][number]): EnrichedSkill => ({
     slug: s.skillSlug,
-    name: titleCase(s.skillSlug),
+    name: text('skill', s.skillSlug)?.name ?? titleCase(s.skillSlug),
     specialisation: s.specialisation ?? undefined,
     characteristic: s.characteristic,
     mastery: s.mastery > 0 ? `+${s.mastery}%` : undefined,
     bonus: s.bonus,
     effectiveValue: s.effectiveValue ?? undefined,
-    description: '',
+    description: text('skill', s.skillSlug)?.description ?? '',
   });
   const racialSkills = draft.racialSkills.map(toSkill);
   const entrySkills = (entry?.skills ?? []).map(toSkill);
@@ -156,46 +165,33 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
     })
     .map((g) => {
       const option = g.options.find((o) => o.slug === g.chosenSlug);
+      const specialisation = option?.specialisation ?? undefined;
       return {
         slug: g.chosenSlug!,
-        name: option?.label ?? g.chosenSlug!,
+        // The option label already carries the specialisation; the display name adds it back once.
+        name: text('skill', g.chosenSlug!)?.name ?? (specialisation ? titleCase(g.chosenSlug!) : option?.label ?? g.chosenSlug!),
+        specialisation,
         characteristic: option?.characteristic ?? '',
         bonus: g.chosenBonus,
         effectiveValue: g.chosenEffectiveValue ?? undefined,
-        description: '',
+        description: text('skill', g.chosenSlug!)?.description ?? '',
       };
     });
 
-  const racialTalents: EnrichedTalent[] = [...draft.racialTalents, ...(entry?.talents ?? [])].map((t) => ({
-    slug: t.talentSlug,
-    name: titleCase(t.talentSlug),
-    description: '',
-    lines: draft.talentLines[t.talentSlug],
-  }));
-
-  const randomTalents: EnrichedTalent[] = draft.randomTalents.map((slug) => ({
-    slug,
-    name: titleCase(slug),
-    description: '',
-    lines: draft.talentLines[slug],
-  }));
-
-  const chosenTalents: EnrichedTalent[] = draft.careerChoiceGroups
-    .filter((g) => g.kind === 'talent' && g.chosenSlug)
-    .map((g) => ({
-      slug: g.chosenSlug!,
-      name: g.options.find((o) => o.slug === g.chosenSlug)?.label ?? titleCase(g.chosenSlug!),
-      description: '',
-      lines: draft.talentLines[g.chosenSlug!],
-    }));
+  const chosenTalentSlugs = draft.careerChoiceGroups.filter((g) => g.kind === 'talent' && g.chosenSlug).map((g) => g.chosenSlug!);
+  // One row per talent (racial, entry, random and chosen can name the same one): a second row would
+  // repeat it and share its disclosure id.
+  const talentSlugs = [
+    ...new Set([...draft.racialTalents, ...(entry?.talents ?? [])].map((t) => t.talentSlug).concat(draft.randomTalents, chosenTalentSlugs)),
+  ];
 
   return {
     slug: 'draft',
     name,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
-    skills: [...racialSkills, ...entrySkills, ...careerSkills],
-    talents: [...racialTalents, ...randomTalents, ...chosenTalents.filter((t) => !entry?.talents.some((e) => e.talentSlug === t.slug))],
+    skills: [...racialSkills, ...entrySkills, ...careerSkills].filter((s, i, all) => all.findIndex((o) => entryId(o) === entryId(s)) === i),
+    talents: talentSlugs.map(talent),
     ...(entry ? entryContent({ slug: draft.statBlockSlug ?? 'draft', ...entry }) : { specialRules: [], armour: [], weapons: [] }),
   };
 }

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
-import { StatBlock } from './StatBlock';
+import { entryId, StatBlock } from './StatBlock';
 import { bandit } from './__fixtures__/bandit';
 import { skeleton, zombie } from './__fixtures__/skeleton-zombie';
 
@@ -239,9 +239,46 @@ describe('StatBlock — toolbar', () => {
   });
 
   it('initialOpenIds opens those disclosures', () => {
-    const id = bandit.skills[0].slug;
+    const id = entryId(bandit.skills[0]);
     render(<StatBlock data={bandit} initialOpenIds={[id]} />);
     const open = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-expanded') === 'true');
     expect(open).toHaveLength(1);
+  });
+});
+
+describe('StatBlock — entries sharing a slug', () => {
+  const twoLanguages = {
+    ...bandit,
+    skills: [
+      { slug: 'speak-language', name: 'Speak Language', specialisation: 'Reikspiel', characteristic: 'Int', description: 'Speak a tongue.' },
+      { slug: 'speak-language', name: 'Speak Language', specialisation: 'Breton', characteristic: 'Int', description: 'Speak a tongue.' },
+    ],
+    talents: [
+      { slug: 'savvy', name: 'Savvy', description: '' },
+      { slug: 'rover', name: 'Rover', description: 'Moves quietly outdoors.' },
+      { slug: 'flee', name: 'Flee!', description: 'Runs away.' },
+    ],
+  };
+
+  it('opens one specialisation of a skill without opening the other', async () => {
+    const user = userEvent.setup();
+    render(<StatBlock data={twoLanguages} />);
+
+    await user.click(screen.getByRole('button', { name: /Reikspiel/ }));
+
+    expect(screen.getByRole('button', { name: /Reikspiel/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Breton/ })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('Expand all shows each entry exactly once and keeps the comma after a plain entry', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StatBlock data={twoLanguages} />);
+
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
+
+    expect(screen.getAllByRole('button', { name: /Reikspiel/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Breton/ })).toHaveLength(1);
+    expect(container.textContent).toContain('Savvy, ');
+    expect(new Set([...container.querySelectorAll('[id]')].map((e) => e.id)).size).toBe(container.querySelectorAll('[id]').length);
   });
 });

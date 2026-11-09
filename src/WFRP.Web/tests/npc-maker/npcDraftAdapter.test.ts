@@ -89,6 +89,44 @@ describe('toStatBlockData', () => {
     const savvy = data.talents.find((t) => t.slug === 'savvy');
     expect(savvy?.name).toBe('Savvy');
   });
+
+  it('uses ruleTexts name and description for racial, random and chosen skills and talents', () => {
+    const draft = buildDraft({
+      careerChoiceGroups: [
+        ...buildDraft().careerChoiceGroups.slice(0, 1),
+        { ...buildDraft().careerChoiceGroups[1], chosenSlug: 'rover' },
+      ],
+      ruleTexts: {
+        'skill:common-knowledge': { name: 'Common Knowledge', description: 'Knows things.' },
+        'skill:animal-care': { name: 'Animal Care', description: 'Tends beasts.' },
+        'talent:savvy': { name: 'Savvy', description: 'Sharp mind.' },
+        'talent:rover': { name: 'Rover', description: 'Moves quietly outdoors.' },
+      },
+    });
+    const data = toStatBlockData(draft, 'Grethe');
+
+    expect(data.skills.find((s) => s.slug === 'common-knowledge')?.description).toBe('Knows things.');
+    expect(data.skills.find((s) => s.slug === 'animal-care')?.description).toBe('Tends beasts.');
+    expect(data.talents.find((t) => t.slug === 'savvy')?.description).toBe('Sharp mind.');
+    expect(data.talents.find((t) => t.slug === 'rover')).toMatchObject({ name: 'Rover', description: 'Moves quietly outdoors.' });
+  });
+
+  it('lists a talent once when racial and random both hold it', () => {
+    const draft = buildDraft({ racialTalents: [{ talentSlug: 'savvy', times: 1, source: 'race:human' }], randomTalents: ['savvy'] });
+    const data = toStatBlockData(draft, 'Grethe');
+
+    expect(data.talents.filter((t) => t.slug === 'savvy')).toHaveLength(1);
+  });
+
+  it('a chosen career skill carries its option\'s specialisation', () => {
+    const draft = buildDraft({
+      careerChoiceGroups: [{ ...buildDraft().careerChoiceGroups[0], chosenSlug: 'common-knowledge' }],
+      racialSkills: [],
+    });
+    const data = toStatBlockData(draft, 'Grethe');
+
+    expect(data.skills.find((s) => s.slug === 'common-knowledge')?.specialisation).toBe('the Empire');
+  });
 });
 
 function buildStatBlockDetail(overrides: Partial<StatBlockDetail> = {}): StatBlockDetail {

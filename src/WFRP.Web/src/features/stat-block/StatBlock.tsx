@@ -85,6 +85,12 @@ interface DisclosableEntry {
   disabledBookCode?: string;
 }
 
+/** A row's identity: its React key, disclosure id and open-set key. A skill's specialisations share
+ * one slug (Speak Language: Reikspiel / Breton), so the slug alone would open both and collide. */
+export function entryId(entry: { slug: string; specialisation?: string | null }): string {
+  return entry.specialisation ? `${entry.slug}:${entry.specialisation.toLowerCase()}` : entry.slug;
+}
+
 function entryDisplayName(entry: DisclosableEntry & { specialisation?: string }): string {
   return skillDisplayName(entry.name, entry.specialisation);
 }
@@ -118,13 +124,15 @@ function LabelRow({
       {entries.map((entry, i) => {
         const metaContent = meta ? meta(entry) : null;
         const lines = entry.lines ?? [];
+        const id = entryId(entry);
+        const disclosable = Boolean(entry.description) || lines.length > 0;
         return (
-          <span key={entry.slug}>
-            {entry.description || lines.length > 0 ? (
+          <span key={id}>
+            {disclosable ? (
               <Disclosure
-                id={entry.slug}
+                id={id}
                 name={entryDisplayName(entry)}
-                open={openIds.has(entry.slug)}
+                open={openIds.has(id)}
                 onToggle={onToggle}
                 disabledBookCode={entry.disabledBookCode}
                 italic={italicNames}
@@ -151,7 +159,7 @@ function LabelRow({
               </span>
             )}
             {/* An open entry's panel ends the line, so a comma would start the next one. */}
-            {i < entries.length - 1 && !openIds.has(entry.slug) ? ', ' : ''}
+            {i < entries.length - 1 && !(disclosable && openIds.has(id)) ? ', ' : ''}
           </span>
         );
       })}
@@ -240,7 +248,7 @@ export interface StatBlockProps {
 
 export function disclosableIds(data: StatBlockData): string[] {
   return [
-    ...data.skills.map((s) => s.slug),
+    ...data.skills.map(entryId),
     ...data.talents.map((t) => t.slug),
     ...data.specialRules.map((r) => r.slug),
     ...data.armour.filter((a) => a.description).map((a) => a.slug),
@@ -313,7 +321,7 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
           openIds={openIds}
           onToggle={toggle}
           meta={(entry) => {
-            const skill = data.skills.find((s) => s.slug === entry.slug);
+            const skill = data.skills.find((s) => entryId(s) === entryId(entry));
             if (!skill) return null;
             return skill.effectiveValue !== undefined ? (
               <TestExpression characteristic={skill.characteristic} bonus={skill.bonus ?? 0} total={skill.effectiveValue} />
