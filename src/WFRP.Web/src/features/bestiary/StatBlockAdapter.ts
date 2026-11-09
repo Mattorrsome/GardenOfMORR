@@ -58,6 +58,8 @@ export function entryContent(
     name: r.name,
     description: r.text,
     lines: r.lines,
+    // Every bonus folded into a skill value: the server surfaced no line for any of them.
+    allBonusesApplied: r.hasTestBonuses && r.lines.length === 0,
   }));
 
   // Story 30b: one flat row per spell -- each lore's spells, then the single spells -- its lore

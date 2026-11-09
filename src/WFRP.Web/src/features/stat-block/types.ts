@@ -101,6 +101,8 @@ export interface EnrichedSpecialRule extends DisabledBookFlag {
   name: string;
   description: string;
   lines?: TestLine[];
+  /** The rule's test bonuses are all already counted in skill values (shown as a note). */
+  allBonusesApplied?: boolean;
 }
 
 /** A spell or insanity: a disclosable row. `details` is the pre-joined facts line shown under the description. */

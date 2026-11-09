@@ -132,6 +132,7 @@ const specialRuleSchema = z.object({
   name: z.string(),
   text: z.string(),
   lines: z.array(testLineSchema),
+  hasTestBonuses: z.boolean().default(false),
 });
 
 const statBlockSpellSchema = z.object({

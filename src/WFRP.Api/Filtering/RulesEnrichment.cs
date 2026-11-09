@@ -126,7 +126,7 @@ public static class RulesEnrichment
             [.. s.Trappings.Select(x => new StatBlockTrappingDto(x.Text,
                 x.Trapping is null ? null : new TrappingRef(x.Trapping.Slug, x.Trapping.Name), x.Quantity))],
             [.. s.SpecialRules.Select(x => new SpecialRuleDto(x.SpecialRule.Slug, x.SpecialRule.Name, x.SpecialRule.Text,
-                TestTotalsInput.LinesFor(totals, x.SpecialRule.Slug)))
+                TestTotalsInput.LinesFor(totals, x.SpecialRule.Slug), x.SpecialRule.TestBonuses.Count > 0))
                               .OrderBy(x => x.Slug, StringComparer.Ordinal)],
             // Printed talent order (link Id), and each lore's spells in printed order (Spell Id).
             [.. s.Lores.OrderBy(x => x.Id).Select(x => new StatBlockLoreDto(x.Lore.Slug, x.Lore.Name,

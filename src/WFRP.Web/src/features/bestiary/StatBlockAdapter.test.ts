@@ -139,7 +139,7 @@ describe('toStatBlockData — special rules', () => {
   it('maps a special rule\'s `text` to the renderer\'s `description`', () => {
     const data = toStatBlockData(
       buildDetail({
-        specialRules: [{ slug: 'mindless', name: 'Mindless', text: 'Cannot use Int-based skills.', lines: [] }],
+        specialRules: [{ slug: 'mindless', name: 'Mindless', text: 'Cannot use Int-based skills.', lines: [], hasTestBonuses: false }],
       }),
     );
 
@@ -148,7 +148,29 @@ describe('toStatBlockData — special rules', () => {
       name: 'Mindless',
       description: 'Cannot use Int-based skills.',
       lines: [],
+      allBonusesApplied: false,
     });
+  });
+
+  it('a rule whose bonuses all folded into skills (bonuses, no lines) is allBonusesApplied', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        specialRules: [{ slug: 'silent', name: 'Silent', text: '+20% Silent Move.', lines: [], hasTestBonuses: true }],
+      }),
+    );
+
+    expect(data.specialRules[0].allBonusesApplied).toBe(true);
+  });
+
+  it('a rule with a surfaced line is not allBonusesApplied', () => {
+    const line = { skill: null, characteristic: 'WS', halved: false, bonus: 5, total: 30, condition: 'vs Dwarfs' };
+    const data = toStatBlockData(
+      buildDetail({
+        specialRules: [{ slug: 'night-goblins', name: 'Night Goblins', text: '+5 WS vs Dwarfs.', lines: [line], hasTestBonuses: true }],
+      }),
+    );
+
+    expect(data.specialRules[0].allBonusesApplied).toBe(false);
   });
 });
 

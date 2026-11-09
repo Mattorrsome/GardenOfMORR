@@ -176,6 +176,17 @@ public class StatBlocksTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Detail_Gor_SilentAsTheBeasts_HasTestBonusesAndNoLines()
+    {
+        var statBlock = await GetDetailAsync("gor");
+
+        var rule = statBlock.GetProperty("specialRules").EnumerateArray()
+            .Single(r => r.GetProperty("slug").GetString() == "silent-as-the-beasts-of-the-woods");
+        Assert.True(rule.GetProperty("hasTestBonuses").GetBoolean());
+        Assert.Equal(0, rule.GetProperty("lines").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Detail_ConditionalSpecialRule_CarriesACharacteristicLine()
     {
         var statBlock = await GetDetailAsync("night-goblin");

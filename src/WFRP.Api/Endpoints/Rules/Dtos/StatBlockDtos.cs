@@ -35,7 +35,7 @@ public record StatBlockArmourDto(string ArmourText, int APHead, int APArms, int 
 public record StatBlockTrappingDto(string Text, TrappingRef? Trapping, int? Quantity);
 
 /// <summary>Resolved to full text; no `See X for rules` pointer ever reaches a response.</summary>
-public record SpecialRuleDto(string Slug, string Name, string Text, IReadOnlyList<TestLineDto> Lines);
+public record SpecialRuleDto(string Slug, string Name, string Text, IReadOnlyList<TestLineDto> Lines, bool HasTestBonuses = false);
 
 /// <summary>The field set of <c>CharacterSpellDto</c>, plus the name of the spell's lore.</summary>
 public record StatBlockSpellDto(

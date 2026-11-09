@@ -28,6 +28,7 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
   staleSteps: [],
   staleReasons: {},
   talentLines: {},
+  ruleTexts: {},
   vampire: null,
   careerKind: null,
   statBlockSlug: null,
