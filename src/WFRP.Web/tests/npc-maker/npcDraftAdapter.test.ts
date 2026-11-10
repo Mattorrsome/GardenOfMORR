@@ -122,7 +122,7 @@ describe('toStatBlockData', () => {
 
   it('a chosen career skill carries its option\'s specialisation', () => {
     const draft = buildDraft({
-      careerChoiceGroups: [{ ...buildDraft().careerChoiceGroups[0], chosenSlug: 'common-knowledge' }],
+      careerChoiceGroups: [{ ...buildDraft().careerChoiceGroups[0], chosenSlug: 'common-knowledge:the empire' }],
       racialSkills: [],
     });
     const data = toStatBlockData(draft, 'Grethe');
@@ -216,7 +216,7 @@ describe('toCharacterDocument', () => {
   it('saves a career skill pick with the chosen option\'s specialisation, and null when it has none', () => {
     const [skillGroup, ...rest] = buildDraft().careerChoiceGroups;
     const withSpec = toCharacterDocument(
-      buildDraft({ careerChoiceGroups: [{ ...skillGroup, chosenSlug: 'common-knowledge' }, ...rest] }),
+      buildDraft({ careerChoiceGroups: [{ ...skillGroup, chosenSlug: 'common-knowledge:the empire' }, ...rest] }),
       'Grethe Vogel',
       ['WFRPCore'],
     );
@@ -370,10 +370,10 @@ describe('reopening a saved NPC', () => {
 
   it('careerPicksFromDocument reads career skills, talents and trappings', () => {
     expect(careerPicksFromDocument(doc)).toEqual([
-      { kind: 'skill', slug: 'dodge-blow' },
-      { kind: 'talent', slug: 'swimmer' },
-      { kind: 'trapping', slug: 'rope' },
-      { kind: 'trapping', slug: 'text:A boat' },
+      { kind: 'skill', key: 'dodge-blow' },
+      { kind: 'talent', key: 'swimmer' },
+      { kind: 'trapping', key: 'rope' },
+      { kind: 'trapping', key: 'text:A boat' },
     ]);
   });
 
@@ -383,6 +383,31 @@ describe('reopening a saved NPC', () => {
       kind: 'talent' as const, groupIndex, options: slugs.map(option), chosenSlug: null, chosenEffectiveValue: null, chosenBonus: 0,
     });
     const groups = [group(0, ['swimmer', 'luck']), group(1, ['swimmer', 'savvy']), group(2, ['only'])];
-    expect(selectionsForPicks(groups, [{ kind: 'talent', slug: 'swimmer' }, { kind: 'skill', slug: 'savvy' }])).toEqual({ 'talent:0': 'swimmer' });
+    expect(selectionsForPicks(groups, [{ kind: 'talent', key: 'swimmer' }, { kind: 'skill', key: 'savvy' }])).toEqual({ 'talent:0': 'swimmer' });
+  });
+});
+
+describe('a choice between two specialisations of one skill', () => {
+  const ck = (spec: string) => ({ slug: 'common-knowledge', label: `Common Knowledge (${spec})`, characteristic: 'Int', specialisation: spec });
+  const groups = [{
+    kind: 'skill' as const, groupIndex: 0, options: [ck('The Empire'), ck('Kislev')],
+    chosenSlug: 'common-knowledge:kislev', chosenEffectiveValue: 30, chosenBonus: 0,
+  }];
+  const draft: NpcDraft = { ...EMPTY_NPC_DRAFT, race: 'human', careerSlug: 'boatman', careerChoiceGroups: groups };
+
+  it('saves the chosen option as its skill slug and its own specialisation', () => {
+    const doc = toCharacterDocument(draft, 'Hans', []);
+    expect(doc.skills).toContainEqual({ skillSlug: 'common-knowledge', spec: 'Kislev', mastery: 0, source: 'career:boatman' });
+  });
+
+  it('previews the chosen specialisation', () => {
+    const skill = toStatBlockData(draft, 'Hans').skills.find((s) => s.specialisation === 'Kislev');
+    expect(skill?.slug).toBe('common-knowledge');
+  });
+
+  it('reopening matches a saved pick to its specialisation, not the first option of that skill', () => {
+    const doc = { skills: [{ skillSlug: 'common-knowledge', spec: 'Kislev', mastery: 0, source: 'career:boatman' }] };
+    const picks = careerPicksFromDocument(doc);
+    expect(selectionsForPicks([{ ...groups[0], chosenSlug: null }], picks)).toEqual({ 'skill:0': 'common-knowledge:kislev' });
   });
 });

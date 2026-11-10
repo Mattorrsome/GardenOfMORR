@@ -33,11 +33,11 @@ internal static class DraftTestTotals
     {
         var chosenSkills = groups
             .Where(g => g.Kind == "skill" && g.ChosenSlug is not null)
-            .Select(g => (Group: g, Option: g.Options.FirstOrDefault(o => o.Slug == g.ChosenSlug)))
+            .Select(g => (Group: g, Option: g.Options.FirstOrDefault(o => o.Key == g.ChosenSlug)))
             .ToList();
         var owned = HeldSkills.Merge(
             [.. entrySkills.Select(s => new HeldSkill(s.SkillSlug, s.Specialisation, s.Mastery))],
-            [.. chosenSkills.Select(x => new HeldSkill(x.Group.ChosenSlug!, x.Option?.Specialisation, 0))]).ToList();
+            [.. chosenSkills.Select(x => new HeldSkill(x.Option?.Slug ?? x.Group.ChosenSlug!, x.Option?.Specialisation, 0))]).ToList();
         var held = racialSkills.Select(s => new HeldSkill(s.SkillSlug, s.Specialisation, s.Mastery)).Concat(owned).ToList();
 
         var talentSlugs = randomTalents
@@ -70,7 +70,7 @@ internal static class DraftTestTotals
         }).ToList();
         // A chosen skill reports the total of the held skill it became: its own, or the entry's it merged into.
         var chosenTotals = chosenSkills
-            .Select(x => (x.Group, Total: ownedTotals[owned.FindIndex(h => h.Slug == x.Group.ChosenSlug
+            .Select(x => (x.Group, Total: ownedTotals[owned.FindIndex(h => h.Slug == (x.Option?.Slug ?? x.Group.ChosenSlug)
                 && string.Equals(h.Specialisation, x.Option?.Specialisation, StringComparison.OrdinalIgnoreCase))]))
             .ToDictionary(x => x.Group, x => x.Total);
         var resolvedGroups = groups

@@ -127,3 +127,21 @@ describe('ChoiceGroupPicker', () => {
     expect(screen.getAllByText('— pick one')[0].className).toContain('text-[length:var(--fs-micro)]');
   });
 });
+
+describe('ChoiceGroupPicker — one skill, two specialisations', () => {
+  it('checks and picks options by skill plus specialisation', async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const ck = (spec: string) => ({ slug: 'common-knowledge', label: `Common Knowledge (${spec})`, characteristic: 'Int', specialisation: spec });
+    const group: NpcChoiceGroup = {
+      kind: 'skill', groupIndex: 0, options: [ck('The Empire'), ck('Kislev')],
+      chosenSlug: 'common-knowledge:the empire', chosenEffectiveValue: 30, chosenBonus: 0,
+    };
+    render(<ChoiceGroupPicker groups={[group]} ruleTexts={{}} onPick={onPick} />);
+
+    expect(screen.getByRole('radio', { name: 'Common Knowledge (The Empire)' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Common Knowledge (Kislev)' })).toHaveAttribute('aria-checked', 'false');
+    await user.click(screen.getByRole('radio', { name: 'Common Knowledge (Kislev)' }));
+    expect(onPick).toHaveBeenCalledWith('skill', 0, 'common-knowledge:kislev');
+  });
+});

@@ -121,6 +121,8 @@ internal static class NpcGenerationContent
             new List<NpcSkillDto>
             {
                 new("common-knowledge", "the Empire", 0, "race:human"),
+                new("gossip", null, 0, "race:human"),
+                new("speak-language", "Reikspiel", 0, "race:human"),
             },
             new List<NpcTalentDto>()
         ),

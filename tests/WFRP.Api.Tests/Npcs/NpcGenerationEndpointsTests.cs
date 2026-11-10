@@ -114,14 +114,15 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         var response = await client.PostAsJsonAsync("/api/npcs/generate", new
         {
             draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
-            careerChoiceSelections = new Dictionary<string, string> { ["skill:0"] = "common-knowledge" },
+            // An option with a specialisation is named by slug plus specialisation.
+            careerChoiceSelections = new Dictionary<string, string> { ["skill:0"] = "common-knowledge:the empire" },
         });
         response.EnsureSuccessStatusCode();
         var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         var skillGroup0 = updated.GetProperty("careerChoiceGroups").EnumerateArray()
             .Single(g => g.GetProperty("kind").GetString() == "skill" && g.GetProperty("groupIndex").GetInt32() == 0);
-        Assert.Equal("common-knowledge", skillGroup0.GetProperty("chosenSlug").GetString());
+        Assert.Equal("common-knowledge:the empire", skillGroup0.GetProperty("chosenSlug").GetString());
         Assert.Equal(before - 1, updated.GetProperty("unresolvedGroupCount").GetInt32());
     }
 
@@ -136,8 +137,14 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     private static string KeyOf(JsonElement group) =>
         $"{group.GetProperty("kind").GetString()}:{group.GetProperty("groupIndex").GetInt32()}";
 
-    private static string OptionSlug(JsonElement group, int i) =>
-        group.GetProperty("options")[i].GetProperty("slug").GetString()!;
+    /// <summary>An option's identity, as a selection names it: its slug, plus its specialisation when it
+    /// has one (two options of one skill differ only by specialisation).</summary>
+    private static string OptionSlug(JsonElement group, int i)
+    {
+        var option = group.GetProperty("options")[i];
+        var slug = option.GetProperty("slug").GetString()!;
+        return option.GetProperty("specialisation").GetString() is { } spec ? $"{slug}:{spec.ToLowerInvariant()}" : slug;
+    }
 
     private static async Task<JsonElement> PickAsync(HttpClient client, JsonElement draft, JsonElement group, string slug)
     {
@@ -259,6 +266,40 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         var reopened = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal(expected, reopened.GetProperty("racialSkills")[0].GetProperty("characteristic").GetString());
+    }
+
+    [Fact]
+    public async Task Boatman_CommonKnowledge_IsAChoiceBetweenTheEmpireAndKislev()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-or-specialisations");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "boatman" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var group = MultiOptionGroups(draft).Single(g =>
+            g.GetProperty("options").EnumerateArray().All(o => o.GetProperty("slug").GetString() == "common-knowledge"));
+        Assert.Equal(["The Empire", "Kislev"], group.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("specialisation").GetString()));
+
+        var kislev = await PickAsync(client, draft, group, "common-knowledge:kislev");
+        Assert.Equal("common-knowledge:kislev", GroupOf(kislev, group).GetProperty("chosenSlug").GetString());
+
+        // The other specialisation of the same skill is a distinct pick, not the same option again.
+        var empire = await PickAsync(client, kislev, group, "common-knowledge:the empire");
+        Assert.Equal("common-knowledge:the empire", GroupOf(empire, group).GetProperty("chosenSlug").GetString());
+    }
+
+    [Fact]
+    public async Task Human_GetsTheCoreBooksRacialSkills()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-human-skills");
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human" });
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var skills = draft.GetProperty("racialSkills").EnumerateArray()
+            .Select(s => $"{s.GetProperty("skillSlug").GetString()}/{s.GetProperty("specialisation").GetString()}");
+        Assert.Equal(["common-knowledge/the Empire", "gossip/", "speak-language/Reikspiel"], skills);
     }
 
     [Fact]

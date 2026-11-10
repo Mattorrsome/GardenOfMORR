@@ -39,8 +39,15 @@ public sealed record NpcTalentDto(string TalentSlug, int Times, string Source);
 /// <summary><c>Characteristic</c> is the skill's own (only meaningful for <c>Kind: "skill"</c>
 /// groups); it rides along on every option, free, since <c>ResolveCareerChoicesAsync</c> already
 /// has <c>o.Skill.Characteristic</c> loaded via the existing <c>Include</c>. <c>Specialisation</c>
-/// (story 29a, DW-46) is the skill option's own, so the client saves it instead of guessing.</summary>
-public sealed record NpcChoiceGroupOptionDto(string Slug, string Label, string? Characteristic = null, string? Specialisation = null);
+/// (story 29a, DW-46) is the skill option's own, so the client saves it instead of guessing.
+/// <c>Key</c> is the option's identity -- what a selection and <c>ChosenSlug</c> name: the slug, plus
+/// the specialisation when there is one, since a group can offer one skill twice ("Common Knowledge
+/// (The Empire) or (Kislev)"). Same shape as the client's <c>entryId</c>; not sent, the client derives it.</summary>
+public sealed record NpcChoiceGroupOptionDto(string Slug, string Label, string? Characteristic = null, string? Specialisation = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Key => Specialisation is null ? Slug : $"{Slug}:{Specialisation.ToLowerInvariant()}";
+}
 
 /// <summary>One career choice group, projected fresh from the current career every time the
 /// career changes. <c>Kind</c> plus <c>GroupIndex</c> is the group's identity on the wire, because
@@ -969,7 +976,7 @@ public static class NpcGenerationEndpoints
             }
 
             var spec = specs.FirstOrDefault(s => s.Kind == parts[0] && s.GroupIndex == groupIndex);
-            if (spec.Options is null || !spec.Options.Any(o => o.Slug == slug))
+            if (spec.Options is null || !spec.Options.Any(o => o.Key == slug))
             {
                 return new ChoiceResolution(null, 0, new ErrorEnvelope(
                     "choice_not_in_group", $"'{slug}' is not an alternative in {key}.", $"careerChoiceSelections.{key}"));
@@ -985,7 +992,7 @@ public static class NpcGenerationEndpoints
                 ? new Dictionary<int, string> { [spec.GroupIndex] = picked }
                 : null;
 
-            var ruleGroup = new ChoiceGroup(spec.GroupIndex, [.. spec.Options.Select(o => o.Slug)]);
+            var ruleGroup = new ChoiceGroup(spec.GroupIndex, [.. spec.Options.Select(o => o.Key)]);
             var resolved = ChoiceGroupResolution.Resolve([ruleGroup], explicitForThis, randomiseWith);
             var chosen = resolved[spec.GroupIndex];
             if (chosen is null)
@@ -998,7 +1005,7 @@ public static class NpcGenerationEndpoints
             int? chosenEffectiveValue = null;
             if (spec.Kind == "skill" && chosen is not null)
             {
-                var chosenOption = spec.Options.FirstOrDefault(o => o.Slug == chosen);
+                var chosenOption = spec.Options.FirstOrDefault(o => o.Key == chosen);
                 if (chosenOption?.Characteristic is { } charKey
                     && Enum.TryParse<Characteristic>(charKey, out var chosenCharacteristic))
                 {

@@ -1,5 +1,6 @@
 import type { CharacterDraft } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
+import { chosenOption } from '../npc-maker/npcDraftAdapter';
 
 /** The empty draft `/characters/new`'s "from scratch" entry path starts from -- mirrors the API's
  * own `EmptyDraft()` (`CharacterGenerationEndpoints.cs`), and `npcDraftAdapter.ts`'s
@@ -71,10 +72,13 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
   const careerSkills: EnrichedSkill[] = draft.careerChoiceGroups
     .filter((g) => g.kind === 'skill' && g.chosenSlug)
     .map((g) => {
-      const option = g.options.find((o) => o.slug === g.chosenSlug);
+      const option = chosenOption(g);
+      const specialisation = option?.specialisation ?? undefined;
       return {
-        slug: g.chosenSlug!,
-        name: option?.label ?? g.chosenSlug!,
+        slug: option?.slug ?? g.chosenSlug!,
+        // The label already carries the specialisation; the display name adds it back once.
+        name: specialisation ? titleCase(option!.slug) : option?.label ?? g.chosenSlug!,
+        specialisation,
         characteristic: option?.characteristic ?? '',
         bonus: g.chosenBonus,
         effectiveValue: g.chosenEffectiveValue ?? undefined,
@@ -140,8 +144,8 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     ...draft.careerChoiceGroups
       .filter((g) => g.kind === 'skill' && g.chosenSlug)
       .map((g) => ({
-        skillSlug: g.chosenSlug!,
-        spec: g.options.find((o) => o.slug === g.chosenSlug)?.specialisation ?? null,
+        skillSlug: chosenOption(g)?.slug ?? g.chosenSlug!,
+        spec: chosenOption(g)?.specialisation ?? null,
         mastery: 0,
         source: `career:${draft.careerSlug}`,
       })),

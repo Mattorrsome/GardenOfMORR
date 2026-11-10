@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { NpcChoiceGroup } from '../../lib/schemas';
 import { DiceIcon, PickIcon } from '../shared/icons';
+import { entryId } from '../stat-block/StatBlock';
 
 export interface StepRowProps {
   number: number;
@@ -179,12 +180,12 @@ export function ChoiceGroupPicker({
                 className="my-1"
               >
                 {group.options.map((option, i) => (
-                  <span key={option.slug}>
+                  <span key={entryId(option)}>
                     <ChoiceOption
                       option={option}
-                      checked={group.chosenSlug === option.slug}
+                      checked={group.chosenSlug === entryId(option)}
                       description={ruleTexts[`${group.kind}:${option.slug}`]?.description || undefined}
-                      onPick={() => onPick(group.kind, group.groupIndex, option.slug)}
+                      onPick={() => onPick(group.kind, group.groupIndex, entryId(option))}
                     />
                     {i < group.options.length - 1 ? <span className="mx-1 italic text-ink-muted">or</span> : null}
                   </span>

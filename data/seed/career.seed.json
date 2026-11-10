@@ -87,7 +87,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -497,7 +501,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Reikspiel, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Reikspiel"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -582,7 +594,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "The Empire or Kislev"
+            "specialisation": "The Empire"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Kislev"
           }
         ],
         [
@@ -1171,7 +1187,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Kislevian, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -1616,7 +1640,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Kislevian, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ]
       ],
@@ -1899,7 +1931,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "the Empire or the Wasteland"
+            "specialisation": "the Empire"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "the Wasteland"
           }
         ],
         [
@@ -2446,7 +2482,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "the Empire or the Wasteland"
+            "specialisation": "the Empire"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "the Wasteland"
           }
         ],
         [
@@ -2496,7 +2536,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Reikspiel or Norse"
+            "specialisation": "Reikspiel"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Norse"
           }
         ],
         [
@@ -3001,7 +3045,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "Astronomy or History"
+            "specialisation": "Astronomy"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "History"
           }
         ],
         [
@@ -3690,7 +3738,15 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Bretonnia, Kislev, or Tilea"
+            "specialisation": "Bretonnia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Kislev"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
           }
         ],
         [
@@ -3852,7 +3908,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Empire or Wasteland"
+            "specialisation": "Empire"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Wasteland"
           },
           {
             "skillSlug": "gossip",
@@ -4189,7 +4249,11 @@
         [
           {
             "skillSlug": "trade",
-            "specialisation": "Miner or Prospector"
+            "specialisation": "Miner"
+          },
+          {
+            "skillSlug": "trade",
+            "specialisation": "Prospector"
           }
         ]
       ],
@@ -4971,7 +5035,11 @@
           },
           {
             "skillSlug": "performer",
-            "specialisation": "Dancer or Singer"
+            "specialisation": "Dancer"
+          },
+          {
+            "skillSlug": "performer",
+            "specialisation": "Singer"
           }
         ],
         [
@@ -5679,7 +5747,11 @@
         [
           {
             "skillSlug": "performer",
-            "specialisation": "Actor or Storyteller"
+            "specialisation": "Actor"
+          },
+          {
+            "skillSlug": "performer",
+            "specialisation": "Storyteller"
           }
         ],
         [
@@ -5972,7 +6044,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Reikspiel or Tilean"
+            "specialisation": "Reikspiel"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -6082,7 +6158,19 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Bretonnia, Norsca, Tilea or the Wasteland"
+            "specialisation": "Bretonnia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Norsca"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "the Wasteland"
           }
         ],
         [
@@ -6122,7 +6210,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Norse or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Norse"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -6579,7 +6675,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton or Kislevian"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
           },
           {
             "skillSlug": "secret-signs",
@@ -6889,7 +6989,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton or Reikspiel"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Reikspiel"
           }
         ]
       ],
@@ -7440,7 +7544,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Kislevian, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ]
       ],
@@ -7600,7 +7712,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Classical, Khazalid or Eltharin"
+            "specialisation": "Classical"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Khazalid"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Eltharin"
           }
         ]
       ],
@@ -7939,7 +8059,19 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Bretonnia, Estalia, Kislev, or Tilea"
+            "specialisation": "Bretonnia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Estalia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Kislev"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
           }
         ],
         [
@@ -7949,7 +8081,11 @@
           },
           {
             "skillSlug": "secret-language",
-            "specialisation": "Ranger Tongue or Thieves\u2019 Tongue"
+            "specialisation": "Ranger Tongue"
+          },
+          {
+            "skillSlug": "secret-language",
+            "specialisation": "Thieves\u2019 Tongue"
           }
         ],
         [
@@ -7987,11 +8123,23 @@
         [
           {
             "skillSlug": "performer",
-            "specialisation": "Dancer, Singer, or Storyteller"
+            "specialisation": "Dancer"
+          },
+          {
+            "skillSlug": "performer",
+            "specialisation": "Singer"
+          },
+          {
+            "skillSlug": "performer",
+            "specialisation": "Storyteller"
           },
           {
             "skillSlug": "secret-signs",
-            "specialisation": "Ranger or Thief"
+            "specialisation": "Ranger"
+          },
+          {
+            "skillSlug": "secret-signs",
+            "specialisation": "Thief"
           }
         ],
         [
@@ -8113,7 +8261,11 @@
           },
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton or Reikspiel"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Reikspiel"
           }
         ],
         [
@@ -8828,7 +8980,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Khazalid, Breton, or Tilean"
+            "specialisation": "Khazalid"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -9158,7 +9318,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Kislevian or Tilean"
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ]
       ],
@@ -9582,7 +9746,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Bretonnia or Tilea"
+            "specialisation": "Bretonnia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
           }
         ],
         [
@@ -9636,7 +9804,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -9752,7 +9924,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "the Arts or History"
+            "specialisation": "the Arts"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "History"
           },
           {
             "skillSlug": "gamble",
@@ -9784,7 +9960,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Bretonnia or Tilea"
+            "specialisation": "Bretonnia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
           }
         ],
         [
@@ -9820,7 +10000,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -10551,7 +10735,11 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Dwarfs or Tilea"
+            "specialisation": "Dwarfs"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
           }
         ],
         [
@@ -10579,7 +10767,11 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Khazalid or Tilean"
+            "specialisation": "Khazalid"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -10684,7 +10876,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "History or Law"
+            "specialisation": "History"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Law"
           }
         ],
         [
@@ -11200,7 +11396,19 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Estalian, Kislevian, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Estalian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -11632,7 +11840,19 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Estalian, Kislevian, or Norse"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Estalian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Norse"
           }
         ],
         [
@@ -11763,7 +11983,15 @@
         [
           {
             "skillSlug": "common-knowledge",
-            "specialisation": "Bretonnia, Kislev, or Tilea"
+            "specialisation": "Bretonnia"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Kislev"
+          },
+          {
+            "skillSlug": "common-knowledge",
+            "specialisation": "Tilea"
           }
         ],
         [
@@ -11811,7 +12039,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Kislevian, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -12328,7 +12564,19 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Kislevian, Reikspiel or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Reikspiel"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ],
         [
@@ -12855,7 +13103,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "Genealogy/Heraldry or Religion"
+            "specialisation": "Genealogy/Heraldry"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Religion"
           }
         ],
         [
@@ -13028,7 +13280,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "Genealogy/Heraldry or Religion"
+            "specialisation": "Genealogy/Heraldry"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Religion"
           }
         ],
         [
@@ -13094,13 +13350,29 @@
         [
           {
             "skillSlug": "secret-signs",
-            "specialisation": "Scout or Templar"
+            "specialisation": "Scout"
+          },
+          {
+            "skillSlug": "secret-signs",
+            "specialisation": "Templar"
           }
         ],
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Estalian, Kislevian, or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Estalian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ]
       ],
@@ -13530,7 +13802,11 @@
         [
           {
             "skillSlug": "speak-arcane-language",
-            "specialisation": "Daemonic or Arcane Elf"
+            "specialisation": "Daemonic"
+          },
+          {
+            "skillSlug": "speak-arcane-language",
+            "specialisation": "Arcane Elf"
           }
         ],
         [
@@ -13691,7 +13967,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Kislevian, or Norse"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Norse"
           }
         ],
         [
@@ -13839,7 +14123,19 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Estalian, Kislevian, or Norse"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Estalian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Kislevian"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Norse"
           }
         ],
         [
@@ -13985,7 +14281,15 @@
         [
           {
             "skillSlug": "speak-language",
-            "specialisation": "Breton, Eltharin or Tilean"
+            "specialisation": "Breton"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Eltharin"
+          },
+          {
+            "skillSlug": "speak-language",
+            "specialisation": "Tilean"
           }
         ]
       ],
@@ -14201,7 +14505,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "History or Strategy/Tactics"
+            "specialisation": "History"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Strategy/Tactics"
           }
         ],
         [
@@ -14446,7 +14754,11 @@
         [
           {
             "skillSlug": "secret-signs",
-            "specialisation": "Scout or Thief"
+            "specialisation": "Scout"
+          },
+          {
+            "skillSlug": "secret-signs",
+            "specialisation": "Thief"
           }
         ],
         [
@@ -14833,7 +15145,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "History or Genealogy/Heraldry"
+            "specialisation": "History"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Genealogy/Heraldry"
           }
         ],
         [
@@ -15686,7 +16002,11 @@
         [
           {
             "skillSlug": "trade",
-            "specialisation": "Cartographer or Shipwright"
+            "specialisation": "Cartographer"
+          },
+          {
+            "skillSlug": "trade",
+            "specialisation": "Shipwright"
           }
         ]
       ],
@@ -16420,7 +16740,11 @@
         [
           {
             "skillSlug": "academic-knowledge",
-            "specialisation": "History or Necromancy"
+            "specialisation": "History"
+          },
+          {
+            "skillSlug": "academic-knowledge",
+            "specialisation": "Necromancy"
           }
         ],
         [
@@ -17003,7 +17327,11 @@
         [
           {
             "skillSlug": "speak-arcane-language",
-            "specialisation": "Daemonic or Arcane Elf"
+            "specialisation": "Daemonic"
+          },
+          {
+            "skillSlug": "speak-arcane-language",
+            "specialisation": "Arcane Elf"
           }
         ],
         [

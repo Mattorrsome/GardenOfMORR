@@ -110,7 +110,14 @@ function docSkillsAndTalents(doc: Record<string, unknown>) {
   };
 }
 
-type CareerPick = { kind: 'skill' | 'talent' | 'trapping'; slug: string };
+/** A group's chosen option. `chosenSlug` is the option's identity (`entryId`: slug, plus its
+ * specialisation when it has one), since a group can offer one skill twice with different ones. */
+export function chosenOption(g: NpcChoiceGroup) {
+  return g.options.find((o) => entryId(o) === g.chosenSlug);
+}
+
+/** `key` is the option identity a selection names (`entryId`). */
+type CareerPick = { kind: 'skill' | 'talent' | 'trapping'; key: string };
 
 /** A saved NPC's career-choice picks: skills/talents sourced `career:`, and its trappings (a
  * `text:` pick was saved as `textTrappings`). Groups are rebuilt by the server on reopen; these
@@ -120,10 +127,10 @@ export function careerPicksFromDocument(doc: Record<string, unknown>): CareerPic
   const equipment = (doc.equipment as { trappings?: { trappingSlug: string }[] } | undefined) ?? {};
   const textTrappings = (doc.textTrappings as { text: string }[] | undefined) ?? [];
   return [
-    ...skills.filter((s) => s.source.startsWith('career:')).map((s) => ({ kind: 'skill' as const, slug: s.skillSlug })),
-    ...talents.filter((t) => t.source.startsWith('career:')).map((t) => ({ kind: 'talent' as const, slug: t.talentSlug })),
-    ...(equipment.trappings ?? []).map((t) => ({ kind: 'trapping' as const, slug: t.trappingSlug })),
-    ...textTrappings.map((t) => ({ kind: 'trapping' as const, slug: `text:${t.text}` })),
+    ...skills.filter((s) => s.source.startsWith('career:')).map((s) => ({ kind: 'skill' as const, key: entryId({ slug: s.skillSlug, specialisation: s.spec }) })),
+    ...talents.filter((t) => t.source.startsWith('career:')).map((t) => ({ kind: 'talent' as const, key: t.talentSlug })),
+    ...(equipment.trappings ?? []).map((t) => ({ kind: 'trapping' as const, key: t.trappingSlug })),
+    ...textTrappings.map((t) => ({ kind: 'trapping' as const, key: `text:${t.text}` })),
   ];
 }
 
@@ -133,9 +140,9 @@ export function selectionsForPicks(groups: NpcChoiceGroup[], picks: CareerPick[]
   const unused = [...picks];
   const selections: Record<string, string> = {};
   for (const g of groups.filter((g) => g.options.length > 1)) {
-    const i = unused.findIndex((p) => p.kind === g.kind && g.options.some((o) => o.slug === p.slug));
+    const i = unused.findIndex((p) => p.kind === g.kind && g.options.some((o) => entryId(o) === p.key));
     if (i < 0) continue;
-    selections[`${g.kind}:${g.groupIndex}`] = unused[i].slug;
+    selections[`${g.kind}:${g.groupIndex}`] = unused[i].key;
     unused.splice(i, 1);
   }
   return selections;
@@ -220,23 +227,20 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
 
   // A pick the entry already holds is already in its mastery (server-side `HeldSkills.Merge`).
   const careerSkills: EnrichedSkill[] = draft.careerChoiceGroups
-    .filter((g) => g.kind === 'skill' && g.chosenSlug)
-    .filter((g) => {
-      const spec = (g.options.find((o) => o.slug === g.chosenSlug)?.specialisation ?? '').toLowerCase();
-      return !entry?.skills.some((s) => s.skillSlug === g.chosenSlug && (s.specialisation ?? '').toLowerCase() === spec);
-    })
+    .filter((g) => g.kind === 'skill' && chosenOption(g))
+    .filter((g) => !entry?.skills.some((s) => entryId({ slug: s.skillSlug, specialisation: s.specialisation }) === g.chosenSlug))
     .map((g) => {
-      const option = g.options.find((o) => o.slug === g.chosenSlug);
-      const specialisation = option?.specialisation ?? undefined;
+      const option = chosenOption(g)!;
+      const specialisation = option.specialisation ?? undefined;
       return {
-        slug: g.chosenSlug!,
+        slug: option.slug,
         // The option label already carries the specialisation; the display name adds it back once.
-        name: text('skill', g.chosenSlug!)?.name ?? (specialisation ? titleCase(g.chosenSlug!) : option?.label ?? g.chosenSlug!),
+        name: text('skill', option.slug)?.name ?? (specialisation ? titleCase(option.slug) : option.label),
         specialisation,
-        characteristic: option?.characteristic ?? '',
+        characteristic: option.characteristic ?? '',
         bonus: g.chosenBonus,
         effectiveValue: g.chosenEffectiveValue ?? undefined,
-        description: text('skill', g.chosenSlug!)?.description ?? '',
+        description: text('skill', option.slug)?.description ?? '',
       };
     });
 
@@ -288,10 +292,10 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     // The option carries its own specialisation (DW-46) -- the client copies it, never guesses one.
     // A pick the entry already holds is already in its mastery (server-side `HeldSkills.Merge`).
     ...draft.careerChoiceGroups
-      .filter((g) => g.kind === 'skill' && g.chosenSlug)
+      .filter((g) => g.kind === 'skill' && chosenOption(g))
       .map((g) => ({
-        skillSlug: g.chosenSlug!,
-        spec: g.options.find((o) => o.slug === g.chosenSlug)?.specialisation ?? null,
+        skillSlug: chosenOption(g)!.slug,
+        spec: chosenOption(g)!.specialisation,
         mastery: 0,
         source: `career:${draft.careerSlug}`,
       }))

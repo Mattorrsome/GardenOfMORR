@@ -102,7 +102,7 @@ describe('toCharacterDocument', () => {
   it('saves a career skill pick with the chosen option\'s specialisation, and null when it has none', () => {
     const [skillGroup, ...rest] = buildDraft().careerChoiceGroups;
     const withSpec = toCharacterDocument(
-      buildDraft({ careerChoiceGroups: [{ ...skillGroup, chosenSlug: 'common-knowledge' }, ...rest] }),
+      buildDraft({ careerChoiceGroups: [{ ...skillGroup, chosenSlug: 'common-knowledge:the empire' }, ...rest] }),
       'Grethe Vogel',
       ['WFRPCore'],
     );
@@ -112,5 +112,25 @@ describe('toCharacterDocument', () => {
 
     const withoutSpec = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
     expect(withoutSpec.skills).toContainEqual(expect.objectContaining({ skillSlug: 'animal-care', spec: null }));
+  });
+});
+
+describe('a choice between two specialisations of one skill', () => {
+  const ck = (spec: string) => ({ slug: 'common-knowledge', label: `Common Knowledge (${spec})`, characteristic: 'Int', specialisation: spec });
+  const draft = buildDraft({
+    careerChoiceGroups: [{
+      kind: 'skill', groupIndex: 0, options: [ck('The Empire'), ck('Kislev')],
+      chosenSlug: 'common-knowledge:kislev', chosenEffectiveValue: 30, chosenBonus: 0,
+    }],
+  });
+
+  it('saves the chosen option as its skill slug and its own specialisation', () => {
+    const doc = toCharacterDocument(draft, 'Grethe', ['WFRPCore']);
+    expect(doc.skills).toContainEqual(expect.objectContaining({ skillSlug: 'common-knowledge', spec: 'Kislev' }));
+  });
+
+  it('previews the chosen specialisation', () => {
+    const skill = toStatBlockData(draft, 'Grethe').skills.find((s) => s.specialisation === 'Kislev');
+    expect(skill?.slug).toBe('common-knowledge');
   });
 });

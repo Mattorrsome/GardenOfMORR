@@ -418,7 +418,7 @@ public static class CharacterGenerationEndpoints
             }
 
             var spec = specs.FirstOrDefault(s => s.Kind == parts[0] && s.GroupIndex == groupIndex);
-            if (spec.Options is null || !spec.Options.Any(o => o.Slug == slug))
+            if (spec.Options is null || !spec.Options.Any(o => o.Key == slug))
             {
                 return new ChoiceResolution(null, 0, new ErrorEnvelope(
                     "choice_not_in_group", $"'{slug}' is not an alternative in {key}.", $"careerChoiceSelections.{key}"));
@@ -434,7 +434,7 @@ public static class CharacterGenerationEndpoints
                 ? new Dictionary<int, string> { [spec.GroupIndex] = picked }
                 : null;
 
-            var ruleGroup = new ChoiceGroup(spec.GroupIndex, [.. spec.Options.Select(o => o.Slug)]);
+            var ruleGroup = new ChoiceGroup(spec.GroupIndex, [.. spec.Options.Select(o => o.Key)]);
             var resolved = ChoiceGroupResolution.Resolve([ruleGroup], explicitForThis, randomiseWith);
             var chosen = resolved[spec.GroupIndex];
             if (chosen is null)
@@ -445,7 +445,7 @@ public static class CharacterGenerationEndpoints
             int? chosenEffectiveValue = null;
             if (spec.Kind == "skill" && chosen is not null)
             {
-                var chosenOption = spec.Options.FirstOrDefault(o => o.Slug == chosen);
+                var chosenOption = spec.Options.FirstOrDefault(o => o.Key == chosen);
                 if (chosenOption?.Characteristic is { } charKey
                     && Enum.TryParse<Characteristic>(charKey, out var chosenCharacteristic))
                 {
