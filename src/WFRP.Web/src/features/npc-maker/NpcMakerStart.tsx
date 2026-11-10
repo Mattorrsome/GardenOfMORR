@@ -59,16 +59,20 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
           <p>No stat blocks match.</p>
         ) : (
           <>
-            <ul>
+            {/* A heading can't sit inside a button, so the name's button stretches over the whole card. */}
+            <ul className="grid gap-3">
               {data.items.map((s: StatBlockSummary) => (
-                <li key={s.slug}>
-                  <button
-                    type="button"
-                    onClick={() => void load(s.slug, s.name)}
-                    className="min-h-11 py-1 text-terracotta underline underline-offset-[0.15em]"
-                  >
-                    {s.name}
-                  </button>
+                <li key={s.slug} className={`${CARD} relative hover:bg-parchment-mid`}>
+                  <h2 className={CARD_TITLE}>
+                    <button
+                      type="button"
+                      onClick={() => void load(s.slug, s.name)}
+                      className="min-h-11 text-left text-terracotta after:absolute after:inset-0"
+                    >
+                      {s.name}
+                    </button>
+                  </h2>
+                  {s.description ? <p className="mt-1 text-[length:var(--fs-small)] text-ink-muted">{s.description}</p> : null}
                 </li>
               ))}
             </ul>

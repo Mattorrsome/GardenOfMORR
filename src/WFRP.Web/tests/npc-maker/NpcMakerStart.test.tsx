@@ -188,4 +188,22 @@ describe('NpcMakerStart — entry paths', () => {
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Giant Rat' })).toBeInTheDocument();
   });
+
+  it('template list shows each template as a heading with its description', async () => {
+    const roadWarden = { ...GIANT_RAT_SUMMARY, slug: 'road-warden', name: 'Road Warden', kind: 'NPC', description: 'Patrols the roads.' };
+    stubFetchRoutes({
+      '/api/statblocks?kind=NPC': { items: [roadWarden], booksExplicitlyEmpty: false },
+      '/api/statblocks/road-warden': { ...GIANT_RAT_DETAIL, slug: 'road-warden', name: 'Road Warden', kind: 'NPC' },
+      '/api/settings/books': [],
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerStart />);
+
+    await user.click(screen.getByRole('button', { name: /From a NPC template/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Road Warden' })).toBeInTheDocument();
+    expect(screen.getByText('Patrols the roads.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Road Warden' }));
+    expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+  });
 });
