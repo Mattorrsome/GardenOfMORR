@@ -70,7 +70,10 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
 
 /** GETs `path` and validates the body against `schema` — the Zod boundary AD-13 requires. */
 export async function apiGet<T>(path: string, schema: z.ZodType<T>): Promise<T> {
-  const json = await request(path);
+  // `no-cache` revalidates every read (a cheap 304 when unchanged), even for a body a browser holds
+  // from before rules responses dropped their year-long max-age -- that body would otherwise be
+  // reused, in an old shape, until it expired.
+  const json = await request(path, { cache: 'no-cache' });
   const result = schema.safeParse(json);
   if (!result.success) {
     throw new ResponseShapeError(path, result.error.message);
