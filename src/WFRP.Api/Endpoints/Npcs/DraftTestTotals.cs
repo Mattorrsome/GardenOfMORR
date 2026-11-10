@@ -38,7 +38,13 @@ internal static class DraftTestTotals
         var owned = HeldSkills.Merge(
             [.. entrySkills.Select(s => new HeldSkill(s.SkillSlug, s.Specialisation, s.Mastery))],
             [.. chosenSkills.Select(x => new HeldSkill(x.Option?.Slug ?? x.Group.ChosenSlug!, x.Option?.Specialisation, 0))]).ToList();
-        var held = racialSkills.Select(s => new HeldSkill(s.SkillSlug, s.Specialisation, s.Mastery)).Concat(owned).ToList();
+        // Racial rows first: a career pick of a racial skill is that skill taken again (+10) on the
+        // racial row. The racial rows themselves are returned unchanged, so a draft that round-trips
+        // never adds the +10 twice -- only the totals carry it.
+        var held = HeldSkills.Merge(
+            [.. racialSkills.Select(s => new HeldSkill(s.SkillSlug, s.Specialisation, s.Mastery))], owned).ToList();
+        int HeldIndex(HeldSkill skill) => held.FindIndex(h => h.Slug == skill.Slug
+            && string.Equals(h.Specialisation, skill.Specialisation, StringComparison.OrdinalIgnoreCase));
 
         var talentSlugs = randomTalents
             .Concat(racialTalents.Select(t => t.TalentSlug))
@@ -63,15 +69,14 @@ internal static class DraftTestTotals
             await TestTotalsInput.CatalogAsync(db, ct));
 
         var skills = racialSkills.Select((s, i) => s with { Bonus = totals.Skills[i].Bonus, EffectiveValue = totals.Skills[i].Total }).ToList();
-        var ownedTotals = totals.Skills.Skip(racialSkills.Count).ToList();
         var entry = entrySkills.Select((s, i) => s with
         {
-            Mastery = owned[i].Mastery, Bonus = ownedTotals[i].Bonus, EffectiveValue = ownedTotals[i].Total,
+            Mastery = owned[i].Mastery, Bonus = totals.Skills[HeldIndex(owned[i])].Bonus, EffectiveValue = totals.Skills[HeldIndex(owned[i])].Total,
         }).ToList();
-        // A chosen skill reports the total of the held skill it became: its own, or the entry's it merged into.
+        // A chosen skill reports the total of the held skill it became: its own, or the racial or
+        // entry skill it merged into.
         var chosenTotals = chosenSkills
-            .Select(x => (x.Group, Total: ownedTotals[owned.FindIndex(h => h.Slug == (x.Option?.Slug ?? x.Group.ChosenSlug)
-                && string.Equals(h.Specialisation, x.Option?.Specialisation, StringComparison.OrdinalIgnoreCase))]))
+            .Select(x => (x.Group, Total: totals.Skills[HeldIndex(new HeldSkill(x.Option?.Slug ?? x.Group.ChosenSlug!, x.Option?.Specialisation, 0))]))
             .ToDictionary(x => x.Group, x => x.Total);
         var resolvedGroups = groups
             .Select(g => chosenTotals.TryGetValue(g, out var t) ? g with { ChosenBonus = t.Bonus, ChosenEffectiveValue = t.Total } : g)

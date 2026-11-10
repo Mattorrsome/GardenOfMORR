@@ -145,3 +145,14 @@ describe('ChoiceGroupPicker — one skill, two specialisations', () => {
     expect(onPick).toHaveBeenCalledWith('skill', 0, 'common-knowledge:kislev');
   });
 });
+
+describe('ChoiceGroupPicker — tap targets', () => {
+  it('the "About" caret is a 44px target', () => {
+    const group: NpcChoiceGroup = {
+      kind: 'talent', groupIndex: 0, options: [{ slug: 'savvy', label: 'Savvy', characteristic: null, specialisation: null }, { slug: 'suave', label: 'Suave', characteristic: null, specialisation: null }],
+      chosenSlug: null, chosenEffectiveValue: null, chosenBonus: 0,
+    };
+    render(<ChoiceGroupPicker groups={[group]} ruleTexts={{ 'talent:savvy': { name: 'Savvy', description: 'Clever.' } }} onPick={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'About Savvy' })).toHaveClass('min-h-11', 'min-w-11');
+  });
+});

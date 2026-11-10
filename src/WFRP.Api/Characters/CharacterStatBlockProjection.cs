@@ -107,10 +107,14 @@ public static class CharacterStatBlockProjection
 
         // Talents from a disabled book still grant their bonuses: a saved character resolves
         // regardless of the book selection (AD-10's saved-character exemption).
-        var skillItems = Items(document, "skills").ToList();
+        // A skill saved twice (a racial skill also picked from the career) is one skill taken again:
+        // one row, +10 mastery per repeat (HeldSkills.Merge), never two rows sharing an identity.
+        var allSkillItems = Items(document, "skills").ToList();
+        var held = HeldSkills.Merge([], [.. allSkillItems.Select(i => new HeldSkill(Str(i, "skillSlug")!, Str(i, "spec"), i["mastery"]?.GetValue<int>() ?? 0))]);
+        var skillItems = allSkillItems.DistinctBy(i => (Str(i, "skillSlug"), Str(i, "spec")?.ToLowerInvariant())).ToList();
         var totals = TestTotals.Compute(
             TestTotalsInput.Characteristics(characteristics),
-            [.. skillItems.Select(i => new HeldSkill(Str(i, "skillSlug")!, Str(i, "spec"), i["mastery"]?.GetValue<int>() ?? 0))],
+            held,
             [.. Items(document, "talents")
                 .Select(i => rules.Talents.GetValueOrDefault(Str(i, "talentSlug")!))
                 .OfType<Data.Rules.Entities.Talent>()
@@ -121,7 +125,7 @@ public static class CharacterStatBlockProjection
         var skills = skillItems.Select((i, index) =>
         {
             var slug = Str(i, "skillSlug")!;
-            var mastery = i["mastery"]?.GetValue<int>() ?? 0;
+            var mastery = held[index].Mastery;
             var row = Resolve(rules.Skills, "skill", slug);
             return new CharacterSkillDto(
                 slug, row?.Name ?? TitleCase(slug), Str(i, "spec"), row?.Characteristic ?? "", mastery,

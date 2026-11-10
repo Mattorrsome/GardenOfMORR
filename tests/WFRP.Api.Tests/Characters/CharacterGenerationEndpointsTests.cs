@@ -189,6 +189,42 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task TwoSequentialPicks_OnDifferentGroups_BothStayChosen()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-two-picks");
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "female", race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var groups = draft.GetProperty("careerChoiceGroups").EnumerateArray().Where(g => g.GetProperty("options").GetArrayLength() > 1).ToArray();
+        Assert.True(groups.Length >= 2);
+        static string Key(JsonElement g) => $"{g.GetProperty("kind").GetString()}:{g.GetProperty("groupIndex").GetInt32()}";
+        static string Option(JsonElement g, int i)
+        {
+            var o = g.GetProperty("options")[i];
+            var slug = o.GetProperty("slug").GetString()!;
+            return o.GetProperty("specialisation").GetString() is { } spec ? $"{slug}:{spec.ToLowerInvariant()}" : slug;
+        }
+        async Task<JsonElement> Pick(JsonElement d, JsonElement g, string slug)
+        {
+            var r = await client.PostAsJsonAsync("/api/characters/generate", new
+            {
+                draft = JsonSerializer.Deserialize<object>(d.GetRawText()),
+                careerChoiceSelections = new Dictionary<string, string> { [Key(g)] = slug },
+            });
+            r.EnsureSuccessStatusCode();
+            return await r.Content.ReadFromJsonAsync<JsonElement>();
+        }
+        string? Chosen(JsonElement d, JsonElement g) => d.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Single(x => Key(x) == Key(g)).GetProperty("chosenSlug").GetString();
+
+        var afterA = await Pick(draft, groups[0], Option(groups[0], 0));
+        var afterB = await Pick(afterA, groups[1], Option(groups[1], 1));
+
+        Assert.Equal(Option(groups[0], 0), Chosen(afterB, groups[0]));
+        Assert.Equal(Option(groups[1], 1), Chosen(afterB, groups[1]));
+    }
+
+    [Fact]
     public async Task Draft_ChosenSkill_CarriesItsBonus()
     {
         var client = await AuthedClientAsync(fixture, "char-gen-chosen-bonus");

@@ -289,6 +289,28 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task CareerPickOfARacialSkill_IsTakenAgain_PlusTenOnTheRacialRow()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-racial-taken-again");
+
+        var seed = await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "boatman", steps = new[] { "characteristics" } });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        static int RacialGossip(JsonElement d) => d.GetProperty("racialSkills").EnumerateArray()
+            .Single(s => s.GetProperty("skillSlug").GetString() == "gossip").GetProperty("effectiveValue").GetInt32();
+        var before = RacialGossip(draft);
+        var group = MultiOptionGroups(draft).Single(g => g.GetProperty("options").EnumerateArray().Any(o => o.GetProperty("slug").GetString() == "gossip"));
+
+        var picked = await PickAsync(client, draft, group, "gossip");
+
+        Assert.Equal(before + 10, RacialGossip(picked));
+        Assert.Equal(before + 10, GroupOf(picked, group).GetProperty("chosenEffectiveValue").GetInt32());
+        // The racial row is not rewritten, so another round trip does not add another +10.
+        Assert.Equal(0, picked.GetProperty("racialSkills").EnumerateArray().Single(s => s.GetProperty("skillSlug").GetString() == "gossip").GetProperty("mastery").GetInt32());
+        Assert.Equal(before + 10, RacialGossip(await PickAsync(client, picked, group, "gossip")));
+    }
+
+    [Fact]
     public async Task Human_GetsTheCoreBooksRacialSkills()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-human-skills");

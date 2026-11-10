@@ -138,12 +138,17 @@ export function careerPicksFromDocument(doc: Record<string, unknown>): CareerPic
  * its kind among its options -- a pick is used at most once, so two groups offering it don't both take it. */
 export function selectionsForPicks(groups: NpcChoiceGroup[], picks: CareerPick[]): Record<string, string> {
   const unused = [...picks];
+  const take = (g: NpcChoiceGroup) => {
+    const i = unused.findIndex((p) => p.kind === g.kind && g.options.some((o) => entryId(o) === p.key));
+    return i < 0 ? null : unused.splice(i, 1)[0].key;
+  };
+  // A single-option group resolves itself, but its pick is in the document too: claim it first,
+  // or a multi-option group offering the same skill would take it in place of its own pick.
+  for (const g of groups.filter((g) => g.options.length === 1)) take(g);
   const selections: Record<string, string> = {};
   for (const g of groups.filter((g) => g.options.length > 1)) {
-    const i = unused.findIndex((p) => p.kind === g.kind && g.options.some((o) => entryId(o) === p.key));
-    if (i < 0) continue;
-    selections[`${g.kind}:${g.groupIndex}`] = unused[i].key;
-    unused.splice(i, 1);
+    const key = take(g);
+    if (key !== null) selections[`${g.kind}:${g.groupIndex}`] = key;
   }
   return selections;
 }

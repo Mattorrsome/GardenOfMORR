@@ -744,3 +744,33 @@ describe('NpcMakerBuilder -- step values read as names', () => {
     expect(screen.getByText('Toughness (T)')).toBeInTheDocument();
   });
 });
+
+describe('NpcMakerBuilder -- a carried draft never hides a newer save', () => {
+  const doc = (name: string) => ({
+    schemaVersion: 3, name, kind: 'npc', race: 'human', sex: 'female', books: [],
+    baseCharacteristics: { WS: 30, BS: 30, S: 30, T: 30, Ag: 30, Int: 30, WP: 30, Fel: 30, A: 1, W: 12, M: 4, Mag: 0, IP: 0, FP: 2 },
+    advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+    equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+    spells: [], vampire: null, insanities: [], injuries: [],
+    state: { wounds: 12, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 }, notes: '', shallyaMercyUsed: false, statBlockSlug: null,
+  });
+  const row = (name: string, version: number) => ({
+    id: 'abc', schemaVersion: 3, name, document: doc(name), createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
+  });
+  const carried = (version: number) => ({
+    pathname: '/npcs/abc',
+    state: { draft: { ...EMPTY_NPC_DRAFT, race: 'human', sex: 'female' }, name: 'Carried', version },
+  });
+
+  it('uses the carried draft while the row is still the version it saved', async () => {
+    stubFetch({ '/api/settings/books': [], '/api/npcs/options': OPTIONS, '/api/characters/abc': row('Server', 1) });
+    renderWithProviders(<NpcMakerBuilder />, { route: carried(1), path: '/npcs/:id' });
+    expect(await screen.findByDisplayValue('Carried')).toBeInTheDocument();
+  });
+
+  it('rebuilds from the server when the row was saved again elsewhere since', async () => {
+    stubFetch({ '/api/settings/books': [], '/api/npcs/options': OPTIONS, '/api/characters/abc': row('Edited elsewhere', 2) });
+    renderWithProviders(<NpcMakerBuilder />, { route: carried(1), path: '/npcs/:id' });
+    expect(await screen.findByDisplayValue('Edited elsewhere')).toBeInTheDocument();
+  });
+});

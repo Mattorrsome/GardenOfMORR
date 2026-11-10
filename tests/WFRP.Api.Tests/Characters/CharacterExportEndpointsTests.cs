@@ -118,6 +118,23 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task Statblock_ASkillSavedTwice_IsOneRow_TakenAgain()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-skill-twice");
+        var doc = ExportFixtures.Character("Hans");
+        doc["skills"] = new JsonArray(
+            new JsonObject { ["skillSlug"] = "gossip", ["spec"] = null, ["mastery"] = 0, ["source"] = "race:human" },
+            new JsonObject { ["skillSlug"] = "gossip", ["spec"] = null, ["mastery"] = 0, ["source"] = "career:boatman" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+
+        var gossip = Assert.Single(body.GetProperty("skills").EnumerateArray(), s => s.GetProperty("slug").GetString() == "gossip");
+        Assert.Equal(10, gossip.GetProperty("mastery").GetInt32());
+    }
+
+    [Fact]
     public async Task Statblock_TextTrappings_AreListedWithTheTrappings()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

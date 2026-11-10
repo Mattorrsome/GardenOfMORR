@@ -1,6 +1,7 @@
 import type { CharacterDraft } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
 import { chosenOption } from '../npc-maker/npcDraftAdapter';
+import { entryId } from '../stat-block/StatBlock';
 
 /** The empty draft `/characters/new`'s "from scratch" entry path starts from -- mirrors the API's
  * own `EmptyDraft()` (`CharacterGenerationEndpoints.cs`), and `npcDraftAdapter.ts`'s
@@ -114,7 +115,8 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
     name,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
-    skills: [...racialSkills, ...careerSkills],
+    // One row per skill: a career pick of a racial skill is folded into the racial row's total by the server.
+    skills: [...racialSkills, ...careerSkills].filter((s, i, all) => all.findIndex((o) => entryId(o) === entryId(s)) === i),
     talents: [...racialTalents, ...randomTalents, ...chosenTalents],
     specialRules: [],
     armour: [],

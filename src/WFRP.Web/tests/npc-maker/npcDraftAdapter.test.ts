@@ -411,3 +411,20 @@ describe('a choice between two specialisations of one skill', () => {
     expect(selectionsForPicks([{ ...groups[0], chosenSlug: null }], picks)).toEqual({ 'skill:0': 'common-knowledge:kislev' });
   });
 });
+
+describe('reopening: a single-option group keeps its own pick', () => {
+  it("a multi-option group never takes the pick a single-option group's skill was saved as", () => {
+    const option = (slug: string, specialisation: string | null = null) => ({ slug, label: slug, characteristic: 'Int', specialisation });
+    const groups = [
+      { kind: 'skill' as const, groupIndex: 0, options: [option('academic-knowledge', 'any one')], chosenSlug: 'academic-knowledge:any one', chosenEffectiveValue: null, chosenBonus: 0 },
+      { kind: 'skill' as const, groupIndex: 1, options: [option('academic-knowledge', 'any one'), option('gossip')], chosenSlug: null, chosenEffectiveValue: null, chosenBonus: 0 },
+    ];
+    const picks = careerPicksFromDocument({
+      skills: [
+        { skillSlug: 'academic-knowledge', spec: 'any one', mastery: 0, source: 'career:student' },
+        { skillSlug: 'gossip', spec: null, mastery: 0, source: 'career:student' },
+      ],
+    });
+    expect(selectionsForPicks(groups, picks)).toEqual({ 'skill:1': 'gossip' });
+  });
+});

@@ -12,7 +12,12 @@ export function renderWithProviders(
     route = '/',
     path = '/',
     extraRoutes = [],
-  }: { route?: string; path?: string; extraRoutes?: { path: string; element: ReactElement }[] } = {},
+  }: {
+    // An object entry carries router state, as a navigate(..., { state }) would.
+    route?: string | { pathname: string; state: unknown };
+    path?: string;
+    extraRoutes?: { path: string; element: ReactElement }[];
+  } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },

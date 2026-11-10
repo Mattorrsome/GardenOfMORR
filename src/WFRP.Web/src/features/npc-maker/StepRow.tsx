@@ -130,7 +130,7 @@ function ChoiceOption({
             aria-label={`About ${option.label}`}
             data-state={open ? 'open' : 'closed'}
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex min-h-11 min-w-8 items-center justify-center"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center"
           >
             <span aria-hidden="true" className="caret" />
           </button>

@@ -134,3 +134,17 @@ describe('a choice between two specialisations of one skill', () => {
     expect(skill?.slug).toBe('common-knowledge');
   });
 });
+
+describe('a career pick of a skill the race already grants', () => {
+  it('previews one row (the server folds the pick into the racial total)', () => {
+    const draft = buildDraft({
+      racialSkills: [{ skillSlug: 'gossip', specialisation: null, mastery: 0, source: 'race:human', characteristic: 'Fel', effectiveValue: 38, bonus: 10 }],
+      careerChoiceGroups: [{
+        kind: 'skill', groupIndex: 0,
+        options: [{ slug: 'gossip', label: 'Gossip', characteristic: 'Fel', specialisation: null }, { slug: 'swim', label: 'Swim', characteristic: 'S', specialisation: null }],
+        chosenSlug: 'gossip', chosenEffectiveValue: 38, chosenBonus: 10,
+      }],
+    });
+    expect(toStatBlockData(draft, 'Hans').skills.filter((s) => s.slug === 'gossip')).toHaveLength(1);
+  });
+});

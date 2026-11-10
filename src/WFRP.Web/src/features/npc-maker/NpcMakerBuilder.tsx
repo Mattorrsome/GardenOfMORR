@@ -175,8 +175,9 @@ function formatCharacteristics(draft: NpcDraft): string {
  * current draft to `/api/npcs/generate` and replaces it with the response (this story's own
  * "stateless endpoint" rule) -- nothing here re-implements a table roll or a choice resolution.
  */
-/** What Save hands `/npcs/:id` in router state: the draft and name it just saved. */
-export type SavedNpcState = { draft: NpcDraft; name: string };
+/** What Save hands `/npcs/:id` in router state: the draft and name it just saved, and the row
+ * version that save produced -- browsers keep this state across reloads and Back. */
+export type SavedNpcState = { draft: NpcDraft; name: string; version: number | undefined };
 
 export function NpcMakerBuilder({
   initialDraft,
@@ -205,9 +206,15 @@ export function NpcMakerBuilder({
   const [advanceCountInput, setAdvanceCountInput] = useState('0');
   // Rebuild from the document on first load and on a conflict's Reload -- never after our own save.
   const rehydrateNext = useRef(!carried);
+  const firstLoad = useRef(true);
 
   useEffect(() => {
-    if (loadQuery.data && rehydrateNext.current) {
+    if (!loadQuery.data) return;
+    // A carried draft is only current while the row is still the version that save wrote; saved
+    // again elsewhere since (another tab, a reload long after), the server copy wins.
+    const carriedIsStale = firstLoad.current && carried !== null && carried.version !== loadQuery.data.version;
+    firstLoad.current = false;
+    if (rehydrateNext.current || carriedIsStale) {
       rehydrateNext.current = false;
       const reopened = fromCharacterDocument(loadQuery.data.document);
       const picks = careerPicksFromDocument(loadQuery.data.document);
@@ -265,14 +272,14 @@ export function NpcMakerBuilder({
       // next save" row only holds if the next save is a PUT to the row it was read from.
       if (isExistingId) {
         await apiPut(`/api/characters/${id}`, document, { ifMatch: loadQuery.data?.version });
-        return { id: id! };
+        // The row's version moved: refetch so the next save's If-Match is current, not a 409 against itself.
+        const fresh = await loadQuery.refetch();
+        return { id: id!, version: fresh.data?.version };
       }
       return apiPost('/api/characters', document, characterResponseSchema);
     },
     onSuccess: (saved) => {
-      // The row's version moved: refetch so the next save's If-Match is current, not a 409 against itself.
-      if (isExistingId) void loadQuery.refetch();
-      navigate(`/npcs/${saved.id}`, { state: { draft, name } satisfies SavedNpcState });
+      navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
     },
   });
 
