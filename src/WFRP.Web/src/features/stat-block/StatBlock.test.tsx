@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -135,7 +135,7 @@ describe('StatBlock — accessibility', () => {
     const { container } = render(<StatBlock data={data} />);
 
     const lines = [...container.querySelectorAll('[data-weapon-line]')].map((l) => l.textContent);
-    expect(lines).toEqual(['Claws WS 41% (Dmg 1d10+3)', 'Bow BS 25% (Dmg 1d10+3 · Range 24/48 · Reload Half)']);
+    expect(lines).toEqual(['Claws: WS 41% (Dmg 1d10+3)', 'Bow: BS 25% (Dmg 1d10+3 · Range 24/48 · Reload Half)']);
   });
 
   const weaponData = (w: object) => ({ ...bandit, weapons: [{ slug: 'w:x', name: 'Sword', class: 'Melee', damage: 3, damageFormula: 'SB', ...w }] });
@@ -162,19 +162,41 @@ describe('StatBlock — accessibility', () => {
     expect(screen.getByText(/Dmg 1d10-2/)).toBeInTheDocument();
   });
 
-  it('shows Special rule line instead of generic text', async () => {
+
+  it("a weapon's Special rule only appears inside its open panel, each part on its own line", async () => {
     const q = [
       { name: 'Defensive', description: 'Parries well.' },
       { name: 'Special', description: 'See the weapon description.' },
     ];
-    render(<StatBlock data={weaponData({ name: 'Shield', specialRule: 'Due to its size, a shield blocks.', qualities: q, description: 'Defensive: Parries well.' })} />);
-    expect(screen.getByText('Special:')).toBeInTheDocument();
-    expect(screen.getByText(/Due to its size/)).toBeInTheDocument();
+    render(<StatBlock data={weaponData({ name: 'Shield', specialRule: 'Due to its size, a shield blocks.', qualities: q, description: 'Strapped to the arm.' })} />);
+    const special = screen.getByText(/Due to its size/);
+    expect(special.closest('[data-state]')).toHaveAttribute('data-state', 'closed');
+    // The qualities' names stay on the weapon's line.
     expect(screen.getByText(/Defensive, Special/)).toBeInTheDocument();
+
     await userEvent.click(screen.getByRole('button', { name: /Shield/ }));
+
+    expect(special.closest('[data-state]')).toHaveAttribute('data-state', 'open');
+    expect(screen.getByText('Strapped to the arm.').tagName).toBe('DIV');
+    expect(screen.getByText(/Parries well\./).tagName).toBe('DIV');
+    expect(special.tagName).toBe('DIV');
+    expect(within(special).getByText('Special:')).toBeInTheDocument();
+    // The generic "see the description" quality text gives way to the weapon's own rule.
     expect(screen.queryByText(/See the weapon description/)).toBeNull();
   });
 
+  it('a weapon with only qualities is disclosable', () => {
+    render(<StatBlock data={weaponData({ qualities: [{ name: 'Fast', description: 'Strikes first.' }] })} />);
+    expect(screen.getByRole('button', { name: /Sword/ })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('a weapon with no description, special or qualities renders "Bow:" underlined', () => {
+    render(<StatBlock data={weaponData({ name: 'Bow', class: 'Missile' })} />);
+    expect(screen.queryByRole('button', { name: /Bow/ })).toBeNull();
+    const name = screen.getByText('Bow');
+    expect(name).toHaveClass('underline', 'decoration-ink');
+    expect(name.parentElement!.textContent).toMatch(/^Bow: BS 33%/);
+  });
   it('attack value styled as option D', () => {
     render(<StatBlock data={weaponData({})} />);
     expect(screen.getByText('WS 33%')).toHaveClass('text-blood-dark');
@@ -280,5 +302,42 @@ describe('StatBlock — entries sharing a slug', () => {
     expect(screen.getAllByRole('button', { name: /Breton/ })).toHaveLength(1);
     expect(container.textContent).toContain('Savvy, ');
     expect(new Set([...container.querySelectorAll('[id]')].map((e) => e.id)).size).toBe(container.querySelectorAll('[id]').length);
+  });
+});
+
+describe('StatBlock — 2026-11-09 feedback', () => {
+  it('Expand all / Collapse all are icon buttons', async () => {
+    const user = userEvent.setup();
+    render(<StatBlock data={bandit} />);
+    const button = screen.getByRole('button', { name: 'Expand all' });
+    expect(button).toHaveClass('icon-button');
+    expect(button.textContent).toBe('');
+
+    await user.click(button);
+
+    expect(screen.getByRole('button', { name: 'Collapse all' })).toHaveClass('icon-button');
+  });
+
+  const rule = (allBonusesApplied: boolean) => ({
+    ...bandit,
+    specialRules: [{ slug: 'silent', name: 'Silent as the Beasts of the Woods', description: 'Moves quietly.', allBonusesApplied }],
+  });
+
+  it('a special rule with allBonusesApplied says its bonuses are already in the skill values', () => {
+    render(<StatBlock data={rule(true)} />);
+    const note = screen.getByText('Already included in skill values.');
+    expect(note.closest('[data-state]')).toBe(screen.getByText(/Moves quietly/).closest('[data-state]'));
+  });
+
+  it('a special rule without allBonusesApplied has no such note', () => {
+    render(<StatBlock data={rule(false)} />);
+    expect(screen.queryByText('Already included in skill values.')).toBeNull();
+  });
+
+  it('shows slaughter margin when present', () => {
+    const { rerender } = render(<StatBlock data={{ ...bandit, slaughterMargin: 'Challenging' }} />);
+    expect(screen.getByText('Slaughter Margin:').parentElement).toHaveTextContent('Slaughter Margin: Challenging');
+    rerender(<StatBlock data={bandit} />);
+    expect(screen.queryByText('Slaughter Margin:')).toBeNull();
   });
 });

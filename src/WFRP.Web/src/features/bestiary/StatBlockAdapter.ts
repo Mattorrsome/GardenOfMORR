@@ -44,6 +44,7 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
     skills,
     talents,
+    slaughterMargin: dto.slaughterMarginPrinted ?? undefined,
     ...entryContent(dto),
   };
 }
@@ -87,7 +88,6 @@ export function entryContent(
     qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
     reload: w.reload ?? undefined,
     range: w.range ?? undefined,
-    description: describeQualities(w.qualities, w.specialRule),
   }));
 
   const apTotals = dto.armour.reduce(
@@ -112,9 +112,3 @@ export function entryContent(
   };
 }
 
-/** Undefined without qualities, so a plain weapon stays a plain name, not a disclosure. */
-function describeQualities(qualities: { name: string; description: string }[], specialRule: string | null): string | undefined {
-  // The Special rule has its own always-visible line, so its generic "see the description" text is dropped.
-  const shown = qualities.filter((q) => !(specialRule && q.name === 'Special'));
-  return shown.length > 0 ? shown.map((q) => `${q.name}: ${q.description}`).join(' ') : undefined;
-}

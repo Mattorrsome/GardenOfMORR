@@ -82,7 +82,7 @@ describe('toStatBlockData — weapons', () => {
     expect(data.weapons[0].description).toBeUndefined();
   });
 
-  it('puts qualities\' descriptions into the description slot', () => {
+  it('carries qualities for the renderer to list, not folded into the description', () => {
     const data = toStatBlockData(
       buildDetail({
         weapons: [
@@ -95,7 +95,7 @@ describe('toStatBlockData — weapons', () => {
       }),
     );
 
-    expect(data.weapons[0].description).toBe('Fast: Strikes first.');
+    expect(data.weapons[0].description).toBeUndefined();
     expect(data.weapons[0].qualities).toEqual([{ name: 'Fast', description: 'Strikes first.' }]);
   });
 
@@ -131,7 +131,8 @@ describe('toStatBlockData — weapons', () => {
     );
 
     expect(data.weapons[0].name).toBe('Axe (Heavy.)');
-    expect(data.weapons[0].description).toBe('Impact: Stuns. Slow: Acts last.');
+    expect(data.weapons[0].description).toBeUndefined();
+    expect(data.weapons[0].qualities!.map((q) => q.name)).toEqual(['Impact', 'Slow']);
   });
 });
 
@@ -238,5 +239,12 @@ describe('toStatBlockData — armour points', () => {
   it('omits armourPoints entirely when the creature has no armour rows', () => {
     const data = toStatBlockData(buildDetail());
     expect(data.armourPoints).toBeUndefined();
+  });
+});
+
+describe('toStatBlockData — slaughter margin', () => {
+  it('maps the printed slaughter margin', () => {
+    expect(toStatBlockData(buildDetail({ slaughterMarginPrinted: 'Challenging' })).slaughterMargin).toBe('Challenging');
+    expect(toStatBlockData(buildDetail({})).slaughterMargin).toBeUndefined();
   });
 });

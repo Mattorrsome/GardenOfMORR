@@ -82,7 +82,7 @@ export interface EnrichedWeapon extends DisabledBookFlag {
   /** Resolved by the server; null when the creature has no SB (then `damageFormula` is shown). */
   damage: number | null;
   damageFormula: string;
-  /** The weapon's own Special rule text, shown on its own line instead of the generic quality text. */
+  /** The weapon's own Special rule text, shown in its panel instead of the generic quality text. */
   specialRule?: string;
   qualities?: WeaponQuality[];
   reload?: string;
@@ -136,6 +136,8 @@ export interface StatBlockData {
   armour: EnrichedArmour[];
   armourPoints?: string;
   weapons: EnrichedWeapon[];
+  /** The book's printed Slaughter Margin (`Challenging`), shown under the secondary profile. */
+  slaughterMargin?: string;
 
   // Saved-character sections (story 24). Optional so bestiary and combatant callers render unchanged.
   spells?: EnrichedDetailEntry[];

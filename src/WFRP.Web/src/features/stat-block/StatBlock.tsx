@@ -3,6 +3,7 @@ import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
 import { TestExpression, TestLineText } from './TestExpression';
+import { CollapseAllIcon, ExpandAllIcon } from '../shared/icons';
 import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 
 interface ProfileColumn {
@@ -167,8 +168,19 @@ function LabelRow({
   );
 }
 
-/** One line per weapon: `Name WS 41% (Dmg 1d10+3 · Range · Reload · Qualities)`, then its Special rule.
- * Melee attacks on WS, Missile on BS -- read straight off the profile, nothing computed. */
+/** A weapon's own Special rule replaces its generic "Special" quality text. */
+function shownQualities(w: EnrichedWeapon) {
+  return (w.qualities ?? []).filter((q) => !(w.specialRule && q.name === 'Special'));
+}
+
+/** Something to disclose: a description, a Special rule or a quality to explain. */
+function weaponDisclosable(w: EnrichedWeapon): boolean {
+  return Boolean(w.description || w.specialRule || shownQualities(w).length);
+}
+
+/** One line per weapon: `Name WS 41% (Dmg 1d10+3 · Range · Reload · Qualities)`; its description,
+ * qualities and Special rule sit in its panel, one per line. A weapon with nothing to disclose reads
+ * `Name: WS 41% …`. Melee attacks on WS, Missile on BS -- read straight off the profile, nothing computed. */
 function WeaponRows({
   weapons,
   profile,
@@ -213,22 +225,28 @@ function WeaponRows({
         );
         return (
           <div key={w.slug} data-weapon-line>
-            {w.description ? (
+            {weaponDisclosable(w) ? (
               <Disclosure id={w.slug} name={entryDisplayName(w)} open={openIds.has(w.slug)} onToggle={onToggle} disabledBookCode={w.disabledBookCode} suffix={suffix}>
-                {w.description}
+                {w.description ? <div>{w.description}</div> : null}
+                {shownQualities(w).map((q) => (
+                  <div key={q.name}>
+                    <i>{q.name}:</i> {q.description}
+                  </div>
+                ))}
+                {w.specialRule ? (
+                  <div>
+                    <i>Special:</i> {w.specialRule}
+                  </div>
+                ) : null}
               </Disclosure>
             ) : (
               <>
-                {entryDisplayName(w)}
+                <span className="underline decoration-ink underline-offset-[0.15em]">{entryDisplayName(w)}</span>
+                {attack || meta ? ':' : null}
                 {w.disabledBookCode ? <DisabledBookFlag code={w.disabledBookCode} /> : null}
                 {suffix}
               </>
             )}
-            {w.specialRule ? (
-              <div className="ml-[var(--hanging-indent)]">
-                <i>Special:</i> {w.specialRule}
-              </div>
-            ) : null}
           </div>
         );
       })}
@@ -252,7 +270,7 @@ export function disclosableIds(data: StatBlockData): string[] {
     ...data.talents.map((t) => t.slug),
     ...data.specialRules.map((r) => r.slug),
     ...data.armour.filter((a) => a.description).map((a) => a.slug),
-    ...data.weapons.map((w) => w.slug),
+    ...data.weapons.filter(weaponDisclosable).map((w) => w.slug),
     ...(data.spells ?? []).filter((s) => s.description).map((s) => s.slug),
     ...(data.insanities ?? []).filter((i) => i.description).map((i) => i.slug),
     ...(data.injuries ?? []).filter((i) => i.description).map((i) => i.slug),
@@ -296,6 +314,11 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
       <ProfileTable caption="Main Profile" columns={mainProfileColumns(data.mainProfile)} />
       <div className="h-[5px]" aria-hidden="true" />
       <ProfileTable caption="Secondary Profile" columns={secondaryProfileColumns(data.secondaryProfile)} />
+      {data.slaughterMargin ? (
+        <div className="my-[5px] text-[0.9rem] leading-[var(--lh-body)]">
+          <b>Slaughter Margin:</b> {data.slaughterMargin}
+        </div>
+      ) : null}
 
       <div className="mt-2">
         {actions || ids.length > 3 ? (
@@ -305,11 +328,10 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
               <button
                 type="button"
                 onClick={allOpen ? collapseAll : expandAll}
-                data-state={allOpen ? 'open' : 'closed'}
-                className="inline-flex min-h-11 items-center text-[length:var(--fs-small)] text-terracotta underline underline-offset-[0.15em] print:hidden"
+                aria-label={allOpen ? 'Collapse all' : 'Expand all'}
+                className="icon-button print:hidden"
               >
-                {allOpen ? 'Collapse all' : 'Expand all'}
-                <span aria-hidden="true" className="caret ml-1" />
+                {allOpen ? <CollapseAllIcon /> : <ExpandAllIcon />}
               </button>
             ) : null}
           </div>
@@ -337,6 +359,11 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
           openIds={openIds}
           onToggle={toggle}
           italicNames
+          meta={(entry) =>
+            data.specialRules.find((r) => r.slug === entry.slug)?.allBonusesApplied ? (
+              <p className="italic">Already included in skill values.</p>
+            ) : null
+          }
         />
         <LabelRow label="Armour" inline entries={data.armour} openIds={openIds} onToggle={toggle} />
         {data.armourPoints ? (
