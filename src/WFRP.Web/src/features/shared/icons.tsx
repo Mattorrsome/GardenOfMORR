@@ -2,10 +2,10 @@
 
 const ROTATIONS = [0, 45, 90, 135, 180, 225, 270, 315];
 
-/** A die face, the site's "roll" mark. */
-export function DiceIcon() {
+/** A die face, the site's "roll" mark; `size` is a font-size class (Randomise all is bigger). */
+export function DiceIcon({ size = 'text-[2.1rem]' }: { size?: string }) {
   return (
-    <span aria-hidden="true" className="text-[2.1rem] leading-none">
+    <span aria-hidden="true" className={`${size} leading-none`}>
       ⚄
     </span>
   );

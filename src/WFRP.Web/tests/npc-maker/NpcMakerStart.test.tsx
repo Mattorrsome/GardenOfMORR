@@ -116,21 +116,10 @@ describe('NpcMakerStart — entry paths', () => {
 
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument();
+    // The builder has no Start over of its own (2026-11-09 feedback): the path is chosen once.
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
     // The entry cards are gone -- one screen reused, not a second route.
     expect(screen.queryByRole('button', { name: /As PC from Scratch/ })).not.toBeInTheDocument();
-  });
-
-  it('"Start over" returns to the entry cards, confirming the path can be changed', async () => {
-    stubFetch();
-    const user = userEvent.setup();
-    renderWithProviders(<NpcMakerStart />);
-
-    await user.click(screen.getByRole('button', { name: /As PC from Scratch/ }));
-    await user.click(screen.getByRole('button', { name: 'Start over' }));
-
-    expect(screen.getByRole('button', { name: /As PC from Scratch/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
   });
 
   it('"From Scratch as A Vampire" rolls a full vampire via /generate and enters the builder', async () => {

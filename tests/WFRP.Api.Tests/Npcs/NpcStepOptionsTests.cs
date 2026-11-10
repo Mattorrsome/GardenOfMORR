@@ -49,7 +49,7 @@ public class NpcStepOptionsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var options = await client.GetFromJsonAsync<JsonElement>("/api/npcs/options");
 
-        Assert.Equal(["female", "male"], options.GetProperty("sexes").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(["male", "female"], options.GetProperty("sexes").EnumerateArray().Select(s => s.GetString()));
         Assert.Contains("wood-elf", options.GetProperty("races").EnumerateArray().Select(s => s.GetString()));
         Assert.Equal(JsonValueKind.Null, options.GetProperty("characteristics").ValueKind);
         Assert.Equal(JsonValueKind.Null, options.GetProperty("wounds").ValueKind);

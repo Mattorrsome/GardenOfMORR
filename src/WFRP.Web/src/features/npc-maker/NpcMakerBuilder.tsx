@@ -12,9 +12,10 @@ import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
-import { careerPicksFromDocument, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { ChoiceGroupPicker, StepRow } from './StepRow';
-import { InlineError } from '../shared/InlineError';
+import { InlineError, InlineFrame } from '../shared/InlineError';
+import { DiceIcon } from '../shared/icons';
 
 const RACE_LABELS: Record<string, string> = { human: 'Human', halfling: 'Halfling', dwarf: 'Dwarf', 'wood-elf': 'Wood Elf' };
 
@@ -81,7 +82,7 @@ function CharacteristicsPicker({
         }
         if (Object.keys(picks).length > 0) onApply(picks);
       }}
-      className="flex flex-wrap items-end gap-3"
+      className="flex w-full flex-wrap items-end gap-3"
     >
       {Object.entries(ranges).map(([key, { min, max }]) => (
         <div key={key} className="flex flex-col">
@@ -104,7 +105,7 @@ function CharacteristicsPicker({
           </span>
         </div>
       ))}
-      <button type="submit" className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink">
+      <button type="submit" className="ml-auto min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink">
         Apply
       </button>
     </form>
@@ -182,12 +183,10 @@ export function NpcMakerBuilder({
   initialDraft,
   initialName,
   entryLabel,
-  onStartOver,
 }: {
   initialDraft?: NpcDraft;
   initialName?: string;
   entryLabel?: string;
-  onStartOver?: () => void;
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -231,6 +230,7 @@ export function NpcMakerBuilder({
     }
   }, [loadQuery.data]);
 
+  const previewHeadingId = useId();
   const headingRef = usePageHeading<HTMLHeadingElement>(name || 'NPC Maker');
 
   const booksQuery = useQuery({
@@ -306,14 +306,7 @@ export function NpcMakerBuilder({
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {name || 'NPC Maker'}
         </h1>
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          {entryLabel ? <p className="text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
-          {onStartOver ? (
-            <button type="button" onClick={onStartOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">
-              Start over
-            </button>
-          ) : null}
-        </div>
+        {entryLabel ? <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
@@ -330,17 +323,10 @@ export function NpcMakerBuilder({
                 type="button"
                 onClick={() => generate.mutate({ randomiseAll: true })}
                 disabled={generate.isPending}
-                className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+                aria-label="Randomise all"
+                className="icon-button"
               >
-                Randomise all
-              </button>
-              <button
-                type="button"
-                onClick={() => save.mutate()}
-                disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
-              >
-                Save
+                <DiceIcon size="text-[2.6rem]" />
               </button>
               <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">
                 Advances
@@ -354,39 +340,30 @@ export function NpcMakerBuilder({
               </label>
             </div>
 
-            <ConflictBanner
-              error={save.error}
-              onReload={() => {
-                save.reset();
-                rehydrateNext.current = true;
-                void loadQuery.refetch();
-              }}
-            />
-            {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
             <InlineError error={generate.error} action="roll" />
 
             {draft.pendingShallyaMercyOffer ? (
-              <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
+              <InlineFrame title="Shallya's Mercy">
                 <p>
-                  Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
+                  Replace {characteristicLabel(draft.pendingShallyaMercyOffer.characteristic)}{' '}
                   {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
                   {draft.pendingShallyaMercyOffer.replacementValue}?
                 </p>
                 <button
                   type="button"
                   onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                  className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                  className="mt-2 min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
                 >
                   Accept
                 </button>
-              </div>
+              </InlineFrame>
             ) : null}
 
             <div className="border-t border-parchment-shade">
               <StepRow
                 number={1}
                 label="Sex"
-                value={draft.sex ?? ''}
+                value={draft.sex ? capitalise(draft.sex) : ''}
                 isResolved={draft.sex !== null}
                 onRoll={() => generate.mutate({ steps: ['sex'] })}
                 picker={
@@ -394,7 +371,7 @@ export function NpcMakerBuilder({
                     <PickSelect label="Sex" value={draft.sex} onPick={(sex) => generate.mutate({ sex })}>
                       {options.sexes.map((s) => (
                         <option key={s} value={s}>
-                          {s}
+                          {capitalise(s)}
                         </option>
                       ))}
                     </PickSelect>
@@ -404,7 +381,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={2}
                 label="Race"
-                value={draft.race ?? ''}
+                value={draft.race ? (RACE_LABELS[draft.race] ?? capitalise(draft.race)) : ''}
                 isResolved={draft.race !== null}
                 onRoll={() => generate.mutate({ steps: ['race'] })}
                 picker={
@@ -571,7 +548,7 @@ export function NpcMakerBuilder({
                       <PickSelect label="Free Advance" value={draft.freeAdvanceKey} onPick={(freeAdvanceKey) => generate.mutate({ freeAdvanceKey })}>
                         {options.freeAdvanceKeys.map((k) => (
                           <option key={k} value={k}>
-                            {k}
+                            {characteristicLabel(k)}
                           </option>
                         ))}
                       </PickSelect>
@@ -589,12 +566,35 @@ export function NpcMakerBuilder({
             </p>
           </div>
 
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
-            <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
+          <section aria-labelledby={previewHeadingId} className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+            <h2 id={previewHeadingId} className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">
+              Live preview
+            </h2>
             <LocalLoader busy={generate.isPending}>
               <StatBlock data={previewData} />
             </LocalLoader>
-          </div>
+            <div className="mt-3">
+              <ConflictBanner
+                error={save.error}
+                onReload={() => {
+                  save.reset();
+                  rehydrateNext.current = true;
+                  void loadQuery.refetch();
+                }}
+              />
+              {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => save.mutate()}
+                  disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                  className="min-h-11 border border-woodcut bg-blood px-4 text-parchment-light disabled:bg-parchment-mid disabled:text-ink-faint"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
     </FadeIn>

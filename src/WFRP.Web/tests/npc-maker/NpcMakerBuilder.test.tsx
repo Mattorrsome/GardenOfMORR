@@ -50,7 +50,7 @@ describe('NpcMakerBuilder -- dice roll round trip', () => {
 
     // The mocked /api/npcs/generate response ("sex": "female") is what the draft/preview now
     // reflects -- proof the click actually round-tripped through the API, not just a UI toggle.
-    expect(await screen.findByText('female')).toBeInTheDocument();
+    expect(await screen.findByText('Female')).toBeInTheDocument();
   });
 });
 
@@ -236,7 +236,7 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
     const select = await screen.findByRole('combobox', { name: 'Race' });
     await user.selectOptions(select, 'Dwarf');
 
-    await waitFor(() => expect(screen.getByText('dwarf')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Dwarf', { selector: 'span' })).toBeInTheDocument());
     expect(select).toBeInTheDocument();
     expect(select).toHaveFocus();
   });
@@ -648,5 +648,81 @@ describe('NpcMakerBuilder -- Save keeps the NPC; reopening restores picks', () =
     await waitFor(() => expect(generateBodies).toHaveLength(2));
     expect(generateBodies[0].draft.racialTalents).toEqual([{ talentSlug: 'savvy', times: 1, source: 'race:human' }]);
     expect(generateBodies[1].careerChoiceSelections).toEqual({ 'talent:0': 'swimmer' });
+  });
+});
+
+describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
+  const route = { route: '/npcs/new', path: '/npcs/new' };
+
+  it('has no Start over button of its own', async () => {
+    stubPickerFetch();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, route);
+
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
+  });
+
+  it('Randomise all is an icon button named "Randomise all"', async () => {
+    stubPickerFetch();
+    renderWithProviders(<NpcMakerBuilder />, route);
+
+    const button = await screen.findByRole('button', { name: 'Randomise all' });
+    expect(button).toHaveClass('icon-button');
+    expect(button.textContent).not.toMatch(/Randomise/);
+  });
+
+  it('Save sits in the live preview panel', async () => {
+    stubPickerFetch();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, route);
+
+    const preview = await screen.findByRole('region', { name: 'Live preview' });
+    expect(within(preview).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  it('sex and race show capitalised, Male first', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, { ...OPTIONS, sexes: ['male', 'female'] });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, sex: 'male', race: 'human' }} />, route);
+
+    expect(await screen.findByText('Male')).toBeInTheDocument();
+    expect(screen.getByText('Human')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pick Sex' }));
+    const options = within(screen.getByRole('combobox', { name: 'Sex' })).getAllByRole('option').slice(1);
+    expect(options.map((o) => o.textContent)).toEqual(['Male', 'Female']);
+    expect(options.map((o) => o.getAttribute('value'))).toEqual(['male', 'female']);
+  });
+
+  it('Free Advance options read "Toughness (T)"', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, { ...OPTIONS, freeAdvanceKeys: ['T', 'WP'] });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human', careerSlug: 'outlaw' }} />, route);
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Free Advance' }));
+    const option = screen.getByRole('option', { name: 'Toughness (T)' });
+    expect(option).toHaveAttribute('value', 'T');
+    expect(screen.getByRole('option', { name: 'Will Power (WP)' })).toBeInTheDocument();
+  });
+
+  it('Characteristics Apply sits at the end of its row', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, route);
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Characteristics' }));
+    expect(screen.getByRole('button', { name: 'Apply' })).toHaveClass('ml-auto');
+  });
+
+  it("Shallya's Mercy offer is a headed notice with a real Accept button", async () => {
+    stubPickerFetch();
+    const draft: NpcDraft = {
+      ...EMPTY_NPC_DRAFT,
+      race: 'human',
+      pendingShallyaMercyOffer: { characteristic: 'WS', originalValue: 22, replacementValue: 31 },
+    };
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, route);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('heading', { name: "Shallya's Mercy" })).toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: /Accept/ })).toHaveClass('bg-blood');
   });
 });

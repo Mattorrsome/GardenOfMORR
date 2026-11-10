@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { ApiError } from '../../lib/api-client';
 import { SignInLinks } from './SignInLinks';
 
-/** The shared inline look: the page still works, one action failed. */
-export function InlineFrame({ children }: { children: ReactNode }) {
+/** The shared inline look: the page still works, but something needs the reader's eye (a failed
+ * action, an offer). A heavy blood border so it is never missed; `title` heads it when given. */
+export function InlineFrame({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
+    <div role="alert" className="mb-3 border-2 border-blood bg-parchment-light px-4 py-3 text-[length:var(--fs-body)] font-semibold shadow">
+      {title ? <h2 className="font-display text-[length:var(--fs-h3)] text-blood">{title}</h2> : null}
       {children}
     </div>
   );

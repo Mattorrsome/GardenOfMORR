@@ -154,6 +154,22 @@ function dedupeTalents<T extends { talentSlug: string; times: number; source: st
   return [...merged.values()];
 }
 
+/** `male` -> `Male`: a lowercase rules value shown as a label. */
+export function capitalise(s: string): string {
+  return s.length > 0 ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+const CHARACTERISTIC_NAMES: Record<string, string> = {
+  WS: 'Weapon Skill', BS: 'Ballistic Skill', S: 'Strength', T: 'Toughness', Ag: 'Agility', Int: 'Intelligence',
+  WP: 'Will Power', Fel: 'Fellowship', A: 'Attacks', W: 'Wounds', M: 'Movement', Mag: 'Magic',
+};
+
+/** `T` -> `Toughness (T)`; an unknown key is returned as-is. */
+export function characteristicLabel(key: string): string {
+  const name = CHARACTERISTIC_NAMES[key];
+  return name ? `${name} (${key})` : key;
+}
+
 /** `slug-case` -> `Title Case`, for the names the draft doesn't carry yet (see module doc). */
 function titleCase(slug: string): string {
   return slug

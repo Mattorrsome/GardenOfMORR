@@ -121,7 +121,7 @@ export function NpcMakerStart() {
   };
 
   if (entryPath && seed) {
-    return <NpcMakerBuilder initialDraft={seed.draft} initialName="" entryLabel={seed.label} onStartOver={startOver} />;
+    return <NpcMakerBuilder initialDraft={seed.draft} initialName="" entryLabel={seed.label} />;
   }
 
   if (entryPath === 'template' || entryPath === 'bestiary') {

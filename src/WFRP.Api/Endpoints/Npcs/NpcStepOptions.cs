@@ -30,7 +30,7 @@ public sealed record NpcStepOptionsDto(
 
 internal static class NpcStepOptions
 {
-    private static readonly string[] Sexes = ["female", "male"];
+    private static readonly string[] Sexes = ["male", "female"];
     private static readonly string[] Races = ["human", "halfling", "dwarf", "wood-elf"];
 
     /// <summary>The single source of what a step may be set to -- the options endpoint returns it,
