@@ -41,7 +41,6 @@ function PickSelect({
         id={id}
         value={value ?? ''}
         onChange={(e) => onPick(e.target.value)}
-        className="min-h-11 border border-woodcut bg-parchment-light px-2 text-ink"
       >
         <option value="" disabled>
           Choose…
@@ -98,7 +97,7 @@ function CharacteristicsPicker({
             max={max}
             defaultValue={valueOf(key) ?? ''}
             aria-describedby={`${idPrefix}-${key}-range`}
-            className="min-h-11 w-16 border border-woodcut bg-parchment-light px-1 text-center text-ink"
+            className="min-h-11 w-16 text-center"
           />
           <span id={`${idPrefix}-${key}-range`} className="text-ink-muted">
             {min}–{max}
@@ -316,7 +315,6 @@ export function NpcMakerBuilder({
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="min-h-11 border border-woodcut bg-parchment-light px-2"
                 />
               </label>
               <button
@@ -335,7 +333,7 @@ export function NpcMakerBuilder({
                   onChange={(e) => setAdvanceCountInput(e.target.value)}
                   onBlur={() => generate.mutate({ advanceCount: Number(advanceCountInput) || 0 })}
                   inputMode="numeric"
-                  className="min-h-11 w-12 border border-woodcut bg-parchment-light px-1 text-center"
+                  className="w-12 text-center"
                 />
               </label>
             </div>

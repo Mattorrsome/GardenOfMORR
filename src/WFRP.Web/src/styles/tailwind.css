@@ -66,6 +66,52 @@
 
 /* Layered so Tailwind utilities on an element (e.g. a smaller h2) win over these defaults. */
 @layer base {
+/* Scrollbars in the site's colours: woodcut thumb on the dark band, and on parchment inside it. */
+html {
+  scrollbar-color: var(--woodcut) var(--band);
+  scrollbar-width: thin;
+}
+.bg-parchment *,
+.bg-parchment-light * {
+  scrollbar-color: var(--woodcut) var(--parchment-mid);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--parchment-mid);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--woodcut);
+  border: 2px solid var(--parchment-mid);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--terracotta);
+}
+
+/* One input look site-wide: compact parchment fields. The 44px target comes from the row or label
+   each sits in (`min-h-11`), so the field itself can stay small. */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--ink);
+  background: var(--parchment-light);
+  border: 1px solid var(--woodcut);
+  border-radius: 2px;
+  padding: 0.25rem 0.5rem;
+  min-height: 2.25rem;
+}
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--blood);
+  outline-offset: 1px;
+}
+
 html {
   background: var(--page);
   color: var(--ink);

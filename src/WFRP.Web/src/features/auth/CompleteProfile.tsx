@@ -41,7 +41,6 @@ export function CompleteProfile() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             required
-            className="min-h-11 border border-woodcut bg-parchment-light px-2 text-ink"
           />
         </label>
         <button type="submit" disabled={submit.isPending} className="min-h-11 self-start border border-woodcut px-4">

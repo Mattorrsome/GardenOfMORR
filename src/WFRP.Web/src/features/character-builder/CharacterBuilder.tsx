@@ -91,7 +91,7 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="flex min-h-11 items-center gap-2">
           <span className="[font-variant-caps:all-small-caps]">Purchase</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value as PurchaseKind)} className="min-h-11 border border-woodcut bg-parchment-light px-2">
+          <select value={kind} onChange={(e) => setKind(e.target.value as PurchaseKind)}>
             <option value="characteristic">Characteristic advance</option>
             <option value="skill">Skill purchase</option>
             <option value="skillMastery">Skill mastery</option>
@@ -105,7 +105,7 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
         {(kind === 'characteristic' || kind === 'freeAdvance') && (
           <label className="flex min-h-11 items-center gap-2">
             <span className="[font-variant-caps:all-small-caps]">Characteristic</span>
-            <select value={key} onChange={(e) => setKey(e.target.value)} className="min-h-11 border border-woodcut bg-parchment-light px-2">
+            <select value={key} onChange={(e) => setKey(e.target.value)}>
               {ADVANCE_KEYS.map((k) => (
                 <option key={k} value={k}>{k}</option>
               ))}
@@ -116,14 +116,14 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
         {(kind === 'skill' || kind === 'skillMastery') && (
           <label className="flex min-h-11 items-center gap-2">
             <span className="[font-variant-caps:all-small-caps]">Skill slug</span>
-            <input value={skillSlug} onChange={(e) => setSkillSlug(e.target.value)} className="min-h-11 border border-woodcut bg-parchment-light px-2" />
+            <input value={skillSlug} onChange={(e) => setSkillSlug(e.target.value)} />
           </label>
         )}
 
         {kind === 'talent' && (
           <label className="flex min-h-11 items-center gap-2">
             <span className="[font-variant-caps:all-small-caps]">Talent slug</span>
-            <input value={talentSlug} onChange={(e) => setTalentSlug(e.target.value)} className="min-h-11 border border-woodcut bg-parchment-light px-2" />
+            <input value={talentSlug} onChange={(e) => setTalentSlug(e.target.value)} />
           </label>
         )}
 
@@ -133,7 +133,6 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
             <input
               value={targetCareerSlug}
               onChange={(e) => setTargetCareerSlug(e.target.value)}
-              className="min-h-11 border border-woodcut bg-parchment-light px-2"
             />
           </label>
         )}
@@ -145,7 +144,6 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
               <select
                 value={specialTrainingKind}
                 onChange={(e) => setSpecialTrainingKind(e.target.value as 'skill' | 'talent')}
-                className="min-h-11 border border-woodcut bg-parchment-light px-2"
               >
                 <option value="skill">Skill</option>
                 <option value="talent">Talent</option>
@@ -156,7 +154,6 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
               <input
                 value={specialTrainingKind === 'skill' ? skillSlug : talentSlug}
                 onChange={(e) => (specialTrainingKind === 'skill' ? setSkillSlug(e.target.value) : setTalentSlug(e.target.value))}
-                className="min-h-11 border border-woodcut bg-parchment-light px-2"
               />
             </label>
           </>
@@ -322,7 +319,6 @@ export function CharacterBuilder({
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="min-h-11 border border-woodcut bg-parchment-light px-2"
                 />
               </label>
               <button
