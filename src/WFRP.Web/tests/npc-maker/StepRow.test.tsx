@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { StepRow } from '../../src/features/npc-maker/StepRow';
+import { ChoiceGroupPicker, StepRow } from '../../src/features/npc-maker/StepRow';
+import type { NpcChoiceGroup } from '../../src/lib/schemas';
 
 describe('StepRow — Pick disclosure', () => {
   it('renders a closed Pick button that opens the picker panel', async () => {
@@ -68,5 +69,61 @@ describe('StepRow — unresolved value styling', () => {
     render(<StepRow number={8} label="Career choices" value="resolved" isResolved onRoll={vi.fn()} />);
 
     expect(screen.getByText('resolved')).toHaveClass('text-ink');
+  });
+});
+
+describe('StepRow — icon controls', () => {
+  it('Pick button is an icon with aria-label "Pick {label}"', () => {
+    render(<StepRow number={1} label="Sex" value="" isResolved={false} onRoll={vi.fn()} picker={<p>the picker</p>} />);
+
+    const pick = screen.getByRole('button', { name: 'Pick Sex' });
+    expect(pick).toHaveClass('icon-button');
+    expect(pick.textContent).not.toMatch(/Pick/);
+    expect(screen.getByRole('button', { name: 'Randomise Sex' })).toHaveClass('icon-button');
+  });
+});
+
+describe('ChoiceGroupPicker', () => {
+  const option = (slug: string, label: string) => ({ slug, label, characteristic: null, specialisation: null });
+  const group = (kind: NpcChoiceGroup['kind'], groupIndex: number, options: ReturnType<typeof option>[]): NpcChoiceGroup => ({
+    kind, groupIndex, options, chosenSlug: null, chosenEffectiveValue: null, chosenBonus: 0,
+  });
+  const groups = [
+    group('skill', 0, [option('dodge-blow', 'Dodge Blow'), option('swim', 'Swim')]),
+    group('talent', 0, [option('savvy', 'Savvy'), option('suave', 'Suave')]),
+  ];
+  const ruleTexts = { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } };
+
+  it('groups skill and talent choices under "Skills" and "Talents" headings', () => {
+    render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Skills' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Talents' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Trappings' })).not.toBeInTheDocument();
+  });
+
+  it('each choice option has a disclosure with its rule text', async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={onPick} />);
+
+    const about = screen.getByRole('button', { name: 'About Savvy' });
+    expect(about).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Gain +5% Intelligence.')).not.toBeVisible();
+    await user.click(about);
+    expect(about).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Gain +5% Intelligence.')).toBeVisible();
+    expect(onPick).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('radio', { name: 'Savvy' }));
+    expect(onPick).toHaveBeenCalledWith('talent', 0, 'savvy');
+    // No rule text, no disclosure.
+    expect(screen.queryByRole('button', { name: 'About Suave' })).not.toBeInTheDocument();
+  });
+
+  it('"— pick one" uses the micro size', () => {
+    render(<ChoiceGroupPicker groups={groups} ruleTexts={{}} onPick={vi.fn()} />);
+
+    expect(screen.getAllByText('— pick one')[0].className).toContain('text-[length:var(--fs-micro)]');
   });
 });

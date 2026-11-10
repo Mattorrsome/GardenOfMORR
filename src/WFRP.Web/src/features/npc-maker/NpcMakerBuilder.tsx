@@ -552,6 +552,7 @@ export function NpcMakerBuilder({
               >
                 <ChoiceGroupPicker
                   groups={draft.careerChoiceGroups}
+                  ruleTexts={draft.ruleTexts}
                   onPick={(kind, groupIndex, slug) =>
                     generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
                   }

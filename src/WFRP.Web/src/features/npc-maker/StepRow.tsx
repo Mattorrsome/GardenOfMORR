@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { NpcChoiceGroup } from '../../lib/schemas';
+import { DiceIcon, PickIcon } from '../shared/icons';
 
 export interface StepRowProps {
   number: number;
@@ -27,7 +28,7 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
 
   return (
     <div className="border-b border-parchment-shade px-2 py-2 odd:bg-parchment even:bg-parchment-mid">
-      <div className="grid grid-cols-[20px_1fr_auto_auto_44px] items-baseline gap-2 text-[length:var(--fs-ui)]">
+      <div className="grid grid-cols-[20px_1fr_auto_auto_56px] items-center gap-2 text-[length:var(--fs-ui)]">
         <span className="text-[length:var(--fs-micro)] text-ink-faint" aria-hidden="true">
           {number}
         </span>
@@ -40,9 +41,9 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             aria-expanded={picking}
             aria-controls={panelId}
             aria-label={`Pick ${label}`}
-            className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+            className="icon-button"
           >
-            Pick
+            <PickIcon />
           </button>
         ) : (
           <span />
@@ -53,9 +54,9 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             onClick={onRoll}
             disabled={rollDisabled}
             aria-label={`Randomise ${label}`}
-            className="flex min-h-11 min-w-11 items-center justify-center text-terracotta disabled:text-ink-faint"
+            className="icon-button"
           >
-            <span aria-hidden="true">⚄</span>
+            <DiceIcon />
           </button>
         ) : (
           <span className="text-center text-ink-faint" aria-hidden="true">
@@ -87,14 +88,75 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
   );
 }
 
-/** The career-choices step's nested picker (mockup `.groups`/`.pick`/`.chosen`). Each group is a
- * radio group over its alternatives -- one real `<button role="radio">` per option, never a bare
- * clickable `<span>`, so it is reachable and operable without a mouse. */
+const KIND_HEADINGS: [NpcChoiceGroup['kind'], string][] = [
+  ['skill', 'Skills'],
+  ['talent', 'Talents'],
+  ['trapping', 'Trappings'],
+];
+
+/** One option: the radio that picks it, then -- when the server sent its rule text -- a caret
+ * toggling that text (the bestiary's disclosure idiom; the name itself must stay the radio). */
+function ChoiceOption({
+  option,
+  checked,
+  description,
+  onPick,
+}: {
+  option: NpcChoiceGroup['options'][number];
+  checked: boolean;
+  description: string | undefined;
+  onPick: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={checked}
+        onClick={onPick}
+        className={`min-h-11 underline underline-offset-[0.15em] ${checked ? 'font-bold text-ink no-underline' : 'text-terracotta'}`}
+      >
+        {option.label}
+      </button>
+      {description ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-label={`About ${option.label}`}
+            data-state={open ? 'open' : 'closed'}
+            onClick={() => setOpen((o) => !o)}
+            className="inline-flex min-h-11 min-w-8 items-center justify-center"
+          >
+            <span aria-hidden="true" className="caret" />
+          </button>
+          <span
+            id={panelId}
+            hidden={!open}
+            className="mb-1 block border-l-2 border-parchment-shade bg-parchment-mid px-2 py-1 text-[0.75rem] leading-[var(--lh-body)] text-ink"
+          >
+            {description}
+          </span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** The career-choices step's nested picker (mockup `.groups`/`.pick`/`.chosen`), headed by kind.
+ * Each group is a radio group over its alternatives -- one real `<button role="radio">` per
+ * option, never a bare clickable `<span>`, so it is reachable and operable without a mouse. */
 export function ChoiceGroupPicker({
   groups,
+  ruleTexts,
   onPick,
 }: {
   groups: NpcChoiceGroup[];
+  /** The server's rule text keyed `skill:{slug}`/`talent:{slug}` (AD-13); trappings have none. */
+  ruleTexts: Record<string, { name: string; description: string }>;
   onPick: (kind: NpcChoiceGroup['kind'], groupIndex: number, slug: string) => void;
 }) {
   if (groups.length === 0) {
@@ -103,32 +165,38 @@ export function ChoiceGroupPicker({
 
   return (
     <div className="mt-2 border-l-2 border-blood bg-parchment-light px-2 py-2 text-[length:var(--fs-small)]">
-      {groups.map((group) => (
-        <div
-          key={`${group.kind}:${group.groupIndex}`}
-          role="radiogroup"
-          aria-label={`${group.kind} choice group ${group.groupIndex + 1}`}
-          className="my-1"
-        >
-          {group.options.map((option, i) => (
-            <span key={option.slug}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={group.chosenSlug === option.slug}
-                onClick={() => onPick(group.kind, group.groupIndex, option.slug)}
-                className={`min-h-11 underline underline-offset-[0.15em] ${
-                  group.chosenSlug === option.slug ? 'font-bold text-ink no-underline' : 'text-terracotta'
-                }`}
+      {KIND_HEADINGS.map(([kind, heading]) => {
+        const ofKind = groups.filter((g) => g.kind === kind);
+        if (ofKind.length === 0) return null;
+        return (
+          <div key={kind} className="mb-2 last:mb-0">
+            <h3 className="text-[length:var(--fs-ui)] [font-variant-caps:all-small-caps] text-blood">{heading}</h3>
+            {ofKind.map((group) => (
+              <div
+                key={`${group.kind}:${group.groupIndex}`}
+                role="radiogroup"
+                aria-label={`${group.kind} choice group ${group.groupIndex + 1}`}
+                className="my-1"
               >
-                {option.label}
-              </button>
-              {i < group.options.length - 1 ? <span className="mx-1 italic text-ink-muted">or</span> : null}
-            </span>
-          ))}
-          {group.options.length > 1 ? <em className="ml-1 text-ink-muted">— pick one</em> : null}
-        </div>
-      ))}
+                {group.options.map((option, i) => (
+                  <span key={option.slug}>
+                    <ChoiceOption
+                      option={option}
+                      checked={group.chosenSlug === option.slug}
+                      description={ruleTexts[`${group.kind}:${option.slug}`]?.description || undefined}
+                      onPick={() => onPick(group.kind, group.groupIndex, option.slug)}
+                    />
+                    {i < group.options.length - 1 ? <span className="mx-1 italic text-ink-muted">or</span> : null}
+                  </span>
+                ))}
+                {group.options.length > 1 ? (
+                  <em className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">— pick one</em>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

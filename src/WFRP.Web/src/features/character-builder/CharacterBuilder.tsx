@@ -434,6 +434,8 @@ export function CharacterBuilder({
               >
                 <ChoiceGroupPicker
                   groups={draft.careerChoiceGroups}
+                  // ponytail: PC drafts carry no rule text yet; enrich them like NPC drafts to show it.
+                  ruleTexts={{}}
                   onPick={(kind, groupIndex, slug) =>
                     generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
                   }
