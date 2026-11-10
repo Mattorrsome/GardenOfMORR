@@ -12,7 +12,7 @@ import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
-import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { ChoiceGroupPicker, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
@@ -298,6 +298,9 @@ export function NpcMakerBuilder({
   const careerName = (slug: string) =>
     [...(options?.startingCareers ?? []), ...(options?.otherCareers ?? []), ...(options?.creatureCareers ?? [])].find((c) => c.slug === slug)?.name ?? slug;
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
+  // The server's name (AD-13), else the race's option list, else the title-cased slug.
+  const talentName = (slug: string) =>
+    draft.ruleTexts[`talent:${slug}`]?.name ?? options?.randomTalents.find((t) => t.slug === slug)?.name ?? titleCase(slug);
 
   return (
     <FadeIn>
@@ -444,7 +447,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={5}
                 label="Random talents"
-                value={draft.randomTalents.join(', ')}
+                value={draft.randomTalents.map(talentName).join(', ')}
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
@@ -536,7 +539,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={9}
                 label="Free Advance"
-                value={draft.freeAdvanceKey ?? ''}
+                value={draft.freeAdvanceKey ? characteristicLabel(draft.freeAdvanceKey) : ''}
                 isResolved={draft.freeAdvanceKey !== null}
                 onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
                 rollDisabled={!draft.careerSlug}

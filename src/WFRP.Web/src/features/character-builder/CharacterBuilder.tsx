@@ -21,6 +21,7 @@ import { StatBlock } from '../stat-block/StatBlock';
 import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
+import { characteristicLabel, titleCase } from '../npc-maker/npcDraftAdapter';
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 
 function formatCharacteristics(draft: CharacterDraft): string {
@@ -395,7 +396,7 @@ export function CharacterBuilder({
               <StepRow
                 number={5}
                 label="Random talents"
-                value={draft.randomTalents.join(', ')}
+                value={draft.randomTalents.map(titleCase).join(', ')}
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
@@ -440,7 +441,7 @@ export function CharacterBuilder({
               <StepRow
                 number={9}
                 label="Free Advance"
-                value={draft.freeAdvanceKey ?? ''}
+                value={draft.freeAdvanceKey ? characteristicLabel(draft.freeAdvanceKey) : ''}
                 isResolved={draft.freeAdvanceKey !== null}
                 onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
                 rollDisabled={!draft.careerSlug}

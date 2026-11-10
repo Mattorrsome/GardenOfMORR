@@ -171,7 +171,7 @@ export function characteristicLabel(key: string): string {
 }
 
 /** `slug-case` -> `Title Case`, for the names the draft doesn't carry yet (see module doc). */
-function titleCase(slug: string): string {
+export function titleCase(slug: string): string {
   return slug
     .split('-')
     .map((w) => (w.length > 0 ? w[0].toUpperCase() + w.slice(1) : w))

@@ -726,3 +726,21 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     expect(within(alert).getByRole('button', { name: /Accept/ })).toHaveClass('bg-blood');
   });
 });
+
+describe('NpcMakerBuilder -- step values read as names', () => {
+  it('Random talents and Free Advance show names, not slugs or keys', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
+    const draft: NpcDraft = {
+      ...EMPTY_NPC_DRAFT,
+      race: 'human',
+      careerSlug: 'outlaw',
+      randomTalents: ['acute-hearing', 'night-vision'],
+      ruleTexts: { 'talent:night-vision': { name: 'Night Vision', description: 'Sees in the dark.' } },
+      freeAdvanceKey: 'T',
+    };
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    expect(await screen.findByText('Acute Hearing, Night Vision')).toBeInTheDocument();
+    expect(screen.getByText('Toughness (T)')).toBeInTheDocument();
+  });
+});
