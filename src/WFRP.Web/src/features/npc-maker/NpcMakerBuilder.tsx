@@ -13,7 +13,7 @@ import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
-import { ChoiceGroupPicker, StepRow } from './StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
 
@@ -160,11 +160,6 @@ function optionsUrl(draft: NpcDraft): string {
   return `/api/npcs/options?${params}`;
 }
 
-function formatCharacteristics(draft: NpcDraft): string {
-  const c = draft.characteristics;
-  const values = [c.ws, c.bs, c.s, c.t, c.ag, c.int, c.wp, c.fel];
-  return values.every((v) => v === null) ? '' : values.map((v) => v ?? '–').join(' ');
-}
 
 /**
  * `/npcs/:id` (also used inline by `NpcMakerStart` for a not-yet-saved draft): two independently-
@@ -407,7 +402,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={3}
                 label="Characteristics"
-                value={formatCharacteristics(draft)}
+                value={<CharacteristicsSummary c={draft.characteristics} />}
                 isResolved={Boolean(draft.characteristics.ws)}
                 onRoll={() => generate.mutate({ steps: ['characteristics'] })}
                 rollDisabled={!draft.race}
@@ -574,7 +569,7 @@ export function NpcMakerBuilder({
             </p>
           </div>
 
-          <section aria-labelledby={previewHeadingId} className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+          <section aria-labelledby={previewHeadingId} className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
             <h2 id={previewHeadingId} className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">
               Live preview
             </h2>

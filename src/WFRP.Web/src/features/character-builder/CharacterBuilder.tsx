@@ -18,17 +18,13 @@ import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
+import { DiceIcon } from '../shared/icons';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { characteristicLabel, titleCase } from '../npc-maker/npcDraftAdapter';
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 
-function formatCharacteristics(draft: CharacterDraft): string {
-  const c = draft.characteristics;
-  const values = [c.ws, c.bs, c.s, c.t, c.ag, c.int, c.wp, c.fel];
-  return values.every((v) => v === null) ? '' : values.map((v) => v ?? '–').join(' ');
-}
 
 const ADVANCE_KEYS = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel', 'A', 'W', 'M', 'Mag'];
 
@@ -283,7 +279,7 @@ export function CharacterBuilder({
                   void queryClient.invalidateQueries({ queryKey: characterStatBlockKey(id) });
                 }} />
             </div>
-            <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+            <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
               <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
               <nav aria-label="Export" className="mb-2 flex flex-wrap gap-4 text-[length:var(--fs-small)]">
                 <a href={`/api/characters/${id}/export.md`} className="inline-flex min-h-11 items-center">Export Markdown</a>
@@ -326,9 +322,10 @@ export function CharacterBuilder({
                 type="button"
                 onClick={() => generate.mutate({ randomiseAll: true })}
                 disabled={generate.isPending}
-                className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+                aria-label="Randomise all"
+                className="icon-button"
               >
-                Randomise all
+                <DiceIcon size="text-[2.6rem]" />
               </button>
               <button
                 type="button"
@@ -378,7 +375,7 @@ export function CharacterBuilder({
               <StepRow
                 number={3}
                 label="Characteristics"
-                value={formatCharacteristics(draft)}
+                value={<CharacteristicsSummary c={draft.characteristics} />}
                 isResolved={Boolean(draft.characteristics.ws)}
                 onRoll={() => generate.mutate({ steps: ['characteristics'] })}
                 rollDisabled={!draft.race}
@@ -454,7 +451,7 @@ export function CharacterBuilder({
             </p>
           </div>
 
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pl-3">
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
             <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
             <LocalLoader busy={generate.isPending}>
               <StatBlock data={previewData} />

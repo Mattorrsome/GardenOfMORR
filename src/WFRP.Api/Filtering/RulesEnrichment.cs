@@ -52,11 +52,11 @@ public static class RulesEnrichment
     // ---- Careers ---------------------------------------------------------------------------
 
     public static CareerSummaryDto ToSummary(this Career c) =>
-        new(c.Slug, c.Name, c.Type, c.Description, c.Note, c.RaceRestriction,
+        new(c.Slug, c.Name, c.Type, c.Description, c.Note, Races(c.RaceRestriction),
             c.RequiresInsanity, c.SourceBook.Code);
 
     public static CareerDetailDto ToDetail(this Career c) =>
-        new(c.Slug, c.Name, c.Type, c.Description, c.Note, c.RaceRestriction, c.RequiresInsanity,
+        new(c.Slug, c.Name, c.Type, c.Description, c.Note, Races(c.RaceRestriction), c.RequiresInsanity,
             c.SourceBook.Code,
             [.. c.Advances.Select(a => new CareerAdvanceDto(a.Stat, a.Value))],
             Grouped(c.SkillOptions, o => o.GroupIndex, o =>
@@ -73,6 +73,10 @@ public static class RulesEnrichment
                     o.Quantity)),
             Links(c.Entries.Select(e => e.FromCareer)),
             Links(c.Exits.Select(e => e.ToCareer)));
+
+    /// <summary>rules.sqlite stores the restriction as a JSON array of race slugs (build-rulesdb).</summary>
+    private static string[]? Races(string? json) =>
+        json is null ? null : System.Text.Json.JsonSerializer.Deserialize<string[]>(json);
 
     private static List<CareerLinkDto> Links(IEnumerable<Career> careers) =>
         [.. careers.OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Slug, StringComparer.Ordinal)

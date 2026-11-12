@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import type { NpcChoiceGroup } from '../../lib/schemas';
 import { DiceIcon, PickIcon } from '../shared/icons';
 import { entryId } from '../stat-block/StatBlock';
@@ -6,9 +6,9 @@ import { entryId } from '../stat-block/StatBlock';
 export interface StepRowProps {
   number: number;
   label: string;
-  /** The current resolved value, formatted for display -- an en dash-free plain string; "not
-   * rolled yet" reads as an empty value, never a fabricated placeholder. */
-  value: string;
+  /** The current resolved value, formatted for display (text, or markup such as
+   * `CharacteristicsSummary`); "not rolled yet" reads as an empty value, never a fabricated placeholder. */
+  value: ReactNode;
   /** `true` once the step carries a real value (`--ink-muted`, DESIGN.md step-row); `false` for
    * "not rolled yet" or "N unresolved" (`--blood`). */
   isResolved: boolean;
@@ -19,6 +19,23 @@ export interface StepRowProps {
   /** Hand-pick controls (EXPERIENCE.md "Override") -- shown in a disclosure, closed by default. */
   picker?: ReactNode;
   children?: ReactNode;
+}
+
+type MainCharacteristics = Record<'ws' | 'bs' | 's' | 't' | 'ag' | 'int' | 'wp' | 'fel', number | null>;
+
+const MAIN_LABELS = [['ws', 'WS'], ['bs', 'BS'], ['s', 'S'], ['t', 'T'], ['ag', 'Ag'], ['int', 'Int'], ['wp', 'WP'], ['fel', 'Fel']] as const;
+
+/** The Characteristics step's value: **WS** 33, **BS** 31, ... -- empty until rolled. */
+export function CharacteristicsSummary({ c }: { c: MainCharacteristics }) {
+  if (MAIN_LABELS.every(([k]) => c[k] === null)) return null;
+  return MAIN_LABELS.map(([k, label], i) => (
+    <Fragment key={k}>
+      {i > 0 ? ', ' : ''}
+      <span className="whitespace-nowrap">
+        <b>{label}</b> {c[k] ?? '–'}
+      </span>
+    </Fragment>
+  ));
 }
 
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,

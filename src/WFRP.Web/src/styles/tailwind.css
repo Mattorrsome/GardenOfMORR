@@ -66,26 +66,30 @@
 
 /* Layered so Tailwind utilities on an element (e.g. a smaller h2) win over these defaults. */
 @layer base {
-/* Scrollbars in the site's colours: woodcut thumb on the dark band, and on parchment inside it. */
-html {
-  scrollbar-color: var(--woodcut) var(--band);
-  scrollbar-width: thin;
-}
-.bg-parchment *,
-.bg-parchment-light * {
-  scrollbar-color: var(--woodcut) var(--parchment-mid);
+/* Scrollbars in the site's colours: woodcut thumb on the dark band, and on parchment inside it.
+   Chromium ignores ::-webkit-scrollbar once scrollbar-width/-color is set, and its `thin` is
+   still ~11px -- so the standard properties are for browsers without the pseudo (Firefox) only. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--woodcut) var(--band);
+    scrollbar-width: thin;
+  }
+  .bg-parchment *,
+  .bg-parchment-light * {
+    scrollbar-color: var(--woodcut) var(--parchment-mid);
+  }
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: var(--parchment-mid);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--woodcut);
-  border: 2px solid var(--parchment-mid);
-  border-radius: 5px;
+  border: 1px solid var(--parchment-mid);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--terracotta);

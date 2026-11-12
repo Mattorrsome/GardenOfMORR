@@ -6,22 +6,23 @@ import { TestExpression, TestLineText } from './TestExpression';
 import { CollapseAllIcon, ExpandAllIcon } from '../shared/icons';
 import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 
-interface ProfileColumn {
+export interface ProfileColumn {
   label: string;
   value: Characteristic;
   suffix?: string;
+  prefix?: string;
 }
 
 /** Absent (`null`) renders as an en dash, announced as absent — never `0`, never blank. */
-function CharacteristicCell({ value, suffix }: { value: Characteristic; suffix?: string }) {
+function CharacteristicCell({ value, suffix, prefix }: { value: Characteristic; suffix?: string; prefix?: string }) {
   return (
     <td className="border border-table-rule bg-table-cell-bg px-1 py-1 text-center tabular-nums print:border-black print:bg-white print:text-black">
-      {value === null ? <span aria-label="absent">–</span> : `${value}${suffix ?? ''}`}
+      {value === null ? <span aria-label="absent">–</span> : `${prefix ?? ''}${value}${suffix ?? ''}`}
     </td>
   );
 }
 
-function ProfileTable({ caption, columns }: { caption: string; columns: ProfileColumn[] }) {
+export function ProfileTable({ caption, columns }: { caption: string; columns: ProfileColumn[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-[length:var(--fs-small)]">
@@ -44,7 +45,7 @@ function ProfileTable({ caption, columns }: { caption: string; columns: ProfileC
         <tbody>
           <tr>
             {columns.map((c) => (
-              <CharacteristicCell key={c.label} value={c.value} suffix={c.suffix} />
+              <CharacteristicCell key={c.label} value={c.value} suffix={c.suffix} prefix={c.prefix} />
             ))}
           </tr>
         </tbody>

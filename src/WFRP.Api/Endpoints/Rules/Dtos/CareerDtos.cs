@@ -2,7 +2,7 @@ namespace WFRP.Api.Endpoints.Rules.Dtos;
 
 public record CareerSummaryDto(
     string Slug, string Name, string Type, string Description,
-    string? Note, string? RaceRestriction, bool RequiresInsanity, string Book);
+    string? Note, IReadOnlyList<string>? RaceRestriction, bool RequiresInsanity, string Book);
 
 public record CareerAdvanceDto(string Stat, int Value);
 
@@ -28,7 +28,7 @@ public record ChoiceGroupDto<T>(int GroupIndex, IReadOnlyList<T> Options);
 
 public record CareerDetailDto(
     string Slug, string Name, string Type, string Description,
-    string? Note, string? RaceRestriction, bool RequiresInsanity, string Book,
+    string? Note, IReadOnlyList<string>? RaceRestriction, bool RequiresInsanity, string Book,
     IReadOnlyList<CareerAdvanceDto> Advances,
     IReadOnlyList<ChoiceGroupDto<CareerSkillOptionDto>> Skills,
     IReadOnlyList<ChoiceGroupDto<CareerTalentOptionDto>> Talents,

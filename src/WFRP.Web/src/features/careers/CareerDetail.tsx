@@ -5,6 +5,27 @@ import { apiGet } from '../../lib/api-client';
 import { careerDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { titleCase } from '../npc-maker/npcDraftAdapter';
+import { ProfileTable } from '../stat-block/StatBlock';
+
+/** Section headings get room above and below (2026-11-12 feedback). */
+const H2 = 'mt-6 mb-2';
+
+const MAIN = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel'];
+const SECONDARY = ['A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP'];
+
+/** The book's career profile: every column, `+N%` / `+N` where the scheme allows an advance, a dash where not. */
+function AdvanceScheme({ advances }: { advances: { stat: string; value: number }[] }) {
+  const columns = (labels: string[], suffix?: string) =>
+    labels.map((label) => ({ label, value: advances.find((a) => a.stat === label)?.value ?? null, prefix: '+', suffix }));
+  return (
+    <>
+      <ProfileTable caption="Main Profile" columns={columns(MAIN, '%')} />
+      <div className="h-[5px]" aria-hidden="true" />
+      <ProfileTable caption="Secondary Profile" columns={columns(SECONDARY)} />
+    </>
+  );
+}
 
 interface ChoiceGroupsProps<T> {
   title: string;
@@ -19,7 +40,7 @@ function ChoiceGroups<T>({ title, groups, render }: ChoiceGroupsProps<T>) {
   }
   return (
     <>
-      <h2>{title}</h2>
+      <h2 className={H2}>{title}</h2>
       <ul>
         {groups.map((g) => (
           <li key={g.groupIndex}>
@@ -62,14 +83,14 @@ function CareerLinks({ title, careers }: { title: string; careers: { slug: strin
   const id = `career-${title.toLowerCase()}`;
   return (
     <>
-      <h2 id={id}>{title}</h2>
+      <h2 id={id} className={H2}>{title}</h2>
       {careers.length === 0 ? (
         <p>None.</p>
       ) : (
         <ul aria-labelledby={id}>
           {careers.map((c) => (
             <li key={c.slug}>
-              <Link to={`/careers/${encodeURIComponent(c.slug)}`}>{c.name}</Link>
+              <Link to={`/careers/${encodeURIComponent(c.slug)}`} className="text-terracotta underline underline-offset-[0.15em]">{c.name}</Link>
             </li>
           ))}
         </ul>
@@ -101,19 +122,13 @@ export function CareerDetail() {
             {career.raceRestriction ? (
               <>
                 {' '}
-                &middot; <b>Race:</b> {career.raceRestriction}
+                &middot; <b>Race:</b> <span>{career.raceRestriction.map(titleCase).join(', ')}</span>
               </>
             ) : null}
           </p>
 
-          <h2>Advance Scheme</h2>
-          <ul>
-            {career.advances.map((a, i) => (
-              <li key={i}>
-                {a.stat} {a.value}
-              </li>
-            ))}
-          </ul>
+          <h2 className={H2}>Advance Scheme</h2>
+          <AdvanceScheme advances={career.advances} />
 
           <ChoiceGroups
             title="Skills"

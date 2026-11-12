@@ -30,6 +30,16 @@ public class CareersTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.All(groups, g => Assert.NotEqual(0, g.GetProperty("options").GetArrayLength()));
     }
 
+    [Fact]
+    public async Task CareerDetail_RaceRestriction_IsAListOfRaceSlugs_NotAJsonString()
+    {
+        var career = await GetAsync("/api/careers/agitator");
+
+        var races = career.GetProperty("raceRestriction");
+        Assert.Equal(JsonValueKind.Array, races.ValueKind);
+        Assert.Equal(["dwarf", "halfling", "human"], races.EnumerateArray().Select(r => r.GetString()).ToList());
+    }
+
     [Theory]
     [InlineData("Basic")]
     [InlineData("Advanced")]

@@ -56,6 +56,33 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(screen.queryByRole('heading', { name: 'Advancement' })).not.toBeInTheDocument();
   });
 
+  it('Randomise all is the dice icon button the NPC Maker uses, not a text button', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    renderWithProviders(
+      <CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />,
+      { route: '/characters/new', path: '/characters/new' },
+    );
+
+    const button = await screen.findByRole('button', { name: 'Randomise all' });
+    expect(button).toHaveClass('icon-button');
+    expect(button).not.toHaveTextContent('Randomise all');
+  });
+
+  it('the Characteristics step reads "WS 31, BS 28, ..." with each abbreviation bold', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    const characteristics = { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 31, bs: 28, s: 30, t: 34, ag: 33, int: 29, wp: 31, fel: 27 };
+    renderWithProviders(
+      <CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human', characteristics }} initialName="" />,
+      { route: '/characters/new', path: '/characters/new' },
+    );
+
+    const value = await screen.findByText((_, el) => el?.textContent === 'WS 31, BS 28, S 30, T 34, Ag 33, Int 29, WP 31, Fel 27' && el.tagName === 'SPAN');
+    expect(within(value).getByText('WS').tagName).toBe('B');
+    // "WS 31" never splits across lines; the row may still wrap between items.
+    expect(within(value).getByText('WS').parentElement).toHaveClass('whitespace-nowrap');
+    expect(within(value).getByText('WS').parentElement).toHaveTextContent(/^WS 31$/);
+  });
+
   it('an existing id with no initialDraft loads the saved document and renders the advancement panel', async () => {
     const existingId = 'existing-pc-id';
     stubFetch({

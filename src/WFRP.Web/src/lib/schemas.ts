@@ -174,7 +174,7 @@ export const careerSummarySchema = z.object({
   type: z.string(),
   description: z.string(),
   note: z.string().nullable(),
-  raceRestriction: z.string().nullable(),
+  raceRestriction: z.array(z.string()).nullable(),
   requiresInsanity: z.boolean(),
   book: z.string(),
 });

@@ -11,16 +11,13 @@ export function DiceIcon({ size = 'text-[2.1rem]' }: { size?: string }) {
   );
 }
 
-/** A list with its first line ticked: "pick by hand". */
+/** A quill: "pick by hand" (write it in yourself). Feather outline after Lucide's `feather` (ISC). */
 export function PickIcon() {
   return (
     <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 6l2 2 3-3" />
-      <path d="M11 6h10" />
-      <path d="M11 12h10" />
-      <path d="M11 18h10" />
-      <circle cx="5" cy="12" r="1" />
-      <circle cx="5" cy="18" r="1" />
+      <path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z" />
+      <path d="M16 8 2 22" />
+      <path d="M17.5 15H9" />
     </svg>
   );
 }

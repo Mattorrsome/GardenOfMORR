@@ -47,7 +47,6 @@ describe('CareerDetail', () => {
     renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Outlaw' })).toBeInTheDocument();
-    expect(screen.getByText('WS 5')).toBeInTheDocument();
     expect(screen.getByText('Concealment')).toBeInTheDocument();
     expect(screen.getByText('Rover')).toBeInTheDocument();
     expect(screen.getByText('Hand weapon')).toBeInTheDocument();
@@ -55,6 +54,41 @@ describe('CareerDetail', () => {
     expect(within(exits).getByRole('link', { name: 'Soldier' })).toHaveAttribute('href', '/careers/soldier');
     const entries = screen.getByRole('list', { name: 'Entries' });
     expect(within(entries).getByRole('link', { name: 'Peasant' })).toHaveAttribute('href', '/careers/peasant');
+  });
+
+  it('shows the advance scheme as Main and Secondary profile tables, absent stats as a dash', async () => {
+    mockFetchOnce({ ...detail, advances: [{ stat: 'WS', value: 5 }, { stat: 'W', value: 2 }] });
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    const main = await screen.findByRole('table', { name: 'Main Profile' });
+    expect(within(main).getByRole('columnheader', { name: 'WS' })).toBeInTheDocument();
+    expect(within(main).getAllByRole('cell')[0]).toHaveTextContent('+5%');
+    expect(within(main).getAllByRole('cell')[1]).toHaveTextContent('–');
+    const secondary = screen.getByRole('table', { name: 'Secondary Profile' });
+    expect(within(secondary).getAllByRole('cell')[1]).toHaveTextContent('+2');
+  });
+
+  it('lists restricted races as plain comma-separated names', async () => {
+    mockFetchOnce({ ...detail, raceRestriction: ['dwarf', 'wood-elf'] });
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    expect(await screen.findByText('Dwarf, Wood Elf')).toBeInTheDocument();
+  });
+
+  it('styles entries and exits as links', async () => {
+    mockFetchOnce(detail);
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    expect(await screen.findByRole('link', { name: 'Soldier' })).toHaveClass('text-terracotta', 'underline');
+    expect(screen.getByRole('link', { name: 'Peasant' })).toHaveClass('text-terracotta', 'underline');
+  });
+
+  it('spaces every section heading above and below', async () => {
+    mockFetchOnce(detail);
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    await screen.findByRole('heading', { level: 1, name: 'Outlaw' });
+    for (const h of screen.getAllByRole('heading', { level: 2 })) expect(h).toHaveClass('mt-6', 'mb-2');
   });
 
   it('states "None." under Entries and under Exits when a career has neither', async () => {

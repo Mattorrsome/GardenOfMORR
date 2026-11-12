@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
@@ -168,7 +168,9 @@ describe('NpcMakerStart — entry paths', () => {
     // Entered the builder (same screen, story-17's own rule) with what fromStatBlockDetail maps:
     // race is null for a pure creature, characteristics and the (absent) career step reflect it.
     expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
-    expect(screen.getByText('25 0 15 20 30 18 15 0')).toBeInTheDocument(); // Characteristics step
+    // Characteristics step: bold abbreviation, value, comma-separated (2026-11-12 feedback).
+    const characteristics = screen.getByText((_, el) => el?.textContent === 'WS 25, BS 0, S 15, T 20, Ag 30, Int 18, WP 15, Fel 0' && el.tagName === 'SPAN');
+    expect(within(characteristics).getByText('WS').tagName).toBe('B');
     expect(screen.getByText(/bestiary entry.*Giant Rat/)).toBeInTheDocument(); // entryLabel
   });
 

@@ -76,6 +76,17 @@ describe('NpcMakerBuilder -- a failed roll is never silent', () => {
 });
 
 describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
+  it('the preview pane holding Save keeps it clear of the pane scroll bar', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    renderWithProviders(
+      <NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="Grethe" />,
+      { route: '/npcs/new', path: '/npcs/new' },
+    );
+
+    const pane = (await screen.findByRole('button', { name: 'Save' })).closest('section');
+    expect(pane).toHaveClass('lg:overflow-y-auto', 'lg:px-3');
+  });
+
   it('saving a freshly-generated (not-yet-saved) draft POSTs to /api/characters', async () => {
     const calls = stubFetch({
       '/api/settings/books': [],
