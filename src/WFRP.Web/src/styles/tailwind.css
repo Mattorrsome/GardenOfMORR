@@ -356,7 +356,7 @@ h1[tabindex='-1']:focus {
 }
 
 
-/* A disabled button lets hover through to its Tooltip wrapper. */
+/* A disabled button lets hover through to its Tooltip wrapper (shared/Tooltip.tsx depends on this). */
 button:disabled {
   pointer-events: none;
 }

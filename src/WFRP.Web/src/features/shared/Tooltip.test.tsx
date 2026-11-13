@@ -109,6 +109,18 @@ describe('Tooltip', () => {
     expect(screen.getByText('Strike twice.')).toBeVisible();
     expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby');
     expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(screen.getByText('Strike twice.').closest('[aria-hidden]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('a mouse click leaves no tooltip once the pointer leaves, though the button keeps focus', async () => {
+    const user = userEvent.setup();
+    render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
+    const button = screen.getByRole('button');
+    await user.click(button);
+    await user.unhover(button);
+
+    expect(button).toHaveFocus();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('shows on hover over a disabled trigger', async () => {

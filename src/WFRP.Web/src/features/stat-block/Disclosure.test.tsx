@@ -83,4 +83,13 @@ describe('Disclosure', () => {
     expect(screen.getByText(/From a disabled book \(NDM\)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Some Skill' })).toBeInTheDocument();
   });
+
+  it('an open disclosure hovers as "Hide details", not the rule text its panel already shows', async () => {
+    const user = userEvent.setup();
+    render(<Disclosure id="a" name="Ambidextrous" open onToggle={() => {}} tooltip="Strike twice.">Strike twice.</Disclosure>);
+    await user.hover(screen.getByRole('button', { name: 'Ambidextrous' }));
+
+    expect(screen.getByText('Hide details')).toBeVisible();
+    expect(screen.getAllByText('Strike twice.')).toHaveLength(1);
+  });
 });

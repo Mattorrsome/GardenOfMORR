@@ -47,7 +47,7 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
 
   return (
     <span className="inline">
-      <Tooltip text={tooltip ?? (open ? 'Hide details' : 'Show details')} announce={false}>{trigger}</Tooltip>
+      <Tooltip text={open ? 'Hide details' : tooltip ?? 'Show details'} announce={false}>{trigger}</Tooltip>
       {disabledBookCode ? (
         <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">
           From a disabled book ({disabledBookCode})

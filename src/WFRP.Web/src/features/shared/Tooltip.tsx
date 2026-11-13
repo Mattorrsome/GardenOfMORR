@@ -5,6 +5,9 @@ import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type
  * dismisses it from anywhere, it sits flush inside the hover area so the pointer can move onto it,
  * and hover and focus are tracked apart so one leaving never closes the other. Rendered only while
  * open, so a hidden copy never duplicates the text; `aria-describedby` points at it then.
+ * Focus opens it only for keyboard focus (a press-then-focus is ignored): Chrome focuses a clicked button, which
+ * would leave the box stuck open. `className` REPLACES the default `relative inline-block` wrapper
+ * classes (NpcMakerStart relies on that).
  */
 export function Tooltip({ text, children, announce = true, className = 'relative inline-block' }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }>; announce?: boolean; className?: string }) {
   const id = useId();
@@ -12,6 +15,8 @@ export function Tooltip({ text, children, announce = true, className = 'relative
   const [focused, setFocused] = useState(false);
   const open = hovered || focused;
   const boxRef = useRef<HTMLSpanElement>(null);
+  // A press focuses the button in Chrome; that focus must not open the box (keyboard focus only).
+  const pointerFocus = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -44,7 +49,12 @@ export function Tooltip({ text, children, announce = true, className = 'relative
       className={className}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      onMouseDown={() => (pointerFocus.current = true)}
+      onKeyDown={() => (pointerFocus.current = false)}
+      onFocus={() => {
+        setFocused(!pointerFocus.current);
+        pointerFocus.current = false;
+      }}
       onBlur={() => setFocused(false)}
     >
       {cloneElement(children, { 'aria-describedby': describedBy })}
