@@ -118,6 +118,19 @@ describe('CareerDetail', () => {
     expectEveryButtonHasTooltip(container);
   });
 
+  it('opens only the clicked option when a group lists one skill twice with different specialisations', async () => {
+    const user = userEvent.setup();
+    const lang = (specialisation: string) => ({ slug: 'speak-language', name: 'Speak Language', characteristic: 'Intelligence', type: 'Advanced', isGrouped: true, specialisation, description: 'Talk.' });
+    mockFetchOnce({ ...detail, skills: [{ groupIndex: 0, options: [lang('Reikspiel'), lang('Breton')] }] });
+    const { container } = renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    const [first, second] = await screen.findAllByRole('button', { name: 'Speak Language' });
+    await user.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   describe('skill and talent descriptions', () => {
     it('shows a skill description on hover and opens it in a panel on click', async () => {
       const user = userEvent.setup();

@@ -7,7 +7,7 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { titleCase } from '../npc-maker/npcDraftAdapter';
 import { Disclosure } from '../stat-block/Disclosure';
-import { ProfileTable } from '../stat-block/StatBlock';
+import { entryId, ProfileTable } from '../stat-block/StatBlock';
 
 /** Section headings get room above and below (2026-11-12 feedback). */
 const H2 = 'mt-6 mb-2';
@@ -108,8 +108,13 @@ function CareerLinks({ title, careers }: { title: string; careers: { slug: strin
   );
 }
 
+/** Keyed by slug so following an Exit link starts the next career with every disclosure closed. */
 export function CareerDetail() {
   const { slug } = useParams<{ slug: string }>();
+  return <CareerDetailBody key={slug} slug={slug} />;
+}
+
+function CareerDetailBody({ slug }: { slug: string | undefined }) {
   const query = useQuery({
     queryKey: ['career', slug],
     queryFn: () => apiGet(`/api/careers/${encodeURIComponent(slug!)}`, careerDetailSchema),
@@ -156,7 +161,7 @@ export function CareerDetail() {
             groups={career.skills}
             render={(o, gi) => (
               <>
-                {disclose(`skill-${gi}-${o.slug}`, o.name, o.description)}
+                {disclose(`skill-${gi}-${entryId(o)}`, o.name, o.description)}
                 {o.specialisation ? ` (${o.specialisation})` : ''}
               </>
             )}
