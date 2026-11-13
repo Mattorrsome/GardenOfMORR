@@ -138,6 +138,7 @@ function LabelRow({
                 onToggle={onToggle}
                 disabledBookCode={entry.disabledBookCode}
                 italic={italicNames}
+                tooltip={entry.description || undefined}
               >
                 {entry.description}
                 {metaContent ? <div className="mt-1 text-ink-muted">{metaContent}</div> : null}

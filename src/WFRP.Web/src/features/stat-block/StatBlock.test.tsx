@@ -341,3 +341,37 @@ describe('StatBlock — 2026-11-09 feedback', () => {
     expect(screen.queryByText('Slaughter Margin:')).toBeNull();
   });
 });
+
+describe('StatBlock rule-text tooltips', () => {
+  const data = {
+    ...bandit,
+    skills: [{ slug: 'skill:intimidate', name: 'Intimidate', characteristic: 'S', bonus: 20, effectiveValue: 61, description: 'Scare people.' }],
+  };
+
+  it('hovering a name shows its rule text; the trigger gets no aria-describedby', async () => {
+    const { container } = render(<StatBlock data={data} />);
+    const trigger = screen.getByRole('button', { name: 'Intimidate' });
+    const wrapper = trigger.closest('[data-tooltip]') as HTMLElement;
+    expect(within(wrapper).queryByText('Scare people.')).toBeNull();
+
+    await userEvent.hover(trigger);
+
+    expect(within(wrapper).getByText('Scare people.')).toBeInTheDocument();
+    expect(trigger).not.toHaveAttribute('aria-describedby');
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('click still toggles aria-expanded while the tooltip is up', async () => {
+    render(<StatBlock data={data} />);
+    const trigger = screen.getByRole('button', { name: 'Intimidate' });
+    await userEvent.hover(trigger);
+    await userEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('renders no tooltip when nothing is hovered (print / forced-open view)', () => {
+    const { container } = render(<StatBlock data={data} />);
+    expect(container.querySelectorAll('[data-tooltip] [aria-hidden="true"].block')).toHaveLength(0);
+    expect(screen.getAllByText('Scare people.')).toHaveLength(1);
+  });
+});

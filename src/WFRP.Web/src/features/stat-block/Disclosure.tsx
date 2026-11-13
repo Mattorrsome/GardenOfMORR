@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Tooltip } from '../shared/Tooltip';
 
 export interface DisclosureProps {
   /** Unique within the enclosing stat block — the key in its Set<string> of open ids. */
@@ -12,6 +13,8 @@ export interface DisclosureProps {
   italic?: boolean;
   /** Text that stays on the trigger's line, before the panel (a weapon's attack and damage). */
   suffix?: ReactNode;
+  /** Rule text shown on hover/focus of the trigger; the panel stays the accessible route to it. */
+  tooltip?: string;
 }
 
 /**
@@ -22,12 +25,11 @@ export interface DisclosureProps {
  * never a JS-computed inline display style — so `print:` can force every
  * panel open with no second render path (see StatBlock's Design Notes).
  */
-export function Disclosure({ id, name, open, onToggle, children, disabledBookCode, italic, suffix }: DisclosureProps) {
+export function Disclosure({ id, name, open, onToggle, children, disabledBookCode, italic, suffix, tooltip }: DisclosureProps) {
   const triggerId = `disclosure-trigger-${id}`;
   const panelId = `disclosure-panel-${id}`;
 
-  return (
-    <span className="inline">
+  const trigger = (
       <button
         type="button"
         id={triggerId}
@@ -41,6 +43,11 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
         {italic ? ':' : ''}
         <span aria-hidden="true" className="caret ml-1" />
       </button>
+  );
+
+  return (
+    <span className="inline">
+      {tooltip ? <Tooltip text={tooltip} announce={false}>{trigger}</Tooltip> : trigger}
       {disabledBookCode ? (
         <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">
           From a disabled book ({disabledBookCode})
