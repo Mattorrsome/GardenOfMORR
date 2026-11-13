@@ -139,6 +139,7 @@ public static class CharacterGenerationEndpoints
             {
                 draft = MarkStale(draft, ["characteristics", "woundsFate", "randomTalents", "career"],
                     "Choice Invalid due to Changes");
+                draft = draft with { RolledCareerSlug = null };
             }
 
             Race? raceEnum = draft.Race is not null && TryParseRace(draft.Race, out var parsedRace) ? parsedRace : null;

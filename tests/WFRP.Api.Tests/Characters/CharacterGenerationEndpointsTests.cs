@@ -350,7 +350,12 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
         var client = await AuthedClientAsync(fixture, "char-career-newrace");
         var seed = await client.PostAsJsonAsync("/api/characters/generate", new { race = "human" });
         var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
-        var err = await ErrorOf(await client.PostAsJsonAsync("/api/characters/generate", new { draft, race = "dwarf", careerSlug = "outlaw-chief" }));
+        // Troll Slayer is on the Dwarf Table 2-5 column only: valid against the new race, not the old one.
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { draft, race = "dwarf", careerSlug = "troll-slayer" });
+        response.EnsureSuccessStatusCode();
+        var next = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("troll-slayer", next.GetProperty("careerSlug").GetString());
+        var err = await ErrorOf(await client.PostAsJsonAsync("/api/characters/generate", new { draft, careerSlug = "troll-slayer" }));
         Assert.Equal("career_not_starting", err.GetProperty("code").GetString());
     }
 
@@ -367,12 +372,14 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     public async Task Generate_RaceChangeAfterPickedCareer_MarksCareerStale_NotError()
     {
         var client = await AuthedClientAsync(fixture, "char-career-racechange");
-        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { race = "human", careerSlug = "outlaw" });
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { race = "human", steps = new[] { "career" } });
         var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
         var response = await client.PostAsJsonAsync("/api/characters/generate", new { draft, race = "dwarf" });
         response.EnsureSuccessStatusCode();
         var next = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Choice Invalid due to Changes", next.GetProperty("staleReasons").GetProperty("career").GetString());
         Assert.Contains("career", next.GetProperty("staleSteps").EnumerateArray().Select(s => s.GetString()));
+        Assert.NotEqual(JsonValueKind.Null, draft.GetProperty("rolledCareerSlug").ValueKind);
+        Assert.Equal(JsonValueKind.Null, next.GetProperty("rolledCareerSlug").ValueKind);
     }
 }
