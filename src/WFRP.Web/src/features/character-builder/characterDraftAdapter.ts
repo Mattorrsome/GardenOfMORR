@@ -59,16 +59,24 @@ function dedupeTalents<T extends { talentSlug: string; times: number; source: st
  */
 export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockData {
   const c = draft.characteristics;
+  // The server's name and rule text (AD-13 enrichment); a title-cased slug and no panel without one.
+  const text = (kind: 'skill' | 'talent', slug: string) => draft.ruleTexts[`${kind}:${slug}`];
+  const talent = (slug: string, label?: string): EnrichedTalent => ({
+    slug,
+    name: text('talent', slug)?.name ?? label ?? titleCase(slug),
+    description: text('talent', slug)?.description ?? '',
+    lines: draft.talentLines[slug],
+  });
 
   const racialSkills: EnrichedSkill[] = draft.racialSkills.map((s) => ({
     slug: s.skillSlug,
-    name: titleCase(s.skillSlug),
+    name: text('skill', s.skillSlug)?.name ?? titleCase(s.skillSlug),
     specialisation: s.specialisation ?? undefined,
     characteristic: s.characteristic,
     mastery: s.mastery > 0 ? `+${s.mastery}%` : undefined,
     bonus: s.bonus,
     effectiveValue: s.effectiveValue ?? undefined,
-    description: '',
+    description: text('skill', s.skillSlug)?.description ?? '',
   }));
 
   const careerSkills: EnrichedSkill[] = draft.careerChoiceGroups
@@ -79,37 +87,21 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
       return {
         slug: option?.slug ?? g.chosenSlug!,
         // The label already carries the specialisation; the display name adds it back once.
-        name: specialisation ? titleCase(option!.slug) : option?.label ?? g.chosenSlug!,
+        name: text('skill', option?.slug ?? g.chosenSlug!)?.name
+          ?? (specialisation ? titleCase(option!.slug) : option?.label ?? g.chosenSlug!),
         specialisation,
         characteristic: option?.characteristic ?? '',
         bonus: g.chosenBonus,
         effectiveValue: g.chosenEffectiveValue ?? undefined,
-        description: '',
+        description: text('skill', option?.slug ?? g.chosenSlug!)?.description ?? '',
       };
     });
 
-  const racialTalents: EnrichedTalent[] = draft.racialTalents.map((t) => ({
-    slug: t.talentSlug,
-    name: titleCase(t.talentSlug),
-    description: '',
-    lines: draft.talentLines[t.talentSlug],
-  }));
-
-  const randomTalents: EnrichedTalent[] = draft.randomTalents.map((slug) => ({
-    slug,
-    name: titleCase(slug),
-    description: '',
-    lines: draft.talentLines[slug],
-  }));
-
-  const chosenTalents: EnrichedTalent[] = draft.careerChoiceGroups
+  const racialTalents = draft.racialTalents.map((t) => talent(t.talentSlug));
+  const randomTalents = draft.randomTalents.map((slug) => talent(slug));
+  const chosenTalents = draft.careerChoiceGroups
     .filter((g) => g.kind === 'talent' && g.chosenSlug)
-    .map((g) => ({
-      slug: g.chosenSlug!,
-      name: g.options.find((o) => o.slug === g.chosenSlug)?.label ?? titleCase(g.chosenSlug!),
-      description: '',
-      lines: draft.talentLines[g.chosenSlug!],
-    }));
+    .map((g) => talent(g.chosenSlug!, g.options.find((o) => o.slug === g.chosenSlug)?.label));
 
   return {
     slug: 'draft',

@@ -73,6 +73,23 @@ describe('toStatBlockData', () => {
   });
 });
 
+describe('toStatBlockData rule text', () => {
+  it('takes skill and talent names and descriptions from the draft ruleTexts', () => {
+    const draft = buildDraft({
+      ruleTexts: {
+        'skill:common-knowledge': { name: 'Common Knowledge', description: 'Know the lore.' },
+        'skill:animal-care': { name: 'Animal Care', description: 'Tend beasts.' },
+        'talent:savvy': { name: 'Savvy', description: 'Sharp mind.' },
+      },
+    });
+    const data = toStatBlockData(draft, 'Grethe');
+
+    expect(data.skills.find((s) => s.slug === 'common-knowledge')).toMatchObject({ name: 'Common Knowledge', description: 'Know the lore.' });
+    expect(data.skills.find((s) => s.slug === 'animal-care')).toMatchObject({ name: 'Animal Care', description: 'Tend beasts.' });
+    expect(data.talents.find((t) => t.slug === 'savvy')).toMatchObject({ name: 'Savvy', description: 'Sharp mind.' });
+  });
+});
+
 describe('toCharacterDocument', () => {
   it('writes schemaVersion 3, kind: pc, vampire: null and statBlockSlug: null -- a PC has neither', () => {
     const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
