@@ -113,7 +113,7 @@ The core interaction. Renders as `{components.disclosure}`. Closed, partly open 
 - One component, four contexts: NPC Maker preview, Character Builder preview, bestiary detail, encounter combatant. **Two implementations is exactly the drift the single-renderer rule exists to prevent.**
 - The preview in a builder is *the same component* that prints and exports — same content, same markup, differing only in forced disclosure state.
 - Absent characteristics render as an en dash. Never `0`, never blank, in DOM text and in the serialised value alike.
-- Content from a book the user has since disabled still renders, flagged "from a disabled book (CODE)". Disabling a book hides content from *pickers*; it never corrupts a saved record.
+- Content from a book the user has since disabled still renders, flagged "From a disabled book (CODE)". Disabling a book hides content from *pickers*; it never corrupts a saved record.
 
 ### step-row
 
@@ -143,7 +143,7 @@ Nodes and edges arrive from the API already formed; the client only lays out. Se
 | **Empty — dashboard** | "No characters yet." plus the four entry cards. No onboarding tour: everyone here was added by hand |
 | **Empty — search/facet** | "No stat blocks match." plus the active facets as removable chips. Never a dead end with no way back |
 | **Empty — career path** | "No path from X to Y." Stated as a fact about the game, not as a failure |
-| **Unresolved** | A choice group with no option picked marks in `{colors.blood}` and counts in the step row ("2 unresolved"). It **never blocks** save, preview, print or export — an NPC with an open choice is a legitimate thing to take to the table |
+| **Unresolved** | A choice group with no option picked marks in `{colors.blood}` and counts in the step row ("2 Unresolved"). It **never blocks** save, preview, print or export — an NPC with an open choice is a legitimate thing to take to the table |
 | **Stale** | A step invalidated by an upstream override marks stale (`Choice Invalid due to Changes`) and offers `Re-roll` / `Pick`. It keeps its current value until the GM acts |
 | **Disabled-book content** | Renders normally, flagged inline. Never hidden, never broken |
 | **Validation failure (advance)** | The engine's own words, with the rule and the cost: "Skill mastery caps at +20%." The purchase is refused; nothing else changes |

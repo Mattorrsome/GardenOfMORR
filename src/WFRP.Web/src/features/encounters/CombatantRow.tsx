@@ -118,7 +118,7 @@ export function CombatantRow(props: CombatantRowProps) {
       ) : null}
       {resolution?.disabledBookCode ? (
         <p className="m-0 text-[length:var(--fs-micro)] text-ink-muted">
-          from a disabled book ({resolution.disabledBookCode})
+          From a disabled book ({resolution.disabledBookCode})
         </p>
       ) : null}
 

@@ -314,7 +314,7 @@ Three variants of the book's stone slab, which the source uses for two different
 
 One row of the NPC Maker's step stack. A step number and label in `{typography.ui}`, the current resolved value, and a `{colors.terracotta}` dice control at the right edge. Rows alternate `{colors.parchment}` / `{colors.parchment-mid}`, separated by a 1px `{colors.parchment-shade}` rule.
 
-An unresolved step marks in `{colors.blood}` ("2 unresolved"); a resolved one in `{colors.ink-muted}`. Nothing is ever gated or greyed out — every step is live at all times.
+An unresolved step marks in `{colors.blood}` ("2 Unresolved"); a resolved one in `{colors.ink-muted}`. Nothing is ever gated or greyed out — every step is live at all times.
 
 ### entry-card
 
@@ -322,7 +322,7 @@ One of the four NPC Maker entry paths on the start screen. `{colors.parchment-li
 
 ### button-primary · button-secondary · button-destructive · link · focus-ring
 
-The book has no interactive vocabulary, so these are invention constrained by the measured palette. Primary is a `{colors.blood}` fill with `{colors.parchment-light}` text and a `{colors.woodcut}` border; secondary is `{colors.parchment-mid}` with `{colors.ink}`. Destructive is `{colors.blood-hover}`, reserved for actual deletion. Links are `{colors.terracotta}`, underlined at `0.15em` offset, going `{colors.blood}` on hover. The focus ring is 2px `{colors.terracotta-light}` at 2px offset. Every button carries a tooltip; pills (`aria-pressed`) serve short fixed lists such as sex and race, a select serves longer ones.
+The book has no interactive vocabulary, so these are invention constrained by the measured palette. Primary is a `{colors.blood}` fill with `{colors.parchment-light}` text and a `{colors.woodcut}` border; secondary is `{colors.parchment-mid}` with `{colors.ink}`. Destructive is `{colors.blood-hover}`, reserved for actual deletion. Links are `{colors.terracotta}`, underlined at `0.15em` offset, going `{colors.blood}` on hover. The focus ring is 2px `{colors.terracotta-light}` at 2px offset. Every button carries a tooltip; icon buttons are visual-only (no visible label); pills (`aria-pressed`) serve short fixed lists such as sex and race, a select serves longer ones.
 
 ## Do's and Don'ts
 

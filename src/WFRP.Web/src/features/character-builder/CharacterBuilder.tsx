@@ -246,7 +246,7 @@ export function CharacterBuilder({
   // Hand-pick values: immutable rules data, keyed by race (Table 2-5 starting careers).
   const optionsQuery = useQuery({
     queryKey: ['characters', 'options', draft.race],
-    queryFn: () => apiGet(`/api/characters/options${draft.race ? `?race=${draft.race}` : ''}`, characterStepOptionsSchema),
+    queryFn: () => apiGet(`/api/characters/options${draft.race ? `?race=${encodeURIComponent(draft.race)}` : ''}`, characterStepOptionsSchema),
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   });
@@ -469,7 +469,7 @@ export function CharacterBuilder({
                       : undefined
                 }
                 picker={
-                  options && draft.race ? (
+                  options && draft.race && !optionsQuery.isPlaceholderData ? (
                     <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => generate.mutate({ careerSlug })}>
                       {options.startingCareers.map((c) => (
                         <option key={c.slug} value={c.slug}>
