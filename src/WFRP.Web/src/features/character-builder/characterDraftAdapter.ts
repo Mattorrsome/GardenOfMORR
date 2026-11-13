@@ -29,6 +29,7 @@ export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {
   staleSteps: [],
   staleReasons: {},
   talentLines: {},
+  ruleTexts: {},
 };
 
 /** `slug-case` -> `Title Case`, same convention `npcDraftAdapter.ts` uses for a slug the draft

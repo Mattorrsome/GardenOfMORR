@@ -77,6 +77,28 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task RandomiseAll_CarriesRuleTexts_ForRandomTalentsAndEveryCareerChoiceOption()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-rule-texts");
+
+        var draft = await (await client.PostAsJsonAsync("/api/characters/generate", new { randomiseAll = true }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        var ruleTexts = draft.GetProperty("ruleTexts");
+        foreach (var slug in draft.GetProperty("randomTalents").EnumerateArray())
+        {
+            Assert.False(string.IsNullOrEmpty(ruleTexts.GetProperty($"talent:{slug.GetString()}").GetProperty("description").GetString()));
+        }
+        var skillOptions = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Where(g => g.GetProperty("kind").GetString() == "skill")
+            .SelectMany(g => g.GetProperty("options").EnumerateArray())
+            .Select(o => o.GetProperty("slug").GetString())
+            .ToList();
+        Assert.NotEmpty(skillOptions);
+        Assert.All(skillOptions, slug => Assert.True(ruleTexts.TryGetProperty($"skill:{slug}", out _), slug));
+    }
+
+    [Fact]
     public async Task SavePcWithUnresolvedChoiceGroup_PersistsThroughTheUnchangedPipeline_WithNoUnresolvedDataWritten()
     {
         var client = await AuthedClientAsync(fixture, "char-gen-save-unresolved");

@@ -899,26 +899,33 @@ public static class NpcGenerationEndpoints
                     [.. entry.SpecialRules.Select(x => x with { Lines = totals.SpecialRuleLines.GetValueOrDefault(x.Slug, x.Lines) })],
                     entry.Lores, entry.Spells),
             };
-            draft = draft with { RuleTexts = await RuleTextsAsync(db, draft, ct) };
+            draft = draft with
+            {
+                RuleTexts = await RuleTextsAsync(
+                    db,
+                    draft.RacialSkills.Select(s => s.SkillSlug).Concat(draft.Entry?.Skills.Select(s => s.SkillSlug) ?? []),
+                    draft.RacialTalents.Select(t => t.TalentSlug).Concat(draft.RandomTalents)
+                        .Concat(draft.Entry?.Talents.Select(t => t.TalentSlug) ?? []),
+                    draft.CareerChoiceGroups,
+                    ct),
+            };
 
             return TypedResults.Ok(draft);
         }).RequireRateLimiting("generation");
     }
 
-    private static async Task<IReadOnlyDictionary<string, NpcRuleTextDto>> RuleTextsAsync(
-        RulesDbContext db, NpcDraftDto draft, CancellationToken ct)
+    /// <summary>Name + rule text keyed <c>"skill:{slug}"</c>/<c>"talent:{slug}"</c> for the given slugs plus every
+    /// skill/talent career-choice option --
+    /// shared by the NPC and PC generate endpoints (AD-13 enrichment; ignores the book filter like any
+    /// lookup of what a draft already names).</summary>
+    internal static async Task<IReadOnlyDictionary<string, NpcRuleTextDto>> RuleTextsAsync(
+        RulesDbContext db, IEnumerable<string> skillSlugList, IEnumerable<string> talentSlugList,
+        IReadOnlyList<NpcChoiceGroupDto> careerChoiceGroups, CancellationToken ct)
     {
         IEnumerable<string> Options(string kind) =>
-            draft.CareerChoiceGroups.Where(g => g.Kind == kind).SelectMany(g => g.Options.Select(o => o.Slug));
-        var skillSlugs = draft.RacialSkills.Select(s => s.SkillSlug)
-            .Concat(draft.Entry?.Skills.Select(s => s.SkillSlug) ?? [])
-            .Concat(Options("skill"))
-            .ToHashSet();
-        var talentSlugs = draft.RacialTalents.Select(t => t.TalentSlug)
-            .Concat(draft.RandomTalents)
-            .Concat(draft.Entry?.Talents.Select(t => t.TalentSlug) ?? [])
-            .Concat(Options("talent"))
-            .ToHashSet();
+            careerChoiceGroups.Where(g => g.Kind == kind).SelectMany(g => g.Options.Select(o => o.Slug));
+        var skillSlugs = skillSlugList.Concat(Options("skill")).ToHashSet();
+        var talentSlugs = talentSlugList.Concat(Options("talent")).ToHashSet();
 
         var skills = await db.Skills.IgnoreQueryFilters().AsNoTracking()
             .Where(s => skillSlugs.Contains(s.Slug)).Select(s => new { s.Slug, s.Name, s.Description }).ToListAsync(ct);

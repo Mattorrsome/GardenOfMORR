@@ -68,6 +68,20 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(button).not.toHaveTextContent('Randomise all');
   });
 
+  it('hovering a random talent name in the step list shows its rule text from the server', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    const user = userEvent.setup();
+    const draft = {
+      ...EMPTY_CHARACTER_DRAFT, race: 'human', randomTalents: ['savvy'],
+      ruleTexts: { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } },
+    };
+    renderWithProviders(<CharacterBuilder initialDraft={draft} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+
+    const step = (await screen.findByRole('button', { name: 'Randomise Random talents' })).closest('div.border-b') as HTMLElement;
+    await user.hover(within(step).getByText('Savvy'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Gain +5% Intelligence.');
+  });
+
   it('the Characteristics step reads "WS 31, BS 28, ..." with each abbreviation bold', async () => {
     stubFetch({ '/api/settings/books': [] });
     const characteristics = { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 31, bs: 28, s: 30, t: 34, ag: 33, int: 29, wp: 31, fel: 27 };

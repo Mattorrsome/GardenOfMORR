@@ -14,7 +14,7 @@ namespace WFRP.Api.Endpoints.Characters;
 // Same stateless-draft idiom as `NpcGenerationEndpoints.cs`'s `NpcDraftDto` (story 17), reusing its
 // public sub-DTOs (`NpcCharacteristicsDto`/`NpcSkillDto`/`NpcTalentDto`/`NpcChoiceGroupDto`/
 // `NpcShallyaMercyOfferDto`) rather than re-declaring byte-identical shapes -- but never the NPC
-// draft type itself, and never `NpcGenerationEndpoints.cs`'s private helpers (frozen, untouched).
+// draft type itself; of its helpers only the shared `RuleTextsAsync` enrichment is reused.
 // `CharacterDraftDto` deliberately has NO `Vampire`/`AdvanceCount`/`Advances`-via-spend fields: a PC
 // only ever creates "from scratch" and only ever earns advances via the one Free Advance.
 
@@ -44,6 +44,11 @@ public sealed record CharacterDraftDto(
     /// <c>TestTotals</c>; a talent with none is absent. Recomputed on every response.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<TestLineDto>> TalentLines { get; init; } =
         new Dictionary<string, IReadOnlyList<TestLineDto>>();
+
+    /// <summary>Enrichment (AD-13): name and rule text keyed <c>"skill:{slug}"</c>/<c>"talent:{slug}"</c>
+    /// for every skill/talent the draft names, every career choice option included. Rebuilt every call.</summary>
+    public IReadOnlyDictionary<string, NpcRuleTextDto> RuleTexts { get; init; } =
+        new Dictionary<string, NpcRuleTextDto>();
 }
 
 public sealed record CharacterGenerateRequest(
@@ -374,6 +379,15 @@ public static class CharacterGenerationEndpoints
             draft = draft with
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
+            };
+            draft = draft with
+            {
+                RuleTexts = await NpcGenerationEndpoints.RuleTextsAsync(
+                    db,
+                    draft.RacialSkills.Select(s => s.SkillSlug),
+                    draft.RacialTalents.Select(t => t.TalentSlug).Concat(draft.RandomTalents),
+                    draft.CareerChoiceGroups,
+                    ct),
             };
 
             return TypedResults.Ok(draft);

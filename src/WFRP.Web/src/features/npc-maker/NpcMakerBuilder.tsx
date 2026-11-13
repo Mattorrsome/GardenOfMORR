@@ -13,7 +13,7 @@ import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
-import { CharacteristicsSummary, ChoiceGroupPicker, StepRow } from './StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
 
@@ -47,6 +47,39 @@ function PickSelect({
         </option>
         {children}
       </select>
+    </div>
+  );
+}
+
+/** A short fixed list (sex, race) as pill buttons in a radio group; a click posts it (2026-11-12
+ * feedback). Same `role="radio"` button idiom as the career-choice options. */
+function PickPills({
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  label: string;
+  value: string | null;
+  options: { value: string; label: string }[];
+  onPick: (value: string) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          onClick={() => {
+            if (o.value !== value) onPick(o.value);
+          }}
+          className={`min-h-11 rounded-full border border-woodcut px-4 ${o.value === value ? 'bg-blood font-bold text-parchment-light' : 'bg-parchment text-ink'}`}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -104,7 +137,7 @@ function CharacteristicsPicker({
           </span>
         </div>
       ))}
-      <button type="submit" className="ml-auto min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink">
+      <button type="submit" className="ml-auto min-h-11 self-center border border-woodcut bg-blood px-4 text-parchment-light">
         Apply
       </button>
     </form>
@@ -371,13 +404,12 @@ export function NpcMakerBuilder({
                 onRoll={() => generate.mutate({ steps: ['sex'] })}
                 picker={
                   options ? (
-                    <PickSelect label="Sex" value={draft.sex} onPick={(sex) => generate.mutate({ sex })}>
-                      {options.sexes.map((s) => (
-                        <option key={s} value={s}>
-                          {capitalise(s)}
-                        </option>
-                      ))}
-                    </PickSelect>
+                    <PickPills
+                      label="Sex"
+                      value={draft.sex}
+                      options={options.sexes.map((s) => ({ value: s, label: capitalise(s) }))}
+                      onPick={(sex) => generate.mutate({ sex })}
+                    />
                   ) : undefined
                 }
               />
@@ -389,13 +421,12 @@ export function NpcMakerBuilder({
                 onRoll={() => generate.mutate({ steps: ['race'] })}
                 picker={
                   options ? (
-                    <PickSelect label="Race" value={draft.race} onPick={(race) => generate.mutate({ race })}>
-                      {options.races.map((r) => (
-                        <option key={r} value={r}>
-                          {RACE_LABELS[r] ?? r}
-                        </option>
-                      ))}
-                    </PickSelect>
+                    <PickPills
+                      label="Race"
+                      value={draft.race}
+                      options={options.races.map((r) => ({ value: r, label: RACE_LABELS[r] ?? r }))}
+                      onPick={(race) => generate.mutate({ race })}
+                    />
                   ) : undefined
                 }
               />
@@ -449,7 +480,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={5}
                 label="Random talents"
-                value={draft.randomTalents.map(talentName).join(', ')}
+                value={<RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={talentName} />}
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}

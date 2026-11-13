@@ -18,7 +18,7 @@ import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { CharacteristicsSummary, ChoiceGroupPicker, StepRow } from '../npc-maker/StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } from '../npc-maker/StepRow';
 import { DiceIcon } from '../shared/icons';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
@@ -393,7 +393,7 @@ export function CharacterBuilder({
               <StepRow
                 number={5}
                 label="Random talents"
-                value={draft.randomTalents.map(titleCase).join(', ')}
+                value={<RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={(slug) => draft.ruleTexts[`talent:${slug}`]?.name ?? titleCase(slug)} />}
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
@@ -428,8 +428,7 @@ export function CharacterBuilder({
               >
                 <ChoiceGroupPicker
                   groups={draft.careerChoiceGroups}
-                  // ponytail: PC drafts carry no rule text yet; enrich them like NPC drafts to show it.
-                  ruleTexts={{}}
+                  ruleTexts={draft.ruleTexts}
                   onPick={(kind, groupIndex, slug) =>
                     generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
                   }

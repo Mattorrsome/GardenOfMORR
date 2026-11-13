@@ -389,6 +389,8 @@ export const characterDraftSchema = z.object({
   staleSteps: z.array(z.string()),
   staleReasons: z.record(z.string(), z.string()),
   talentLines: z.record(z.string(), z.array(testLineSchema)).default({}),
+  // Server enrichment: name + rule text keyed "skill:{slug}" / "talent:{slug}" (as on the NPC draft).
+  ruleTexts: z.record(z.string(), z.object({ name: z.string(), description: z.string() })).default({}),
 });
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 

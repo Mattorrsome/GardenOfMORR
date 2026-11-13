@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 import { ChoiceGroupPicker, StepRow } from '../../src/features/npc-maker/StepRow';
 import type { NpcChoiceGroup } from '../../src/lib/schemas';
 
@@ -119,6 +120,26 @@ describe('ChoiceGroupPicker', () => {
     expect(onPick).toHaveBeenCalledWith('talent', 0, 'savvy');
     // No rule text, no disclosure.
     expect(screen.queryByRole('button', { name: 'About Suave' })).not.toBeInTheDocument();
+  });
+
+  it('hovering a choice option shows its rule text as a tooltip', async () => {
+    const user = userEvent.setup();
+    render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+
+    await user.hover(screen.getByRole('radio', { name: 'Savvy' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Gain +5% Intelligence.');
+    await user.unhover(screen.getByRole('radio', { name: 'Savvy' }));
+    // No rule text, no tooltip.
+    await user.hover(screen.getByRole('radio', { name: 'Suave' }));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('has zero axe violations with a tooltip open inside the radiogroup', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    await user.hover(screen.getByRole('radio', { name: 'Savvy' }));
+
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it('"— pick one" uses the micro size', () => {

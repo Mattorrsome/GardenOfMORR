@@ -1,6 +1,7 @@
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import type { NpcChoiceGroup } from '../../lib/schemas';
 import { DiceIcon, PickIcon } from '../shared/icons';
+import { Tooltip } from '../shared/Tooltip';
 import { entryId } from '../stat-block/StatBlock';
 
 export interface StepRowProps {
@@ -36,6 +37,38 @@ export function CharacteristicsSummary({ c }: { c: MainCharacteristics }) {
       </span>
     </Fragment>
   ));
+}
+
+/** Talent (or skill) names for a step value, comma-separated; each with server rule text shows it
+ * as a tooltip on hover/focus (focusable so keyboard users get it too). */
+export function RuleTextNames({
+  kind,
+  slugs,
+  ruleTexts,
+  name,
+}: {
+  kind: 'skill' | 'talent';
+  slugs: string[];
+  ruleTexts: Record<string, { name: string; description: string }>;
+  name: (slug: string) => string;
+}) {
+  return slugs.map((slug, i) => {
+    const description = ruleTexts[`${kind}:${slug}`]?.description;
+    return (
+      <Fragment key={`${slug}-${i}`}>
+        {i > 0 ? ', ' : ''}
+        {description ? (
+          <Tooltip text={description}>
+            <span tabIndex={0} className="underline decoration-dotted underline-offset-[0.15em]">
+              {name(slug)}
+            </span>
+          </Tooltip>
+        ) : (
+          name(slug)
+        )}
+      </Fragment>
+    );
+  });
 }
 
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,
@@ -127,17 +160,20 @@ function ChoiceOption({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const radio = (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      onClick={onPick}
+      className={`min-h-11 underline underline-offset-[0.15em] ${checked ? 'font-bold text-ink no-underline' : 'text-terracotta'}`}
+    >
+      {option.label}
+    </button>
+  );
   return (
     <>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={checked}
-        onClick={onPick}
-        className={`min-h-11 underline underline-offset-[0.15em] ${checked ? 'font-bold text-ink no-underline' : 'text-terracotta'}`}
-      >
-        {option.label}
-      </button>
+      {description ? <Tooltip text={description}>{radio}</Tooltip> : radio}
       {description ? (
         <>
           <button

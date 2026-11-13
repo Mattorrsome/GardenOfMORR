@@ -223,15 +223,50 @@ function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT, options: unkn
 }
 
 describe('NpcMakerBuilder -- picking a step by hand', () => {
-  it('Pick Race → Dwarf posts race: "dwarf"', async () => {
+  it('Pick Race shows pill buttons, not a dropdown; Dwarf posts race: "dwarf"', async () => {
     const bodies = stubPickerFetch();
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
 
     await user.click(await screen.findByRole('button', { name: 'Pick Race' }));
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Race' }), 'Dwarf');
+    const pills = await screen.findByRole('radiogroup', { name: 'Race' });
+    expect(screen.queryByRole('combobox', { name: 'Race' })).not.toBeInTheDocument();
+    await user.click(within(pills).getByRole('radio', { name: 'Dwarf' }));
 
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ race: 'dwarf' }));
+  });
+
+  it('hovering a random talent name in the step list shows its rule text', async () => {
+    const draft = {
+      ...EMPTY_NPC_DRAFT, race: 'human', randomTalents: ['savvy'],
+      ruleTexts: { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } },
+    };
+    stubPickerFetch(draft);
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    const steps = (await screen.findByRole('button', { name: 'Randomise Random talents' })).closest('div.border-b')!;
+    await user.hover(within(steps as HTMLElement).getByText('Savvy'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Gain +5% Intelligence.');
+  });
+
+  it('Pick Sex pills mark the current sex checked and post the clicked one', async () => {
+    const bodies = stubPickerFetch({ ...EMPTY_NPC_DRAFT, sex: 'male' });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, sex: 'male' }} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await user.click(await screen.findByRole('button', { name: 'Pick Sex' }));
+    const pills = await screen.findByRole('radiogroup', { name: 'Sex' });
+    expect(within(pills).getByRole('radio', { name: 'Male' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(pills).getByRole('radio', { name: 'Female' })).toHaveAttribute('aria-checked', 'false');
+    expect(within(pills).getByRole('radio', { name: 'Male' }).className).toContain('font-bold');
+    // Already selected: no wasted POST.
+    const before = bodies.length;
+    await user.click(within(pills).getByRole('radio', { name: 'Male' }));
+    expect(bodies.length).toBe(before);
+    await user.click(within(pills).getByRole('radio', { name: 'Female' }));
+
+    await waitFor(() => expect(bodies.at(-1)).toMatchObject({ sex: 'female' }));
   });
 
   it('keeps the open Race picker mounted and focused while the new race options load', async () => {
@@ -244,12 +279,12 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
     renderWithProviders(<NpcMakerBuilder />, { route: '/npcs/new', path: '/npcs/new' });
 
     await user.click(await screen.findByRole('button', { name: 'Pick Race' }));
-    const select = await screen.findByRole('combobox', { name: 'Race' });
-    await user.selectOptions(select, 'Dwarf');
+    const dwarf = within(await screen.findByRole('radiogroup', { name: 'Race' })).getByRole('radio', { name: 'Dwarf' });
+    await user.click(dwarf);
 
     await waitFor(() => expect(screen.getByText('Dwarf', { selector: 'span' })).toBeInTheDocument());
-    expect(select).toBeInTheDocument();
-    expect(select).toHaveFocus();
+    expect(dwarf).toBeInTheDocument();
+    expect(dwarf).toHaveFocus();
   });
 
   it('Pick Starting career groups starting and other careers and posts careerSlug', async () => {
@@ -698,9 +733,8 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     expect(await screen.findByText('Male')).toBeInTheDocument();
     expect(screen.getByText('Human')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Pick Sex' }));
-    const options = within(screen.getByRole('combobox', { name: 'Sex' })).getAllByRole('option').slice(1);
-    expect(options.map((o) => o.textContent)).toEqual(['Male', 'Female']);
-    expect(options.map((o) => o.getAttribute('value'))).toEqual(['male', 'female']);
+    const pills = within(screen.getByRole('radiogroup', { name: 'Sex' })).getAllByRole('radio');
+    expect(pills.map((o) => o.textContent)).toEqual(['Male', 'Female']);
   });
 
   it('Free Advance options read "Toughness (T)"', async () => {
@@ -714,13 +748,15 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     expect(screen.getByRole('option', { name: 'Will Power (WP)' })).toBeInTheDocument();
   });
 
-  it('Characteristics Apply sits at the end of its row', async () => {
+  it('Characteristics Apply is a red button at the end of its row, level with the inputs', async () => {
     stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, route);
 
     await user.click(await screen.findByRole('button', { name: 'Pick Characteristics' }));
-    expect(screen.getByRole('button', { name: 'Apply' })).toHaveClass('ml-auto');
+    // Each field is label / input / range text, so centring the button lines it up with the inputs
+    // (bottom-aligning put it level with the range text).
+    expect(screen.getByRole('button', { name: 'Apply' })).toHaveClass('ml-auto', 'self-center', 'bg-blood', 'text-parchment-light');
   });
 
   it("Shallya's Mercy offer is a headed notice with a real Accept button", async () => {
@@ -751,7 +787,7 @@ describe('NpcMakerBuilder -- step values read as names', () => {
     };
     renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
 
-    expect(await screen.findByText('Acute Hearing, Night Vision')).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Acute Hearing, Night Vision')).toBeInTheDocument();
     expect(screen.getByText('Toughness (T)')).toBeInTheDocument();
   });
 });
