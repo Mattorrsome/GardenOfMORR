@@ -51,6 +51,9 @@ public sealed record CharacterDraftDto(
         new Dictionary<string, NpcRuleTextDto>();
 }
 
+public sealed record CharacterStepOptionsDto(
+    IReadOnlyList<string> Sexes, IReadOnlyList<string> Races, IReadOnlyList<NpcOption> StartingCareers);
+
 public sealed record CharacterGenerateRequest(
     CharacterDraftDto? Draft,
     /// <summary>Step keys to (re)roll: "sex", "race", "characteristics", "woundsFate",
@@ -82,6 +85,15 @@ public static class CharacterGenerationEndpoints
     public static void MapCharacterGenerationEndpoints(this IEndpointRouteBuilder app)
     {
         var characters = app.MapGroup("/api/characters").RequireAuthorization();
+
+        characters.MapGet("/options", async Task<Results<Ok<CharacterStepOptionsDto>, BadRequest<ErrorEnvelope>>>
+            (string? race, RulesDbContext db, CancellationToken ct) =>
+        {
+            var (options, error) = await NpcStepOptions.LoadAsync(db, race, null, null, null, ct);
+            return error is not null
+                ? TypedResults.BadRequest(error)
+                : TypedResults.Ok(new CharacterStepOptionsDto(options!.Sexes, options.Races, options.StartingCareers));
+        });
 
         characters.MapPost("/generate", async Task<Results<Ok<CharacterDraftDto>, BadRequest<ErrorEnvelope>>>
             (CharacterGenerateRequest request, RulesDbContext db, CancellationToken ct) =>
@@ -228,6 +240,22 @@ public static class CharacterGenerationEndpoints
                 {
                     return TypedResults.BadRequest(new ErrorEnvelope(
                         "career_not_found", $"No career with slug '{request.CareerSlug}'.", "careerSlug"));
+                }
+
+                if (draft.Race is null)
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope(
+                        "career_needs_race", "Choose a race before a starting career.", "careerSlug"));
+                }
+
+                var (careerOptions, _) = await NpcStepOptions.LoadAsync(db, draft.Race, null, null, null, ct);
+                if (!careerOptions!.StartingCareers.Any(c => c.Slug == career.Slug))
+                {
+                    var raceLabel = string.Join(" ", draft.Race.Split('-').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+                    return TypedResults.BadRequest(new ErrorEnvelope(
+                        "career_not_starting",
+                        $"{career.Name} is not a starting career for {raceLabel} (Table 2-5: Starting Career).",
+                        "careerSlug"));
                 }
 
                 careerChanged = career.Slug != draft.CareerSlug;

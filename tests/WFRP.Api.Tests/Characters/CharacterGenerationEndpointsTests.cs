@@ -283,4 +283,96 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
             .Single(g => g.GetProperty("kind").GetString() == "skill" && g.GetProperty("chosenSlug").GetString() == "perception");
         Assert.Equal(expected, perception.GetProperty("chosenBonus").GetInt32());
     }
+
+    private static async Task<JsonElement> ErrorOf(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        return await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    [Fact]
+    public async Task Options_ReturnsSexesRacesAndRaceStartingCareers()
+    {
+        var client = await AuthedClientAsync(fixture, "char-opts-ok");
+        var response = await client.GetAsync("/api/characters/options?race=human");
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(["male", "female"], body.GetProperty("sexes").EnumerateArray().Select(s => s.GetString()));
+        Assert.Contains("wood-elf", body.GetProperty("races").EnumerateArray().Select(s => s.GetString()));
+        var careers = body.GetProperty("startingCareers").EnumerateArray().Select(c => c.GetProperty("slug").GetString()).ToList();
+        Assert.NotEmpty(careers);
+        Assert.Contains("outlaw", careers);
+        Assert.DoesNotContain("outlaw-chief", careers);
+        Assert.False(body.TryGetProperty("otherCareers", out _));
+        Assert.False(body.TryGetProperty("creatureCareers", out _));
+    }
+
+    [Fact]
+    public async Task Options_UnknownRace_400()
+    {
+        var client = await AuthedClientAsync(fixture, "char-opts-bad");
+        var err = await ErrorOf(await client.GetAsync("/api/characters/options?race=orc"));
+        Assert.Equal("unknown_race", err.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_PicksStartingCareer_ForRace_Ok()
+    {
+        var client = await AuthedClientAsync(fixture, "char-career-ok");
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "male", race = "human", careerSlug = "outlaw" });
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("outlaw", draft.GetProperty("careerSlug").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_NonStartingBasicCareer_400_career_not_starting()
+    {
+        var client = await AuthedClientAsync(fixture, "char-career-notstarting");
+        var err = await ErrorOf(await client.PostAsJsonAsync("/api/characters/generate", new { race = "wood-elf", careerSlug = "outlaw-chief" }));
+        Assert.Equal("career_not_starting", err.GetProperty("code").GetString());
+        Assert.Equal("careerSlug", err.GetProperty("field").GetString());
+        Assert.Contains("Wood Elf", err.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_CreatureCareerSlug_400()
+    {
+        var client = await AuthedClientAsync(fixture, "char-career-creature");
+        var err = await ErrorOf(await client.PostAsJsonAsync("/api/characters/generate", new { race = "human", careerSlug = "brute" }));
+        Assert.Equal("careerSlug", err.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_RaceAndCareerInOneRequest_ValidatesAgainstNewRace()
+    {
+        var client = await AuthedClientAsync(fixture, "char-career-newrace");
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { race = "human" });
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var err = await ErrorOf(await client.PostAsJsonAsync("/api/characters/generate", new { draft, race = "dwarf", careerSlug = "outlaw-chief" }));
+        Assert.Equal("career_not_starting", err.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_CareerWithoutRace_400_career_needs_race()
+    {
+        var client = await AuthedClientAsync(fixture, "char-career-norace");
+        var err = await ErrorOf(await client.PostAsJsonAsync("/api/characters/generate", new { careerSlug = "outlaw" }));
+        Assert.Equal("career_needs_race", err.GetProperty("code").GetString());
+        Assert.Equal("careerSlug", err.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Generate_RaceChangeAfterPickedCareer_MarksCareerStale_NotError()
+    {
+        var client = await AuthedClientAsync(fixture, "char-career-racechange");
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { race = "human", careerSlug = "outlaw" });
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { draft, race = "dwarf" });
+        response.EnsureSuccessStatusCode();
+        var next = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Choice Invalid due to Changes", next.GetProperty("staleReasons").GetProperty("career").GetString());
+        Assert.Contains("career", next.GetProperty("staleSteps").EnumerateArray().Select(s => s.GetString()));
+    }
 }
