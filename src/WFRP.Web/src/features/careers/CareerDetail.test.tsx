@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { CareerDetail } from './CareerDetail';
@@ -29,12 +30,12 @@ const detail = {
     {
       groupIndex: 0,
       options: [
-        { slug: 'concealment', name: 'Concealment', characteristic: 'Agility', type: 'Basic', isGrouped: false, specialisation: null },
+        { slug: 'concealment', name: 'Concealment', characteristic: 'Agility', type: 'Basic', isGrouped: false, specialisation: null, description: 'Hide from watchers.' },
       ],
     },
   ],
   talents: [
-    { groupIndex: 0, options: [{ talent: { slug: 'rover', name: 'Rover' }, wildcardFamily: null, wildcardCount: null, chooseN: null, from: [] }] },
+    { groupIndex: 0, options: [{ talent: { slug: 'rover', name: 'Rover', description: 'Wander widely.' }, wildcardFamily: null, wildcardCount: null, chooseN: null, from: [] }] },
   ],
   trappings: [{ groupIndex: 0, options: [{ text: 'Hand weapon', trapping: null, quantity: 1 }] }],
   entries: [{ slug: 'peasant', name: 'Peasant' }],
@@ -47,8 +48,8 @@ describe('CareerDetail', () => {
     renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Outlaw' })).toBeInTheDocument();
-    expect(screen.getByText('Concealment')).toBeInTheDocument();
-    expect(screen.getByText('Rover')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Concealment' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rover' })).toBeInTheDocument();
     expect(screen.getByText('Hand weapon')).toBeInTheDocument();
     const exits = screen.getByRole('list', { name: 'Exits' });
     expect(within(exits).getByRole('link', { name: 'Soldier' })).toHaveAttribute('href', '/careers/soldier');
@@ -115,6 +116,54 @@ describe('CareerDetail', () => {
     expect(results.violations).toEqual([]);
   });
 
+  describe('skill and talent descriptions', () => {
+    it('shows a skill description on hover and opens it in a panel on click', async () => {
+      const user = userEvent.setup();
+      mockFetchOnce(detail);
+      renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+      const skill = await screen.findByRole('button', { name: 'Concealment' });
+      expect(skill).toHaveAttribute('aria-expanded', 'false');
+      await user.hover(skill);
+      expect(screen.getAllByText('Hide from watchers.')).toHaveLength(2); // tooltip + closed panel
+      await user.unhover(skill);
+      expect(screen.getAllByText('Hide from watchers.')).toHaveLength(1);
+
+      await user.click(skill);
+      expect(skill).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('opens a talent description independently of the skill', async () => {
+      const user = userEvent.setup();
+      mockFetchOnce(detail);
+      renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+      await user.click(await screen.findByRole('button', { name: 'Rover' }));
+      expect(screen.getByRole('button', { name: 'Rover' })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('button', { name: 'Concealment' })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('keeps the (specialisation) suffix outside the disclosure', async () => {
+      const skill = { slug: 'academic-knowledge', name: 'Academic Knowledge', characteristic: 'Int', type: 'Advanced', isGrouped: true, specialisation: 'Law', description: 'Book learning.' };
+      mockFetchOnce({ ...detail, skills: [{ groupIndex: 0, options: [skill] }] });
+      renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+      expect(await screen.findByRole('button', { name: 'Academic Knowledge' })).toBeInTheDocument();
+      expect(screen.getByText(/\(Law\)/)).toBeInTheDocument();
+    });
+
+    it('leaves a wildcard family as plain text, no disclosure button', async () => {
+      mockFetchOnce({
+        ...detail,
+        talents: [{ groupIndex: 0, options: [{ talent: null, wildcardFamily: 'Lesser Magic', wildcardCount: 2, chooseN: null, from: [] }] }],
+      });
+      renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+      expect(await screen.findByText('Lesser Magic (any 2)')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Lesser Magic/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe('talent choice-group rendering (AD-16: shape as text, never resolved)', () => {
     function talentDetail(options: Record<string, unknown>[]) {
       return { ...detail, talents: [{ groupIndex: 0, options }] };
@@ -129,7 +178,7 @@ describe('CareerDetail', () => {
       expect(await screen.findByText('Lesser Magic (any 2)')).toBeInTheDocument();
     });
 
-    it('renders an explicit choose-N option by joining its `from` list', async () => {
+    it('renders an explicit choose-N option as one disclosure per `from` entry', async () => {
       mockFetchOnce(
         talentDetail([
           {
@@ -137,13 +186,14 @@ describe('CareerDetail', () => {
             wildcardFamily: null,
             wildcardCount: null,
             chooseN: 1,
-            from: [{ slug: 'petty-magic', name: 'Petty Magic' }, { slug: 'savvy', name: 'Savvy' }],
+            from: [{ slug: 'petty-magic', name: 'Petty Magic', description: 'Minor spells.' }, { slug: 'savvy', name: 'Savvy', description: 'Quick wits.' }],
           },
         ]),
       );
       renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
 
-      expect(await screen.findByText('Petty Magic / Savvy')).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Petty Magic' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Savvy' })).toBeInTheDocument();
     });
 
     it('falls back to "Unknown" when talent, wildcardFamily and from are all empty', async () => {

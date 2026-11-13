@@ -118,6 +118,36 @@ public class CareersTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CareerDetail_SkillAndTalentOptions_CarryDescriptions()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var agitator = await client.GetFromJsonAsync<JsonElement>("/api/careers/agitator");
+
+        var skills = agitator.GetProperty("skills").EnumerateArray()
+            .SelectMany(g => g.GetProperty("options").EnumerateArray()).ToList();
+        Assert.NotEmpty(skills);
+        Assert.All(skills, s => Assert.False(string.IsNullOrWhiteSpace(s.GetProperty("description").GetString())));
+
+        var talents = agitator.GetProperty("talents").EnumerateArray()
+            .SelectMany(g => g.GetProperty("options").EnumerateArray())
+            .Where(o => o.GetProperty("talent").ValueKind != JsonValueKind.Null).ToList();
+        Assert.NotEmpty(talents);
+        Assert.All(talents, o => Assert.False(string.IsNullOrWhiteSpace(o.GetProperty("talent").GetProperty("description").GetString())));
+
+        var (careers, _) = await BookFilterTests.ListAsync(client, "/api/careers");
+        var froms = new List<JsonElement>();
+        foreach (var slug in careers.Select(c => c.GetProperty("slug").GetString()!))
+        {
+            var career = await client.GetFromJsonAsync<JsonElement>($"/api/careers/{slug}");
+            froms.AddRange(career.GetProperty("talents").EnumerateArray()
+                .SelectMany(g => g.GetProperty("options").EnumerateArray())
+                .SelectMany(o => o.GetProperty("from").EnumerateArray()));
+        }
+        Assert.NotEmpty(froms);
+        Assert.All(froms, f => Assert.False(string.IsNullOrWhiteSpace(f.GetProperty("description").GetString())));
+    }
+
+    [Fact]
     public async Task CareerTalentOption_HasExactlyOneOfItsThreeShapesPopulated()
     {
         var client = new ApiFactory(fixture.ConnectionString).CreateClient();

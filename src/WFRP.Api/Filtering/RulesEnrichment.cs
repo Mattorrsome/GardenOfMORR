@@ -61,12 +61,12 @@ public static class RulesEnrichment
             [.. c.Advances.Select(a => new CareerAdvanceDto(a.Stat, a.Value))],
             Grouped(c.SkillOptions, o => o.GroupIndex, o =>
                 new CareerSkillOptionDto(o.Skill.Slug, o.Skill.Name, o.Skill.Characteristic,
-                    o.Skill.Type, o.Skill.IsGrouped, o.Specialisation)),
+                    o.Skill.Type, o.Skill.IsGrouped, o.Specialisation, o.Skill.Description)),
             Grouped(c.TalentOptions, o => o.GroupIndex, o =>
                 new CareerTalentOptionDto(
-                    o.Talent is null ? null : new TalentRef(o.Talent.Slug, o.Talent.Name),
+                    o.Talent is null ? null : new TalentRef(o.Talent.Slug, o.Talent.Name, o.Talent.Description),
                     o.WildcardFamily, o.WildcardCount, o.ChooseN,
-                    [.. o.From.Select(f => new TalentRef(f.Talent.Slug, f.Talent.Name))])),
+                    [.. o.From.Select(f => new TalentRef(f.Talent.Slug, f.Talent.Name, f.Talent.Description))])),
             Grouped(c.TrappingOptions, o => o.GroupIndex, o =>
                 new CareerTrappingOptionDto(o.Text,
                     o.Trapping is null ? null : new TrappingRef(o.Trapping.Slug, o.Trapping.Name),

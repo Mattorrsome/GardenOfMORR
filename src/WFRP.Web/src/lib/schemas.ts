@@ -19,7 +19,7 @@ export type BookSetting = z.infer<typeof bookSettingSchema>;
 const raceRefSchema = z.object({ slug: z.string(), name: z.string() });
 const careerRefSchema = z.object({ slug: z.string(), kind: z.enum(['career', 'creature-career']) });
 const careerLinkSchema = z.object({ slug: z.string(), name: z.string() });
-const talentRefSchema = z.object({ slug: z.string(), name: z.string() });
+const talentRefSchema = z.object({ slug: z.string(), name: z.string(), description: z.string() });
 const trappingRefSchema = z.object({ slug: z.string(), name: z.string() });
 
 // slaughterMarginComputed is deliberately not modelled: story 21 owns the computed-margin
@@ -189,6 +189,7 @@ const careerSkillOptionSchema = z.object({
   type: z.string(),
   isGrouped: z.boolean(),
   specialisation: z.string().nullable(),
+  description: z.string(),
 });
 
 const careerTalentOptionSchema = z.object({

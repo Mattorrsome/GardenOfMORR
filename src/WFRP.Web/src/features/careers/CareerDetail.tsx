@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
@@ -6,6 +6,7 @@ import { careerDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { titleCase } from '../npc-maker/npcDraftAdapter';
+import { Disclosure } from '../stat-block/Disclosure';
 import { ProfileTable } from '../stat-block/StatBlock';
 
 /** Section headings get room above and below (2026-11-12 feedback). */
@@ -30,7 +31,7 @@ function AdvanceScheme({ advances }: { advances: { stat: string; value: number }
 interface ChoiceGroupsProps<T> {
   title: string;
   groups: { groupIndex: number; options: T[] }[];
-  render: (option: T) => ReactNode;
+  render: (option: T, groupIndex: number) => ReactNode;
 }
 
 /** Choice-group resolution is `WFRP.Rules`-only (AD-16) — this renders the shape as text, never resolves it. */
@@ -47,7 +48,7 @@ function ChoiceGroups<T>({ title, groups, render }: ChoiceGroupsProps<T>) {
             {g.options.map((option, i) => (
               <span key={i}>
                 {i > 0 ? ' or ' : ''}
-                {render(option)}
+                {render(option, g.groupIndex)}
               </span>
             ))}
           </li>
@@ -57,24 +58,32 @@ function ChoiceGroups<T>({ title, groups, render }: ChoiceGroupsProps<T>) {
   );
 }
 
-/** One of `talent`, `wildcardFamily`, or a non-empty `from` is always populated for a real option
+type TalentLike = { slug: string; name: string; description: string };
+type DiscloseFn = (id: string, name: string, description: string) => ReactNode;
+
+/** One of `talent`,`wildcardFamily`, or a non-empty `from` is always populated for a real option
  * (AD-16); the explicit fallback exists so a shape this client hasn't seen yet renders visibly
  * rather than an empty, confusing `<span>`. */
 function describeTalentOption(o: {
-  talent: { name: string } | null;
+  talent: TalentLike | null;
   wildcardFamily: string | null;
   wildcardCount: number | null;
   chooseN: number | null;
-  from: { name: string }[];
-}): string {
+  from: TalentLike[];
+}, groupIndex: number, disclose: DiscloseFn): ReactNode {
   if (o.talent) {
-    return o.talent.name;
+    return disclose(`talent-${groupIndex}-${o.talent.slug}`, o.talent.name, o.talent.description);
   }
   if (o.wildcardFamily) {
     return `${o.wildcardFamily} (any ${o.wildcardCount ?? o.chooseN ?? 1})`;
   }
   if (o.from.length > 0) {
-    return o.from.map((f) => f.name).join(' / ');
+    return o.from.map((f, i) => (
+      <span key={f.slug}>
+        {i > 0 ? ' / ' : ''}
+        {disclose(`talent-${groupIndex}-${f.slug}`, f.name, f.description)}
+      </span>
+    ));
   }
   return 'Unknown';
 }
@@ -106,6 +115,18 @@ export function CareerDetail() {
     queryFn: () => apiGet(`/api/careers/${encodeURIComponent(slug!)}`, careerDetailSchema),
     enabled: Boolean(slug),
   });
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const disclose: DiscloseFn = (id, name, description) => (
+    <Disclosure id={id} name={name} open={openIds.has(id)} onToggle={toggle} tooltip={description}>
+      {description}
+    </Disclosure>
+  );
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Career');
 
   return (
@@ -133,9 +154,14 @@ export function CareerDetail() {
           <ChoiceGroups
             title="Skills"
             groups={career.skills}
-            render={(o) => `${o.name}${o.specialisation ? ` (${o.specialisation})` : ''}`}
+            render={(o, gi) => (
+              <>
+                {disclose(`skill-${gi}-${o.slug}`, o.name, o.description)}
+                {o.specialisation ? ` (${o.specialisation})` : ''}
+              </>
+            )}
           />
-          <ChoiceGroups title="Talents" groups={career.talents} render={describeTalentOption} />
+          <ChoiceGroups title="Talents" groups={career.talents} render={(o, gi) => describeTalentOption(o, gi, disclose)} />
           <ChoiceGroups title="Trappings" groups={career.trappings} render={(o) => o.text} />
 
           <CareerLinks title="Entries" careers={career.entries} />

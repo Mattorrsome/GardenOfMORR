@@ -12,7 +12,7 @@ public record RaceRef(string Slug, string Name);
 
 public record SkillRef(string Slug, string Name);
 
-public record TalentRef(string Slug, string Name);
+public record TalentRef(string Slug, string Name, string Description);
 
 public record TrappingRef(string Slug, string Name);
 

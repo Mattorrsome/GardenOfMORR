@@ -8,7 +8,7 @@ public record CareerAdvanceDto(string Stat, int Value);
 
 public record CareerSkillOptionDto(
     string Slug, string Name, string Characteristic, string Type,
-    bool IsGrouped, string? Specialisation);
+    bool IsGrouped, string? Specialisation, string Description);
 
 /// <summary>
 /// A wildcard option (`Lesser Magic (any two)`) has no specific talent to point at; an explicit
