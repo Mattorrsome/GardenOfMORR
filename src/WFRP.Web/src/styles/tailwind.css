@@ -356,6 +356,11 @@ h1[tabindex='-1']:focus {
 }
 
 
+/* A disabled button lets hover through to its Tooltip wrapper. */
+button:disabled {
+  pointer-events: none;
+}
+
 /* A glyph-only button (dice, pick, expand/collapse all): 44px target, terracotta at rest, blood on
  * hover/focus; it grows on hover and twists on click unless the reader asked for less motion. */
 @layer components {

@@ -6,7 +6,7 @@ import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type
  * and hover and focus are tracked apart so one leaving never closes the other. Rendered only while
  * open, so a hidden copy never duplicates the text; `aria-describedby` points at it then.
  */
-export function Tooltip({ text, children }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }> }) {
+export function Tooltip({ text, children, announce = true }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }>; announce?: boolean }) {
   const id = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -37,9 +37,10 @@ export function Tooltip({ text, children }: { text: string; children: ReactEleme
     box.style.left = overrun > 0 ? `${-overrun}px` : '';
   }, [open]);
 
-  const describedBy = [children.props['aria-describedby'], open ? id : undefined].filter(Boolean).join(' ') || undefined;
+  const describedBy = [children.props['aria-describedby'], announce && open ? id : undefined].filter(Boolean).join(' ') || undefined;
   return (
     <span
+      data-tooltip=""
       className="relative inline-block"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -50,8 +51,9 @@ export function Tooltip({ text, children }: { text: string; children: ReactEleme
       {open ? (
         <span ref={boxRef} className="absolute left-0 top-full z-10 block pt-1">
           <span
-            role="tooltip"
-            id={id}
+            role={announce ? "tooltip" : undefined}
+            id={announce ? id : undefined}
+            aria-hidden={announce ? undefined : true}
             className="block w-max max-w-[min(18rem,calc(100vw-2rem))] border border-woodcut bg-parchment-light px-2 py-1 text-left text-[0.75rem] font-normal leading-[var(--lh-body)] text-ink"
           >
             {text}

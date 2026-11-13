@@ -101,6 +101,30 @@ describe('Tooltip', () => {
     expect(screen.getByRole('button')).toHaveAccessibleDescription('Hint. Strike twice.');
   });
 
+  it('announce={false} shows the text on hover but never describes the trigger', async () => {
+    const user = userEvent.setup();
+    render(<Tooltip text="Strike twice." announce={false}><button type="button">Ambidextrous</button></Tooltip>);
+    await user.hover(screen.getByRole('button'));
+
+    expect(screen.getByText('Strike twice.')).toBeVisible();
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('shows on hover over a disabled trigger', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Tooltip text="Roll the race."><button type="button" disabled>Randomise</button></Tooltip>);
+    await user.hover(container.querySelector('[data-tooltip]')!);
+
+    expect(screen.getByText('Roll the race.')).toBeVisible();
+  });
+
+  it('marks its wrapper with data-tooltip', () => {
+    const { container } = render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
+
+    expect(container.querySelector('[data-tooltip]')).toContainElement(screen.getByRole('button'));
+  });
+
   it('has zero axe violations while open', async () => {
     const user = userEvent.setup();
     const { container } = render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
