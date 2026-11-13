@@ -48,8 +48,14 @@ export function Tooltip({ text, children, announce = true, className = 'relative
       data-tooltip=""
       className={className}
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseLeave={() => {
+        setHovered(false);
+        pointerFocus.current = false;
+      }}
       onMouseDown={() => (pointerFocus.current = true)}
+      // Focus from a press lands before mouseup; clear here so a press with no focus (already
+      // focused, disabled, macOS) can't swallow a later keyboard focus.
+      onMouseUp={() => (pointerFocus.current = false)}
       onKeyDown={() => (pointerFocus.current = false)}
       onFocus={() => {
         setFocused(!pointerFocus.current);

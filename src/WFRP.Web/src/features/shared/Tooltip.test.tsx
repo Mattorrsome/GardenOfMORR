@@ -137,6 +137,25 @@ describe('Tooltip', () => {
     expect(container.querySelector('[data-tooltip]')).toContainElement(screen.getByRole('button'));
   });
 
+  it('still opens on keyboard focus after a click that produced no focus event', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="elsewhere" />
+        <Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Ambidextrous' });
+    await user.click(button);
+    await user.click(button); // already focused: mousedown without a focus event
+    await user.unhover(button);
+    await user.click(screen.getByLabelText('elsewhere'));
+    await user.tab();
+
+    expect(button).toHaveFocus();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Strike twice.');
+  });
+
   it('has zero axe violations while open', async () => {
     const user = userEvent.setup();
     const { container } = render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
