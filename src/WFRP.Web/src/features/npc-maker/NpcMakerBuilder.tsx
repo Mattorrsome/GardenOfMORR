@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
@@ -12,77 +12,11 @@ import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
-import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, raceLabel, RACE_LABELS, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
-
-const RACE_LABELS: Record<string, string> = { human: 'Human', halfling: 'Halfling', dwarf: 'Dwarf', 'wood-elf': 'Wood Elf' };
-
-/** One labelled `<select>` inside a step's Pick panel; posts on change. */
-function PickSelect({
-  label,
-  value,
-  onPick,
-  children,
-}: {
-  label: string;
-  value: string | number | null;
-  onPick: (value: string) => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className="flex min-h-11 items-center gap-2">
-      <label htmlFor={id} className="[font-variant-caps:all-small-caps]">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value ?? ''}
-        onChange={(e) => onPick(e.target.value)}
-      >
-        <option value="" disabled>
-          Choose…
-        </option>
-        {children}
-      </select>
-    </div>
-  );
-}
-
-/** A short fixed list (sex, race) as pill buttons in a radio group; a click posts it (2026-11-12
- * feedback). Same `role="radio"` button idiom as the career-choice options. */
-function PickPills({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string;
-  value: string | null;
-  options: { value: string; label: string }[];
-  onPick: (value: string) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          onClick={() => {
-            if (o.value !== value) onPick(o.value);
-          }}
-          className={`min-h-11 rounded-full border border-woodcut px-4 ${o.value === value ? 'bg-blood font-bold text-parchment-light' : 'bg-parchment text-ink'}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
+import { PickPills, PickSelect } from '../shared/pickers';
 
 /** Eight number inputs (WS … Fel) bounded by the options' ranges; Apply posts only the filled keys
  * that differ from the draft. Uncontrolled and keyed on the draft value, so typing never loses
@@ -424,7 +358,7 @@ export function NpcMakerBuilder({
                     <PickPills
                       label="Race"
                       value={draft.race}
-                      options={options.races.map((r) => ({ value: r, label: RACE_LABELS[r] ?? r }))}
+                      options={options.races.map((r) => ({ value: r, label: raceLabel(r) }))}
                       onPick={(race) => generate.mutate({ race })}
                     />
                   ) : undefined

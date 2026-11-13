@@ -6,6 +6,7 @@ import {
   fromCharacterDocument,
   selectionsForPicks,
   fromStatBlockDetail,
+  raceLabel,
   toCharacterDocument,
   toStatBlockData,
 } from '../../src/features/npc-maker/npcDraftAdapter';
@@ -426,5 +427,13 @@ describe('reopening: a single-option group keeps its own pick', () => {
       ],
     });
     expect(selectionsForPicks(groups, picks)).toEqual({ 'skill:1': 'gossip' });
+  });
+});
+
+describe('raceLabel', () => {
+  it('labels known and unknown race slugs', () => {
+    expect(raceLabel('wood-elf')).toBe('Wood Elf');
+    expect(raceLabel('human')).toBe('Human');
+    expect(raceLabel('snotling')).toBe('Snotling');
   });
 });

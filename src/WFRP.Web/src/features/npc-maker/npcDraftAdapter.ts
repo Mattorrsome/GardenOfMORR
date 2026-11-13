@@ -361,3 +361,10 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     textTrappings: chosen('trapping').filter((slug) => slug.startsWith('text:')).map((slug) => ({ text: slug.slice('text:'.length), quantity: 1 })),
   };
 }
+
+export const RACE_LABELS: Record<string, string> = { human: 'Human', halfling: 'Halfling', dwarf: 'Dwarf', 'wood-elf': 'Wood Elf' };
+
+/** A race slug as a display label; an unknown slug falls back to `titleCase`. */
+export function raceLabel(slug: string): string {
+  return RACE_LABELS[slug] ?? titleCase(slug);
+}
