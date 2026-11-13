@@ -93,6 +93,29 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(screen.queryByText(/wood-elf/)).toBeNull();
   });
 
+  it('racial row lists skill and talent names; talent hover shows its description; empty draft shows neither', async () => {
+    const user = userEvent.setup();
+    stubFetch({ '/api/settings/books': [] });
+    const draft = {
+      ...EMPTY_CHARACTER_DRAFT, race: 'human',
+      racialSkills: [{ skillSlug: 'gossip', specialisation: null, mastery: 0, source: 'race:human', characteristic: 'Fel', effectiveValue: 38, bonus: 10 }],
+      racialTalents: [{ talentSlug: 'savvy', times: 1, source: 'race:human' }],
+      ruleTexts: { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } },
+    };
+    const { unmount } = renderWithProviders(<CharacterBuilder initialDraft={draft} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+    const step = (await screen.findByText('Applied — Human')).closest('div.border-b') as HTMLElement;
+    expect(within(step).getByText(/^Skills:/)).toHaveTextContent('Skills: Gossip');
+    expect(within(step).getByText(/^Talents:/)).toHaveTextContent('Talents: Savvy');
+    await user.hover(within(step).getByText('Savvy'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Gain +5% Intelligence.');
+    unmount();
+
+    renderWithProviders(<CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+    await screen.findByText('Racial skills & talents');
+    expect(screen.queryByText(/Skills:/)).toBeNull();
+    expect(screen.queryByText(/Applied/)).toBeNull();
+  });
+
   it('the Characteristics step reads "WS 31, BS 28, ..." with each abbreviation bold', async () => {
     stubFetch({ '/api/settings/books': [] });
     const characteristics = { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 31, bs: 28, s: 30, t: 34, ag: 33, int: 29, wp: 31, fel: 27 };

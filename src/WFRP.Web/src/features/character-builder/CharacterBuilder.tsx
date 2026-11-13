@@ -18,7 +18,7 @@ import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } from '../npc-maker/StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from '../npc-maker/StepRow';
 import { DiceIcon } from '../shared/icons';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
@@ -404,6 +404,7 @@ export function CharacterBuilder({
                 label="Racial skills & talents"
                 value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `Applied — ${raceLabel(draft.race!)}` : ''}
                 isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
+                children={draft.race ? <RacialLists skills={draft.racialSkills.map((s) => s.skillSlug)} talents={draft.racialTalents.map((t) => t.talentSlug)} ruleTexts={draft.ruleTexts} titleCase={titleCase} /> : undefined}
               />
               <StepRow
                 number={7}

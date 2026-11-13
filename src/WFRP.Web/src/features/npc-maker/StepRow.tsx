@@ -71,6 +71,31 @@ export function RuleTextNames({
   });
 }
 
+/** Racial row body: "Skills: …" / "Talents: …" lines; an empty list omits its line. */
+export function RacialLists({
+  skills,
+  talents,
+  ruleTexts,
+  titleCase,
+}: {
+  skills: string[];
+  talents: string[];
+  ruleTexts: Record<string, { name: string; description: string }>;
+  titleCase: (slug: string) => string;
+}) {
+  const lines = [
+    ["Skills", "skill", skills],
+    ["Talents", "talent", talents],
+  ] as const;
+  return lines.map(([label, kind, slugs]) =>
+    slugs.length ? (
+      <p key={kind} className="text-[length:var(--fs-small)]">
+        {label}: <RuleTextNames kind={kind} slugs={slugs} ruleTexts={ruleTexts} name={(slug) => ruleTexts[`${kind}:${slug}`]?.name ?? titleCase(slug)} />
+      </p>
+    ) : null,
+  );
+}
+
 const STALE_ACTION = 'min-h-11 text-terracotta underline underline-offset-[0.15em]';
 
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,

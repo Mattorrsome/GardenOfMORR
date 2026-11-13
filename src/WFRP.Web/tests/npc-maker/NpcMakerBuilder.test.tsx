@@ -801,6 +801,29 @@ describe('NpcMakerBuilder -- step values read as names', () => {
     renderWithProviders(<NpcMakerBuilder initialDraft={{ ...draft, unresolvedGroupCount: 0 }} />, { route: '/npcs/new', path: '/npcs/new' });
     expect(await screen.findByText('Resolved')).toBeInTheDocument();
   });
+
+  it('racial row lists skill and talent names; talent hover shows its description; empty draft shows neither', async () => {
+    const user = userEvent.setup();
+    stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
+    const draft: NpcDraft = {
+      ...EMPTY_NPC_DRAFT, race: 'human',
+      racialSkills: [{ skillSlug: 'gossip', specialisation: null, mastery: 0, source: 'race:human', characteristic: 'Fel', effectiveValue: 38, bonus: 10 }],
+      racialTalents: [{ talentSlug: 'savvy', times: 1, source: 'race:human' }],
+      ruleTexts: { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } },
+    };
+    const { unmount } = renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+    const step = (await screen.findByText('Applied — Human')).closest('div.border-b') as HTMLElement;
+    expect(within(step).getByText(/^Skills:/)).toHaveTextContent('Skills: Gossip');
+    expect(within(step).getByText(/^Talents:/)).toHaveTextContent('Talents: Savvy');
+    await user.hover(within(step).getByText('Savvy'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Gain +5% Intelligence.');
+    unmount();
+
+    renderWithProviders(<NpcMakerBuilder initialDraft={EMPTY_NPC_DRAFT} />, { route: '/npcs/new', path: '/npcs/new' });
+    await screen.findByText('Racial skills & talents');
+    expect(screen.queryByText(/Skills:/)).toBeNull();
+    expect(screen.queryByText(/Applied/)).toBeNull();
+  });
 });
 
 describe('NpcMakerBuilder -- a carried draft never hides a newer save', () => {

@@ -13,7 +13,7 @@ import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
-import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } from './StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
 import { PickPills, PickSelect } from '../shared/pickers';
@@ -436,6 +436,7 @@ export function NpcMakerBuilder({
                 label="Racial skills & talents"
                 value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `Applied — ${raceLabel(draft.race!)}` : ''}
                 isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
+                children={draft.race ? <RacialLists skills={draft.racialSkills.map((s) => s.skillSlug)} talents={draft.racialTalents.map((t) => t.talentSlug)} ruleTexts={draft.ruleTexts} titleCase={titleCase} /> : undefined}
               />
               <StepRow
                 number={7}
