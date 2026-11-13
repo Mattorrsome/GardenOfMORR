@@ -25,6 +25,10 @@ Adapted from the Dragonbane parchment-scroll skill (`C:\Projects\Dragonbane\.cla
 - **Darker sections**: `parchment-mid` / `parchment-shade` (`slab*` are the same family).
 - Square corners, no rounded pills on cards, no gradients beyond the h1 bar. Shadows only on overlays (the header dropdown).
 
+## Copy and shared pieces
+
+Capitalise statements, statuses and notifications (`Applied — Human`, `Resolved`); game names take the book's capitalisation; wire values stay lowercase and never reach the screen raw. Every button gets a tooltip: use `features/shared/Tooltip.tsx` (`announce` for text buttons, visual-only for icon buttons and pills) and `features/shared/pickers.tsx` (`PickPills`, `PickSelect`) for pick lists.
+
 ## Rules that stay
 
 WCAG AA 4.5:1 for every text pair — add new pairs to `tests/design-system/contrast.test.ts`. Disclosures are buttons with `aria-expanded`. Print strips the scroll and the colours (`@media print` in `tailwind.css`).

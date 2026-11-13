@@ -89,6 +89,8 @@ The register is a **rules reference, not a companion.** The book is dry, precise
 | "No path from Rat Catcher to Witch Hunter." | "Sorry, we couldn't find anything!" |
 | "8 damage against 5 wounds. Roll a critical?" | "Ouch! Your character is hurt" |
 
+Statements, statuses and notifications start with a capital letter; game names (races, careers, skills, talents) take the book's capitalisation; wire values stay lowercase and never reach the screen raw. Do `Applied — Human`, `Resolved`, `3 Unresolved`; don't `applied — human`, `resolved`, `3 unresolved`.
+
 Game terms take the book's capitalisation exactly: Insanity Point, Fate Point, Critical Hit, Ulric's Fury, Slaughter Margin, Special Training, Free Advance. Table citations always carry number **and** title — never a bare number.
 
 ## Component Patterns
@@ -119,8 +121,10 @@ Rendered in [`mockups/key-npc-maker.html`](mockups/key-npc-maker.html), includin
 
 - All nine generation steps visible at once in a scrollable stack. No wizard, no gating, no step locking, no greyed-out steps.
 - Every step carries its own dice control. "Randomise all" sits at the top of the stack.
-- Overriding one step never silently re-rolls another. Where a step genuinely invalidates a later one — changing race invalidates a starting career rolled on the old race's column — the app **flags** the downstream step as stale and offers to re-roll it. It does not re-roll on its own.
-- Racial skills and talents (step 6) are automatic and have no dice control; they show what was applied and why.
+- Overriding one step never silently re-rolls another. Where a step genuinely invalidates a later one — changing race invalidates a starting career rolled on the old race's column — the app **flags** the downstream step as stale and offers to re-roll it. It does not re-roll on its own. A stale row reads `Choice Invalid due to Changes` with text buttons `Re-roll` (when the step has dice) and `Pick` (when it has a picker; opens it). A step-specific restore replaces them: an overridden starting career reads `Overridden — rolled X on Table 2-5: Starting Career.` with `Restore roll`.
+- Racial skills and talents (step 6) are automatic and have no dice control; they show what was applied and why, listing the `Skills:` and `Talents:` names with rule-text tooltips.
+- The Character Builder picks Sex and Race with pills and Starting career with a dropdown listing only the race's Table 2-5 careers (the server refuses others). Choosing one carries the same override notice as the NPC Maker.
+- Every button has a tooltip. Icon buttons: visual-only, text equals the accessible name. Text buttons: announced, one line saying what happens. Pills and options: visual-only. Disabled buttons still show what they do. Short fixed lists (sex, race) are pills; longer lists are a select.
 
 ### entry-card
 
@@ -140,7 +144,7 @@ Nodes and edges arrive from the API already formed; the client only lays out. Se
 | **Empty — search/facet** | "No stat blocks match." plus the active facets as removable chips. Never a dead end with no way back |
 | **Empty — career path** | "No path from X to Y." Stated as a fact about the game, not as a failure |
 | **Unresolved** | A choice group with no option picked marks in `{colors.blood}` and counts in the step row ("2 unresolved"). It **never blocks** save, preview, print or export — an NPC with an open choice is a legitimate thing to take to the table |
-| **Stale** | A step invalidated by an upstream override marks stale and offers a re-roll. It keeps its current value until the GM acts |
+| **Stale** | A step invalidated by an upstream override marks stale (`Choice Invalid due to Changes`) and offers `Re-roll` / `Pick`. It keeps its current value until the GM acts |
 | **Disabled-book content** | Renders normally, flagged inline. Never hidden, never broken |
 | **Validation failure (advance)** | The engine's own words, with the rule and the cost: "Skill mastery caps at +20%." The purchase is refused; nothing else changes |
 | **Special Training** | Permitted and flagged, never gated. "Outside your career scheme — 200 xp." |

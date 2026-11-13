@@ -322,7 +322,7 @@ One of the four NPC Maker entry paths on the start screen. `{colors.parchment-li
 
 ### button-primary · button-secondary · button-destructive · link · focus-ring
 
-The book has no interactive vocabulary, so these are invention constrained by the measured palette. Primary is a `{colors.blood}` fill with `{colors.parchment-light}` text and a `{colors.woodcut}` border; secondary is `{colors.parchment-mid}` with `{colors.ink}`. Destructive is `{colors.blood-hover}`, reserved for actual deletion. Links are `{colors.terracotta}`, underlined at `0.15em` offset, going `{colors.blood}` on hover. The focus ring is 2px `{colors.terracotta-light}` at 2px offset.
+The book has no interactive vocabulary, so these are invention constrained by the measured palette. Primary is a `{colors.blood}` fill with `{colors.parchment-light}` text and a `{colors.woodcut}` border; secondary is `{colors.parchment-mid}` with `{colors.ink}`. Destructive is `{colors.blood-hover}`, reserved for actual deletion. Links are `{colors.terracotta}`, underlined at `0.15em` offset, going `{colors.blood}` on hover. The focus ring is 2px `{colors.terracotta-light}` at 2px offset. Every button carries a tooltip; pills (`aria-pressed`) serve short fixed lists such as sex and race, a select serves longer ones.
 
 ## Do's and Don'ts
 
