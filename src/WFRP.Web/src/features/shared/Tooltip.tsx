@@ -6,7 +6,7 @@ import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type
  * and hover and focus are tracked apart so one leaving never closes the other. Rendered only while
  * open, so a hidden copy never duplicates the text; `aria-describedby` points at it then.
  */
-export function Tooltip({ text, children, announce = true }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }>; announce?: boolean }) {
+export function Tooltip({ text, children, announce = true, className = 'relative inline-block' }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }>; announce?: boolean; className?: string }) {
   const id = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -41,7 +41,7 @@ export function Tooltip({ text, children, announce = true }: { text: string; chi
   return (
     <span
       data-tooltip=""
-      className="relative inline-block"
+      className={className}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}

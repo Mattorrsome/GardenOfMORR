@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
 import { EMPTY_NPC_DRAFT } from '../../src/features/npc-maker/npcDraftAdapter';
 import type { NpcDraft } from '../../src/lib/schemas';
+import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,6 +46,7 @@ describe('NpcMakerBuilder -- dice roll round trip', () => {
 
     // Step 1 (Sex) starts unrolled -- the dice button is present and step row 1 is empty.
     expect(await screen.findByRole('button', { name: 'Randomise Sex' })).toBeInTheDocument();
+    expectEveryButtonHasTooltip(document.body);
 
     await user.click(screen.getByRole('button', { name: 'Randomise Sex' }));
 
@@ -756,7 +758,9 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     await user.click(await screen.findByRole('button', { name: 'Pick Characteristics' }));
     // Each field is label / input / range text, so centring the button lines it up with the inputs
     // (bottom-aligning put it level with the range text).
-    expect(screen.getByRole('button', { name: 'Apply' })).toHaveClass('ml-auto', 'self-center', 'bg-blood', 'text-parchment-light');
+    const apply = screen.getByRole('button', { name: 'Apply' });
+    expect(apply.closest('[data-tooltip]')).toHaveClass('ml-auto', 'self-center'); // the tooltip wrapper is the flex item
+    expect(apply).toHaveClass('bg-blood', 'text-parchment-light');
   });
 
   it("Shallya's Mercy offer is a headed notice with a real Accept button", async () => {

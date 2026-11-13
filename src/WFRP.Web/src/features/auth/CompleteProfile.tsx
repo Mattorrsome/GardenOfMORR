@@ -6,6 +6,7 @@ import { apiPost } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ME_QUERY_KEY } from '../shared/SiteHeader';
 import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
 
 /** First sign-in lands here (the API redirects an allowlisted, profile-less login to this path):
  * pick a display name, which turns the provisional cookie into a real session. */
@@ -43,9 +44,11 @@ export function CompleteProfile() {
             required
           />
         </label>
-        <button type="submit" disabled={submit.isPending} className="min-h-11 self-start border border-woodcut px-4">
-          Continue
-        </button>
+        <Tooltip text="Save your display name and go on to the site" className="relative inline-block self-start">
+          <button type="submit" disabled={submit.isPending} className="min-h-11 border border-woodcut px-4">
+            Continue
+          </button>
+        </Tooltip>
         <InlineError error={submit.error} action="save your profile" />
       </form>
     </section>

@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
 import { EMPTY_CHARACTER_DRAFT } from '../../src/features/character-builder/characterDraftAdapter';
 import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
+import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -55,6 +56,7 @@ describe('CharacterBuilder -- dual-mode routing', () => {
 
     expect(await screen.findByRole('button', { name: 'Randomise Sex' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Advancement' })).not.toBeInTheDocument();
+    expectEveryButtonHasTooltip(document.body);
   });
 
   it('Randomise all is the dice icon button the NPC Maker uses, not a text button', async () => {

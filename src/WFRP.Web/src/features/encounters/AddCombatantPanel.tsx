@@ -5,6 +5,7 @@ import { characterResponseSchema, rulesListSchema, statBlockSummarySchema } from
 import { z } from 'zod';
 import { InlineError } from '../shared/InlineError';
 import { LocalLoader } from '../shared/LocalLoader';
+import { Tooltip } from '../shared/Tooltip';
 
 const characterList = z.array(characterResponseSchema);
 const statBlockList = rulesListSchema(statBlockSummarySchema);
@@ -36,13 +37,15 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
           {characters.data?.map((c) => (
             <li key={c.id}>
               {c.name}{' '}
-              <button
-                type="button"
-                className="min-h-11 px-2"
-                onClick={() => onAdd({ ref: { type: 'character', id: c.id } })}
-              >
-                Add {c.name}
-              </button>
+              <Tooltip text="Add this character to the encounter">
+                <button
+                  type="button"
+                  className="min-h-11 px-2"
+                  onClick={() => onAdd({ ref: { type: 'character', id: c.id } })}
+                >
+                  Add {c.name}
+                </button>
+              </Tooltip>
             </li>
           ))}
         </ul>
@@ -69,13 +72,15 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
           {blocks.data?.items.slice(0, 50).map((s) => (
             <li key={s.slug}>
               {s.name}{' '}
-              <button
-                type="button"
-                className="min-h-11 px-2"
-                onClick={() => onAdd({ ref: { type: 'statblock', slug: s.slug }, count })}
-              >
-                Add {s.name}
-              </button>
+              <Tooltip text="Add this stat block to the encounter, once per copy">
+                <button
+                  type="button"
+                  className="min-h-11 px-2"
+                  onClick={() => onAdd({ ref: { type: 'statblock', slug: s.slug }, count })}
+                >
+                  Add {s.name}
+                </button>
+              </Tooltip>
             </li>
           ))}
         </ul>

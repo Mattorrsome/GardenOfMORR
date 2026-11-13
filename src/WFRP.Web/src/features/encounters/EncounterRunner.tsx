@@ -13,6 +13,7 @@ import { RollPanel, type ApplyDamageRequest } from './RollPanel';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
 
 const TABLET = '(min-width: 48rem)';
 
@@ -185,17 +186,23 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       {writer.error && !(writer.error instanceof ConflictError) ? <InlineError error={writer.error} action="save that change" /> : null}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-11 px-3" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
-          Next turn
-        </button>
+        <Tooltip text="Move to the next combatant in the turn order">
+          <button type="button" className="min-h-11 px-3" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
+            Next turn
+          </button>
+        </Tooltip>
         {!wide && doc.combatants.length > 1 ? (
           <>
-            <button type="button" className="min-h-11 px-3" onClick={() => step(-1)}>
-              Previous combatant
-            </button>
-            <button type="button" className="min-h-11 px-3" onClick={() => step(1)}>
-              Next combatant
-            </button>
+            <Tooltip text="Look at the previous combatant, without changing the turn">
+              <button type="button" className="min-h-11 px-3" onClick={() => step(-1)}>
+                Previous combatant
+              </button>
+            </Tooltip>
+            <Tooltip text="Look at the next combatant, without changing the turn">
+              <button type="button" className="min-h-11 px-3" onClick={() => step(1)}>
+                Next combatant
+              </button>
+            </Tooltip>
           </>
         ) : null}
       </div>
@@ -275,9 +282,11 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             <label className="mr-3">
               <input type="checkbox" checked={ignoreArmour} onChange={(e) => setIgnoreArmour(e.target.checked)} /> Ignore armour
             </label>
-            <button type="submit" className="min-h-11 px-3">
-              Apply damage
-            </button>
+            <Tooltip text="Subtract this damage from the selected combatant's wounds">
+              <button type="submit" className="min-h-11 px-3">
+                Apply damage
+              </button>
+            </Tooltip>
           </form>
         </>
       ) : null}

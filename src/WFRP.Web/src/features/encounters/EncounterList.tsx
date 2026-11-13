@@ -7,6 +7,7 @@ import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { encounterListSchema, encounterResponseSchema } from './schemas';
 import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
 
 export function EncounterList() {
   const headingRef = usePageHeading<HTMLHeadingElement>('Encounters');
@@ -45,9 +46,11 @@ export function EncounterList() {
           <span className="mr-2">Encounter name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="border border-ink bg-parchment-light px-1" />
         </label>
-        <button type="submit" className="ml-2 min-h-11 px-3">
-          New encounter
-        </button>
+        <Tooltip text="Create an empty encounter with this name" className="relative ml-2 inline-block">
+          <button type="submit" className="min-h-11 px-3">
+            New encounter
+          </button>
+        </Tooltip>
       </form>
       <InlineError error={create.error} action="create the encounter" />
       <ConflictBanner
@@ -66,9 +69,11 @@ export function EncounterList() {
               {items.map((e) => (
                 <li key={e.id} className="py-1">
                   <Link to={`/encounters/${e.id}`}>{e.name}</Link>: round {e.round}, {e.combatantCount} combatants{' '}
-                  <button type="button" className="min-h-11 px-2" onClick={() => remove.mutate({ id: e.id, version: e.version })}>
-                    Delete {e.name}
-                  </button>
+                  <Tooltip text="Delete this encounter for good">
+                    <button type="button" className="min-h-11 px-2" onClick={() => remove.mutate({ id: e.id, version: e.version })}>
+                      Delete {e.name}
+                    </button>
+                  </Tooltip>
                 </li>
               ))}
             </ul>

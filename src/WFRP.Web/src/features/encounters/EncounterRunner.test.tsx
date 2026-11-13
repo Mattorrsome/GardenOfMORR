@@ -5,6 +5,7 @@ import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { EncounterRunner } from './EncounterRunner';
 import type { EncounterResponse } from './schemas';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -225,6 +226,7 @@ describe('EncounterRunner', () => {
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByText('Bandit').length).toBeGreaterThan(0);
+    expectEveryButtonHasTooltip(document.body);
   });
 
   describe('409 edit_conflict (story 29b)', () => {

@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { capitalise, characteristicLabel, raceLabel, titleCase } from '../npc-maker/npcDraftAdapter';
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
+import { Tooltip } from '../shared/Tooltip';
 
 
 const ADVANCE_KEYS = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel', 'A', 'W', 'M', 'Mag'];
@@ -159,14 +160,16 @@ function AdvancementPanel({ id, document: doc, onAdvanced, onReload }: {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => advance.mutate()}
-        disabled={advance.isPending}
-        className="mt-3 min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
-      >
-        Buy
-      </button>
+      <Tooltip text="Spend experience points on this advance" className="relative mt-3 inline-block">
+        <button
+          type="button"
+          onClick={() => advance.mutate()}
+          disabled={advance.isPending}
+          className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+        >
+          Buy
+        </button>
+      </Tooltip>
 
       <ConflictBanner
         error={advance.error}
@@ -333,23 +336,27 @@ export function CharacterBuilder({
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
-              <button
-                type="button"
-                onClick={() => generate.mutate({ randomiseAll: true })}
-                disabled={generate.isPending}
-                aria-label="Randomise all"
-                className="icon-button"
-              >
-                <DiceIcon size="text-[2.6rem]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => save.mutate()}
-                disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
-              >
-                Save
-              </button>
+              <Tooltip text="Randomise all" announce={false}>
+                <button
+                  type="button"
+                  onClick={() => generate.mutate({ randomiseAll: true })}
+                  disabled={generate.isPending}
+                  aria-label="Randomise all"
+                  className="icon-button"
+                >
+                  <DiceIcon size="text-[2.6rem]" />
+                </button>
+              </Tooltip>
+              <Tooltip text="Save this character to your account">
+                <button
+                  type="button"
+                  onClick={() => save.mutate()}
+                  disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                  className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+                >
+                  Save
+                </button>
+              </Tooltip>
             </div>
 
             {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
@@ -362,13 +369,15 @@ export function CharacterBuilder({
                   {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
                   {draft.pendingShallyaMercyOffer.replacementValue}?
                 </p>
-                <button
-                  type="button"
-                  onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                  className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
-                >
-                  Accept
-                </button>
+                <Tooltip text="Replace the rolled value with the racial average">
+                  <button
+                    type="button"
+                    onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                    className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                  >
+                    Accept
+                  </button>
+                </Tooltip>
               </div>
             ) : null}
 

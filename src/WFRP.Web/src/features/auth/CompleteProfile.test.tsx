@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { CompleteProfile } from './CompleteProfile';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -24,6 +25,7 @@ describe('CompleteProfile', () => {
     const user = userEvent.setup();
     renderWithProviders(<CompleteProfile />, { route: '/auth/complete-profile', path: '/auth/complete-profile' });
 
+    expectEveryButtonHasTooltip(document.body);
     await user.type(screen.getByRole('textbox', { name: 'Display name' }), 'Morr');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 

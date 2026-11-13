@@ -11,6 +11,7 @@ import {
   type Resolution,
 } from './schemas';
 import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
 
 export interface ApplyDamageRequest {
   combatantId: string;
@@ -136,40 +137,50 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
             ))}
           </select>
         </label>
-        <button type="button" data-roll-primary disabled={!rollRef} className="min-h-11 px-3" onClick={doAttack}>
-          Roll attack
-        </button>
-        <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('fear')}>
-          Fear test
-        </button>
-        <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('terror')}>
-          Terror test
-        </button>
+        <Tooltip text="Roll the selected attack against the target">
+          <button type="button" data-roll-primary disabled={!rollRef} className="min-h-11 px-3" onClick={doAttack}>
+            Roll attack
+          </button>
+        </Tooltip>
+        <Tooltip text="Roll a Fear test for the target">
+          <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('fear')}>
+            Fear test
+          </button>
+        </Tooltip>
+        <Tooltip text="Roll a Terror test for the target">
+          <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('terror')}>
+            Terror test
+          </button>
+        </Tooltip>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label>
           <span className="mr-1">Dice expression</span>
           <input value={expression} onChange={(e) => setExpression(e.target.value)} className="w-28 border border-ink bg-parchment-light px-1" />
         </label>
-        <button type="button" className="min-h-11 px-3" onClick={() => doExpression(expression)}>
-          Roll dice
-        </button>
+        <Tooltip text="Roll the dice expression you typed">
+          <button type="button" className="min-h-11 px-3" onClick={() => doExpression(expression)}>
+            Roll dice
+          </button>
+        </Tooltip>
       </div>
       {canApply && hit ? (
-        <button
-          type="button"
-          className="min-h-11 px-3"
-          onClick={() =>
-            onApplyDamage({
-              combatantId: targetId,
-              amount: hit.damageBeforeReduction,
-              location: hit.location,
-              unarmed: hit.unarmed,
-            })
-          }
-        >
-          Apply damage to {target?.combatant.label}
-        </button>
+        <Tooltip text="Subtract this hit's damage from the target's wounds">
+          <button
+            type="button"
+            className="min-h-11 px-3"
+            onClick={() =>
+              onApplyDamage({
+                combatantId: targetId,
+                amount: hit.damageBeforeReduction,
+                location: hit.location,
+                unarmed: hit.unarmed,
+              })
+            }
+          >
+            Apply damage to {target?.combatant.label}
+          </button>
+        </Tooltip>
       ) : null}
       <InlineError error={error} action="roll" />
       {resolution?.characterState ? (

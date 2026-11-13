@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { apiPost } from '../../lib/api-client';
 import { criticalRollSchema, type CriticalRoll, type DamageResult } from './schemas';
 import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
 
 interface Props {
   result: DamageResult;
@@ -46,19 +47,25 @@ export function CriticalOffer({ result, label, isCharacter, announce, onAcceptIn
         {result.breakingPointOffered ? ' (reaches the breaking point)' : ''}.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-11 px-2" disabled={!result.criticalLocation} onClick={rollEffect}>
-          Roll critical effect
-        </button>
-        {isCharacter ? (
-          <button type="button" className="min-h-11 px-2" onClick={onAcceptInsanity}>
-            Accept Insanity Point
+        <Tooltip text="Roll on the critical table for this hit location">
+          <button type="button" className="min-h-11 px-2" disabled={!result.criticalLocation} onClick={rollEffect}>
+            Roll critical effect
           </button>
+        </Tooltip>
+        {isCharacter ? (
+          <Tooltip text="Add the offered Insanity Point to this character">
+            <button type="button" className="min-h-11 px-2" onClick={onAcceptInsanity}>
+              Accept Insanity Point
+            </button>
+          </Tooltip>
         ) : (
           <span>Stat block: note the Insanity Point in the log if you want it recorded.</span>
         )}
-        <button type="button" className="min-h-11 px-2" onClick={onClearCritical}>
-          Clear Critical Value
-        </button>
+        <Tooltip text="Dismiss this critical without applying it">
+          <button type="button" className="min-h-11 px-2" onClick={onClearCritical}>
+            Clear Critical Value
+          </button>
+        </Tooltip>
       </div>
       {effect ? (
         <p>

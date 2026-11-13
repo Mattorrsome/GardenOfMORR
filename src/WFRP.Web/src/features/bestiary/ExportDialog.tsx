@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Tooltip } from '../shared/Tooltip';
 
 const btn = 'min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink';
 
@@ -88,17 +89,19 @@ export function ExportDialog({ slug, name }: { slug: string; name: string }) {
 
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        className="min-h-11 px-2 text-terracotta underline"
-        onClick={() => {
-          setStatus('');
-          dialog.current?.showModal();
-        }}
-      >
-        Export
-      </button>
+      <Tooltip text="Choose a format and export this entry">
+        <button
+          ref={trigger}
+          type="button"
+          className="min-h-11 px-2 text-terracotta underline"
+          onClick={() => {
+            setStatus('');
+            dialog.current?.showModal();
+          }}
+        >
+          Export
+        </button>
+      </Tooltip>
       <dialog
         ref={dialog}
         aria-labelledby={`export-${slug}`}
@@ -131,21 +134,27 @@ export function ExportDialog({ slug, name }: { slug: string; name: string }) {
           {status}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" className={btn} onClick={() => dialog.current?.close()}>
-            Cancel
-          </button>
+          <Tooltip text="Close this dialog without exporting">
+            <button type="button" className={btn} onClick={() => dialog.current?.close()}>
+              Cancel
+            </button>
+          </Tooltip>
           {/* aria-disabled, not disabled: focus stays on the clicked button while the request runs. */}
-          <button type="button" className={btn} aria-disabled={busy} onClick={() => !busy && !noClipboard() && copy()}>
-            Copy
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline"
-            aria-disabled={busy}
-            onClick={download}
-          >
-            Download
-          </button>
+          <Tooltip text="Copy the export to your clipboard">
+            <button type="button" className={btn} aria-disabled={busy} onClick={() => !busy && !noClipboard() && copy()}>
+              Copy
+            </button>
+          </Tooltip>
+          <Tooltip text="Save the export as a file">
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline"
+              aria-disabled={busy}
+              onClick={download}
+            >
+              Download
+            </button>
+          </Tooltip>
         </div>
       </dialog>
     </>

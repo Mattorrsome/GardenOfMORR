@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { SiteHeader } from './SiteHeader';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,6 +34,7 @@ describe('SiteHeader', () => {
     await user.click(menu);
     expect(menu).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('link', { name: 'Bestiary' })).toHaveAttribute('href', '/bestiary');
+    expectEveryButtonHasTooltip(document.body);
   });
 
   it('offers Google and Discord sign-in when signed out', async () => {

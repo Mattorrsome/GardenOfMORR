@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { LocalLoader } from './LocalLoader';
 import { Link } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { Tooltip } from './Tooltip';
 
 export interface FacetSpec<T> {
   key: string;
@@ -98,9 +99,11 @@ export function RulesListPage<T>({
                 <div className="flex items-center justify-between gap-2">
                   <h2 id={`facet-${g.key}`} className="m-0 text-[length:var(--fs-h3)]">{g.label}</h2>
                   {g.selected.length > 0 ? (
-                    <button type="button" onClick={() => setGroup(g.key, [])} className="min-h-11 text-[length:var(--fs-small)] text-terracotta underline">
-                      Clear {lower}
-                    </button>
+                    <Tooltip text={`Remove every ${lower} filter`}>
+                      <button type="button" onClick={() => setGroup(g.key, [])} className="min-h-11 text-[length:var(--fs-small)] text-terracotta underline">
+                        Clear {lower}
+                      </button>
+                    </Tooltip>
                   ) : null}
                 </div>
                 {g.buttons ? (
@@ -109,14 +112,16 @@ export function RulesListPage<T>({
                       const on = g.selected.includes(value);
                       return (
                         <li key={value}>
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => setGroup(g.key, on ? g.selected.filter((v) => v !== value) : [...g.selected, value])}
-                            className={`min-h-11 border border-woodcut px-3 text-[length:var(--fs-small)] ${on ? 'bg-woodcut text-parchment-light' : 'bg-parchment-light text-woodcut'}`}
-                          >
-                            {value}
-                          </button>
+                          <Tooltip text={`${on ? 'Stop filtering by' : 'Filter by'} ${value}`} announce={false}>
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => setGroup(g.key, on ? g.selected.filter((v) => v !== value) : [...g.selected, value])}
+                              className={`min-h-11 border border-woodcut px-3 text-[length:var(--fs-small)] ${on ? 'bg-woodcut text-parchment-light' : 'bg-parchment-light text-woodcut'}`}
+                            >
+                              {value}
+                            </button>
+                          </Tooltip>
                         </li>
                       );
                     })}
@@ -145,14 +150,16 @@ export function RulesListPage<T>({
                   <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
                     {g.selected.map((value) => (
                       <li key={value}>
-                        <button
-                          type="button"
-                          aria-label={`Remove filter: ${value}`}
-                          onClick={() => setGroup(g.key, g.selected.filter((v) => v !== value))}
-                          className="min-h-11 border border-ink bg-ink px-3 text-[length:var(--fs-small)] text-parchment"
-                        >
-                          {value} <span aria-hidden="true">×</span>
-                        </button>
+                        <Tooltip text={`Remove filter: ${value}`} announce={false}>
+                          <button
+                            type="button"
+                            aria-label={`Remove filter: ${value}`}
+                            onClick={() => setGroup(g.key, g.selected.filter((v) => v !== value))}
+                            className="min-h-11 border border-ink bg-ink px-3 text-[length:var(--fs-small)] text-parchment"
+                          >
+                            {value} <span aria-hidden="true">×</span>
+                          </button>
+                        </Tooltip>
                       </li>
                     ))}
                   </ul>
@@ -161,13 +168,15 @@ export function RulesListPage<T>({
             );
           })}
           {anySelected ? (
-            <button
-              type="button"
-              onClick={() => setActive({})}
-              className="min-h-11 justify-self-start border border-woodcut bg-parchment-mid px-4 text-ink sm:col-span-2"
-            >
-              Clear all filters
-            </button>
+            <Tooltip text="Remove every filter and show the whole list" className="relative inline-block justify-self-start sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => setActive({})}
+                className="min-h-11 border border-woodcut bg-parchment-mid px-4 text-ink"
+              >
+                Clear all filters
+              </button>
+            </Tooltip>
           ) : null}
         </div>
       ) : null}

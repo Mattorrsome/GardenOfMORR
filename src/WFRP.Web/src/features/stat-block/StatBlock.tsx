@@ -5,6 +5,7 @@ import { Disclosure } from './Disclosure';
 import { TestExpression, TestLineText } from './TestExpression';
 import { CollapseAllIcon, ExpandAllIcon } from '../shared/icons';
 import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
+import { Tooltip } from '../shared/Tooltip';
 
 export interface ProfileColumn {
   label: string;
@@ -327,14 +328,16 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
           <div className="mb-1 flex items-center justify-end gap-3 print:hidden">
             {actions}
             {ids.length > 3 ? (
-              <button
-                type="button"
-                onClick={allOpen ? collapseAll : expandAll}
-                aria-label={allOpen ? 'Collapse all' : 'Expand all'}
-                className="icon-button print:hidden"
-              >
-                {allOpen ? <CollapseAllIcon /> : <ExpandAllIcon />}
-              </button>
+              <Tooltip text={allOpen ? 'Collapse all' : 'Expand all'} announce={false}>
+                <button
+                  type="button"
+                  onClick={allOpen ? collapseAll : expandAll}
+                  aria-label={allOpen ? 'Collapse all' : 'Expand all'}
+                  className="icon-button print:hidden"
+                >
+                  {allOpen ? <CollapseAllIcon /> : <ExpandAllIcon />}
+                </button>
+              </Tooltip>
             ) : null}
           </div>
         ) : null}

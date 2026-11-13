@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { BestiaryDetail } from './BestiaryDetail';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -97,5 +98,6 @@ describe('BestiaryDetail', () => {
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);
+    expectEveryButtonHasTooltip(container);
   });
 });

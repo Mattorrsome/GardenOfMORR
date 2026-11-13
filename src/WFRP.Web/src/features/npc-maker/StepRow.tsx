@@ -113,29 +113,33 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
         <span className="[font-variant-caps:all-small-caps]">{label}</span>
         <span className={isResolved ? 'text-ink' : 'text-blood'}>{value}</span>
         {picker ? (
-          <button
-            type="button"
-            onClick={() => setPicking((open) => !open)}
-            aria-expanded={picking}
-            aria-controls={panelId}
-            aria-label={`Pick ${label}`}
-            className="icon-button"
-          >
-            <PickIcon />
-          </button>
+          <Tooltip text={`Pick ${label}`} announce={false}>
+            <button
+              type="button"
+              onClick={() => setPicking((open) => !open)}
+              aria-expanded={picking}
+              aria-controls={panelId}
+              aria-label={`Pick ${label}`}
+              className="icon-button"
+            >
+              <PickIcon />
+            </button>
+          </Tooltip>
         ) : (
           <span />
         )}
         {onRoll ? (
-          <button
-            type="button"
-            onClick={onRoll}
-            disabled={rollDisabled}
-            aria-label={`Randomise ${label}`}
-            className="icon-button"
-          >
-            <DiceIcon />
-          </button>
+          <Tooltip text={`Randomise ${label}`} announce={false}>
+            <button
+              type="button"
+              onClick={onRoll}
+              disabled={rollDisabled}
+              aria-label={`Randomise ${label}`}
+              className="icon-button"
+            >
+              <DiceIcon />
+            </button>
+          </Tooltip>
         ) : (
           <span className="text-center text-ink-faint" aria-hidden="true">
             —
@@ -147,20 +151,26 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
         <p className="mt-1 text-[length:var(--fs-small)] text-blood">
           {stale.reason}{' '}
           {stale.onRestore ? (
-            <button type="button" onClick={stale.onRestore} className={STALE_ACTION}>
-              {stale.restoreLabel ?? 'Re-roll'}
-            </button>
+            <Tooltip text={stale.restoreLabel ? 'Bring back the roll this step had before' : 'Roll this step again'}>
+              <button type="button" onClick={stale.onRestore} className={STALE_ACTION}>
+                {stale.restoreLabel ?? 'Re-roll'}
+              </button>
+            </Tooltip>
           ) : (
             <>
               {onRoll ? (
-                <button type="button" onClick={onRoll} disabled={rollDisabled} className={STALE_ACTION}>
-                  Re-roll
-                </button>
+                <Tooltip text="Roll this step again">
+                  <button type="button" onClick={onRoll} disabled={rollDisabled} className={STALE_ACTION}>
+                    Re-roll
+                  </button>
+                </Tooltip>
               ) : null}{' '}
               {picker ? (
-                <button type="button" onClick={() => setPicking(true)} className={STALE_ACTION}>
-                  Pick
-                </button>
+                <Tooltip text="Choose this step by hand">
+                  <button type="button" onClick={() => setPicking(true)} className={STALE_ACTION}>
+                    Pick
+                  </button>
+                </Tooltip>
               ) : null}
             </>
           )}
@@ -213,20 +223,22 @@ function ChoiceOption({
   );
   return (
     <>
-      {description ? <Tooltip text={description}>{radio}</Tooltip> : radio}
+      <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>
       {description ? (
         <>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={panelId}
-            aria-label={`About ${option.label}`}
-            data-state={open ? 'open' : 'closed'}
-            onClick={() => setOpen((o) => !o)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center"
-          >
-            <span aria-hidden="true" className="caret" />
-          </button>
+          <Tooltip text={`About ${option.label}`} announce={false}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={`About ${option.label}`}
+              data-state={open ? 'open' : 'closed'}
+              onClick={() => setOpen((o) => !o)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center"
+            >
+              <span aria-hidden="true" className="caret" />
+            </button>
+          </Tooltip>
           <span
             id={panelId}
             hidden={!open}

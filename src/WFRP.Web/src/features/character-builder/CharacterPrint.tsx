@@ -6,6 +6,7 @@ import { PageLoader } from '../shared/PageLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { StatBlock } from '../stat-block/StatBlock';
 import { useCharacterStatBlock } from './useCharacterStatBlock';
+import { Tooltip } from '../shared/Tooltip';
 
 /**
  * `/characters/:id/print`: the unmodified `StatBlock` from the saved character's projection, with
@@ -31,13 +32,15 @@ export function CharacterPrint() {
         {query.data?.name ?? 'Print character'}
       </h1>
       <div className="mb-3 print:hidden">
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
-        >
-          Print
-        </button>
+        <Tooltip text="Open the print dialog for this character sheet">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+          >
+            Print
+          </button>
+        </Tooltip>
       </div>
 
       {held ? <PageLoader /> : null}

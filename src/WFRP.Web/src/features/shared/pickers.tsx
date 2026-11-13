@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { Tooltip } from './Tooltip';
 
 /** One labelled `<select>` inside a step's Pick panel; posts on change. */
 export function PickSelect({
@@ -48,18 +49,19 @@ export function PickPills({
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          onClick={() => {
-            if (o.value !== value) onPick(o.value);
-          }}
-          className={`min-h-11 rounded-full border border-woodcut px-4 ${o.value === value ? 'bg-blood font-bold text-parchment-light' : 'bg-parchment text-ink'}`}
-        >
-          {o.label}
-        </button>
+        <Tooltip key={o.value} text={`Set ${label.toLowerCase()} to ${o.label}`} announce={false}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            onClick={() => {
+              if (o.value !== value) onPick(o.value);
+            }}
+            className={`min-h-11 rounded-full border border-woodcut px-4 ${o.value === value ? 'bg-blood font-bold text-parchment-light' : 'bg-parchment text-ink'}`}
+          >
+            {o.label}
+          </button>
+        </Tooltip>
       ))}
     </div>
   );

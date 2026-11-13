@@ -17,6 +17,7 @@ import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, 
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
 import { PickPills, PickSelect } from '../shared/pickers';
+import { Tooltip } from '../shared/Tooltip';
 
 /** Eight number inputs (WS … Fel) bounded by the options' ranges; Apply posts only the filled keys
  * that differ from the draft. Uncontrolled and keyed on the draft value, so typing never loses
@@ -71,9 +72,11 @@ function CharacteristicsPicker({
           </span>
         </div>
       ))}
-      <button type="submit" className="ml-auto min-h-11 self-center border border-woodcut bg-blood px-4 text-parchment-light">
-        Apply
-      </button>
+      <Tooltip text="Apply these values to the NPC" className="relative ml-auto inline-block self-center">
+        <button type="submit" className="min-h-11 border border-woodcut bg-blood px-4 text-parchment-light">
+          Apply
+        </button>
+      </Tooltip>
     </form>
   );
 }
@@ -289,15 +292,17 @@ export function NpcMakerBuilder({
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
-              <button
-                type="button"
-                onClick={() => generate.mutate({ randomiseAll: true })}
-                disabled={generate.isPending}
-                aria-label="Randomise all"
-                className="icon-button"
-              >
-                <DiceIcon size="text-[2.6rem]" />
-              </button>
+              <Tooltip text="Randomise all" announce={false}>
+                <button
+                  type="button"
+                  onClick={() => generate.mutate({ randomiseAll: true })}
+                  disabled={generate.isPending}
+                  aria-label="Randomise all"
+                  className="icon-button"
+                >
+                  <DiceIcon size="text-[2.6rem]" />
+                </button>
+              </Tooltip>
               <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">
                 Advances
                 <input
@@ -319,13 +324,15 @@ export function NpcMakerBuilder({
                   {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
                   {draft.pendingShallyaMercyOffer.replacementValue}?
                 </p>
-                <button
-                  type="button"
-                  onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                  className="mt-2 min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
-                >
-                  Accept
-                </button>
+                <Tooltip text="Replace the rolled value with the racial average" className="relative mt-2 inline-block">
+                  <button
+                    type="button"
+                    onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                    className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+                  >
+                    Accept
+                  </button>
+                </Tooltip>
               </InlineFrame>
             ) : null}
 
@@ -553,14 +560,16 @@ export function NpcMakerBuilder({
               />
               {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
               <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => save.mutate()}
-                  disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                  className="min-h-11 border border-woodcut bg-blood px-4 text-parchment-light disabled:bg-parchment-mid disabled:text-ink-faint"
-                >
-                  Save
-                </button>
+                <Tooltip text="Save this NPC to your account">
+                  <button
+                    type="button"
+                    onClick={() => save.mutate()}
+                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                    className="min-h-11 border border-woodcut bg-blood px-4 text-parchment-light disabled:bg-parchment-mid disabled:text-ink-faint"
+                  >
+                    Save
+                  </button>
+                </Tooltip>
               </div>
             </div>
           </section>

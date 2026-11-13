@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ERROR_COPY, type ErrorKind } from './errorCopy';
 import { SignInLinks } from './SignInLinks';
+import { Tooltip } from './Tooltip';
 
 const btn = 'inline-flex min-h-11 items-center border border-woodcut px-3 no-underline';
 
@@ -41,9 +42,11 @@ export function ErrorPanel({
       <p>{text ?? copy.text}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {onRetry && (
-          <button type="button" onClick={onRetry} className={`${btn} bg-blood text-parchment-light`}>
-            Try again
-          </button>
+          <Tooltip text="Run the failed request again">
+            <button type="button" onClick={onRetry} className={`${btn} bg-blood text-parchment-light`}>
+              Try again
+            </button>
+          </Tooltip>
         )}
         {kind === 'sign-in-failed' && <SignInLinks className={`${btn} bg-blood text-parchment-light`} />}
         <Link to="/" className={`${btn} bg-parchment-mid text-ink`}>

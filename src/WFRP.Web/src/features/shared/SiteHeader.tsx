@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { apiGet, apiPost } from '../../lib/api-client';
 import { SignInLinks } from './SignInLinks';
+import { Tooltip } from './Tooltip';
 
 /** `section` is the breadcrumb name for every route under the link's first path segment. */
 export const NAV_LINKS = [
@@ -49,16 +50,18 @@ export function SiteHeader() {
     <header className="relative z-20 border-b-2 border-blood bg-band text-band-ink print:hidden">
       <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-2">
         <div className="relative" onBlur={closeIfFocusLeaves} onKeyDown={(e) => e.key === 'Escape' && close()}>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls="site-menu"
-            onClick={() => setOpen(!open)}
-            className="flex min-h-11 min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-h3)]"
-          >
-            <span aria-hidden="true">☰</span>
-            <span className="sr-only">Menu</span>
-          </button>
+          <Tooltip text="Show or hide the site menu">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="site-menu"
+              onClick={() => setOpen(!open)}
+              className="flex min-h-11 min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-h3)]"
+            >
+              <span aria-hidden="true">☰</span>
+              <span className="sr-only">Menu</span>
+            </button>
+          </Tooltip>
 
           {open ? (
             <nav
@@ -79,9 +82,11 @@ export function SiteHeader() {
                 {me.isSuccess ? (
                   <>
                     <p className="m-0 px-4 text-ink-muted">Signed in as {me.data.displayName ?? 'you'}</p>
-                    <button type="button" onClick={() => signOut.mutate()} className={`${menuLink} w-full text-left`}>
-                      Sign out
-                    </button>
+                    <Tooltip text="End your session on this device" className="relative block">
+                      <button type="button" onClick={() => signOut.mutate()} className={`${menuLink} w-full text-left`}>
+                        Sign out
+                      </button>
+                    </Tooltip>
                   </>
                 ) : me.isError ? (
                   <SignInLinks className={menuLink} />

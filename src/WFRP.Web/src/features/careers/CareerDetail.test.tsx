@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { CareerDetail } from './CareerDetail';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -114,6 +115,7 @@ describe('CareerDetail', () => {
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);
+    expectEveryButtonHasTooltip(container);
   });
 
   describe('skill and talent descriptions', () => {

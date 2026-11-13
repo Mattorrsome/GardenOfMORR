@@ -8,6 +8,7 @@ import { EMPTY_NPC_DRAFT, fromStatBlockDetail } from './npcDraftAdapter';
 import { NpcMakerBuilder } from './NpcMakerBuilder';
 import type { NpcDraft } from '../../lib/schemas';
 import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
 
 type EntryPath = 'scratch' | 'vampire' | 'template' | 'bestiary';
 
@@ -64,13 +65,16 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
               {data.items.map((s: StatBlockSummary) => (
                 <li key={s.slug} className={`${CARD} relative hover:bg-parchment-mid`}>
                   <h2 className={CARD_TITLE}>
-                    <button
-                      type="button"
-                      onClick={() => void load(s.slug, s.name)}
-                      className="min-h-11 text-left text-terracotta after:absolute after:inset-0"
-                    >
-                      {s.name}
-                    </button>
+                    {/* No `relative` on the wrapper: the button's ::after must stretch over the whole card. */}
+                    <Tooltip text={`Start an NPC from ${s.name}`} announce={false} className="inline-block">
+                      <button
+                        type="button"
+                        onClick={() => void load(s.slug, s.name)}
+                        className="min-h-11 text-left text-terracotta after:absolute after:inset-0"
+                      >
+                        {s.name}
+                      </button>
+                    </Tooltip>
                   </h2>
                   {s.description ? <p className="mt-1 text-[length:var(--fs-small)] text-ink-muted">{s.description}</p> : null}
                 </li>
@@ -136,7 +140,10 @@ export function NpcMakerStart() {
           NPC Maker
         </h1>
         <p className="mb-2 text-[length:var(--fs-small)] text-ink-muted">
-          {card.title}. <button type="button" onClick={startOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">Start over</button>
+          {card.title}.{' '}
+          <Tooltip text="Go back and pick a different starting point">
+            <button type="button" onClick={startOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">Start over</button>
+          </Tooltip>
         </p>
         <StatBlockPicker kind={card.kind!} onPick={(draft, label) => setSeed({ draft, label: `${card.title} — ${label}` })} />
       </section>
@@ -154,15 +161,16 @@ export function NpcMakerStart() {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {ENTRY_CARDS.map((card) => (
-          <button
-            key={card.path}
-            type="button"
-            onClick={() => void pick(card.path)}
-            className={`${CARD} bg-parchment-light text-ink hover:bg-parchment-mid`}
-          >
-            <span className={CARD_TITLE}>{card.title}</span>
-            <span className="block text-[length:var(--fs-small)] text-ink-muted">{card.cost}</span>
-          </button>
+          <Tooltip key={card.path} text={`Start an NPC: ${card.title}`} announce={false} className="relative block">
+            <button
+              type="button"
+              onClick={() => void pick(card.path)}
+              className={`${CARD} h-full w-full bg-parchment-light text-ink hover:bg-parchment-mid`}
+            >
+              <span className={CARD_TITLE}>{card.title}</span>
+              <span className="block text-[length:var(--fs-small)] text-ink-muted">{card.cost}</span>
+            </button>
+          </Tooltip>
         ))}
       </div>
 

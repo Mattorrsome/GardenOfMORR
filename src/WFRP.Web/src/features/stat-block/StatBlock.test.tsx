@@ -5,6 +5,7 @@ import { axe } from 'vitest-axe';
 import { entryId, StatBlock } from './StatBlock';
 import { bandit } from './__fixtures__/bandit';
 import { skeleton, zombie } from './__fixtures__/skeleton-zombie';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 describe('StatBlock — Bandit', () => {
   it('renders closed: compact table, bold-label lists, every trigger aria-expanded=false, no panel content visible', () => {
@@ -22,6 +23,7 @@ describe('StatBlock — Bandit', () => {
     // Panels are mounted (never conditionally unmounted) but visually closed.
     const perceptionPanel = screen.getByText(/Notice details, spot ambushes/).closest('[data-state]');
     expect(perceptionPanel).toHaveAttribute('data-state', 'closed');
+    expectEveryButtonHasTooltip(document.body);
   });
 
   it('opens one disclosure on click without affecting the others', async () => {
@@ -250,7 +252,7 @@ describe('StatBlock — accessibility', () => {
 describe('StatBlock — toolbar', () => {
   it('Expand all sits in a right-aligned toolbar', () => {
     render(<StatBlock data={bandit} />);
-    expect(screen.getByRole('button', { name: 'Expand all' }).parentElement).toHaveClass('justify-end');
+    expect(screen.getByRole('button', { name: 'Expand all' }).closest('[data-tooltip]')?.parentElement).toHaveClass('justify-end');
   });
 
   it('renders actions before Expand all', () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { LogLine } from './schemas';
+import { Tooltip } from '../shared/Tooltip';
 
 export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: string) => void }) {
   const [text, setText] = useState('');
@@ -35,9 +36,11 @@ export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: str
             className="w-80 max-w-full border border-ink bg-parchment-light px-1"
           />
         </label>
-        <button type="submit" className="ml-2 min-h-11 px-2">
-          Add to log
-        </button>
+        <Tooltip text="Write this note into the encounter log" className="relative ml-2 inline-block">
+          <button type="submit" className="min-h-11 px-2">
+            Add to log
+          </button>
+        </Tooltip>
       </form>
     </section>
   );

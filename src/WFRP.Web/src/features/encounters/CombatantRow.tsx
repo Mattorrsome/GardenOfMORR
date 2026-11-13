@@ -3,6 +3,7 @@ import { StatBlock } from '../stat-block/StatBlock';
 import { toStatBlockData } from '../bestiary/StatBlockAdapter';
 import { characterStatBlockToData } from '../character-builder/characterStatBlockAdapter';
 import type { Combatant, Resolution, WoundState } from './schemas';
+import { Tooltip } from '../shared/Tooltip';
 
 /** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
 export const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
@@ -102,9 +103,11 @@ export function CombatantRow(props: CombatantRowProps) {
             }}
           />
         </label>
-        <button type="button" aria-pressed={selected} onClick={onSelect} className="min-h-11 px-2 underline">
-          {selected ? 'Rolling for this one' : 'Roll for this one'}
-        </button>
+        <Tooltip text="Make this combatant the one the roll panel acts for">
+          <button type="button" aria-pressed={selected} onClick={onSelect} className="min-h-11 px-2 underline">
+            {selected ? 'Rolling for this one' : 'Roll for this one'}
+          </button>
+        </Tooltip>
       </div>
 
       {unresolved ? (
@@ -125,13 +128,15 @@ export function CombatantRow(props: CombatantRowProps) {
         {combatant.conditions.map((c) => (
           <span key={c} className="border border-ink px-1">
             {c}{' '}
-            <button
-              type="button"
-              aria-label={`Remove condition ${c} from ${combatant.label}`}
-              onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
-            >
-              ×
-            </button>
+            <Tooltip text={`Remove condition ${c} from ${combatant.label}`} announce={false}>
+              <button
+                type="button"
+                aria-label={`Remove condition ${c} from ${combatant.label}`}
+                onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
+              >
+                ×
+              </button>
+            </Tooltip>
           </span>
         ))}
         <input
@@ -140,17 +145,19 @@ export function CombatantRow(props: CombatantRowProps) {
           onChange={(e) => setCondition(e.target.value)}
           className="w-32 border border-ink bg-parchment-light px-1"
         />
-        <button
-          type="button"
-          className="min-h-11 px-2"
-          onClick={() => {
-            const next = condition.trim();
-            if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
-            setCondition('');
-          }}
-        >
-          Add condition
-        </button>
+        <Tooltip text="Add the condition you typed to this combatant">
+          <button
+            type="button"
+            className="min-h-11 px-2"
+            onClick={() => {
+              const next = condition.trim();
+              if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
+              setCondition('');
+            }}
+          >
+            Add condition
+          </button>
+        </Tooltip>
       </div>
 
       <label className="block">
@@ -165,25 +172,33 @@ export function CombatantRow(props: CombatantRowProps) {
       </label>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          disabled={!statBlock}
-          onClick={() => setOpen((o) => !o)}
-          className="min-h-11 px-2 underline"
-        >
-          Stat block for {combatant.label}
-        </button>
-        <button type="button" className="min-h-11 px-2" disabled={index === 0} onClick={() => onMove(-1)}>
-          Move {combatant.label} up
-        </button>
-        <button type="button" className="min-h-11 px-2" disabled={index === count - 1} onClick={() => onMove(1)}>
-          Move {combatant.label} down
-        </button>
-        <button type="button" className="min-h-11 px-2" onClick={onDrop}>
-          Drop {combatant.label}
-        </button>
+        <Tooltip text="Show or hide this combatant's stat block">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            disabled={!statBlock}
+            onClick={() => setOpen((o) => !o)}
+            className="min-h-11 px-2 underline"
+          >
+            Stat block for {combatant.label}
+          </button>
+        </Tooltip>
+        <Tooltip text="Move this combatant earlier in the turn order">
+          <button type="button" className="min-h-11 px-2" disabled={index === 0} onClick={() => onMove(-1)}>
+            Move {combatant.label} up
+          </button>
+        </Tooltip>
+        <Tooltip text="Move this combatant later in the turn order">
+          <button type="button" className="min-h-11 px-2" disabled={index === count - 1} onClick={() => onMove(1)}>
+            Move {combatant.label} down
+          </button>
+        </Tooltip>
+        <Tooltip text="Remove this combatant from the encounter">
+          <button type="button" className="min-h-11 px-2" onClick={onDrop}>
+            Drop {combatant.label}
+          </button>
+        </Tooltip>
       </div>
       <div id={panelId} hidden={!open}>
         {open && statBlock ? <StatBlock data={statBlock} /> : null}

@@ -1,3 +1,4 @@
+import { Tooltip } from '../shared/Tooltip';
 const SPENDS = [
   { reason: 'Re-roll a failed test', reroll: true, extraRoll: false },
   { reason: 'Extra parry or dodge', reroll: false, extraRoll: false },
@@ -25,22 +26,25 @@ export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onR
       {none ? <p className="m-0">No Fortune Points left to spend.</p> : null}
       <div className="flex flex-wrap gap-2">
         {SPENDS.map((s) => (
-          <button
-            key={s.reason}
-            type="button"
-            disabled={none || (s.reroll && !canReroll)}
-            className="min-h-11 px-2"
-            onClick={() => {
-              if (s.reroll) onReroll();
-              onSpend(s.reason, s.extraRoll);
-            }}
-          >
-            Spend Fortune: {s.reason}
-          </button>
+          <Tooltip key={s.reason} text={`Spend one Fortune Point: ${s.reason.toLowerCase()}`}>
+            <button
+              type="button"
+              disabled={none || (s.reroll && !canReroll)}
+              className="min-h-11 px-2"
+              onClick={() => {
+                if (s.reroll) onReroll();
+                onSpend(s.reason, s.extraRoll);
+              }}
+            >
+              Spend Fortune: {s.reason}
+            </button>
+          </Tooltip>
         ))}
-        <button type="button" className="min-h-11 px-2" onClick={onRestore}>
-          Restore Fortune
-        </button>
+        <Tooltip text="Refill Fortune to the character's Fate total">
+          <button type="button" className="min-h-11 px-2" onClick={onRestore}>
+            Restore Fortune
+          </button>
+        </Tooltip>
       </div>
     </fieldset>
   );

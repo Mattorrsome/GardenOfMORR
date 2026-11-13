@@ -7,6 +7,7 @@ import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { BestiaryList } from '../bestiary/BestiaryList';
 import { BookSettings } from './BookSettings';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -48,6 +49,7 @@ describe('BookSettings', () => {
 
     expect(await screen.findByRole('checkbox', { name: 'WFRPCore' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'OWB' })).not.toBeChecked();
+    expectEveryButtonHasTooltip(document.body);
   });
 
   it('unchecking a book PUTs the change and the list reflects it once the query refetches', async () => {
