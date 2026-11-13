@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, ConflictError } from '../../lib/api-client';
 import {
@@ -7,6 +7,7 @@ import {
   bookSettingSchema,
   characterDraftSchema,
   characterResponseSchema,
+  characterStepOptionsSchema,
   type CharacterDraft,
 } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
@@ -20,6 +21,7 @@ import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from '../npc-maker/StepRow';
 import { DiceIcon } from '../shared/icons';
+import { PickPills, PickSelect } from '../shared/pickers';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { capitalise, characteristicLabel, raceLabel, titleCase } from '../npc-maker/npcDraftAdapter';
@@ -238,6 +240,15 @@ export function CharacterBuilder({
     onSuccess: setDraft,
   });
 
+  // Hand-pick values: immutable rules data, keyed by race (Table 2-5 starting careers).
+  const optionsQuery = useQuery({
+    queryKey: ['characters', 'options', draft.race],
+    queryFn: () => apiGet(`/api/characters/options${draft.race ? `?race=${draft.race}` : ''}`, characterStepOptionsSchema),
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  });
+  const options = optionsQuery.data;
+
   const save = useMutation({
     mutationFn: async () => {
       const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
@@ -300,6 +311,10 @@ export function CharacterBuilder({
   // ---- Pre-save mode: the from-scratch generation wizard -------------------------------------
   const previewData = toStatBlockData(draft, name || 'Unnamed Character');
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
+  const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
+  const rolledCareerName = draft.rolledCareerSlug
+    ? options?.startingCareers.find((c) => c.slug === draft.rolledCareerSlug)?.name ?? titleCase(draft.rolledCareerSlug)
+    : '';
 
   return (
     <FadeIn>
@@ -364,6 +379,16 @@ export function CharacterBuilder({
                 value={draft.sex ? capitalise(draft.sex) : ''}
                 isResolved={draft.sex !== null}
                 onRoll={() => generate.mutate({ steps: ['sex'] })}
+                picker={
+                  options ? (
+                    <PickPills
+                      label="Sex"
+                      value={draft.sex}
+                      options={options.sexes.map((s) => ({ value: s, label: capitalise(s) }))}
+                      onPick={(sex) => generate.mutate({ sex })}
+                    />
+                  ) : undefined
+                }
               />
               <StepRow
                 number={2}
@@ -371,6 +396,16 @@ export function CharacterBuilder({
                 value={draft.race ? raceLabel(draft.race) : ''}
                 isResolved={draft.race !== null}
                 onRoll={() => generate.mutate({ steps: ['race'] })}
+                picker={
+                  options ? (
+                    <PickPills
+                      label="Race"
+                      value={draft.race}
+                      options={options.races.map((r) => ({ value: r, label: raceLabel(r) }))}
+                      onPick={(race) => generate.mutate({ race })}
+                    />
+                  ) : undefined
+                }
               />
               <StepRow
                 number={3}
@@ -416,7 +451,24 @@ export function CharacterBuilder({
                 stale={
                   draft.staleSteps.includes('career')
                     ? { reason: draft.staleReasons.career ?? 'Choice Invalid due to Changes' }
-                    : undefined
+                    : careerOverridden
+                      ? {
+                          reason: `Overridden — rolled ${rolledCareerName} on Table 2-5: Starting Career.`,
+                          onRestore: () => generate.mutate({ careerSlug: draft.rolledCareerSlug }),
+                          restoreLabel: 'Restore roll',
+                        }
+                      : undefined
+                }
+                picker={
+                  options && draft.race ? (
+                    <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => generate.mutate({ careerSlug })}>
+                      {options.startingCareers.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </PickSelect>
+                  ) : undefined
                 }
               />
               <StepRow

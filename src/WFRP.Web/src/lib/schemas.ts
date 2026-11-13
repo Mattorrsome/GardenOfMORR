@@ -345,6 +345,13 @@ export const npcStepOptionsSchema = z.object({
 });
 export type NpcStepOptions = z.infer<typeof npcStepOptionsSchema>;
 
+/** `GET /api/characters/options` -- the PC builder's hand-pick values; careers are the race's Table 2-5 only. */
+export const characterStepOptionsSchema = z.object({
+  sexes: z.array(z.string()),
+  races: z.array(z.string()),
+  startingCareers: z.array(z.object({ slug: z.string(), name: z.string() })),
+});
+
 /** `CharacterResponseDto` -- the saved-document envelope `/api/characters/{id}` returns.
  * `document` is deliberately untyped (`Record<string, unknown>`): it is whatever `schemaVersion`
  * it carries (migrated up to v2 on read, §2.3), and the NPC maker only ever reads a handful of

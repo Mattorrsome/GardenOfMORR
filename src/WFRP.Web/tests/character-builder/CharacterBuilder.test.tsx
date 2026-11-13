@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
 import { EMPTY_CHARACTER_DRAFT } from '../../src/features/character-builder/characterDraftAdapter';
@@ -364,5 +365,70 @@ describe('CharacterBuilder -- signed-out save keeps the work', () => {
     expect(alert).toHaveTextContent(/signed out/i);
     for (const link of within(alert).getAllByRole('link')) expect(link).toHaveAttribute('target', '_blank');
     expect(screen.getByLabelText('Name')).toHaveValue('Grethe');
+  });
+});
+
+describe('CharacterBuilder -- picking a step by hand', () => {
+  const OPTIONS = {
+    sexes: ['male', 'female'],
+    races: ['human', 'dwarf'],
+    startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }, { slug: 'rat-catcher', name: 'Rat Catcher' }],
+  };
+  const stubPicker = (draftResponse: unknown = EMPTY_CHARACTER_DRAFT) =>
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': OPTIONS,
+      '/api/characters/generate': draftResponse,
+    });
+  const posted = (calls: FetchCall[]) => calls.filter((c) => c.url.includes('/generate')).map((c) => (c.body as { sex?: string; race?: string; careerSlug?: string }));
+  const render = (draft: typeof EMPTY_CHARACTER_DRAFT) =>
+    renderWithProviders(<CharacterBuilder initialDraft={draft} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+
+  it('Pick Sex shows pills; Female posts sex: "female"', async () => {
+    const calls = stubPicker();
+    const user = userEvent.setup();
+    render(EMPTY_CHARACTER_DRAFT);
+    await user.click(await screen.findByRole('button', { name: 'Pick Sex' }));
+    const pills = await screen.findByRole('radiogroup', { name: 'Sex' });
+    await user.click(within(pills).getByRole('radio', { name: 'Female' }));
+    await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ sex: 'female' }));
+  });
+
+  it('Pick Race posts race: "dwarf"', async () => {
+    const calls = stubPicker();
+    const user = userEvent.setup();
+    render(EMPTY_CHARACTER_DRAFT);
+    await user.click(await screen.findByRole('button', { name: 'Pick Race' }));
+    await user.click(within(await screen.findByRole('radiogroup', { name: 'Race' })).getByRole('radio', { name: 'Dwarf' }));
+    await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ race: 'dwarf' }));
+  });
+
+  it('Starting career picker is hidden until a race is set', async () => {
+    stubPicker();
+    render(EMPTY_CHARACTER_DRAFT);
+    await screen.findByRole('button', { name: 'Pick Race' });
+    expect(screen.queryByRole('button', { name: 'Pick Starting career' })).not.toBeInTheDocument();
+  });
+
+  it('Pick Starting career lists only the starting careers and posts careerSlug; axe clean', async () => {
+    const calls = stubPicker();
+    const user = userEvent.setup();
+    const { container } = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
+    await user.click(await screen.findByRole('button', { name: 'Pick Starting career' }));
+    const select = await screen.findByRole('combobox', { name: 'Starting career' });
+    expect(within(select).getAllByRole('option').map((o) => o.textContent).filter((t) => t !== 'Choose…')).toEqual(['Outlaw', 'Rat Catcher']);
+    expect((await axe(container)).violations).toEqual([]);
+    await user.selectOptions(select, 'rat-catcher');
+    await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ careerSlug: 'rat-catcher' }));
+  });
+
+  it('an overridden career shows the notice; Restore roll posts the rolled slug', async () => {
+    const calls = stubPicker();
+    const user = userEvent.setup();
+    render({ ...EMPTY_CHARACTER_DRAFT, race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw', rolledCareerSlug: 'rat-catcher' });
+    expect(await screen.findByText(/Overridden — rolled Rat Catcher on Table 2-5: Starting Career\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Restore roll' }));
+    await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ careerSlug: 'rat-catcher' }));
   });
 });
