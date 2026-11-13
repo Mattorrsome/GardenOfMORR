@@ -790,6 +790,17 @@ describe('NpcMakerBuilder -- step values read as names', () => {
     expect(await screen.findByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Acute Hearing, Night Vision')).toBeInTheDocument();
     expect(screen.getByText('Toughness (T)')).toBeInTheDocument();
   });
+
+  it('racial and career-choice rows are capitalised', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
+    const draft: NpcDraft = { ...EMPTY_NPC_DRAFT, race: 'human', racialSkills: [{ skillSlug: 'gossip', specialisation: null, mastery: 0, source: 'race:human', characteristic: 'Fel', effectiveValue: 38, bonus: 10 }], unresolvedGroupCount: 2 };
+    const { unmount } = renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+    expect(await screen.findByText('Applied — Human')).toBeInTheDocument();
+    expect(screen.getByText('2 Unresolved')).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...draft, unresolvedGroupCount: 0 }} />, { route: '/npcs/new', path: '/npcs/new' });
+    expect(await screen.findByText('Resolved')).toBeInTheDocument();
+  });
 });
 
 describe('NpcMakerBuilder -- a carried draft never hides a newer save', () => {

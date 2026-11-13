@@ -22,7 +22,7 @@ import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } fro
 import { DiceIcon } from '../shared/icons';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
-import { characteristicLabel, titleCase } from '../npc-maker/npcDraftAdapter';
+import { capitalise, characteristicLabel, raceLabel, titleCase } from '../npc-maker/npcDraftAdapter';
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 
 
@@ -343,7 +343,7 @@ export function CharacterBuilder({
             {draft.pendingShallyaMercyOffer ? (
               <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
                 <p>
-                  Shallya&apos;s Mercy: replace {draft.pendingShallyaMercyOffer.characteristic}{' '}
+                  Shallya&apos;s Mercy: replace {characteristicLabel(draft.pendingShallyaMercyOffer.characteristic)}{' '}
                   {draft.pendingShallyaMercyOffer.originalValue} with the racial average{' '}
                   {draft.pendingShallyaMercyOffer.replacementValue}?
                 </p>
@@ -361,14 +361,14 @@ export function CharacterBuilder({
               <StepRow
                 number={1}
                 label="Sex"
-                value={draft.sex ?? ''}
+                value={draft.sex ? capitalise(draft.sex) : ''}
                 isResolved={draft.sex !== null}
                 onRoll={() => generate.mutate({ steps: ['sex'] })}
               />
               <StepRow
                 number={2}
                 label="Race"
-                value={draft.race ?? ''}
+                value={draft.race ? raceLabel(draft.race) : ''}
                 isResolved={draft.race !== null}
                 onRoll={() => generate.mutate({ steps: ['race'] })}
               />
@@ -402,7 +402,7 @@ export function CharacterBuilder({
               <StepRow
                 number={6}
                 label="Racial skills & talents"
-                value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
+                value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `Applied — ${raceLabel(draft.race!)}` : ''}
                 isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
               />
               <StepRow
@@ -421,7 +421,7 @@ export function CharacterBuilder({
               <StepRow
                 number={8}
                 label="Career choices"
-                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
+                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : 'Resolved'}
                 isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
                 onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
                 rollDisabled={!draft.careerSlug}

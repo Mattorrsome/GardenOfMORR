@@ -43,7 +43,7 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
       </button>
       {disabledBookCode ? (
         <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">
-          from a disabled book ({disabledBookCode})
+          From a disabled book ({disabledBookCode})
         </span>
       ) : null}
       {suffix}

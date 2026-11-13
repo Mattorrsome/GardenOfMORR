@@ -82,6 +82,17 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Gain +5% Intelligence.');
   });
 
+  it('step values are capitalised display text, never slugs', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    const draft = { ...EMPTY_CHARACTER_DRAFT, sex: 'male', race: 'wood-elf', racialSkills: [{ skillSlug: 'gossip', specialisation: null, mastery: 0, source: 'race:human', characteristic: 'Fel', effectiveValue: 38, bonus: 10 }] };
+    renderWithProviders(<CharacterBuilder initialDraft={draft} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+
+    expect(await screen.findByText('Male')).toBeInTheDocument();
+    expect(screen.getByText('Wood Elf')).toBeInTheDocument();
+    expect(screen.getByText('Applied — Wood Elf')).toBeInTheDocument();
+    expect(screen.queryByText(/wood-elf/)).toBeNull();
+  });
+
   it('the Characteristics step reads "WS 31, BS 28, ..." with each abbreviation bold', async () => {
     stubFetch({ '/api/settings/books': [] });
     const characteristics = { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 31, bs: 28, s: 30, t: 34, ag: 33, int: 29, wp: 31, fel: 27 };

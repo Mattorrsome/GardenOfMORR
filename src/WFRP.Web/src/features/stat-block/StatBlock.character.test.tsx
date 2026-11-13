@@ -92,7 +92,7 @@ describe('StatBlock -- saved-character sections (spells, insanities, injuries, t
     const user = userEvent.setup();
     const { container } = render(<StatBlock data={caster()} />);
 
-    expect(screen.getByText(/from a disabled book \(NDM\)/)).toBeInTheDocument();
+    expect(screen.getByText(/From a disabled book \(NDM\)/)).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'Expand all' }));

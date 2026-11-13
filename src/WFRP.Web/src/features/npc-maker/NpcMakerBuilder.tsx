@@ -12,7 +12,7 @@ import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
-import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, raceLabel, RACE_LABELS, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { CharacteristicsSummary, ChoiceGroupPicker, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
@@ -350,7 +350,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={2}
                 label="Race"
-                value={draft.race ? (RACE_LABELS[draft.race] ?? capitalise(draft.race)) : ''}
+                value={draft.race ? raceLabel(draft.race) : ''}
                 isResolved={draft.race !== null}
                 onRoll={() => generate.mutate({ steps: ['race'] })}
                 picker={
@@ -434,7 +434,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={6}
                 label="Racial skills & talents"
-                value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `applied — ${draft.race}` : ''}
+                value={draft.racialSkills.length + draft.racialTalents.length > 0 ? `Applied — ${raceLabel(draft.race!)}` : ''}
                 isResolved={draft.racialSkills.length + draft.racialTalents.length > 0}
               />
               <StepRow
@@ -490,7 +490,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={8}
                 label="Career choices"
-                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} unresolved` : 'resolved'}
+                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : 'Resolved'}
                 isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
                 onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
                 rollDisabled={!draft.careerSlug}

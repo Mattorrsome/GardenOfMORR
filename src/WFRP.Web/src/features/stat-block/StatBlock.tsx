@@ -98,7 +98,7 @@ function entryDisplayName(entry: DisclosableEntry & { specialisation?: string })
 }
 
 function DisabledBookFlag({ code }: { code: string }) {
-  return <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">from a disabled book ({code})</span>;
+  return <span className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">From a disabled book ({code})</span>;
 }
 
 function LabelRow({

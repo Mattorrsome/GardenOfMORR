@@ -80,7 +80,7 @@ describe('Disclosure', () => {
         description text
       </Disclosure>,
     );
-    expect(screen.getByText(/from a disabled book \(NDM\)/)).toBeInTheDocument();
+    expect(screen.getByText(/From a disabled book \(NDM\)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Some Skill' })).toBeInTheDocument();
   });
 });
