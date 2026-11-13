@@ -98,6 +98,7 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
 
         var stale = updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()).ToList();
         Assert.Contains("career", stale);
+        Assert.All(updated.GetProperty("staleReasons").EnumerateObject(), r => Assert.Equal("Choice Invalid due to Changes", r.Value.GetString()));
     }
 
     [Fact]
@@ -557,6 +558,7 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         Assert.Contains("characteristics", stale);
         Assert.Contains("woundsFate", stale);
         Assert.Contains("vampireBloodGifts", stale);
+        Assert.All(updated.GetProperty("staleReasons").EnumerateObject(), r => Assert.Equal("Choice Invalid due to Changes", r.Value.GetString()));
     }
 
     [Fact]

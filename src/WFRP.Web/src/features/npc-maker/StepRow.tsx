@@ -71,6 +71,8 @@ export function RuleTextNames({
   });
 }
 
+const STALE_ACTION = 'min-h-11 text-terracotta underline underline-offset-[0.15em]';
+
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,
  * the stale banner, and a slot for a nested choice-group picker. Shared by all nine steps. */
 export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, picker, children }: StepRowProps) {
@@ -120,10 +122,23 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
         <p className="mt-1 text-[length:var(--fs-small)] text-blood">
           {stale.reason}{' '}
           {stale.onRestore ? (
-            <button type="button" onClick={stale.onRestore} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">
+            <button type="button" onClick={stale.onRestore} className={STALE_ACTION}>
               {stale.restoreLabel ?? 'Re-roll'}
             </button>
-          ) : null}
+          ) : (
+            <>
+              {onRoll ? (
+                <button type="button" onClick={onRoll} disabled={rollDisabled} className={STALE_ACTION}>
+                  Re-roll
+                </button>
+              ) : null}{' '}
+              {picker ? (
+                <button type="button" onClick={() => setPicking(true)} className={STALE_ACTION}>
+                  Pick
+                </button>
+              ) : null}
+            </>
+          )}
         </p>
       ) : null}
 

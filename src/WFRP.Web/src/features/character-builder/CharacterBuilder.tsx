@@ -379,7 +379,7 @@ export function CharacterBuilder({
                 isResolved={Boolean(draft.characteristics.ws)}
                 onRoll={() => generate.mutate({ steps: ['characteristics'] })}
                 rollDisabled={!draft.race}
-                stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Race changed.' } : undefined}
+                stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Choice Invalid due to Changes' } : undefined}
               />
               <StepRow
                 number={4}
@@ -388,7 +388,7 @@ export function CharacterBuilder({
                 isResolved={draft.characteristics.w !== null}
                 onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
                 rollDisabled={!draft.race}
-                stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Race changed.' } : undefined}
+                stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Choice Invalid due to Changes' } : undefined}
               />
               <StepRow
                 number={5}
@@ -397,7 +397,7 @@ export function CharacterBuilder({
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
-                stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Race changed.' } : undefined}
+                stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes' } : undefined}
               />
               <StepRow
                 number={6}
@@ -414,7 +414,7 @@ export function CharacterBuilder({
                 rollDisabled={!draft.race}
                 stale={
                   draft.staleSteps.includes('career')
-                    ? { reason: draft.staleReasons.career ?? 'Race changed.', onRestore: () => generate.mutate({ steps: ['career'] }), restoreLabel: 'Re-roll' }
+                    ? { reason: draft.staleReasons.career ?? 'Choice Invalid due to Changes' }
                     : undefined
                 }
               />

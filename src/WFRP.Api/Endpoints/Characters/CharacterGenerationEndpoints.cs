@@ -126,7 +126,7 @@ public static class CharacterGenerationEndpoints
             if (draft.Race is not null && previousRace is not null && previousRace != draft.Race)
             {
                 draft = MarkStale(draft, ["characteristics", "woundsFate", "randomTalents", "career"],
-                    $"Race changed from {previousRace} to {draft.Race} on Table 2-1/2-2/2-3/2-5.");
+                    "Choice Invalid due to Changes");
             }
 
             Race? raceEnum = draft.Race is not null && TryParseRace(draft.Race, out var parsedRace) ? parsedRace : null;

@@ -247,6 +247,27 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task ChangingRace_MarksEveryStaleStepWithTheOneMessage()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-race-stale-message");
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "female", race = "human", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            race = "dwarf",
+        });
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var reasons = updated.GetProperty("staleReasons").EnumerateObject().ToList();
+        Assert.NotEmpty(reasons);
+        Assert.All(reasons, r => Assert.Equal("Choice Invalid due to Changes", r.Value.GetString()));
+    }
+
+    [Fact]
     public async Task Draft_ChosenSkill_CarriesItsBonus()
     {
         var client = await AuthedClientAsync(fixture, "char-gen-chosen-bonus");
