@@ -476,6 +476,105 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task List_KindPc_ReturnsOnlyPcSummaries()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("list-kind-pc");
+        await using var _f = factory;
+        await CreateCharacterAsync(client, token, "Pc One");
+        var npc = ValidCharacter("Npc One");
+        npc["kind"] = "npc";
+        (await PostCharacterAsync(client, token, npc)).EnsureSuccessStatusCode();
+
+        var response = await client.GetAsync("/api/characters?kind=pc");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<List<JsonElement>>();
+        var item = Assert.Single(body!);
+        Assert.Equal("pc", item.GetProperty("kind").GetString());
+        Assert.Equal("Pc One", item.GetProperty("name").GetString());
+        Assert.Equal("human", item.GetProperty("race").GetString());
+        Assert.Equal("Outlaw", item.GetProperty("careerName").GetString());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("unreadable").ValueKind);
+        Assert.False(item.TryGetProperty("document", out _));
+    }
+
+    [Fact]
+    public async Task List_KindNpc_IncludesNullKindRowsByDocument()
+    {
+        var (client, token, db, _, factory) = await SignInAsync("list-kind-null");
+        await using var _f = factory;
+        var npc = ValidCharacter("Old Npc");
+        npc["kind"] = "npc";
+        npc["statBlockSlug"] = null;
+        var id = await CreateCharacterFromAsync(client, token, npc);
+        await db.Database.ExecuteSqlRawAsync("UPDATE \"Characters\" SET \"Kind\" = NULL");
+
+        var response = await client.GetAsync("/api/characters?kind=npc");
+
+        var body = await response.Content.ReadFromJsonAsync<List<JsonElement>>();
+        var item = Assert.Single(body!);
+        Assert.Equal(id, item.GetProperty("id").GetGuid());
+        Assert.Equal("npc", item.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public async Task List_UnknownKind_400()
+    {
+        var (client, _, _, _, factory) = await SignInAsync("list-kind-bad");
+        await using var _f = factory;
+
+        var response = await client.GetAsync("/api/characters?kind=dragon");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("unknown_kind", error!.Code);
+        Assert.Equal("'dragon' is not pc or npc.", error.Message);
+        Assert.Equal("kind", error.Field);
+    }
+
+    [Fact]
+    public async Task List_Kind_FlagsNewerVersionRow_InsteadOfFailing()
+    {
+        var (client, token, db, _, factory) = await SignInAsync("list-kind-newer");
+        await using var _f = factory;
+        await CreateCharacterAsync(client, token, "Fine");
+        var newerId = await CreateCharacterAsync(client, token, "Newer");
+        await db.Database.ExecuteSqlRawAsync("UPDATE \"Characters\" SET \"SchemaVersion\" = 99 WHERE \"Id\" = {0}", newerId);
+
+        var response = await client.GetAsync("/api/characters?kind=pc");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<List<JsonElement>>();
+        Assert.Equal(2, body!.Count);
+        var flagged = body.Single(i => i.GetProperty("id").GetGuid() == newerId);
+        Assert.Equal("newer_version", flagged.GetProperty("unreadable").GetString());
+        Assert.Equal("Newer", flagged.GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, flagged.GetProperty("careerName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.Single(i => i.GetProperty("name").GetString() == "Fine").GetProperty("unreadable").ValueKind);
+    }
+
+    [Fact]
+    public async Task List_NoKind_UnchangedShape()
+    {
+        var (client, token, _, _, factory) = await SignInAsync("list-nokind");
+        await using var _f = factory;
+        await CreateCharacterAsync(client, token);
+
+        var body = await (await client.GetAsync("/api/characters")).Content.ReadFromJsonAsync<List<JsonElement>>();
+
+        var item = Assert.Single(body!);
+        Assert.Equal(JsonValueKind.Object, item.GetProperty("document").ValueKind);
+        Assert.Equal(3, item.GetProperty("schemaVersion").GetInt32());
+    }
+
+    private static async Task<Guid> CreateCharacterFromAsync(HttpClient client, string token, JsonObject document)
+    {
+        var response = await PostCharacterAsync(client, token, document);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+    }
+
+    [Fact]
     public async Task Post_Unauthenticated_Returns401()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

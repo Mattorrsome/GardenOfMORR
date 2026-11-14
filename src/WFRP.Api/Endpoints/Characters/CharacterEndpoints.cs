@@ -22,6 +22,11 @@ namespace WFRP.Api.Endpoints.Characters;
 /// <c>If-Match: "&lt;version&gt;"</c> on PUT/DELETE to refuse a write over someone else's change.</summary>
 public record CharacterResponseDto(Guid Id, int SchemaVersion, string Name, JsonNode? Document, DateTime CreatedUtc, DateTime UpdatedUtc, uint Version);
 
+/// <summary>One row of the saved-library list (<c>GET /api/characters?kind=</c>). <c>Race</c> is the race slug
+/// (the client labels it); <c>Unreadable</c> is null, <c>newer_version</c> or <c>migration_failed</c>, and for
+/// an unreadable row Race and CareerName are null.</summary>
+public record CharacterSummaryDto(Guid Id, string Name, string Kind, string? Race, string? CareerName, DateTime UpdatedUtc, uint Version, string? Unreadable);
+
 /// <summary>NDM Chapter VII's customisation method (story 18): the sire's bloodline slug, the one
 /// input the overlay can't derive on its own -- unlike the randomised method it never rolls
 /// `NDM:7-1`, so the caller names the bloodline (`character.v2`'s `vampire.type` requires one
@@ -156,12 +161,22 @@ public static class CharacterEndpoints
                 : error!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(error) : TypedResults.BadRequest(error);
         });
 
-        group.MapGet("/", async Task<Results<Ok<List<CharacterResponseDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, UnauthorizedHttpResult>>
-            (HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
+        group.MapGet("/", async Task<Results<Ok<List<CharacterResponseDto>>, Ok<List<CharacterSummaryDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, UnauthorizedHttpResult>>
+            (string? kind, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
         {
             if (!TryGetUserId(ctx, out var userId))
             {
                 return TypedResults.Unauthorized();
+            }
+
+            if (kind is not null)
+            {
+                if (kind is not ("pc" or "npc"))
+                {
+                    return TypedResults.BadRequest(new ErrorEnvelope("unknown_kind", $"'{kind}' is not pc or npc.", "kind"));
+                }
+
+                return TypedResults.Ok(await ListSummariesAsync(appDb, rulesDb, userId, kind, ct));
             }
 
             var rows = await appDb.Characters.AsNoTracking()
@@ -571,6 +586,71 @@ public static class CharacterEndpoints
         });
 
         group.MapCharacterExportEndpoints();
+    }
+
+    /// <summary>The kind-filtered library list: one slim row per saved character, never failing the whole
+    /// list on one bad row -- an unreadable row is listed with <c>Unreadable</c> set instead. Rows saved
+    /// before the Kind column existed (null) are matched by their document's own <c>kind</c>.</summary>
+    private static async Task<List<CharacterSummaryDto>> ListSummariesAsync(
+        AppDbContext appDb, RulesDbContext rulesDb, Guid userId, string kind, CancellationToken ct)
+    {
+        var rows = await appDb.Characters.AsNoTracking()
+            .Where(c => c.OwnerId == userId && (c.Kind == kind || c.Kind == null))
+            .OrderBy(c => c.Name)
+            .ToListAsync(ct);
+
+        // ponytail: null-Kind rows are checked in memory (a handful per owner, and only until each is next saved).
+        var matching = rows.Where(r => (r.Kind ?? DocumentKind(r.Document)) == kind).ToList();
+
+        var readable = new Dictionary<Guid, JsonObject>();
+        var unreadable = new Dictionary<Guid, string>();
+        foreach (var row in matching)
+        {
+            if (TryReadDocument(row, out var document, out var error))
+            {
+                readable[row.Id] = document;
+            }
+            else
+            {
+                unreadable[row.Id] = error!.Code == DocumentGuards.NewerVersionCode ? "newer_version" : "migration_failed";
+            }
+        }
+
+        var lastSlugs = readable.ToDictionary(r => r.Key, r => LastCareerSlug(r.Value));
+        var wanted = lastSlugs.Values.OfType<string>().Distinct().ToList();
+        var names = await rulesDb.Careers.IgnoreQueryFilters().Where(c => wanted.Contains(c.Slug))
+            .Select(c => new { c.Slug, c.Name }).ToDictionaryAsync(c => c.Slug, c => c.Name, ct);
+        var creatureSlugs = wanted.Where(s => !names.ContainsKey(s)).ToList();
+        if (creatureSlugs.Count > 0)
+        {
+            foreach (var c in await rulesDb.CreatureCareers.IgnoreQueryFilters().Where(c => creatureSlugs.Contains(c.Slug))
+                         .Select(c => new { c.Slug, c.Name }).ToListAsync(ct))
+            {
+                names[c.Slug] = c.Name;
+            }
+        }
+
+        return matching.Select(row => readable.TryGetValue(row.Id, out var document)
+            ? new CharacterSummaryDto(
+                row.Id, row.Name, kind, document["race"]?.GetValue<string>(),
+                lastSlugs[row.Id] is { } slug && names.TryGetValue(slug, out var careerName) ? careerName : null,
+                row.UpdatedUtc, row.Version, null)
+            : new CharacterSummaryDto(row.Id, row.Name, kind, null, null, row.UpdatedUtc, row.Version, unreadable[row.Id])).ToList();
+    }
+
+    private static string? LastCareerSlug(JsonObject document) =>
+        document["careerHistory"] is JsonArray { Count: > 0 } history ? history[^1]?["careerSlug"]?.GetValue<string>() : null;
+
+    private static string? DocumentKind(string json)
+    {
+        try
+        {
+            return JsonNode.Parse(json)?["kind"]?.GetValue<string>();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static string? KindOf(JsonElement body) =>
