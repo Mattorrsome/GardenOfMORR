@@ -442,3 +442,26 @@ describe('CharacterBuilder -- picking a step by hand', () => {
     expect(screen.queryByRole('button', { name: 'Restore roll' })).not.toBeInTheDocument();
   });
 });
+
+describe('CharacterBuilder -- a saved NPC opened on the PC page', () => {
+  it('redirects to /npcs/:id and makes no write or generate request', async () => {
+    const id = 'npc-row-id';
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}`]: {
+        id, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument({ kind: 'npc' }),
+        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+      },
+    });
+
+    renderWithProviders(<CharacterBuilder />, {
+      route: `/characters/${id}`, path: '/characters/:id',
+      extraRoutes: [{ path: '/npcs/:id', element: <p>NPC page</p> }],
+    });
+
+    expect(await screen.findByText('NPC page')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Advancement' })).not.toBeInTheDocument();
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+});

@@ -223,8 +223,14 @@ export function CharacterBuilder({
   // The post-save preview is the server's projection (`/statblock`), the same one print and export read.
   const previewQuery = useCharacterStatBlock(isExistingId ? id : undefined);
 
+  // A saved NPC belongs on /npcs/:id: redirect before anything else renders or writes.
+  const wrongKind = loadQuery.data !== undefined && loadQuery.data.document.kind !== 'pc';
   useEffect(() => {
-    if (loadQuery.data) {
+    if (wrongKind) navigate(`/npcs/${id}`, { replace: true });
+  }, [wrongKind, id, navigate]);
+
+  useEffect(() => {
+    if (loadQuery.data && !wrongKind) {
       setName(loadQuery.data.name);
       setDocument(loadQuery.data.document);
     }
@@ -261,7 +267,7 @@ export function CharacterBuilder({
     onSuccess: (saved) => navigate(`/characters/${saved.id}`),
   });
 
-  if (usePageHold(isExistingId && loadQuery.isPending)) return <PageLoader />;
+  if (usePageHold(isExistingId && loadQuery.isPending) || wrongKind) return <PageLoader />;
 
   if (isExistingId && loadQuery.isError) {
     const notFound = isNotFound(loadQuery.error);

@@ -859,3 +859,35 @@ describe('NpcMakerBuilder -- a carried draft never hides a newer save', () => {
     expect(await screen.findByDisplayValue('Edited elsewhere')).toBeInTheDocument();
   });
 });
+
+describe('NpcMakerBuilder -- a saved PC opened on the NPC page', () => {
+  it('redirects to /characters/:id and makes no write or generate request', async () => {
+    const id = 'pc-row-id';
+    const document = {
+      schemaVersion: 2, name: 'Grethe Vogel', kind: 'pc', race: 'human', sex: 'female',
+      books: ['WFRPCore'],
+      baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+      advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+      spells: [], vampire: null, insanities: [], injuries: [],
+      state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 },
+      notes: '', shallyaMercyUsed: false,
+    };
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 'test-token' },
+      '/api/npcs/options': OPTIONS,
+      [`/api/characters/${id}`]: {
+        id, schemaVersion: 2, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+      },
+    });
+
+    renderWithProviders(<NpcMakerBuilder />, {
+      route: `/npcs/${id}`, path: '/npcs/:id',
+      extraRoutes: [{ path: '/characters/:id', element: <p>PC page</p> }],
+    });
+
+    expect(await screen.findByText('PC page')).toBeInTheDocument();
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+});

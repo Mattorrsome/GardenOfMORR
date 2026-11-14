@@ -173,8 +173,14 @@ export function NpcMakerBuilder({
   const rehydrateNext = useRef(!carried);
   const firstLoad = useRef(true);
 
+  // A saved PC belongs on /characters/:id: redirect before any rehydrate/generate/save runs.
+  const wrongKind = loadQuery.data !== undefined && loadQuery.data.document.kind === 'pc';
   useEffect(() => {
-    if (!loadQuery.data) return;
+    if (wrongKind) navigate(`/characters/${id}`, { replace: true });
+  }, [wrongKind, id, navigate]);
+
+  useEffect(() => {
+    if (!loadQuery.data || wrongKind) return;
     // A carried draft is only current while the row is still the version that save wrote; saved
     // again elsewhere since (another tab, a reload long after), the server copy wins.
     const carriedIsStale = firstLoad.current && carried !== null && carried.version !== loadQuery.data.version;
@@ -262,7 +268,7 @@ export function NpcMakerBuilder({
     );
   }
 
-  if (holdLoader) return <PageLoader />;
+  if (holdLoader || wrongKind) return <PageLoader />;
 
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
