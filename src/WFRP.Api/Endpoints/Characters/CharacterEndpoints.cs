@@ -123,6 +123,7 @@ public static class CharacterEndpoints
                 OwnerId = userId,
                 SchemaVersion = body.GetProperty("schemaVersion").GetInt32(),
                 Name = body.GetProperty("name").GetString() ?? "",
+                Kind = KindOf(body),
                 Document = body.GetRawText(),
                 CreatedUtc = now,
                 UpdatedUtc = now
@@ -212,6 +213,7 @@ public static class CharacterEndpoints
 
             existing.SchemaVersion = body.GetProperty("schemaVersion").GetInt32();
             existing.Name = body.GetProperty("name").GetString() ?? "";
+            existing.Kind = KindOf(body);
             existing.Document = body.GetRawText();
             existing.UpdatedUtc = DateTime.UtcNow;
 
@@ -570,6 +572,9 @@ public static class CharacterEndpoints
 
         group.MapCharacterExportEndpoints();
     }
+
+    private static string? KindOf(JsonElement body) =>
+        body.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String ? kind.GetString() : null;
 
     /// <summary>
     /// NDM Chapter VII's customisation method (`Vampire Rules.md:99-121`): the flat modifiers

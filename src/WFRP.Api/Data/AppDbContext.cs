@@ -44,6 +44,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Document).HasColumnType("jsonb");
             e.Property(x => x.Version).IsRowVersion(); // Npgsql maps a uint row version to xmin: no column
             e.HasIndex(x => x.OwnerId);
+            e.HasIndex(x => new { x.OwnerId, x.Kind });
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
         });
 

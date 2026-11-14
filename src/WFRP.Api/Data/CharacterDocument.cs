@@ -15,6 +15,9 @@ public class CharacterDocument
     public Guid OwnerId { get; set; }
     public int SchemaVersion { get; set; }
     public required string Name { get; set; }
+
+    /// <summary>Denormalised from <c>document.kind</c> (<c>pc</c> or <c>npc</c>) like <see cref="Name"/>, so the list can filter without parsing jsonb. Nullable: expand migration, backfilled from the document.</summary>
+    public string? Kind { get; set; }
     public required string Document { get; set; }
     public DateTime CreatedUtc { get; set; }
     public DateTime UpdatedUtc { get; set; }

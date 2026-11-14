@@ -46,6 +46,42 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Post_StoresKindFromDocument()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-kind-post", "CharKindPost");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var id = await CreateCharacterAsync(client, token);
+
+        var row = await db.Characters.AsNoTracking().SingleAsync(c => c.Id == id);
+        Assert.Equal("pc", row.Kind);
+    }
+
+    [Fact]
+    public async Task Put_UpdatesKind()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-kind-put", "CharKindPut");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var id = await CreateCharacterAsync(client, token);
+
+        var updated = ValidCharacter();
+        updated["kind"] = "npc";
+        var putResponse = await PutCharacterAsync(client, token, id, updated);
+        Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+
+        var row = await db.Characters.AsNoTracking().SingleAsync(c => c.Id == id);
+        Assert.Equal("npc", row.Kind);
+    }
+
+    [Fact]
     public async Task Post_MissingSchemaVersion_Returns400_AndPersistsNothing()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
