@@ -8,8 +8,8 @@ import { Tooltip } from './Tooltip';
 
 /** `section` is the breadcrumb name for every route under the link's first path segment. */
 export const NAV_LINKS = [
-  { to: '/npcs/new', label: 'New NPC', section: 'NPC', blurb: 'Roll or build a non-player character.' },
-  { to: '/characters/new', label: 'New Character', section: 'Character', blurb: 'Build a player character step by step.' },
+  { to: '/npcs', label: 'NPCs', section: 'NPCs', blurb: 'Your saved NPCs, or roll a new one.' },
+  { to: '/characters', label: 'Characters', section: 'Characters', blurb: 'Your saved characters, or build a new one.' },
   { to: '/bestiary', label: 'Bestiary', section: 'Bestiary', blurb: 'Creature and NPC stat blocks.' },
   { to: '/careers', label: 'Careers', section: 'Careers', blurb: 'Careers, their schemes and exits.' },
   { to: '/encounters', label: 'Encounters', section: 'Encounters', blurb: 'Run a fight round by round.' },

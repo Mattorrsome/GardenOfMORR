@@ -28,3 +28,17 @@ describe('error routes', () => {
     expect(screen.getByRole('heading', { name: 'Not found' })).toBeInTheDocument();
   });
 });
+
+describe('library routes', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('[]', { status: 200 })))));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['/npcs', 'NPCs'],
+    ['/characters', 'Characters'],
+  ])('%s shows its list page', async (path, heading) => {
+    window.history.pushState({}, '', path);
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+  });
+});

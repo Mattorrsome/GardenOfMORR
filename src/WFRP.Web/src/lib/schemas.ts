@@ -565,3 +565,15 @@ export const characterStatBlockSchema = z.object({
   lores: z.array(statBlockLoreSchema).default([]),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;
+
+/** One row of `GET /api/characters?kind=` — `unreadable` is set for a document this build can't open. */
+export const characterSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(['pc', 'npc']),
+  race: z.string().nullable(),
+  careerName: z.string().nullable(),
+  updatedUtc: z.string(),
+  version: z.number(),
+  unreadable: z.string().nullable(),
+});

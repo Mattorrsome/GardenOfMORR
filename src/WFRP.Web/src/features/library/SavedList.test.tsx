@@ -1,0 +1,144 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { SavedList } from './SavedList';
+
+beforeAll(() => {
+  // jsdom may lack the modal API.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const row = (o: Record<string, unknown>) => ({
+  id: 'c1', name: 'Hans', kind: 'npc', race: 'wood-elf', careerName: 'Rat Catcher', updatedUtc: '2026-11-13T10:00:00Z', version: 3, unreadable: null, ...o,
+});
+
+/** Stubs the list GET, the antiforgery token and the DELETE (status given). */
+function stub(rows: unknown[], deleteStatus = 204) {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      if (url.startsWith('/api/auth/antiforgery-token')) return new Response(JSON.stringify({ token: 't' }), { status: 200 });
+      if (init?.method === 'DELETE') {
+        if (deleteStatus === 204) {
+          rows = [];
+          return new Response(null, { status: 204 });
+        }
+        const body = deleteStatus === 409 ? { code: 'edit_conflict', message: 'changed' } : { code: 'not_found', message: 'gone' };
+        return new Response(JSON.stringify(body), { status: deleteStatus });
+      }
+      return new Response(JSON.stringify(rows), { status: 200 });
+    }),
+  );
+  return calls;
+}
+
+describe('SavedList', () => {
+  it('renders a row per saved NPC with race, career and date', async () => {
+    stub([row({}), row({ id: 'c2', name: 'Greta', race: null, careerName: 'Smuggler' })]);
+    renderWithProviders(<SavedList kind="npc" />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'NPCs' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Hans' })).toHaveAttribute('href', '/npcs/c1');
+    expect(screen.getByText('Wood Elf · Rat Catcher')).toBeInTheDocument();
+    expect(screen.getByText('Smuggler')).toBeInTheDocument();
+    expect(screen.getAllByText('Edited 13 Nov 2026')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'New NPC' })).toHaveAttribute('href', '/npcs/new');
+  });
+
+  it('characters link to /characters/:id and request kind=pc', async () => {
+    const calls = stub([row({ kind: 'pc' })]);
+    renderWithProviders(<SavedList kind="pc" />);
+    expect(await screen.findByRole('link', { name: 'Hans' })).toHaveAttribute('href', '/characters/c1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Characters' })).toBeInTheDocument();
+    expect(calls[0].url).toBe('/api/characters?kind=pc');
+  });
+
+  it('search filters by name, case-insensitively', async () => {
+    stub([row({}), row({ id: 'c2', name: 'Greta' })]);
+    const user = userEvent.setup();
+    renderWithProviders(<SavedList kind="npc" />);
+    await screen.findByRole('link', { name: 'Hans' });
+    await user.type(screen.getByLabelText('Search by name'), 'gRe');
+    expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Greta' })).toBeInTheDocument();
+  });
+
+  async function confirmDelete(status: number) {
+    const calls = stub([row({})], status);
+    const user = userEvent.setup();
+    renderWithProviders(<SavedList kind="npc" />);
+    await user.click(await screen.findByRole('button', { name: 'Delete Hans' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText("Delete Hans? This can't be undone.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    return calls;
+  }
+
+  it('Delete asks to confirm, then DELETEs with If-Match and drops the row', async () => {
+    const calls = await confirmDelete(204);
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument());
+    const del = calls.find((c) => c.init?.method === 'DELETE')!;
+    expect(del.url).toBe('/api/characters/c1');
+    expect((del.init!.headers as Record<string, string>)['If-Match']).toBe('"3"');
+  });
+
+  it('Cancel closes the confirm without deleting', async () => {
+    const calls = stub([row({})]);
+    const user = userEvent.setup();
+    renderWithProviders(<SavedList kind="npc" />);
+    await user.click(await screen.findByRole('button', { name: 'Delete Hans' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.init?.method === 'DELETE')).toBe(false);
+  });
+
+  it('a 409 shows the conflict banner and keeps the row', async () => {
+    await confirmDelete(409);
+    expect(await screen.findByText(/changed somewhere else/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Hans' })).toBeInTheDocument();
+  });
+
+  it('a 404 means it is already gone: the row is removed', async () => {
+    await confirmDelete(404);
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument());
+  });
+
+  it.each(['newer_version', 'migration_failed'])('an unreadable (%s) row shows the copy, no link, no Export', async (unreadable) => {
+    stub([row({ unreadable })]);
+    renderWithProviders(<SavedList kind="npc" />);
+    expect(await screen.findByText('Hans')).toBeInTheDocument();
+    expect(screen.getByText("Can't open — saved by a newer version")).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete Hans' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['npc', 'No saved NPCs yet.', '/npcs/new'],
+    ['pc', 'No saved characters yet.', '/characters/new'],
+  ] as const)('%s empty state', async (kind, copy, href) => {
+    stub([]);
+    renderWithProviders(<SavedList kind={kind} />);
+    expect(await screen.findByText(copy)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^New / }).every((a) => a.getAttribute('href') === href)).toBe(true);
+  });
+
+  it('every button has a tooltip and the page is axe-clean', async () => {
+    stub([row({}), row({ id: 'c2', name: 'Old', unreadable: 'newer_version' })]);
+    const { container } = renderWithProviders(<SavedList kind="npc" />);
+    await screen.findByRole('link', { name: 'Hans' });
+    expectEveryButtonHasTooltip(document.body);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+});

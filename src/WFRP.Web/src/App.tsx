@@ -11,6 +11,7 @@ import { EncounterRunner } from './features/encounters/EncounterRunner';
 import { CharacterBuilder } from './features/character-builder/CharacterBuilder';
 import { CharacterBuilderStart } from './features/character-builder/CharacterBuilderStart';
 import { CharacterPrint } from './features/character-builder/CharacterPrint';
+import { SavedList } from './features/library/SavedList';
 import { NpcMakerBuilder } from './features/npc-maker/NpcMakerBuilder';
 import { NpcMakerStart } from './features/npc-maker/NpcMakerStart';
 import { BookSettings } from './features/settings/BookSettings';
@@ -113,8 +114,10 @@ export function App() {
           <main className="page-scroll mx-auto min-h-[80vh] max-w-[1500px] px-[7%] pb-[4%] pt-[4%] print:min-h-0 print:p-0">
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/npcs" element={<SavedList kind="npc" />} />
             <Route path="/npcs/new" element={<NpcMakerStart />} />
             <Route path="/npcs/:id" element={<NpcMakerBuilder />} />
+            <Route path="/characters" element={<SavedList kind="pc" />} />
             <Route path="/characters/new" element={<CharacterBuilderStart />} />
             <Route path="/characters/:id" element={<CharacterBuilder />} />
             <Route path="/characters/:id/print" element={<CharacterPrint />} />

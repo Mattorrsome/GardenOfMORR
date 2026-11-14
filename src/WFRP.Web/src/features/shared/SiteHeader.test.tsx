@@ -57,6 +57,15 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
+  it('the menu lists the saved NPC and character libraries', async () => {
+    stubMe(null);
+    const user = userEvent.setup();
+    renderWithProviders(<SiteHeader />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('link', { name: 'NPCs' })).toHaveAttribute('href', '/npcs');
+    expect(screen.getByRole('link', { name: 'Characters' })).toHaveAttribute('href', '/characters');
+  });
+
   it('closes the menu when a link is followed', async () => {
     stubMe(null);
     const user = userEvent.setup();
@@ -70,8 +79,8 @@ describe('SiteHeader', () => {
 
   it.each([
     ['/bestiary/goblin', 'Bestiary', '/bestiary'],
-    ['/npcs/abc123', 'NPC', '/npcs/new'],
-    ['/characters/new', 'Character', '/characters/new'],
+    ['/npcs/abc123', 'NPCs', '/npcs'],
+    ['/characters/new', 'Characters', '/characters'],
     ['/careers/soldier', 'Careers', '/careers'],
   ])('on %s the breadcrumb names the menu section %s, linking to its root', (route, label, href) => {
     stubMe(null);
