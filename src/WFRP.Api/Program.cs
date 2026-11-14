@@ -158,6 +158,7 @@ builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection("Expo
 builder.Services.AddSingleton<PdfRenderer>();
 builder.Services.AddSingleton<IPdfRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
 builder.Services.AddSingleton<IStatBlockImageRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
+builder.Services.AddSingleton<ICharacterImageRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
 
 // CAP-14: one die source per request, injected so tests can replay the book's worked examples.
 builder.Services.AddScoped<IDieSource, RandomDieSource>();

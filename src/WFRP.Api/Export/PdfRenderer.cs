@@ -62,6 +62,12 @@ public interface IStatBlockImageRenderer
         KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
 }
 
+public interface ICharacterImageRenderer
+{
+    /// <param name="sessionCookie">As for <see cref="IPdfRenderer"/>.</param>
+    Task<ImageOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
+}
+
 /// <summary>
 /// `export.pdf` (CAP-11) and the bestiary `export.png`: Playwright over the SAME print routes the
 /// browser shows -- no second layout. One lazily launched Chromium is reused across requests (a launch
@@ -70,7 +76,7 @@ public interface IStatBlockImageRenderer
 /// burst fails fast instead of queueing unbounded.
 /// </summary>
 public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> log)
-    : IPdfRenderer, IStatBlockImageRenderer, IAsyncDisposable
+    : IPdfRenderer, IStatBlockImageRenderer, ICharacterImageRenderer, IAsyncDisposable
 {
     private readonly ExportOptions _options = options.Value;
     private readonly SemaphoreSlim _slots = new(Math.Max(1, options.Value.MaxConcurrency));
@@ -87,11 +93,19 @@ public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> l
         return pdf is null ? PdfOutcome.Fail(failure!) : PdfOutcome.Ok(pdf);
     }
 
-    public async Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
-        KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+    public Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+        KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
+        ScreenshotAsync(
+            $"/bestiary/{Uri.EscapeDataString(slug)}/print?skills={(skills ? 1 : 0)}&talents={(talents ? 1 : 0)}"
+            + (books is null ? "" : $"&books={Uri.EscapeDataString(books)}"),
+            sessionCookie, ct);
+
+    // Explicit: same signature as the PDF overload, different result type. Shares the bestiary image slot and options.
+    Task<ImageOutcome> ICharacterImageRenderer.RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
+        ScreenshotAsync($"/characters/{characterId:D}/print", sessionCookie, ct);
+
+    private async Task<ImageOutcome> ScreenshotAsync(string path, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
     {
-        var path = $"/bestiary/{Uri.EscapeDataString(slug)}/print?skills={(skills ? 1 : 0)}&talents={(talents ? 1 : 0)}"
-            + (books is null ? "" : $"&books={Uri.EscapeDataString(books)}");
         var (png, failure) = await RenderAsync(_imageSlots, "image", path,
             new BrowserNewContextOptions
             {

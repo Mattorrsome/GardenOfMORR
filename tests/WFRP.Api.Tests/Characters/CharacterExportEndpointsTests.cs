@@ -32,6 +32,19 @@ public sealed class FakePdfRenderer(PdfOutcome outcome) : IPdfRenderer
     }
 }
 
+public sealed class FakeCharacterImageRenderer(ImageOutcome outcome) : ICharacterImageRenderer
+{
+    public int Calls { get; private set; }
+    public Guid? LastId { get; private set; }
+
+    public Task<ImageOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+    {
+        Calls++;
+        LastId = characterId;
+        return Task.FromResult(outcome);
+    }
+}
+
 /// <summary>Story 24's I/O & Edge-Case Matrix for `/statblock`, `/export.md` and `/export.pdf`.</summary>
 [Collection(PostgresCollection.Name)]
 public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
@@ -596,6 +609,43 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/characters/{id}/export.md")).StatusCode);
     }
 
+    // ---- export.png (fake renderer) -------------------------------------------------------
+
+    [Fact]
+    public async Task ExportPng_ReturnsPng()
+    {
+        var renderer = new FakeCharacterImageRenderer(ImageOutcome.Ok(FakePdf));
+        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<ICharacterImageRenderer>(renderer)));
+        var (client, userId, db) = await SignInAsync(factory, "exp-png");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character("Grethe Vogel"));
+
+        var response = await client.GetAsync($"/api/characters/{id}/export.png");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("grethe-vogel.png", response.Content.Headers.ContentDisposition!.FileName);
+        Assert.Equal(FakePdf, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(id, renderer.LastId);
+    }
+
+    [Fact]
+    public async Task ExportPng_RendererFails_503ImageUnavailable()
+    {
+        var renderer = new FakeCharacterImageRenderer(ImageOutcome.Fail("no chromium"));
+        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<ICharacterImageRenderer>(renderer)));
+        var (client, userId, db) = await SignInAsync(factory, "exp-png-503");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+
+        var response = await client.GetAsync($"/api/characters/{id}/export.png");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var envelope = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("image_unavailable", envelope.GetProperty("code").GetString());
+        Assert.Contains("Markdown", envelope.GetProperty("message").GetString());
+    }
+
     // ---- ownership / auth / routing -------------------------------------------------------
 
     [Theory]
@@ -603,6 +653,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [InlineData("export.md")]
     [InlineData("export.txt")]
     [InlineData("export.pdf")]
+    [InlineData("export.png")]
     public async Task AnotherUsersCharacter_Is404_OnEveryExportRoute(string route)
     {
         var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
@@ -621,6 +672,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [InlineData("export.md")]
     [InlineData("export.txt")]
     [InlineData("export.pdf")]
+    [InlineData("export.png")]
     public async Task Unauthenticated_Is401_OnEveryExportRoute(string route)
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
@@ -634,6 +686,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [InlineData("export.md")]
     [InlineData("export.txt")]
     [InlineData("export.pdf")]
+    [InlineData("export.png")]
     public async Task UnknownAndMalformedIds_Are404(string route)
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

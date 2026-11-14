@@ -106,6 +106,31 @@ public static partial class CharacterExportEndpoints
                     "PDF export is unavailable right now; the Markdown export still works.", null),
                     statusCode: StatusCodes.Status503ServiceUnavailable);
         });
+
+        group.MapGet("/{id:guid}/export.png",
+            async Task<Results<FileContentHttpResult, JsonHttpResult<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, HttpContext ctx, AppDbContext appDb, ICharacterImageRenderer renderer,
+                IOptionsMonitor<CookieAuthenticationOptions> cookies, CancellationToken ct) =>
+        {
+            if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var name = await appDb.Characters.AsNoTracking()
+                .Where(c => c.Id == id && c.OwnerId == userId).Select(c => c.Name).FirstOrDefaultAsync(ct);
+            if (name is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var outcome = await renderer.RenderAsync(id, SessionCookie(ctx, cookies), ct);
+            return outcome.Png is { } png
+                ? TypedResults.File(png, "image/png", FileName(name, "png"))
+                : TypedResults.Json(new ErrorEnvelope("image_unavailable",
+                    "Image export is unavailable right now; the Markdown export still works.", null),
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+        });
     }
 
     /// <summary>The caller's session cookie, for a headless render to make its data calls as them.</summary>

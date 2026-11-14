@@ -27,7 +27,7 @@ export function CharacterPrint() {
   const held = usePageHold(query.isPending);
 
   return (
-    <div data-print-ready={held ? undefined : query.isSuccess ? 'true' : query.isError ? 'false' : undefined}>
+    <div data-export-root data-print-ready={held ? undefined : query.isSuccess ? 'true' : query.isError ? 'false' : undefined}>
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {query.data?.name ?? 'Print character'}
       </h1>
