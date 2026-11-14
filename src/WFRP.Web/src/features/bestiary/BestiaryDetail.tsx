@@ -4,9 +4,18 @@ import { apiGet } from '../../lib/api-client';
 import { statBlockDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { StatBlock } from '../stat-block/StatBlock';
-import { ExportDialog } from './ExportDialog';
+import { ExportDialog, type ExportFormat } from '../shared/ExportDialog';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { toStatBlockData } from './StatBlockAdapter';
+
+const FORMATS: ExportFormat[] = [
+  { key: 'md', label: 'Text (Markdown)', ext: 'md' },
+  { key: 'png', label: 'Image (PNG)', ext: 'png' },
+];
+const OPTIONS = [
+  { key: 'skills', label: 'Skills' },
+  { key: 'talents', label: 'Talents' },
+];
 
 /** Reuses the story-11 `StatBlock` renderer unchanged (AD-12) via a pure adapter — no second renderer. */
 export function BestiaryDetail() {
@@ -28,7 +37,7 @@ export function BestiaryDetail() {
             Bestiary
           </h1>
           <h2>{data.name}</h2>
-          <StatBlock data={toStatBlockData(data)} showName={false} actions={<ExportDialog slug={data.slug} name={data.name} />} />
+          <StatBlock data={toStatBlockData(data)} showName={false} actions={<ExportDialog name={data.name} formats={FORMATS} urlFor={(ext, o) => `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?skills=${o.skills}&talents=${o.talents}`} options={OPTIONS} />} />
         </section>
       )}
     </RulesQueryBoundary>

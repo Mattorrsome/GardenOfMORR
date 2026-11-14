@@ -2,7 +2,16 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { ExportDialog } from './ExportDialog';
+import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog, type ExportFormat } from './ExportDialog';
+
+const BESTIARY_FORMATS: ExportFormat[] = [
+  { key: 'md', label: 'Text (Markdown)', ext: 'md' },
+  { key: 'png', label: 'Image (PNG)', ext: 'png' },
+];
+const BESTIARY_OPTIONS = [
+  { key: 'skills', label: 'Skills' },
+  { key: 'talents', label: 'Talents' },
+];
 
 beforeAll(() => {
   // jsdom may lack the modal API.
@@ -42,7 +51,7 @@ function clipboardItemStub(reject?: unknown) {
 
 async function open() {
   const user = userEvent.setup();
-  render(<ExportDialog slug="goblin" name="Goblin" />);
+  render(<ExportDialog name="Goblin" formats={BESTIARY_FORMATS} urlFor={(ext, o) => `/api/statblocks/goblin/export.${ext}?skills=${o.skills}&talents=${o.talents}`} options={BESTIARY_OPTIONS} />);
   await user.click(screen.getByRole('button', { name: 'Export' }));
   return user;
 }
@@ -257,5 +266,49 @@ describe('ExportDialog', () => {
     await open();
     const dialog = screen.getByRole('dialog');
     expect((await axe(dialog.parentElement!)).violations).toEqual([]);
+  });
+
+  describe('character formats', () => {
+    async function openCharacter() {
+      const user = userEvent.setup();
+      render(<ExportDialog name="Hans" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} />);
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+      return user;
+    }
+
+    it('lists four choices, no description options, and PDF offers Download only', async () => {
+      const user = await openCharacter();
+      expect(screen.getAllByRole('radio').map((r) => r.parentElement!.textContent!.trim())).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: 'PDF' }));
+      expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument();
+    });
+
+    it('Plain text copies via writeText from the .txt URL', async () => {
+      const user = await openCharacter();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { clipboard: { writeText } });
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => 'Hans' });
+      vi.stubGlobal('fetch', fetchMock);
+      await user.click(screen.getByRole('radio', { name: 'Plain text' }));
+      await user.click(screen.getByRole('button', { name: 'Copy' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith('Hans'));
+      expect(fetchMock.mock.calls[0][0]).toBe('/api/characters/c1/export.txt');
+    });
+
+    it('a 503 shows the server message', async () => {
+      const user = await openCharacter();
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'pdf_unavailable', message: 'PDF export is unavailable right now.', field: null }, { status: 503 })));
+      await user.click(screen.getByRole('radio', { name: 'PDF' }));
+      await user.click(screen.getByRole('button', { name: 'Download' }));
+      expect(await screen.findByText('PDF export is unavailable right now.')).toBeInTheDocument();
+    });
+
+    it('is axe clean with the dialog open', async () => {
+      await openCharacter();
+      expect((await axe(screen.getByRole('dialog').parentElement!)).violations).toEqual([]);
+    });
   });
 });
