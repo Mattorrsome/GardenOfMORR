@@ -577,4 +577,48 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Buy' })).toBeEnabled());
   });
+
+  it('Save stays disabled until the reopen has re-applied the saved career picks', async () => {
+    const group = {
+      kind: 'skill', groupIndex: 0, chosenEffectiveValue: null,
+      options: [{ slug: 'animal-care', label: 'Animal Care', characteristic: 'Int', specialisation: null }, { slug: 'gossip', label: 'Gossip', characteristic: 'Fel', specialisation: null }],
+    };
+    let releasePicks!: () => void;
+    const picksApplied = new Promise<void>((resolve) => { releasePicks = resolve; });
+    stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: [], races: [], startingCareers: [] },
+      '/api/characters/generate': async ({ body }: { body: { careerChoiceSelections?: Record<string, string> } }) => {
+        if (!body.careerChoiceSelections) return { ...generated(12), careerChoiceGroups: [{ ...group, chosenSlug: null }], unresolvedGroupCount: 1 };
+        await picksApplied;
+        return { ...generated(12), careerChoiceGroups: [{ ...group, chosenSlug: 'animal-care' }] };
+      },
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}`]: row(freshDocument({ skills: [{ skillSlug: 'animal-care', spec: null, mastery: 0, source: 'career:outlaw' }] })),
+    });
+    render();
+
+    await screen.findByText('1 Unresolved');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    releasePicks();
+    await screen.findByText('Resolved');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
+
+  it('Save stays disabled when the reopen fails', async () => {
+    const document = freshDocument();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+      if (url.includes('/generate')) return { ok: false, status: 500, statusText: 'x', json: async () => ({ code: 'boom', message: 'nope' }) };
+      if (url.endsWith('/statblock')) return ok(casterStatBlock());
+      if (url.endsWith(`/api/characters/${id}`)) return ok(row(document));
+      if (url.includes('/options')) return ok({ sexes: [], races: [], startingCareers: [] });
+      return ok([]);
+    }));
+    render();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
 });

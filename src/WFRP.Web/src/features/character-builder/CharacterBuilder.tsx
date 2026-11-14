@@ -230,6 +230,9 @@ export function CharacterBuilder({
   // Rebuild the steps from the document on first load, a conflict's Reload and after a purchase --
   // never after our own Save, which would drop what the user was looking at.
   const rehydrateNext = useRef(true);
+  // The draft holds the whole saved document again (groups rebuilt, picks re-applied). Until then a
+  // Save would PUT a document missing its career picks, so it stays blocked -- also if the reopen failed.
+  const [reopened, setReopened] = useState(!isExistingId);
   // The post-save preview is the server's projection (`/statblock`), the same one print and export read.
   const previewQuery = useCharacterStatBlock(isExistingId ? id : undefined);
 
@@ -251,22 +254,26 @@ export function CharacterBuilder({
   useEffect(() => {
     if (!loadQuery.data || wrongKind || !rehydrateNext.current) return;
     rehydrateNext.current = false;
-    const reopened = fromCharacterDocument(loadQuery.data.document);
+    const fromDoc = fromCharacterDocument(loadQuery.data.document);
     const picks = careerPicksFromDocument(loadQuery.data.document);
-    setDraft(reopened);
+    setDraft(fromDoc);
+    setReopened(false);
     setName(loadQuery.data.name);
     setDirty(false);
     // The server re-totals racial skills and rebuilds the career's choice groups; the saved picks
     // are then matched back onto those groups (as `NpcMakerBuilder` does).
-    if (reopened.race || reopened.careerSlug) {
+    if (fromDoc.race || fromDoc.careerSlug) {
       generate
-        .mutateAsync({ draft: reopened })
+        .mutateAsync({ draft: fromDoc })
         .then((d) => {
           const careerChoiceSelections = selectionsForPicks(d.careerChoiceGroups, picks);
-          if (Object.keys(careerChoiceSelections).length) generate.mutate({ draft: d, careerChoiceSelections });
+          return Object.keys(careerChoiceSelections).length ? generate.mutateAsync({ draft: d, careerChoiceSelections }) : d;
         })
+        .then(() => setReopened(true))
         // Shown by the roll alert (`generate.error`).
         .catch(() => {});
+    } else {
+      setReopened(true);
     }
   }, [loadQuery.data]);
 
@@ -360,7 +367,7 @@ export function CharacterBuilder({
                   <button
                     type="button"
                     onClick={() => save.mutate()}
-                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                    disabled={save.isPending || generate.isPending || !reopened || draftIsEmpty || booksQuery.isPending}
                     className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
                   >
                     Save

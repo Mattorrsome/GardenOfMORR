@@ -216,9 +216,19 @@ export function isCreationLocked(doc: Record<string, unknown>): boolean {
   return spent > 0 || history.length > 1 || taken.some((key) => key !== doc.freeAdvance);
 }
 
-/** The PUT body for re-saved creation steps: the rebuilt document (name, books, `state` from the
- * new rolls), keeping the saved `xp.total` and `notes`, which no step sets. */
+type State = { wounds: number; insanity: number; fate: number; fortune: number };
+type Base = Record<string, number | null>;
+
+/** The PUT body for re-saved creation steps: the rebuilt document (name, books, rolls), keeping the
+ * saved `xp.total`, `notes` and play `state` (the encounter runner writes wounds/insanity/fortune).
+ * Only a new base Wounds resets current wounds, and a new base Fate resets fate and fortune. */
 export function mergeForSave(loaded: Record<string, unknown>, built: Record<string, unknown>): Record<string, unknown> {
   const total = (loaded.xp as { total?: number } | undefined)?.total ?? 0;
-  return { ...built, xp: { ...(built.xp as object), total }, notes: loaded.notes ?? built.notes };
+  const builtState = built.state as State;
+  const loadedBase = (loaded.baseCharacteristics ?? {}) as Base;
+  const builtBase = built.baseCharacteristics as Base;
+  const state = { ...builtState, ...(loaded.state as State | undefined) };
+  if (builtBase.W !== loadedBase.W) state.wounds = builtState.wounds;
+  if (builtBase.FP !== loadedBase.FP) Object.assign(state, { fate: builtState.fate, fortune: builtState.fortune });
+  return { ...built, xp: { ...(built.xp as object), total }, notes: loaded.notes ?? built.notes, state };
 }

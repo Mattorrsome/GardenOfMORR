@@ -239,4 +239,22 @@ describe('mergeForSave', () => {
     expect(merged.state).toEqual({ wounds: 11, insanity: 0, fate: 3, fortune: 3 });
     expect(merged.books).toEqual(['WFRPCore']);
   });
+
+  // The encounter runner PUTs current wounds/insanity/fortune onto a PC that may still be unlocked.
+  const played = { ...toCharacterDocument(buildDraft(), 'G', []), state: { wounds: 5, insanity: 2, fate: 1, fortune: 0 } };
+
+  it('keeps the played state when neither base Wounds nor Fate changed', () => {
+    const merged = mergeForSave(played, toCharacterDocument(buildDraft({ sex: 'male' }), 'G', []));
+    expect(merged.state).toEqual({ wounds: 5, insanity: 2, fate: 1, fortune: 0 });
+  });
+
+  it('a new base Wounds resets current wounds only', () => {
+    const rerolled = buildDraft({ characteristics: { ...buildDraft().characteristics, w: 11 } });
+    expect(mergeForSave(played, toCharacterDocument(rerolled, 'G', [])).state).toEqual({ wounds: 11, insanity: 2, fate: 1, fortune: 0 });
+  });
+
+  it('a new base Fate resets current fate and fortune only', () => {
+    const rerolled = buildDraft({ characteristics: { ...buildDraft().characteristics, fp: 3 } });
+    expect(mergeForSave(played, toCharacterDocument(rerolled, 'G', [])).state).toEqual({ wounds: 5, insanity: 2, fate: 3, fortune: 3 });
+  });
 });
