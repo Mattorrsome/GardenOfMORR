@@ -1,6 +1,6 @@
 import type { CharacterDraft } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
-import { chosenOption } from '../npc-maker/npcDraftAdapter';
+import { chosenOption, fromCharacterDocument as npcFromCharacterDocument } from '../npc-maker/npcDraftAdapter';
 import { entryId } from '../stat-block/StatBlock';
 
 /** The empty draft `/characters/new`'s "from scratch" entry path starts from -- mirrors the API's
@@ -185,3 +185,40 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
   };
 }
 
+
+/** A saved PC document -> its step draft, for `/characters/:id` reopening the nine steps. The NPC
+ * reader already covers every creation field a PC shares; this drops its NPC-only fields and takes
+ * the starting career (step 7) from the first career entry, not the current one. Career-choice
+ * picks come back through `careerPicksFromDocument` + `selectionsForPicks`, like the NPC page. */
+export function fromCharacterDocument(doc: Record<string, unknown>): CharacterDraft {
+  const { vampire: _v, advanceCount: _a, careerKind: _k, statBlockSlug: _s, entry: _e, current: _c, ...draft } = npcFromCharacterDocument(doc);
+  const starting = (doc.careerHistory as { careerSlug: string }[] | undefined)?.[0]?.careerSlug ?? null;
+  return { ...draft, careerSlug: starting, careerName: starting ? titleCase(starting) : null };
+}
+
+/**
+ * True once the saved PC has anything bought through `POST /api/characters/{id}/advance` -- what
+ * `CharacterEndpoints.ApplyOutcome` writes that `toCharacterDocument` never does:
+ * - `xp.spent > 0`: every paid purchase (characteristic, skill, mastery, talent, special training,
+ *   career entry) adds its cost here.
+ * - a second `careerHistory` entry: `CareerEntry` appends one.
+ * - `careerHistory[0].advancesTaken` naming any characteristic but the Free Advance: creation writes
+ *   only that one there; a characteristic purchase adds to it. Redundant with xp today, kept so an
+ *   advance survives a hand-edited/refunded xp total.
+ * Deliberately not a signal: a Free Advance bought after save costs 0 xp and writes `freeAdvance`
+ * plus the same one `advancesTaken` entry step 9 writes at creation -- byte-identical to a creation
+ * pick, and it is step 9, so the steps stay open.
+ */
+export function isCreationLocked(doc: Record<string, unknown>): boolean {
+  const spent = (doc.xp as { spent?: number } | undefined)?.spent ?? 0;
+  const history = (doc.careerHistory as { advancesTaken?: Record<string, number> }[] | undefined) ?? [];
+  const taken = Object.keys(history[0]?.advancesTaken ?? {});
+  return spent > 0 || history.length > 1 || taken.some((key) => key !== doc.freeAdvance);
+}
+
+/** The PUT body for re-saved creation steps: the rebuilt document (name, books, `state` from the
+ * new rolls), keeping the saved `xp.total` and `notes`, which no step sets. */
+export function mergeForSave(loaded: Record<string, unknown>, built: Record<string, unknown>): Record<string, unknown> {
+  const total = (loaded.xp as { total?: number } | undefined)?.total ?? 0;
+  return { ...built, xp: { ...(built.xp as object), total }, notes: loaded.notes ?? built.notes };
+}

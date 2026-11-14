@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type FetchCall = { method: string; url: string; body?: unknown };
+type FetchCall = { method: string; url: string; body?: unknown; headers?: Record<string, string> };
 
 function stubFetch(handlers: Record<string, unknown>, calls: FetchCall[] = []): FetchCall[] {
   vi.stubGlobal(
@@ -20,7 +20,7 @@ function stubFetch(handlers: Record<string, unknown>, calls: FetchCall[] = []): 
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
       const body = init?.body ? JSON.parse(init.body as string) : undefined;
-      calls.push({ method, url, body });
+      calls.push({ method, url, body, headers: init?.headers as Record<string, string> | undefined });
       const match = Object.entries(handlers).find(([pattern]) => url.includes(pattern));
       if (!match) throw new Error(`Unhandled fetch in test: ${method} ${url}`);
       const [, response] = match;
@@ -211,6 +211,9 @@ describe('CharacterBuilder -- advancement panel', () => {
             ok: false, status: 400,
             json: async () => ({ code: 'advance-exceeds-scheme', message: "Outlaw's advance scheme allows WS +10%, and you have already taken +10%.", field: 'advances.WS' }),
           };
+        }
+        if (url.includes('/generate')) {
+          return { ok: true, status: 200, json: async () => EMPTY_CHARACTER_DRAFT };
         }
         if (url.includes('/antiforgery-token')) {
           return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
@@ -463,5 +466,115 @@ describe('CharacterBuilder -- a saved NPC opened on the PC page', () => {
     expect(await screen.findByText('NPC page')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Advancement' })).not.toBeInTheDocument();
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+});
+
+describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
+  const id = 'saved-pc-id';
+  const LOCK_NOTE = 'Creation steps are locked once advancement has started.';
+  // Exactly what creation writes: no xp spent, one career entry, only the Free Advance taken.
+  const freshDocument = (overrides: Record<string, unknown> = {}) => validCharacterDocument({
+    advances: { WS: 5 }, freeAdvance: 'WS',
+    careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 } }],
+    xp: { total: 0, spent: 0 }, notes: 'Owes Hans 3 gc.',
+    ...overrides,
+  });
+  const row = (document: Record<string, unknown>, version = 1) => ({
+    id, schemaVersion: 3, name: 'Grethe Vogel', document,
+    createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
+  });
+  const generated = (w: number) => ({
+    ...EMPTY_CHARACTER_DRAFT, sex: 'female', race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw', freeAdvanceKey: 'WS', advances: { WS: 5 },
+    characteristics: { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 31, bs: 28, s: 30, t: 34, ag: 33, int: 29, wp: 31, fel: 27, a: 1, w, m: 4, mag: 0, ip: 0, fp: 2 },
+  });
+  const stubSaved = (document: Record<string, unknown>, put: unknown = row(document, 2)) =>
+    stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      '/api/characters/generate': ({ body }: { body: { steps?: string[] } }) => generated(body.steps?.includes('woundsFate') ? 9 : 12),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}`]: ({ method }: { method: string }) => (method === 'PUT' ? put : row(document)),
+    });
+  const render = () => renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+  it('an unlocked PC shows the step controls; Save PUTs the rebuilt document with If-Match, then refetches', async () => {
+    const calls = stubSaved(freshDocument());
+    const user = userEvent.setup();
+    const { container } = render();
+
+    expect(await screen.findByRole('button', { name: 'Pick Sex' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+    expect(screen.queryByText(LOCK_NOTE)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Advancement' })).toBeInTheDocument();
+    expectEveryButtonHasTooltip(document.body);
+    expect((await axe(container)).violations).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await screen.findByText('9 · 2');
+    const getsBefore = calls.filter((c) => c.method === 'GET' && c.url.endsWith(`/api/characters/${id}`)).length;
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const put = calls.find((c) => c.method === 'PUT')!;
+    expect(put.url).toBe(`/api/characters/${id}`);
+    expect(put.headers?.['If-Match']).toBe('"1"');
+    expect(put.body).toMatchObject({
+      kind: 'pc', name: 'Grethe Vogel', notes: 'Owes Hans 3 gc.', books: ['WFRPCore'],
+      xp: { total: 0, spent: 0 }, state: { wounds: 9, fate: 2 },
+    });
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === 'GET' && c.url.endsWith(`/api/characters/${id}`)).length).toBeGreaterThan(getsBefore));
+  });
+
+  it('a PC with xp spent shows its steps read-only with the lock note; axe clean', async () => {
+    stubSaved(freshDocument({ xp: { total: 400, spent: 100 } }));
+    const { container } = render();
+
+    expect(await screen.findByText(LOCK_NOTE)).toBeInTheDocument();
+    expect(screen.getByText('Female')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise Sex' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pick Sex' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buy' })).toBeEnabled();
+    expectEveryButtonHasTooltip(document.body);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('a 409 on Save shows the conflict banner', async () => {
+    stubFetch({});
+    const document = freshDocument();
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+      if (url.endsWith(`/api/characters/${id}`) && init?.method === 'PUT') {
+        return { ok: false, status: 409, statusText: 'Conflict', json: async () => ({ code: 'edit_conflict', message: 'Changed elsewhere.', field: null }) };
+      }
+      if (url.includes('/generate')) return ok(generated(12));
+      if (url.includes('/antiforgery-token')) return ok({ token: 't' });
+      if (url.endsWith('/statblock')) return ok(casterStatBlock());
+      if (url.endsWith(`/api/characters/${id}`)) return ok(row(document));
+      if (url.includes('/options')) return ok({ sexes: [], races: [], startingCareers: [] });
+      return ok([]);
+    }));
+    const user = userEvent.setup();
+    render();
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed somewhere else/);
+  });
+
+  it('advancement is disabled after a step change until it is saved', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    render();
+
+    const buy = await screen.findByRole('button', { name: 'Buy' });
+    await waitFor(() => expect(buy).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Randomise Sex' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy' })).toBeDisabled());
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy' })).toBeEnabled());
   });
 });

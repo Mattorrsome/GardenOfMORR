@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterDraft } from '../../src/lib/schemas';
 import {
   EMPTY_CHARACTER_DRAFT,
+  fromCharacterDocument,
+  isCreationLocked,
+  mergeForSave,
   toCharacterDocument,
   toStatBlockData,
 } from '../../src/features/character-builder/characterDraftAdapter';
+import { careerPicksFromDocument, selectionsForPicks } from '../../src/features/npc-maker/npcDraftAdapter';
 
 function buildDraft(overrides: Partial<CharacterDraft> = {}): CharacterDraft {
   return {
@@ -163,5 +167,76 @@ describe('a career pick of a skill the race already grants', () => {
       }],
     });
     expect(toStatBlockData(draft, 'Hans').skills.filter((s) => s.slug === 'gossip')).toHaveLength(1);
+  });
+});
+
+describe('fromCharacterDocument (reopening a saved PC in its step builder)', () => {
+  const draft = buildDraft();
+  const doc = toCharacterDocument(draft, 'Grethe Vogel', ['WFRPCore']);
+  const reopened = fromCharacterDocument(doc);
+
+  it('round-trips every creation step the document holds', () => {
+    expect(reopened.sex).toBe('female');
+    expect(reopened.race).toBe('human');
+    expect(reopened.characteristics).toMatchObject({ ws: 43, bs: 33, s: 31, t: 32, ag: 38, int: 30, wp: 29, fel: 28, a: 1, m: 4, mag: 0, ip: 0 });
+    expect(reopened.characteristics.w).toBe(14);
+    expect(reopened.characteristics.fp).toBe(2);
+    expect(reopened.randomTalents).toEqual(['savvy']);
+    expect(reopened.careerSlug).toBe('outlaw');
+    expect(reopened.freeAdvanceKey).toBe('WS');
+    expect(reopened.advances).toEqual({ WS: 5 });
+    expect(reopened.racialSkills.map((s) => s.skillSlug)).toEqual(['common-knowledge']);
+  });
+
+  it('the saved career-choice picks select the same options again on the rebuilt groups', () => {
+    expect(selectionsForPicks(draft.careerChoiceGroups, careerPicksFromDocument(doc))).toEqual({ 'skill:0': 'animal-care' });
+  });
+
+  it('draft-only fields start empty, and NPC-only fields are not on the draft', () => {
+    expect(reopened.characteristicRolls).toEqual({});
+    expect(reopened.rolledCareerSlug).toBeNull();
+    expect(reopened.pendingShallyaMercyOffer).toBeNull();
+    expect(reopened).not.toHaveProperty('vampire');
+    expect(reopened).not.toHaveProperty('statBlockSlug');
+  });
+
+  it('the starting career is the first career entry, not the current one', () => {
+    const moved = { ...doc, careerHistory: [...doc.careerHistory, { careerSlug: 'bounty-hunter', completed: false, advancesTaken: {} }] };
+    expect(fromCharacterDocument(moved).careerSlug).toBe('outlaw');
+  });
+});
+
+describe('isCreationLocked', () => {
+  const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
+
+  it('is false for a document exactly as creation wrote it (Free Advance included)', () => {
+    expect(isCreationLocked(doc)).toBe(false);
+    expect(isCreationLocked(toCharacterDocument(buildDraft({ freeAdvanceKey: null, advances: {} }), 'G', []))).toBe(false);
+  });
+
+  it('is true once any xp is spent', () => {
+    expect(isCreationLocked({ ...doc, xp: { total: 400, spent: 100 } })).toBe(true);
+  });
+
+  it('is true with a second career entry', () => {
+    expect(isCreationLocked({ ...doc, careerHistory: [...doc.careerHistory, { careerSlug: 'bounty-hunter', completed: false, advancesTaken: {} }] })).toBe(true);
+  });
+
+  it('is true when the career entry holds an advance creation never writes', () => {
+    expect(isCreationLocked({ ...doc, careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5, BS: 5 } }] })).toBe(true);
+  });
+});
+
+describe('mergeForSave', () => {
+  it('keeps xp.total and notes from the saved copy; name, state and the rest come from the rebuilt document', () => {
+    const loaded = { ...toCharacterDocument(buildDraft(), 'Old name', []), xp: { total: 400, spent: 0 }, notes: 'Owes Hans 3 gc.' };
+    const rerolled = buildDraft({ characteristics: { ...buildDraft().characteristics, w: 11, fp: 3 } });
+    const merged = mergeForSave(loaded, toCharacterDocument(rerolled, 'New name', ['WFRPCore']));
+
+    expect(merged.name).toBe('New name');
+    expect(merged.xp).toEqual({ total: 400, spent: 0 });
+    expect(merged.notes).toBe('Owes Hans 3 gc.');
+    expect(merged.state).toEqual({ wounds: 11, insanity: 0, fate: 3, fortune: 3 });
+    expect(merged.books).toEqual(['WFRPCore']);
   });
 });
