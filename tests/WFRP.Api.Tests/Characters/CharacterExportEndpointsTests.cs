@@ -500,6 +500,26 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task ExportTxt_ReturnsPlainTextWithoutMarkup()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-txt");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character("Grethe Vogel"));
+
+        var response = await client.GetAsync($"/api/characters/{id}/export.txt");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/plain; charset=utf-8", response.Content.Headers.ContentType!.ToString());
+        Assert.Equal("grethe-vogel.txt", response.Content.Headers.ContentDisposition!.FileName);
+        var txt = await response.Content.ReadAsStringAsync();
+        Assert.Contains("GRETHE VOGEL", txt);
+        Assert.Contains("WS", txt);
+        Assert.DoesNotContain("**", txt);
+        Assert.DoesNotContain("#", txt);
+        Assert.DoesNotContain("|", txt);
+    }
+
+    [Fact]
     public async Task ExportMd_NeverCallsThePdfRenderer()
     {
         var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
@@ -581,6 +601,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [Theory]
     [InlineData("statblock")]
     [InlineData("export.md")]
+    [InlineData("export.txt")]
     [InlineData("export.pdf")]
     public async Task AnotherUsersCharacter_Is404_OnEveryExportRoute(string route)
     {
@@ -598,6 +619,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [Theory]
     [InlineData("statblock")]
     [InlineData("export.md")]
+    [InlineData("export.txt")]
     [InlineData("export.pdf")]
     public async Task Unauthenticated_Is401_OnEveryExportRoute(string route)
     {
@@ -610,6 +632,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [Theory]
     [InlineData("statblock")]
     [InlineData("export.md")]
+    [InlineData("export.txt")]
     [InlineData("export.pdf")]
     public async Task UnknownAndMalformedIds_Are404(string route)
     {
