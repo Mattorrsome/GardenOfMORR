@@ -17,6 +17,7 @@ import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, 
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
 import { PickPills, PickSelect } from '../shared/pickers';
+import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
 
 /** Eight number inputs (WS … Fel) bounded by the options' ranges; Apply posts only the filled keys
@@ -270,6 +271,7 @@ export function NpcMakerBuilder({
 
   if (holdLoader || wrongKind) return <PageLoader />;
 
+  const saved = isExistingId ? loadQuery.data : undefined;
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
@@ -565,7 +567,8 @@ export function NpcMakerBuilder({
                 }}
               />
               {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
-              <div className="flex justify-end">
+              <div className="flex items-center justify-end gap-2">
+                {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
                 <Tooltip text="Save this NPC to your account">
                   <button
                     type="button"

@@ -266,7 +266,9 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     expect(calls.some((c) => c.url === `/api/characters/${existingId}/statblock`)).toBe(true);
   });
 
-  it('offers Export Markdown, Export PDF and a print view for the saved character', async () => {
+  it('offers an Export dialog with four formats and a print view for the saved character', async () => {
+    // jsdom has no <dialog>.showModal.
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
     stubFetch({
       '/api/settings/books': [],
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
@@ -275,9 +277,20 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
 
     renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
 
-    expect(await screen.findByRole('link', { name: 'Export Markdown' })).toHaveAttribute('href', `/api/characters/${existingId}/export.md`);
-    expect(screen.getByRole('link', { name: 'Export PDF' })).toHaveAttribute('href', `/api/characters/${existingId}/export.pdf`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Export' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Export Grethe Vogel' });
+    expect(within(dialog).getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
+    expect(screen.queryByRole('link', { name: 'Export Markdown' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Export PDF' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+  });
+
+  it('offers no Export button on an unsaved draft', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    renderWithProviders(<CharacterBuilder />, { route: '/characters/new', path: '/characters/:id' });
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
   });
 
   it('refetches the projection after a purchase so the preview follows the document', async () => {

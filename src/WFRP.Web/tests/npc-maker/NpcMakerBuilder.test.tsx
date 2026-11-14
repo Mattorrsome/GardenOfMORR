@@ -144,6 +144,38 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/characters')).toBe(false);
   });
 
+  it('a saved NPC offers an Export dialog with four formats; an unsaved draft offers none', async () => {
+    // jsdom has no <dialog>.showModal.
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    const existingId = 'export-npc-id';
+    const document = {
+      schemaVersion: 2, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female',
+      books: ['WFRPCore'],
+      baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+      advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+      spells: [], vampire: null, insanities: [], injuries: [],
+      state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 },
+      notes: '', shallyaMercyUsed: false,
+    };
+    stubFetch({
+      '/api/settings/books': [],
+      [`/api/characters/${existingId}`]: {
+        id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+      },
+    });
+    const user = userEvent.setup();
+    const saved = renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+    await user.click(await screen.findByRole('button', { name: 'Export' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Export Grethe Vogel' });
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(4);
+    saved.unmount();
+
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, { route: '/npcs/new', path: '/npcs/new' });
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+  });
+
   it('reopening a bestiary NPC asks the server for its entry content, so the preview and the next save keep it', async () => {
     const existingId = 'gor-npc-id';
     const document = {

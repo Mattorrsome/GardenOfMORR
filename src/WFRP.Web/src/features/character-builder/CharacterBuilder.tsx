@@ -26,6 +26,7 @@ import { EMPTY_CHARACTER_DRAFT, fromCharacterDocument, isCreationLocked, mergeFo
 import { PcSteps } from './PcSteps';
 import { careerPicksFromDocument, characteristicLabel, selectionsForPicks } from '../npc-maker/npcDraftAdapter';
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
+import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
 
 
@@ -444,8 +445,7 @@ export function CharacterBuilder({
             <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
             {saved ? (
               <nav aria-label="Export" className="mb-2 flex flex-wrap gap-4 text-[length:var(--fs-small)]">
-                <a href={`/api/characters/${id}/export.md`} className="inline-flex min-h-11 items-center">Export Markdown</a>
-                <a href={`/api/characters/${id}/export.pdf`} className="inline-flex min-h-11 items-center">Export PDF</a>
+                <ExportDialog name={saved.name || 'Unnamed Character'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} />
                 <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">Print view</Link>
               </nav>
             ) : null}
