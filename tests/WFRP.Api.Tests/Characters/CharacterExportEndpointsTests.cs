@@ -533,6 +533,27 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task ExportTxt_CarriesEverySectionAndValueTheMarkdownDoes()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-txt-parity");
+        var doc = ExportFixtures.Caster();
+        doc["name"] = "Lahmian";
+        doc["kind"] = "npc";
+        doc["statBlockSlug"] = "lahmian";
+        var id = await InsertAsync(db, userId, doc);
+
+        var projection = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        var txt = await client.GetStringAsync($"/api/characters/{id}/export.txt");
+
+        ExportFixtures.AssertMarkdownCarriesProjection(projection, txt, plain: true);
+        var mdSections = md.Split('\n').Where(l => l.StartsWith("## ")).Select(l => l[3..]).ToList();
+        Assert.Contains("Lores", mdSections);
+        Assert.All(mdSections, s => Assert.Contains($"\n{s}\n\n", txt));
+    }
+
+    [Fact]
     public async Task ExportMd_NeverCallsThePdfRenderer()
     {
         var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
@@ -781,8 +802,9 @@ internal static class ExportFixtures
     ];
 
     /// <summary>The drift guard: every name, description and value in the projection shows up in the
-    /// Markdown. Numbers are checked in the form the writer prints them.</summary>
-    public static void AssertMarkdownCarriesProjection(JsonElement projection, string markdown)
+    /// Markdown (or, <paramref name="plain"/>, the text export: no bold, title uppercased). Numbers are
+    /// checked in the form the writer prints them.</summary>
+    public static void AssertMarkdownCarriesProjection(JsonElement projection, string markdown, bool plain = false)
     {
         void Walk(JsonElement e)
         {
@@ -793,7 +815,7 @@ internal static class ExportFixtures
                     {
                         if (p.Value.ValueKind == JsonValueKind.String && TextProperties.Contains(p.Name) && p.Value.GetString()!.Length > 0)
                         {
-                            Assert.True(markdown.Contains(p.Value.GetString()!), $"Markdown is missing {p.Name}='{p.Value.GetString()}'");
+                            Assert.True(markdown.Contains(p.Value.GetString()!, plain ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal), $"Markdown is missing {p.Name}='{p.Value.GetString()}'");
                         }
                         else if (p.Name == "effectiveValue" && p.Value.ValueKind == JsonValueKind.Number)
                         {
@@ -801,7 +823,7 @@ internal static class ExportFixtures
                         }
                         else if (p.Name == "total" && p.Value.ValueKind == JsonValueKind.Number)
                         {
-                            Assert.Contains($"**{p.Value.GetInt32()}%**", markdown);
+                            Assert.Contains(plain ? $"{p.Value.GetInt32()}%" : $"**{p.Value.GetInt32()}%**", markdown);
                         }
                         else if (p.Name == "castingNumber" && p.Value.ValueKind == JsonValueKind.Number)
                         {

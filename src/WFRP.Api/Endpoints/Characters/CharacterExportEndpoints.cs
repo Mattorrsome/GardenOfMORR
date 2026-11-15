@@ -39,47 +39,11 @@ public static partial class CharacterExportEndpoints
             };
         });
 
-        group.MapGet("/{id:guid}/export.md",
-            async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
-                ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
-        {
-            var load = await LoadAsync(id, ctx, appDb, rulesDb, books, log, ct);
-            if (load.Dto is not { } dto)
-            {
-                return load.Miss switch
-                {
-                    Miss.Unauthorized => TypedResults.Unauthorized(),
-                    Miss.NotFound => TypedResults.NotFound(),
-                    _ when load.Error!.Code == DocumentGuards.NewerVersionCode => TypedResults.Conflict(load.Error),
-                    _ => TypedResults.BadRequest(load.Error!),
-                };
-            }
+        group.MapGet("/{id:guid}/export.md", (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
+            ILogger<CharacterStatBlockDto> log, CancellationToken ct) => ExportTextAsync(id, ctx, appDb, rulesDb, books, log, plain: false, ct));
 
-            return TypedResults.File(Encoding.UTF8.GetBytes(CharacterMarkdownWriter.Write(dto)),
-                "text/markdown; charset=utf-8", FileName(dto.Name, "md"));
-        });
-
-        group.MapGet("/{id:guid}/export.txt",
-            async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
-                ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
-        {
-            var load = await LoadAsync(id, ctx, appDb, rulesDb, books, log, ct);
-            if (load.Dto is not { } dto)
-            {
-                return load.Miss switch
-                {
-                    Miss.Unauthorized => TypedResults.Unauthorized(),
-                    Miss.NotFound => TypedResults.NotFound(),
-                    _ when load.Error!.Code == DocumentGuards.NewerVersionCode => TypedResults.Conflict(load.Error),
-                    _ => TypedResults.BadRequest(load.Error!),
-                };
-            }
-
-            return TypedResults.File(Encoding.UTF8.GetBytes(CharacterTextWriter.Write(dto)),
-                "text/plain; charset=utf-8", FileName(dto.Name, "txt"));
-        });
+        group.MapGet("/{id:guid}/export.txt", (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
+            ILogger<CharacterStatBlockDto> log, CancellationToken ct) => ExportTextAsync(id, ctx, appDb, rulesDb, books, log, plain: true, ct));
 
         group.MapGet("/{id:guid}/export.pdf",
             async Task<Results<FileContentHttpResult, JsonHttpResult<ErrorEnvelope>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
@@ -149,6 +113,27 @@ public static partial class CharacterExportEndpoints
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonSlug();
+
+    /// <summary>`export.md` / `export.txt` (<paramref name="plain"/>): one load, one writer walk.</summary>
+    private static async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+        ExportTextAsync(Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
+            ILogger log, bool plain, CancellationToken ct)
+    {
+        var load = await LoadAsync(id, ctx, appDb, rulesDb, books, log, ct);
+        if (load.Dto is not { } dto)
+        {
+            return load.Miss switch
+            {
+                Miss.Unauthorized => TypedResults.Unauthorized(),
+                Miss.NotFound => TypedResults.NotFound(),
+                _ when load.Error!.Code == DocumentGuards.NewerVersionCode => TypedResults.Conflict(load.Error),
+                _ => TypedResults.BadRequest(load.Error!),
+            };
+        }
+
+        return TypedResults.File(Encoding.UTF8.GetBytes(CharacterMarkdownWriter.Write(dto, plain)),
+            plain ? "text/plain; charset=utf-8" : "text/markdown; charset=utf-8", FileName(dto.Name, plain ? "txt" : "md"));
+    }
 
     private enum Miss { None, Unauthorized, NotFound, Unreadable }
 

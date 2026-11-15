@@ -90,7 +90,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                   <li key={r.id} className="py-1">
                     {r.unreadable ? (
                       <>
-                        <span className="font-semibold">{r.name}</span> <span>Can't open — saved by a newer version</span>
+                        <span className="font-semibold">{r.name}</span> <span>{r.unreadable === 'newer_version' ? "Can't open — saved by a newer version" : "Can't open — this save couldn't be read"}</span>
                       </>
                     ) : (
                       <>

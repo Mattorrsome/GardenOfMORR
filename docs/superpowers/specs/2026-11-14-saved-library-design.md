@@ -97,7 +97,8 @@ export it in four formats — for a handful of characters per campaign.
   enabled set, exactly as at creation.
 - **Unreadable rows:** the `kind`-filtered list call skips a row that is from a newer schema version or
   fails migration and returns it flagged (id, name, a reason) so the list shows "Can't open — saved by a
-  newer version"; the unfiltered call (AddCombatantPanel) keeps today's behaviour.
+  newer version" (or "Can't open — this save couldn't be read" when migration failed); the unfiltered
+  call (AddCombatantPanel) keeps today's behaviour.
 - **Steps vs advancement panel on one page:** advancement controls are disabled while the steps have
   unsaved changes; after any purchase the page refetches so the step form's If-Match version is current.
 - **Draft-only fields** (`characteristicRolls`, `rolledCareerSlug` / "Restore roll", pending Shallya's

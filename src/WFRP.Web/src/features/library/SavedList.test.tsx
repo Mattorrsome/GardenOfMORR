@@ -121,11 +121,14 @@ describe('SavedList', () => {
     expect(screen.getByRole('link', { name: 'Hans' })).toBeInTheDocument();
   });
 
-  it.each(['newer_version', 'migration_failed'])('an unreadable (%s) row shows the copy, no link, no Export', async (unreadable) => {
+  it.each([
+    ['newer_version', "Can't open — saved by a newer version"],
+    ['migration_failed', "Can't open — this save couldn't be read"],
+  ])('an unreadable (%s) row shows its reason, no link, no Export', async (unreadable, copy) => {
     stub([row({ unreadable })]);
     renderWithProviders(<SavedList kind="npc" />);
     expect(await screen.findByText('Hans')).toBeInTheDocument();
-    expect(screen.getByText("Can't open — saved by a newer version")).toBeInTheDocument();
+    expect(screen.getByText(copy)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete Hans' })).toBeInTheDocument();

@@ -53,7 +53,7 @@ public static class StatBlockMarkdownWriter
         Section(sb, "Armour", d.Armour.Select(a => Entry(a.ArmourText,
             $"Head {a.APHead} · Arms {a.APArms} · Body {a.APBody} · Legs {a.APLegs}", "", null)));
 
-        Section(sb, "Spells", d.Spells.Select(Spell));
+        Section(sb, "Spells", d.Spells.Select(s => Spell(s)));
         Section(sb, "Lores", d.Lores.Select(l => Entry(l.Name, null, "", null)
             + string.Concat(l.Spells.Select(s => "\n  " + Spell(s)))));
 
@@ -63,10 +63,10 @@ public static class StatBlockMarkdownWriter
         return sb.ToString().ReplaceLineEndings("\n");
     }
 
-    internal static string Spell(StatBlockSpellDto s) => Entry(s.Name,
+    internal static string Spell(StatBlockSpellDto s, bool plain = false) => Entry(s.Name,
         Join(" · ", $"CN {s.CastingNumber}", $"Casting time {s.CastingTime}",
             s.Range is null ? null : $"Range {s.Range}", s.Target is null ? null : $"Target {s.Target}",
             s.Duration is null ? null : $"Duration {s.Duration}",
             s.Ingredient is null ? null : $"Ingredient {s.Ingredient}" + (s.IngredientBonus is int b ? $" (+{b})" : "")),
-        s.Description, null);
+        s.Description, null, plain);
 }

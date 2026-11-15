@@ -594,13 +594,13 @@ public static class CharacterEndpoints
     private static async Task<List<CharacterSummaryDto>> ListSummariesAsync(
         AppDbContext appDb, RulesDbContext rulesDb, Guid userId, string kind, CancellationToken ct)
     {
-        var rows = await appDb.Characters.AsNoTracking()
-            .Where(c => c.OwnerId == userId && (c.Kind == kind || c.Kind == null))
+        // A null Kind is a row the previous deploy wrote after the expand migration ran: matched in SQL
+        // by the document's own `kind` (jsonb @>), never by parsing every row here.
+        var kindJson = JsonSerializer.Serialize(new { kind });
+        var matching = await appDb.Characters.AsNoTracking()
+            .Where(c => c.OwnerId == userId && (c.Kind == kind || (c.Kind == null && EF.Functions.JsonContains(c.Document, kindJson))))
             .OrderBy(c => c.Name)
             .ToListAsync(ct);
-
-        // ponytail: null-Kind rows are checked in memory (a handful per owner, and only until each is next saved).
-        var matching = rows.Where(r => (r.Kind ?? DocumentKind(r.Document)) == kind).ToList();
 
         var readable = new Dictionary<Guid, JsonObject>();
         var unreadable = new Dictionary<Guid, string>();
@@ -629,18 +629,6 @@ public static class CharacterEndpoints
 
     private static string? LastCareerSlug(JsonObject document) =>
         document["careerHistory"] is JsonArray { Count: > 0 } history ? history[^1]?["careerSlug"]?.GetValue<string>() : null;
-
-    private static string? DocumentKind(string json)
-    {
-        try
-        {
-            return JsonNode.Parse(json)?["kind"]?.GetValue<string>();
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-        {
-            return null;
-        }
-    }
 
     private static string? KindOf(JsonElement body) =>
         body.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String ? kind.GetString() : null;
