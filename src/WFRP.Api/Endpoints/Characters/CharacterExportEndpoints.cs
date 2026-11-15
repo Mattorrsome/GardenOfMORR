@@ -130,7 +130,7 @@ public static partial class CharacterExportEndpoints
                 : TypedResults.Json(new ErrorEnvelope("image_unavailable",
                     "Image export is unavailable right now; the Markdown export still works.", null),
                     statusCode: StatusCodes.Status503ServiceUnavailable);
-        });
+        }).RequireRateLimiting("export-image");
     }
 
     /// <summary>The caller's session cookie, for a headless render to make its data calls as them.</summary>

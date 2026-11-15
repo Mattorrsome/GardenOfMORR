@@ -617,18 +617,7 @@ public static class CharacterEndpoints
         }
 
         var lastSlugs = readable.ToDictionary(r => r.Key, r => LastCareerSlug(r.Value));
-        var wanted = lastSlugs.Values.OfType<string>().Distinct().ToList();
-        var names = await rulesDb.Careers.IgnoreQueryFilters().Where(c => wanted.Contains(c.Slug))
-            .Select(c => new { c.Slug, c.Name }).ToDictionaryAsync(c => c.Slug, c => c.Name, ct);
-        var creatureSlugs = wanted.Where(s => !names.ContainsKey(s)).ToList();
-        if (creatureSlugs.Count > 0)
-        {
-            foreach (var c in await rulesDb.CreatureCareers.IgnoreQueryFilters().Where(c => creatureSlugs.Contains(c.Slug))
-                         .Select(c => new { c.Slug, c.Name }).ToListAsync(ct))
-            {
-                names[c.Slug] = c.Name;
-            }
-        }
+        var names = await SavedCharacterResolver.CareerNamesAsync(rulesDb, lastSlugs.Values.OfType<string>().Distinct().ToList(), ct);
 
         return matching.Select(row => readable.TryGetValue(row.Id, out var document)
             ? new CharacterSummaryDto(

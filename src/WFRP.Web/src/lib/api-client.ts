@@ -95,14 +95,23 @@ type WriteOptions = { ifMatch?: number };
 const writeHeaders = (token: string, options?: WriteOptions): Record<string, string> =>
   options?.ifMatch === undefined ? { 'X-XSRF-TOKEN': token } : { 'X-XSRF-TOKEN': token, 'If-Match': `"${options.ifMatch}"` };
 
-/** PUTs `body` to `path` with a freshly-fetched anti-forgery token attached. */
-export async function apiPut(path: string, body: unknown, options?: WriteOptions): Promise<void> {
+/** PUTs `body` to `path` with a freshly-fetched anti-forgery token attached; with `schema`, the
+ * response body is validated and returned (the saved row, carrying its new version). */
+export async function apiPut(path: string, body: unknown, options?: WriteOptions): Promise<void>;
+export async function apiPut<T>(path: string, body: unknown, options: WriteOptions | undefined, schema: z.ZodType<T>): Promise<T>;
+export async function apiPut<T>(path: string, body: unknown, options?: WriteOptions, schema?: z.ZodType<T>): Promise<T | void> {
   const token = await fetchAntiforgeryToken();
-  await request(path, {
+  const json = await request(path, {
     method: 'PUT',
     headers: writeHeaders(token, options),
     body: JSON.stringify(body),
   });
+  if (!schema) return;
+  const result = schema.safeParse(json);
+  if (!result.success) {
+    throw new ResponseShapeError(path, result.error.message);
+  }
+  return result.data;
 }
 
 /** DELETEs `path` with a freshly-fetched anti-forgery token attached (204, no body). */

@@ -2,12 +2,13 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { z } from 'zod';
-import { ApiError, apiDelete, apiGet } from '../../lib/api-client';
+import { ApiError, ConflictError, apiDelete, apiGet } from '../../lib/api-client';
 import { characterSummarySchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { raceLabel } from '../npc-maker/npcDraftAdapter';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
+import { InlineError } from '../shared/InlineError';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -64,6 +65,9 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
           void query.refetch();
         }}
       />
+      {remove.error instanceof ConflictError || (remove.error instanceof ApiError && remove.error.status === 404) ? null : (
+        <InlineError error={remove.error} action="delete" />
+      )}
       <RulesQueryBoundary query={query}>
         {(items) => {
           const shown = items.filter((r) => r.name.toLowerCase().includes(search.trim().toLowerCase()));

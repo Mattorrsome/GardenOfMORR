@@ -73,6 +73,25 @@ public static class SavedCharacterResolver
                 .Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values]);
     }
 
+    /// <summary>Display names for career slugs (careers, then creature careers), book filter ignored --
+    /// the saved-library list's career column. A slug that no longer resolves is absent.</summary>
+    public static async Task<Dictionary<string, string>> CareerNamesAsync(RulesDbContext db, List<string> slugs, CancellationToken ct = default)
+    {
+        var names = await db.Careers.IgnoreQueryFilters().Where(c => slugs.Contains(c.Slug))
+            .Select(c => new { c.Slug, c.Name }).ToDictionaryAsync(c => c.Slug, c => c.Name, ct);
+        var creatureSlugs = slugs.Where(s => !names.ContainsKey(s)).ToList();
+        if (creatureSlugs.Count > 0)
+        {
+            foreach (var c in await db.CreatureCareers.IgnoreQueryFilters().Where(c => creatureSlugs.Contains(c.Slug))
+                         .Select(c => new { c.Slug, c.Name }).ToListAsync(ct))
+            {
+                names[c.Slug] = c.Name;
+            }
+        }
+
+        return names;
+    }
+
     private static async Task<Dictionary<string, T>> Load<T>(
         List<string> slugs, Func<List<string>, IQueryable<T>> query, Func<T, string> slugOf, CancellationToken ct)
     {

@@ -91,6 +91,21 @@ public class RateLimitingTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CharacterExportImage_OverTheLimit_Is429()
+    {
+        var client = await SignInAsync("limit-char-png");
+        var url = $"/api/characters/{Guid.NewGuid()}/export.png";
+
+        // A missing character is 404 -- the point is the limiter runs before the render.
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);
+        }
+
+        await AssertRateLimited(await client.GetAsync(url));
+    }
+
+    [Fact]
     public async Task RollAndInsanityTests_AreNeverLimited()
     {
         var client = await SignInAsync("limit-roll");

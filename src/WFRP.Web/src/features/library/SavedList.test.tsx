@@ -35,7 +35,8 @@ function stub(rows: unknown[], deleteStatus = 204) {
           rows = [];
           return new Response(null, { status: 204 });
         }
-        const body = deleteStatus === 409 ? { code: 'edit_conflict', message: 'changed' } : { code: 'not_found', message: 'gone' };
+        const body =
+          deleteStatus === 409 ? { code: 'edit_conflict', message: 'changed' } : deleteStatus === 404 ? { code: 'not_found', message: 'gone' } : { code: 'boom', message: 'Server fell over' };
         return new Response(JSON.stringify(body), { status: deleteStatus });
       }
       return new Response(JSON.stringify(rows), { status: 200 });
@@ -112,6 +113,12 @@ describe('SavedList', () => {
   it('a 404 means it is already gone: the row is removed', async () => {
     await confirmDelete(404);
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument());
+  });
+
+  it('any other delete failure is shown, and the row is kept', async () => {
+    await confirmDelete(500);
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete");
+    expect(screen.getByRole('link', { name: 'Hans' })).toBeInTheDocument();
   });
 
   it.each(['newer_version', 'migration_failed'])('an unreadable (%s) row shows the copy, no link, no Export', async (unreadable) => {

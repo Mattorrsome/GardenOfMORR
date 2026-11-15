@@ -23,7 +23,7 @@ export function renderWithProviders(
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
 
-  return render(
+  const result = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>
         <Routes>
@@ -35,4 +35,5 @@ export function renderWithProviders(
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...result, queryClient };
 }

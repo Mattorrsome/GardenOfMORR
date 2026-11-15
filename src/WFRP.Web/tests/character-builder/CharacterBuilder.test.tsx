@@ -511,7 +511,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     });
   const render = () => renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
 
-  it('an unlocked PC shows the step controls; Save PUTs the rebuilt document with If-Match, then refetches', async () => {
+  it('an unlocked PC shows the step controls; Save PUTs the rebuilt document with If-Match', async () => {
     const calls = stubSaved(freshDocument());
     const user = userEvent.setup();
     const { container } = render();
@@ -525,7 +525,6 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
 
     await user.click(screen.getByRole('button', { name: 'Randomise Wounds & Fate' }));
     await screen.findByText('9 · 2');
-    const getsBefore = calls.filter((c) => c.method === 'GET' && c.url.endsWith(`/api/characters/${id}`)).length;
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
@@ -536,8 +535,65 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
       kind: 'pc', name: 'Grethe Vogel', notes: 'Owes Hans 3 gc.', books: ['WFRPCore'],
       xp: { total: 0, spent: 0 }, state: { wounds: 9, fate: 2 },
     });
-    await waitFor(() =>
-      expect(calls.filter((c) => c.method === 'GET' && c.url.endsWith(`/api/characters/${id}`)).length).toBeGreaterThan(getsBefore));
+  });
+
+  it('a second Save right after the first carries the version the PUT returned, without waiting on a refetch', async () => {
+    const calls = stubSaved(freshDocument());
+    const user = userEvent.setup();
+    render();
+
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(2));
+    expect(calls.filter((c) => c.method === 'PUT')[1].headers?.['If-Match']).toBe('"2"');
+  });
+
+  it('a background refetch never moves the If-Match past the version the steps were rebuilt from', async () => {
+    let version = 1;
+    const document = freshDocument();
+    const calls = stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      '/api/characters/generate': generated(12),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}`]: ({ method }: { method: string }) => (method === 'PUT' ? row(document, version + 1) : row(document, version)),
+    });
+    const user = userEvent.setup();
+    const { queryClient } = render();
+
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    version = 5; // another tab saved
+    await queryClient.refetchQueries({ queryKey: ['character', id] });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect(calls.find((c) => c.method === 'PUT')!.headers?.['If-Match']).toBe('"1"');
+  });
+
+  it('a locked PC reopens without asking the generator to rebuild its read-only steps', async () => {
+    const calls = stubSaved(freshDocument({ xp: { total: 400, spent: 100 } }));
+    render();
+
+    expect(await screen.findByText(LOCK_NOTE)).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Buy' });
+    expect(calls.some((c) => c.url.includes('/generate'))).toBe(false);
+  });
+
+  it('an unsaved rename disables advancement, so a purchase never drops it', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    render();
+
+    const buy = await screen.findByRole('button', { name: 'Buy' });
+    await waitFor(() => expect(buy).toBeEnabled());
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), ' the Bold');
+    expect(screen.getByRole('button', { name: 'Buy' })).toBeDisabled();
   });
 
   it('a PC with xp spent shows its steps read-only with the lock note; axe clean', async () => {

@@ -234,6 +234,9 @@ export function CharacterBuilder({
   // The draft holds the whole saved document again (groups rebuilt, picks re-applied). Until then a
   // Save would PUT a document missing its career picks, so it stays blocked -- also if the reopen failed.
   const [reopened, setReopened] = useState(!isExistingId);
+  // The saved row the steps were rebuilt from: Save merges onto it and sends its version, so a
+  // background refetch can never move the If-Match past what the user is actually editing.
+  const [base, setBase] = useState<typeof loadQuery.data>();
   // The post-save preview is the server's projection (`/statblock`), the same one print and export read.
   const previewQuery = useCharacterStatBlock(isExistingId ? id : undefined);
 
@@ -257,13 +260,15 @@ export function CharacterBuilder({
     rehydrateNext.current = false;
     const fromDoc = fromCharacterDocument(loadQuery.data.document);
     const picks = careerPicksFromDocument(loadQuery.data.document);
+    setBase(loadQuery.data);
     setDraft(fromDoc);
     setReopened(false);
     setName(loadQuery.data.name);
     setDirty(false);
     // The server re-totals racial skills and rebuilds the career's choice groups; the saved picks
     // are then matched back onto those groups (as `NpcMakerBuilder` does).
-    if (fromDoc.race || fromDoc.careerSlug) {
+    // Locked steps are read-only: no groups to rebuild, so no (rate-limited) generate calls either.
+    if (!isCreationLocked(loadQuery.data.document) && (fromDoc.race || fromDoc.careerSlug)) {
       generate
         .mutateAsync({ draft: fromDoc })
         .then((d) => {
@@ -301,17 +306,18 @@ export function CharacterBuilder({
     mutationFn: async () => {
       const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
       const built = toCharacterDocument(draft, name || 'Unnamed Character', books);
-      if (saved) {
-        await apiPut(`/api/characters/${id}`, mergeForSave(saved.document, built), { ifMatch: saved.version });
-        return null;
+      if (base) {
+        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, built), { ifMatch: base.version }, characterResponseSchema);
+        return { updated };
       }
-      return apiPost('/api/characters', built, characterResponseSchema);
+      return { created: await apiPost('/api/characters', built, characterResponseSchema) };
     },
-    onSuccess: (created) => {
+    onSuccess: ({ created, updated }) => {
       if (created) return navigate(`/characters/${created.id}`);
-      // The row's version moved: refetch so the next save's If-Match is current.
+      // The PUT returns the row at its new version: the next save's base, no refetch to wait on.
+      setBase(updated);
+      queryClient.setQueryData(['character', id], updated);
       setDirty(false);
-      void loadQuery.refetch();
       refreshPreview();
     },
   });
@@ -350,7 +356,10 @@ export function CharacterBuilder({
                   <span className="[font-variant-caps:all-small-caps]">Name</span>
                   <input
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      setDirty(true);
+                    }}
                   />
                 </label>
                 <Tooltip text="Randomise all" announce={false}>
