@@ -80,6 +80,7 @@ $env:ASPNETCORE_ENVIRONMENT="Testing"
 $env:ConnectionStrings__AppDb="Host=localhost;Database=wfrp;Username=postgres;Password=dev"
 $env:Rules__DatabasePath="$PWD\rules.sqlite"
 $env:Spa__Directory="$PWD\src\WFRP.Web\dist"
+$env:Export__PrintBaseUrl="http://localhost:5109"   # PDF/PNG export renders from here; unset = 503
 dotnet run --project src/WFRP.Api --no-launch-profile --urls http://localhost:5109
 ```
 

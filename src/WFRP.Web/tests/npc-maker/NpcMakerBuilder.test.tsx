@@ -503,6 +503,48 @@ describe('NpcMakerBuilder -- 409 edit_conflict (story 29b)', () => {
     expect(screen.queryByDisplayValue('My local edit')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('a background refetch never moves the If-Match past the version the draft was loaded from', async () => {
+    const existingId = 'refetch-npc-id';
+    const row = (version: number) => ({
+      id: existingId, schemaVersion: 2, name: 'Grethe Vogel', version,
+      createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z',
+      document: {
+        schemaVersion: 2, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female', books: ['WFRPCore'],
+        baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+        advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+        equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+        spells: [], vampire: null, insanities: [], injuries: [],
+        state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 }, notes: '', shallyaMercyUsed: false,
+      },
+    });
+    let version = 3;
+    const puts: Record<string, string>[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+      if (url.includes('/api/settings/books')) return ok([]);
+      if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+      if (url.endsWith(`/api/characters/${existingId}`) && method === 'PUT') {
+        puts.push(init!.headers as Record<string, string>);
+        return ok(row(version + 1));
+      }
+      if (url.endsWith(`/api/characters/${existingId}`)) return ok(row(version));
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`);
+    }));
+    const user = userEvent.setup();
+    const { queryClient } = renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+
+    await screen.findByDisplayValue('Grethe Vogel');
+    const saveButton = screen.getByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    version = 7; // another tab saved
+    await queryClient.refetchQueries({ queryKey: ['character', existingId] });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]!['If-Match']).toBe('"3"');
+  });
 });
 
 describe('NpcMakerBuilder -- loading and load failures', () => {

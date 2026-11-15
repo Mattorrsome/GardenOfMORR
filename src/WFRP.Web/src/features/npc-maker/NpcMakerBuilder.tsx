@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { bookSettingSchema, characterResponseSchema, npcDraftSchema, npcStepOptionsSchema, type NpcDraft } from '../../lib/schemas';
@@ -173,6 +173,10 @@ export function NpcMakerBuilder({
   // Rebuild from the document on first load and on a conflict's Reload -- never after our own save.
   const rehydrateNext = useRef(!carried);
   const firstLoad = useRef(true);
+  // The row version the draft is based on: Save's If-Match. A background refetch never moves it, so
+  // a save made elsewhere since is a 409, not silently overwritten.
+  const [baseVersion, setBaseVersion] = useState(carried?.version);
+  const queryClient = useQueryClient();
 
   // A saved PC belongs on /characters/:id: redirect before any rehydrate/generate/save runs.
   const wrongKind = loadQuery.data !== undefined && loadQuery.data.document.kind === 'pc';
@@ -190,6 +194,7 @@ export function NpcMakerBuilder({
       rehydrateNext.current = false;
       const reopened = fromCharacterDocument(loadQuery.data.document);
       const picks = careerPicksFromDocument(loadQuery.data.document);
+      setBaseVersion(loadQuery.data.version);
       setDraft(reopened);
       setName(loadQuery.data.name);
       setAdvanceCountInput('0');
@@ -243,14 +248,15 @@ export function NpcMakerBuilder({
       // a second character -- the matrix's own "Old v1 document reopened ... rewritten as v2 on
       // next save" row only holds if the next save is a PUT to the row it was read from.
       if (isExistingId) {
-        await apiPut(`/api/characters/${id}`, document, { ifMatch: loadQuery.data?.version });
-        // The row's version moved: refetch so the next save's If-Match is current, not a 409 against itself.
-        const fresh = await loadQuery.refetch();
-        return { id: id!, version: fresh.data?.version };
+        // The PUT returns the row at its new version: the next save's If-Match, no refetch needed.
+        const updated = await apiPut(`/api/characters/${id}`, document, { ifMatch: baseVersion }, characterResponseSchema);
+        queryClient.setQueryData(['character', id], updated);
+        return updated;
       }
       return apiPost('/api/characters', document, characterResponseSchema);
     },
     onSuccess: (saved) => {
+      setBaseVersion(saved.version);
       navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
     },
   });
