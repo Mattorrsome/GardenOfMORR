@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
@@ -78,14 +78,14 @@ describe('NpcMakerBuilder -- a failed roll is never silent', () => {
 });
 
 describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
-  it('the preview pane holding Save keeps it clear of the pane scroll bar', async () => {
+  it('the preview pane keeps its content clear of the pane scroll bar', async () => {
     stubFetch({ '/api/settings/books': [] });
     renderWithProviders(
       <NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="Grethe" />,
       { route: '/npcs/new', path: '/npcs/new' },
     );
 
-    const pane = (await screen.findByRole('button', { name: 'Save' })).closest('section');
+    const pane = await screen.findByRole('region', { name: 'Live preview' });
     expect(pane).toHaveClass('lg:overflow-y-auto', 'lg:px-3');
   });
 
@@ -255,6 +255,157 @@ function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT, options: unkn
   );
   return bodies;
 }
+
+/** True when `a` comes before `b` in the document. */
+const precedes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
+  beforeAll(() => {
+    // jsdom may lack the modal API (the Export and Discard dialogs).
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
+  const existingId = 'bar-npc-id';
+  const document = {
+    schemaVersion: 2, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female', books: ['WFRPCore'],
+    baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+    advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+    equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+    spells: [], vampire: null, insanities: [], injuries: [],
+    state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 }, notes: '', shallyaMercyUsed: false,
+  };
+  const row = (version = 1, name = 'Grethe Vogel') => ({
+    id: existingId, schemaVersion: 2, name, document: { ...document, name }, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
+  });
+  /** A saved NPC: GET serves the row; PUT answers `putStatus` (200 = the row at version 2). A 409
+   * means someone else saved, so every GET after it serves their copy. */
+  const stubSaved = (putStatus = 200) => {
+    let conflicted = false;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+      if (url.includes('/api/settings/books')) return ok([]);
+      if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+      if (url.includes('/api/npcs/options')) return ok(OPTIONS);
+      if (url.includes('/api/npcs/generate')) return ok({ ...EMPTY_NPC_DRAFT, race: 'human', sex: 'male' });
+      if (url.endsWith(`/api/characters/${existingId}`) && method === 'PUT') {
+        if (putStatus === 200) return ok(row(2));
+        conflicted = true;
+        return { ok: false, status: 409, statusText: 'Conflict', json: async () => ({ code: 'edit_conflict', message: 'Changed elsewhere.', field: null }) };
+      }
+      if (url.endsWith(`/api/characters/${existingId}`)) return ok(conflicted ? row(2, 'Grethe Elsewhere') : row());
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`);
+    }));
+  };
+  const withList = { extraRoutes: [{ path: '/npcs', element: <p>The NPC list</p> }] };
+  const renderNew = () =>
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="" />, { route: '/npcs/new', path: '/npcs/new', ...withList });
+  const renderSaved = () => renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id', ...withList });
+
+  it('the top bar holds Back, Name, Randomise All and Save; Export joins once saved', async () => {
+    stubPickerFetch();
+    const fresh = renderNew();
+    let bar = await screen.findByRole('group', { name: 'Page actions' });
+    const back = within(bar).getByRole('button', { name: 'Back to NPCs' });
+    const nameBox = within(bar).getByRole('textbox', { name: 'Name' });
+    const save = within(bar).getByRole('button', { name: 'Save' });
+    expect(within(bar).getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+    expect(save).toHaveClass('btn', 'btn-primary');
+    expect(precedes(back, nameBox) && precedes(nameBox, save)).toBe(true);
+    expect(within(bar).queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+    // Above both panes; nothing left under the preview.
+    const preview = screen.getByRole('region', { name: 'Live preview' });
+    expect(precedes(bar, preview)).toBe(true);
+    expect(within(preview).queryByRole('button')).toBeNull();
+    fresh.unmount();
+
+    stubSaved();
+    renderSaved();
+    bar = await screen.findByRole('group', { name: 'Page actions' });
+    const exportButton = await within(bar).findByRole('button', { name: 'Export' });
+    expect(precedes(exportButton, within(bar).getByRole('button', { name: 'Save' }))).toBe(true);
+  });
+
+  it('the Advances box stays in the steps column, outside the bar', async () => {
+    stubPickerFetch();
+    renderNew();
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const advances = screen.getByRole('textbox', { name: 'Advances' });
+    expect(bar).not.toContainElement(advances);
+    expect(precedes(advances, screen.getByRole('button', { name: 'Randomise Sex' }))).toBe(true);
+  });
+
+  it('an untouched new NPC: Back goes to /npcs without asking', async () => {
+    stubPickerFetch();
+    const user = userEvent.setup();
+    renderNew();
+    await user.click(await screen.findByRole('button', { name: 'Back to NPCs' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a roll', async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole('button', { name: 'Randomise Sex' }))],
+    ['a name change', async (user: ReturnType<typeof userEvent.setup>) => user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Grethe')],
+    ['an Advances change', async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.type(await screen.findByRole('textbox', { name: 'Advances' }), '3');
+      await user.tab();
+    }],
+  ])('after %s, Back asks first; Discard goes to /npcs', async (_what, change) => {
+    stubPickerFetch({ ...EMPTY_NPC_DRAFT, race: 'human', sex: 'male' });
+    const user = userEvent.setup();
+    renderNew();
+    await change(user);
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved changes?' });
+    expect(screen.queryByText('The NPC list')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
+  });
+
+  it('after Save, Back leaves without asking', async () => {
+    stubSaved();
+    const user = userEvent.setup();
+    renderSaved();
+    const nameBox = await screen.findByDisplayValue('Grethe Vogel');
+    await user.type(nameBox, ' the Bold');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
+  });
+
+  it('a conflict Reload clears the unsaved mark; the error shows under the bar', async () => {
+    stubSaved(409);
+    const user = userEvent.setup();
+    renderSaved();
+    await user.type(await screen.findByDisplayValue('Grethe Vogel'), ' the Bold');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+
+    const alert = await screen.findByRole('alert');
+    const bar = screen.getByRole('group', { name: 'Page actions' });
+    expect(precedes(bar, alert) && precedes(alert, screen.getByRole('button', { name: 'Randomise Sex' }))).toBe(true);
+    expect(precedes(alert, screen.getByRole('region', { name: 'Live preview' }))).toBe(true);
+
+    await user.click(within(alert).getByRole('button', { name: 'Reload' }));
+    await screen.findByDisplayValue('Grethe Elsewhere');
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
+  });
+});
 
 describe('NpcMakerBuilder -- picking a step by hand', () => {
   it('Pick Race shows pill buttons, not a dropdown; Dwarf posts race: "dwarf"', async () => {
@@ -795,13 +946,6 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     expect(button.textContent).not.toMatch(/Randomise/);
   });
 
-  it('Save sits in the live preview panel', async () => {
-    stubPickerFetch();
-    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, route);
-
-    const preview = await screen.findByRole('region', { name: 'Live preview' });
-    expect(within(preview).getByRole('button', { name: 'Save' })).toBeInTheDocument();
-  });
 
   it('sex and race show capitalised, Male first', async () => {
     stubPickerFetch(EMPTY_NPC_DRAFT, { ...OPTIONS, sexes: ['male', 'female'] });

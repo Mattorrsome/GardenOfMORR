@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { bookSettingSchema, characterResponseSchema, npcDraftSchema, npcStepOptionsSchema, type NpcDraft } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { BackButton, BuilderBar } from '../shared/BuilderBar';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode, isNotFound } from '../shared/errorCopy';
@@ -170,6 +171,8 @@ export function NpcMakerBuilder({
   const [draft, setDraft] = useState<NpcDraft>(carried?.draft ?? initialDraft ?? EMPTY_NPC_DRAFT);
   const [name, setName] = useState(carried?.name ?? initialName ?? '');
   const [advanceCountInput, setAdvanceCountInput] = useState('0');
+  // Edited since the last load or save: Back asks before discarding it (2026-11-15 feedback).
+  const [dirty, setDirty] = useState(false);
   // Rebuild from the document on first load and on a conflict's Reload -- never after our own save.
   const rehydrateNext = useRef(!carried);
   const firstLoad = useRef(true);
@@ -198,6 +201,7 @@ export function NpcMakerBuilder({
       setDraft(reopened);
       setName(loadQuery.data.name);
       setAdvanceCountInput('0');
+      setDirty(false);
       // The server re-totals the racial skills, rebuilds the career's choice groups (and a bestiary
       // NPC's entry content from `statBlockSlug`); the saved picks are then matched back onto those groups.
       if (reopened.racialSkills.length || reopened.careerSlug || reopened.statBlockSlug) {
@@ -239,6 +243,11 @@ export function NpcMakerBuilder({
     mutationFn: (body: Record<string, unknown>) => apiPost('/api/npcs/generate', { draft, ...body }, npcDraftSchema),
     onSuccess: setDraft,
   });
+  /** A roll or pick the user made (the reopen's own rebuild calls `generate` directly). */
+  const edit = (body: Record<string, unknown>) => {
+    setDirty(true);
+    generate.mutate(body);
+  };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -257,6 +266,7 @@ export function NpcMakerBuilder({
     },
     onSuccess: (saved) => {
       setBaseVersion(saved.version);
+      setDirty(false);
       navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
     },
   });
@@ -296,40 +306,71 @@ export function NpcMakerBuilder({
         </h1>
         {entryLabel ? <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-            <div className="mb-3 flex flex-wrap items-center gap-3">
-              <label className="flex min-h-11 items-center gap-2">
-                <span className="[font-variant-caps:all-small-caps]">Name</span>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-              <Tooltip text="Randomise all" announce={false}>
+        {/* The one top bar, the same on the character page. */}
+        <BuilderBar
+          back={<BackButton label="Back to NPCs" dirty={dirty} onBack={() => navigate('/npcs')} />}
+          actions={
+            <>
+              {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
+              <Tooltip text="Save this NPC to your account">
                 <button
                   type="button"
-                  onClick={() => generate.mutate({ randomiseAll: true })}
-                  disabled={generate.isPending}
-                  aria-label="Randomise all"
-                  className="icon-button"
+                  onClick={() => save.mutate()}
+                  disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                  className="btn btn-primary"
                 >
-                  <DiceIcon />
+                  Save
                 </button>
               </Tooltip>
-              <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">
-                Advances
-                <input
-                  value={advanceCountInput}
-                  onChange={(e) => setAdvanceCountInput(e.target.value)}
-                  onBlur={() => generate.mutate({ advanceCount: Number(advanceCountInput) || 0 })}
-                  inputMode="numeric"
-                  className="w-12 text-center"
-                />
-              </label>
-            </div>
+            </>
+          }
+        >
+          <label className="flex min-h-11 items-center gap-2">
+            <span className="[font-variant-caps:all-small-caps]">Name</span>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setDirty(true);
+              }}
+            />
+          </label>
+          <Tooltip text="Randomise all" announce={false}>
+            <button
+              type="button"
+              onClick={() => edit({ randomiseAll: true })}
+              disabled={generate.isPending}
+              aria-label="Randomise all"
+              className="icon-button"
+            >
+              <DiceIcon />
+            </button>
+          </Tooltip>
+        </BuilderBar>
 
-            <InlineError error={generate.error} action="roll" />
+        <ConflictBanner
+          error={save.error}
+          onReload={() => {
+            save.reset();
+            rehydrateNext.current = true;
+            void loadQuery.refetch();
+          }}
+        />
+        {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
+        <InlineError error={generate.error} action="roll" />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            <label className="mb-3 flex min-h-11 items-center justify-end gap-2 text-[length:var(--fs-small)] text-ink-muted">
+              Advances
+              <input
+                value={advanceCountInput}
+                onChange={(e) => setAdvanceCountInput(e.target.value)}
+                onBlur={() => edit({ advanceCount: Number(advanceCountInput) || 0 })}
+                inputMode="numeric"
+                className="w-12 text-center"
+              />
+            </label>
 
             {draft.pendingShallyaMercyOffer ? (
               <InlineFrame title="Shallya's Mercy">
@@ -341,7 +382,7 @@ export function NpcMakerBuilder({
                 <Tooltip text="Replace the rolled value with the racial average" className="relative mt-2 inline-block">
                   <button
                     type="button"
-                    onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
+                    onClick={() => edit({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
                     className="btn btn-sm"
                   >
                     Accept
@@ -356,14 +397,14 @@ export function NpcMakerBuilder({
                 label="Sex"
                 value={draft.sex ? capitalise(draft.sex) : ''}
                 isResolved={draft.sex !== null}
-                onRoll={() => generate.mutate({ steps: ['sex'] })}
+                onRoll={() => edit({ steps: ['sex'] })}
                 picker={
                   options ? (
                     <PickPills
                       label="Sex"
                       value={draft.sex}
                       options={options.sexes.map((s) => ({ value: s, label: capitalise(s) }))}
-                      onPick={(sex) => generate.mutate({ sex })}
+                      onPick={(sex) => edit({ sex })}
                     />
                   ) : undefined
                 }
@@ -373,14 +414,14 @@ export function NpcMakerBuilder({
                 label="Race"
                 value={draft.race ? raceLabel(draft.race) : ''}
                 isResolved={draft.race !== null}
-                onRoll={() => generate.mutate({ steps: ['race'] })}
+                onRoll={() => edit({ steps: ['race'] })}
                 picker={
                   options ? (
                     <PickPills
                       label="Race"
                       value={draft.race}
                       options={options.races.map((r) => ({ value: r, label: raceLabel(r) }))}
-                      onPick={(race) => generate.mutate({ race })}
+                      onPick={(race) => edit({ race })}
                     />
                   ) : undefined
                 }
@@ -390,7 +431,7 @@ export function NpcMakerBuilder({
                 label="Characteristics"
                 value={<CharacteristicsSummary c={draft.characteristics} />}
                 isResolved={Boolean(draft.characteristics.ws)}
-                onRoll={() => generate.mutate({ steps: ['characteristics'] })}
+                onRoll={() => edit({ steps: ['characteristics'] })}
                 rollDisabled={!draft.race}
                 stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Choice Invalid due to Changes' } : undefined}
                 picker={
@@ -398,7 +439,7 @@ export function NpcMakerBuilder({
                     <CharacteristicsPicker
                       ranges={options.characteristics}
                       current={draft.characteristics}
-                      onApply={(characteristics) => generate.mutate({ characteristics })}
+                      onApply={(characteristics) => edit({ characteristics })}
                     />
                   ) : undefined
                 }
@@ -408,20 +449,20 @@ export function NpcMakerBuilder({
                 label="Wounds & Fate"
                 value={draft.characteristics.w !== null ? `${draft.characteristics.w} · ${draft.characteristics.fp}` : ''}
                 isResolved={draft.characteristics.w !== null}
-                onRoll={() => generate.mutate({ steps: ['woundsFate'] })}
+                onRoll={() => edit({ steps: ['woundsFate'] })}
                 rollDisabled={!draft.race}
                 stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Choice Invalid due to Changes' } : undefined}
                 picker={
                   options?.wounds && options.fate ? (
                     <div className="flex flex-wrap gap-4">
-                      <PickSelect label="Wounds" value={draft.characteristics.w} onPick={(w) => generate.mutate({ wounds: Number(w) })}>
+                      <PickSelect label="Wounds" value={draft.characteristics.w} onPick={(w) => edit({ wounds: Number(w) })}>
                         {options.wounds.map((w) => (
                           <option key={w} value={w}>
                             {w}
                           </option>
                         ))}
                       </PickSelect>
-                      <PickSelect label="Fate" value={draft.characteristics.fp} onPick={(fp) => generate.mutate({ fate: Number(fp) })}>
+                      <PickSelect label="Fate" value={draft.characteristics.fp} onPick={(fp) => edit({ fate: Number(fp) })}>
                         {options.fate.map((fp) => (
                           <option key={fp} value={fp}>
                             {fp}
@@ -437,7 +478,7 @@ export function NpcMakerBuilder({
                 label="Random talents"
                 value={<RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={talentName} />}
                 isResolved={draft.randomTalents.length > 0}
-                onRoll={() => generate.mutate({ steps: ['randomTalents'] })}
+                onRoll={() => edit({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
                 stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes' } : undefined}
                 picker={
@@ -447,7 +488,7 @@ export function NpcMakerBuilder({
                       count={options.randomTalentCount}
                       talents={options.randomTalents}
                       current={draft.randomTalents}
-                      onPick={(randomTalents) => generate.mutate({ randomTalents })}
+                      onPick={(randomTalents) => edit({ randomTalents })}
                     />
                   ) : undefined
                 }
@@ -464,7 +505,7 @@ export function NpcMakerBuilder({
                 label="Starting career"
                 value={draft.careerName ?? ''}
                 isResolved={draft.careerSlug !== null}
-                onRoll={() => generate.mutate({ steps: ['career'] })}
+                onRoll={() => edit({ steps: ['career'] })}
                 rollDisabled={!draft.race}
                 stale={
                   draft.staleSteps.includes('career')
@@ -472,14 +513,14 @@ export function NpcMakerBuilder({
                     : careerOverridden
                       ? {
                           reason: `Overridden — rolled ${careerName(draft.rolledCareerSlug!)} on Table 2-5: Starting Career.`,
-                          onRestore: () => generate.mutate({ careerSlug: draft.rolledCareerSlug }),
+                          onRestore: () => edit({ careerSlug: draft.rolledCareerSlug }),
                           restoreLabel: 'Restore roll',
                         }
                       : undefined
                 }
                 picker={
                   options ? (
-                    <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => generate.mutate({ careerSlug })}>
+                    <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => edit({ careerSlug })}>
                       {options.startingCareers.length > 0 ? (
                         <optgroup label="Starting careers">
                           {options.startingCareers.map((c) => (
@@ -514,14 +555,14 @@ export function NpcMakerBuilder({
                 label="Career choices"
                 value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : 'Resolved'}
                 isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
-                onRoll={() => generate.mutate({ steps: ['careerChoices'] })}
+                onRoll={() => edit({ steps: ['careerChoices'] })}
                 rollDisabled={!draft.careerSlug}
               >
                 <ChoiceGroupPicker
                   groups={draft.careerChoiceGroups}
                   ruleTexts={draft.ruleTexts}
                   onPick={(kind, groupIndex, slug) =>
-                    generate.mutate({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
+                    edit({ careerChoiceSelections: { [`${kind}:${groupIndex}`]: slug } })
                   }
                 />
               </StepRow>
@@ -530,12 +571,12 @@ export function NpcMakerBuilder({
                 label="Free Advance"
                 value={draft.freeAdvanceKey ? characteristicLabel(draft.freeAdvanceKey) : ''}
                 isResolved={draft.freeAdvanceKey !== null}
-                onRoll={() => generate.mutate({ steps: ['freeAdvance'] })}
+                onRoll={() => edit({ steps: ['freeAdvance'] })}
                 rollDisabled={!draft.careerSlug}
                 picker={
                   options && draft.careerSlug ? (
                     options.freeAdvanceKeys.length > 0 ? (
-                      <PickSelect label="Free Advance" value={draft.freeAdvanceKey} onPick={(freeAdvanceKey) => generate.mutate({ freeAdvanceKey })}>
+                      <PickSelect label="Free Advance" value={draft.freeAdvanceKey} onPick={(freeAdvanceKey) => edit({ freeAdvanceKey })}>
                         {options.freeAdvanceKeys.map((k) => (
                           <option key={k} value={k}>
                             {characteristicLabel(k)}
@@ -563,30 +604,6 @@ export function NpcMakerBuilder({
             <LocalLoader busy={generate.isPending}>
               <StatBlock data={previewData} />
             </LocalLoader>
-            <div className="mt-3">
-              <ConflictBanner
-                error={save.error}
-                onReload={() => {
-                  save.reset();
-                  rehydrateNext.current = true;
-                  void loadQuery.refetch();
-                }}
-              />
-              {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
-              <div className="flex items-center justify-end gap-2">
-                {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
-                <Tooltip text="Save this NPC to your account">
-                  <button
-                    type="button"
-                    onClick={() => save.mutate()}
-                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                    className="btn btn-primary"
-                  >
-                    Save
-                  </button>
-                </Tooltip>
-              </div>
-            </div>
           </section>
         </div>
       </section>
