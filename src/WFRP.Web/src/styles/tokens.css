@@ -58,9 +58,10 @@
   --font-display: 'IM Fell English SC', 'EB Garamond', Georgia, serif;
   --font-ui: 'EB Garamond', Georgia, serif;
 
-  --fs-display: clamp(1.75rem, 6vw, 4rem);
-  --fs-h2: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem);
-  --fs-h3: 1.3rem;
+  --fs-display: clamp(1.3rem, 4.5vw, 3rem);
+  --fs-h2: clamp(1.2rem, 0.9rem + 0.9vw, 1.55rem);
+  --fs-h3: 1.1rem;
+  --fs-label: 1.3rem; /* stat-block name and site header: off the heading scale, so print/PDF/PNG keep size */
   --fs-body: clamp(1.1rem, 0.95rem + 0.35vw, 1.3rem);
   --fs-small: 0.95rem;
   --fs-micro: 0.8rem;

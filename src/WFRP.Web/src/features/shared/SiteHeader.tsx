@@ -56,7 +56,7 @@ export function SiteHeader() {
               aria-expanded={open}
               aria-controls="site-menu"
               onClick={() => setOpen(!open)}
-              className="flex min-h-11 min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-h3)]"
+              className="flex min-h-11 min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-label)]"
             >
               <span aria-hidden="true">☰</span>
               <span className="sr-only">Menu</span>
@@ -97,7 +97,7 @@ export function SiteHeader() {
         </div>
 
         {/* Never deeper than the menu: a bestiary entry still reads "The Garden of Morr → Bestiary". */}
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 font-display text-[length:var(--fs-h3)] uppercase tracking-[0.08em]">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 font-display text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
           <Link to="/" onClick={close} className="text-band-ink no-underline">
             The Garden of Morr
           </Link>
