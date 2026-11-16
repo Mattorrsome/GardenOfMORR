@@ -166,7 +166,7 @@ export function ExportDialog({
             <p className="mb-3 text-sm">Special rules and weapon Special text are always included.</p>
           </>
         )}
-        <p role="status" className="mb-3 min-h-6 text-sm">
+        <p role="status" className="mb-3 min-h-12 text-sm">
           {status}
         </p>
         <div className="flex justify-end gap-2">

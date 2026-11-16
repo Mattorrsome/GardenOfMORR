@@ -169,6 +169,7 @@ export function NpcMakerBuilder({
   const [draft, setDraft] = useState<NpcDraft>(carried?.draft ?? initialDraft ?? EMPTY_NPC_DRAFT);
   const [name, setName] = useState(carried?.name ?? initialName ?? '');
   const [advanceCountInput, setAdvanceCountInput] = useState('0');
+  const appliedAdvanceCount = useRef('0');
   // Edited since the last load or save: Back asks before discarding it (2026-11-15 feedback).
   const [dirty, setDirty] = useState(false);
   // Rebuild from the document on first load and on a conflict's Reload -- never after our own save.
@@ -199,6 +200,7 @@ export function NpcMakerBuilder({
       setDraft(reopened);
       setName(loadQuery.data.name);
       setAdvanceCountInput('0');
+      appliedAdvanceCount.current = '0';
       setDirty(false);
       // The server re-totals the racial skills, rebuilds the career's choice groups (and a bestiary
       // NPC's entry content from `statBlockSlug`); the saved picks are then matched back onto those groups.
@@ -363,7 +365,12 @@ export function NpcMakerBuilder({
               <input
                 value={advanceCountInput}
                 onChange={(e) => setAdvanceCountInput(e.target.value)}
-                onBlur={() => edit({ advanceCount: Number(advanceCountInput) || 0 })}
+                onBlur={() => {
+                  // Tabbing through is not an edit: apply (and mark unsaved) only a changed count.
+                  if (advanceCountInput === appliedAdvanceCount.current) return;
+                  appliedAdvanceCount.current = advanceCountInput;
+                  edit({ advanceCount: Number(advanceCountInput) || 0 });
+                }}
                 inputMode="numeric"
                 className="w-12 text-center"
               />

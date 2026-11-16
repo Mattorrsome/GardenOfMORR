@@ -23,6 +23,9 @@ describe('site-wide base styles (2026-11-09 feedback)', () => {
     // every pick (live check 2026-11-16).
     expect(css).toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*-webkit-text-stroke:/);
     expect(css).not.toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*font-bold/);
+    // Forced colours drop both fills, leaving only a hairline stroke: the chosen pill takes the
+    // system Highlight instead (final review 2026-11-17).
+    expect(css).toMatch(/@media \(forced-colors: active\)\s*\{[^@]*\.pill\[aria-checked='true'\]\s*\{[^}]*background:\s*Highlight/);
     expect(css).toMatch(/\.btn\[aria-pressed='true'\]::before\s*\{[^}]*content:\s*'\\2713'/);
     expect(css).toMatch(/\.icon-button\[aria-disabled='true'\]\s*\{[^}]*border-dashed/);
   });

@@ -181,6 +181,15 @@ describe('Tooltip', () => {
     expect(screen.getByText('Roll the race.')).toBeVisible();
   });
 
+  // Final review 2026-11-17: inside a `whitespace-nowrap` table cell a long tooltip could not wrap
+  // and ran past its clamped box. jsdom has no cascade, so the reset class stands in for layout.
+  it('wraps its text whatever the trigger sits in', async () => {
+    const user = userEvent.setup();
+    render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
+    await user.hover(screen.getByRole('button', { name: 'Ambidextrous' }));
+    expect(screen.getByRole('tooltip')).toHaveClass('whitespace-normal');
+  });
+
   it('marks its wrapper with data-tooltip', () => {
     const { container } = render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
 

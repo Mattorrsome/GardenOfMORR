@@ -424,6 +424,14 @@ button:disabled {
        neighbours on every pick. Second cue beside the fill (WCAG 1.4.1). */
     -webkit-text-stroke: 0.04em currentColor;
   }
+  /* Forced colours drop both fills and leave only the hairline stroke: use the system highlight. */
+  @media (forced-colors: active) {
+    .pill[aria-checked='true'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
 
   .btn:focus-visible,
   .icon-button:focus-visible,

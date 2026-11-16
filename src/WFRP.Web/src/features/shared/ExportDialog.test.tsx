@@ -265,6 +265,13 @@ describe('ExportDialog', () => {
   // Live check 2026-11-16: mounted in a saved-list Actions cell (`text-right whitespace-nowrap`),
   // the dialog's heading and Format label rendered right-aligned. jsdom has no cascade, so the reset
   // classes stand in for the layout.
+  // Final review 2026-11-17: an error message or the clipboard fallback wraps to two lines at 22rem;
+  // the status line reserves both so a message never grows the dialog.
+  it('the status line reserves two lines', async () => {
+    await open();
+    expect(screen.getByRole('status')).toHaveClass('min-h-12');
+  });
+
   it('does not inherit alignment or no-wrap from where it is mounted', async () => {
     await open();
     expect(screen.getByRole('dialog')).toHaveClass('text-left', 'whitespace-normal');

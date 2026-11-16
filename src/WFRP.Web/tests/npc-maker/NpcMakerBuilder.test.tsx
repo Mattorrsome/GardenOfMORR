@@ -350,6 +350,18 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     expect(await screen.findByText('The NPC list')).toBeInTheDocument();
   });
 
+  // Final review 2026-11-17: the Advances box applied (and so marked the page dirty) on every blur.
+  it('tabbing through the Advances box without changing it is not an edit', async () => {
+    stubPickerFetch();
+    const user = userEvent.setup();
+    renderNew();
+    await user.click(await screen.findByRole('textbox', { name: 'Advances' }));
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
+  });
+
   it.each([
     ['a roll', async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole('button', { name: 'Randomise Sex' }))],
     ['a name change', async (user: ReturnType<typeof userEvent.setup>) => user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Grethe')],

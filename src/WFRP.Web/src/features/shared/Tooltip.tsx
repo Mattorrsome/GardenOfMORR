@@ -114,7 +114,7 @@ export function Tooltip({ text, children, announce = true, className = 'relative
             role={announce ? "tooltip" : undefined}
             id={announce ? id : undefined}
             aria-hidden={announce ? undefined : true}
-            className="block w-max max-w-[min(18rem,calc(100vw-2rem))] border border-woodcut bg-parchment-light px-2 py-1 text-left text-[0.75rem] font-normal leading-[var(--lh-body)] text-ink"
+            className="block w-max max-w-[min(18rem,calc(100vw-2rem))] whitespace-normal border border-woodcut bg-parchment-light px-2 py-1 text-left text-[0.75rem] font-normal leading-[var(--lh-body)] text-ink"
           >
             {text}
           </span>
