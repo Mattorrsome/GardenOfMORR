@@ -58,7 +58,7 @@ This is a scope decision, not a limitation, and it is absolute: no automated tur
 | Surface | Reached from | Purpose |
 |---|---|---|
 | Dashboard `/` | Sign-in, wordmark | Recent characters, quick actions. Straight into "new NPC" |
-| NPC Maker start `/npcs/new` | Dashboard, `g n` | The four entry paths plus the vampire toggle |
+| NPC Maker start `/npcs/new` | Dashboard, `g n` | The four entry paths (scratch, NPC template, bestiary entry, vampire); Back to NPCs. A pick page's Back returns to the four cards. The chosen path is not carried into the builder as a label |
 | NPC Maker `/npcs/:id` | Entry choice, dashboard | Step stack + live enriched preview |
 | Character Builder `/characters/new`, `/characters/:id` | Dashboard | Full PC creation and ongoing advancement |
 | Bestiary `/bestiary` | Nav, `g b` | Stat-block browser: search, kind/faction facets |
@@ -68,7 +68,9 @@ This is a scope decision, not a limitation, and it is absolute: no automated tur
 | Encounter runner `/encounters/:id` | Dashboard | Group tracker with a well-informed dice roller |
 | Settings `/settings` | Avatar menu | Active source books, account, theme |
 
-Tables over cards throughout: a GM comparing six goblins wants rows.
+Tables over cards throughout: a GM comparing six goblins wants rows. The saved character and NPC lists are tables too: Name (a link to edit), Race, Career, Edited, and icon row actions (Edit, Export, Delete); On a phone Race and Edited drop out and Career moves under the Name, so the three icons always fit.
+
+**One top bar on every create/edit page** (character and NPC, new and saved): Back icon, Name, the page's own actions, Save last; it stays in view on desktop while the page and panes scroll, and wraps with the page on a phone. Back returns to the saved list, asking "Discard unsaved changes?" only when there are some (Escape keeps you on the page). A locked character keeps Back and Export; Save is hidden.
 
 → Composition reference: [`mockups/key-npc-maker.html`](mockups/key-npc-maker.html), [`mockups/key-stat-block.html`](mockups/key-stat-block.html), [`mockups/key-encounter-runner.html`](mockups/key-encounter-runner.html). **This spine wins on conflict.** Every other surface is built from the spine tables and `DESIGN.md` tokens alone — a deliberate choice, not an oversight.
 
@@ -124,11 +126,12 @@ Rendered in [`mockups/key-npc-maker.html`](mockups/key-npc-maker.html), includin
 - Overriding one step never silently re-rolls another. Where a step genuinely invalidates a later one — changing race invalidates a starting career rolled on the old race's column — the app **flags** the downstream step as stale and offers to re-roll it. It does not re-roll on its own. A stale row reads `Choice Invalid due to Changes` with text buttons `Re-roll` (when the step has dice) and `Pick` (when it has a picker; opens it). A step-specific restore replaces them: an overridden starting career reads `Overridden — rolled X on Table 2-5: Starting Career.` with `Restore roll`.
 - Racial skills and talents (step 6) are automatic and have no dice control; they show what was applied and why, listing the `Skills:` and `Talents:` names with rule-text tooltips.
 - The Character Builder picks Sex and Race with pills and Starting career with a dropdown listing only the race's Table 2-5 careers (the server refuses others). Choosing one carries the same override notice as the NPC Maker.
-- Every button has a tooltip. Icon buttons: visual-only, text equals the accessible name. Text buttons: announced, one line saying what happens. Pills and options: visual-only. Disabled buttons still show what they do. Short fixed lists (sex, race) are pills; longer lists are a select.
+- Every button has a tooltip. Icon buttons: visual-only, text equals the accessible name. Text buttons: announced, one line saying what happens. Pills and options: visual-only. Disabled buttons still show what they do. Short fixed lists (sex, race) are pills; longer lists are a select. Tooltips float above everything (dialogs included), flip above their button when there is no room below, stay whole inside the screen, and never move the layout.
+- One look per kind of control (DESIGN.md `button-primary`): pick one = pill, on/off = a button with an On state, open/close = a caret, anything else = a plain button.
 
 ### entry-card
 
-Four paths, no default and no recommended one. Choosing enters the builder. Changing path afterwards means starting over — accepted, and stated on the card rather than discovered.
+Four paths, no default and no recommended one. Choosing enters the builder. Changing path afterwards means starting over — accepted, and stated on the page rather than discovered. Card text is capitalised ("From a NPC Template", "Pick a Template"). The page opens with a styled lead ("Create a New Warhammer Fantasy Roleplay Second Edition NPC") and its question ("How would you like to start?"). The builder shows nothing about which path started it.
 
 ### career-graph
 
@@ -177,6 +180,8 @@ Print is a first-class deliverable, not an afterthought. GMs print stat blocks.
 - `export.pdf` renders the **same print view** the browser prints, via Playwright. One renderer, so PDF and paper cannot drift.
 - Clean black-on-white: parchment and slab fills drop out, the stat-block black bar becomes a 1px rule with black-on-white text, no chrome.
 - A page break falls **between** stat blocks — never one stat block forced per page.
+- The stat block's name keeps its size when on-screen headings shrink (`--fs-label`), so print, PDF and PNG do not change with the screen type scale.
+- **The export dialog** (from a saved-list row's icon, a saved character or NPC, a bestiary entry) picks a format with pills, then Copy or Download in a footer that never moves. Copy stays in place for PDF but is disabled, its tooltip saying "PDF can only be downloaded". The dialog never scrolls and nothing in it shifts on hover or on changing format.
 
 Print column beside the three screen states: [`mockups/key-stat-block.html`](mockups/key-stat-block.html).
 

@@ -51,17 +51,21 @@ colors:
 typography:
   display:
     fontFamily: 'Cinzel Decorative, Libre Caslon Display, Libre Caslon Text, Georgia, serif'
-    fontSize: 'clamp(2.25rem, 5vw, 3.5rem)'
+    fontSize: 'clamp(1.3rem, 4.5vw, 3rem)'
     fontWeight: '700'
     lineHeight: '1.05'
     letterSpacing: '0.01em'
   h2:
     fontFamily: 'Libre Caslon Text, EB Garamond, Georgia, serif'
-    fontSize: '1.75rem'
+    fontSize: 'clamp(1.2rem, 0.9rem + 0.9vw, 1.55rem)'
     lineHeight: '1.2'
   h3:
     fontFamily: 'Libre Caslon Text, EB Garamond, Georgia, serif'
-    fontSize: '1.25rem'
+    fontSize: '1.1rem'
+    lineHeight: '1.2'
+  label:
+    fontFamily: 'Libre Caslon Text, EB Garamond, Georgia, serif'
+    fontSize: '1.3rem'
     lineHeight: '1.2'
   body:
     fontFamily: 'Libre Caslon Text, EB Garamond, Georgia, Times New Roman, serif'
@@ -148,7 +152,7 @@ components:
     hoverBackground: '{colors.parchment-mid}'
     radius: '{rounded.DEFAULT}'
   button-primary:
-    background: '{colors.blood}'
+    background: '{colors.blood-hover}'
     color: '{colors.parchment-light}'
     borderColor: '{colors.woodcut}'
     radius: '{rounded.DEFAULT}'
@@ -158,15 +162,15 @@ components:
     borderColor: '{colors.woodcut}'
     radius: '{rounded.DEFAULT}'
   button-destructive:
-    background: '{colors.blood-hover}'
-    color: '{colors.parchment-light}'
-    borderColor: '{colors.woodcut}'
+    background: '{colors.parchment}'
+    color: '{colors.blood-hover}'
+    borderColor: '{colors.blood-hover}'
   link:
     color: '{colors.terracotta}'
     colorHover: '{colors.blood}'
     underlineOffset: '0.15em'
   focus-ring:
-    color: '{colors.terracotta-light}'
+    color: '{colors.blood}'
     width: '2px'
     offset: '2px'
   page-frame:
@@ -227,9 +231,12 @@ One family carries almost everything: **Libre Caslon Text** (SIL OFL), a Caslon 
 | Display wordmark | `{typography.display}` | `{colors.gold}` fill, 2px `{colors.woodcut}` stroke, `paint-order: stroke fill`, small caps |
 | Section heading | `{typography.h2}` | `{colors.blood}`, small caps, centred between em-dash ornaments |
 | Sub-heading | `{typography.h3}` | `{colors.ink}`, small caps |
+| Stat-block name, site header | `{typography.label}` | Off the heading scale, so print, PDF, PNG and the header keep their size |
 | Body | `{typography.body}` | `{colors.ink}`, left-aligned, capped at `{spacing.measure}` |
 | Stat cells, disclosure panels | `{typography.small}` | `lining-nums tabular-nums` in cells |
 | Provenance, credits | `{typography.micro}` | `{colors.ink-muted}` |
+
+**Headings run about a quarter smaller than first drawn** (2026-11-15 feedback): at desktop width the title is ~60px, a section heading ~31px, a sub-heading ~22px, each scaling down on narrower screens. `{typography.label}` keeps the old sub-heading size for the stat-block name and the site header; `tests/design-system/type-scale.test.ts` pins all four.
 
 `paint-order: stroke fill` is what makes the gold-with-keyline wordmark work; without it the stroke eats the letterforms from the inside.
 
@@ -318,11 +325,13 @@ An unresolved step marks in `{colors.blood}` ("2 Unresolved"); a resolved one in
 
 ### entry-card
 
-One of the four NPC Maker entry paths on the start screen. `{colors.parchment-light}` panel, 1px `{colors.woodcut}` border, square, with a `{typography.h3}` small-caps title and a `{typography.small}` line naming what the path costs you ("9 steps", "11 to pick", "73 to pick"). Hover fills `{colors.parchment-mid}`. Four cards on one ground, no visual hierarchy between them — none is the recommended path.
+One of the four NPC Maker entry paths on the start screen. `{colors.parchment-light}` panel, 1px `{colors.woodcut}` border, square, with a `{typography.h3}` small-caps title and a `{typography.small}` line naming what the path costs you ("9 Steps", "Pick a Template", "Pick a Creature"); card text is capitalised. Hover fills `{colors.parchment-mid}`. Four cards on one ground, no visual hierarchy between them — none is the recommended path.
 
 ### button-primary · button-secondary · button-destructive · link · focus-ring
 
-The book has no interactive vocabulary, so these are invention constrained by the measured palette. Primary is a `{colors.blood}` fill with `{colors.parchment-light}` text and a `{colors.woodcut}` border; secondary is `{colors.parchment-mid}` with `{colors.ink}`. Destructive is `{colors.blood-hover}`, reserved for actual deletion. Links are `{colors.terracotta}`, underlined at `0.15em` offset, going `{colors.blood}` on hover. The focus ring is 2px `{colors.terracotta-light}` at 2px offset. Every button carries a tooltip; icon buttons are visual-only (no visible label); pills (`aria-pressed`) serve short fixed lists such as sex and race, a select serves longer ones.
+The book has no interactive vocabulary, so these are invention constrained by the measured palette. Since the 2026-11-15 feedback ("some buttons look like buttons, others like links") there is one button look, the **slab**: `.btn` and `.icon-button` in `tailwind.css`. Secondary is the plain slab, `{colors.parchment-mid}` with `{colors.ink}` and a `{colors.woodcut}` border, 44px tall. Primary, for a page's main action, is a `{colors.blood-hover}` fill (`--blood-dark` in `tokens.css`) with parchment text. Destructive, reserved for actual deletion, is a `{colors.blood-hover}` outline that fills on hover. Disabled is a dashed border with faint text, still showing what it does. Links are `{colors.terracotta}`, underlined at `0.15em` offset, going `{colors.blood}` on hover. The focus ring is 2px `{colors.blood}` at 2px offset.
+
+**One look per kind of control.** Pick one of a few is a **pill** (round, `role="radio"` + `aria-checked`, the chosen one blood-filled and emboldened by a text stroke, never a heavier weight, which would widen it and nudge its neighbours): export format, sex, race, career choices; a select serves longer lists. On/off is a **slab with an On state** (`aria-pressed`: `{colors.ink}` fill, a blood left edge and a tick). Open/close is a **caret** with `aria-expanded`. Anything else is a plain slab. Row actions and Back are **icon buttons** (Edit, Export, Delete, Back). `tests/design-system/button-scheme.test.ts` fails any `<button>` outside the scheme; its exemptions are the whole-card targets on the NPC start page and the site header's menu. Every button carries a tooltip; icon buttons are visual-only (no visible label).
 
 ## Do's and Don'ts
 
@@ -341,7 +350,7 @@ The book has no interactive vocabulary, so these are invention constrained by th
 
 - Don't hard-code a hex value in a component. Tailwind's default colour palette is disabled, so an unnamed colour has nowhere to come from — enforced by a build lint, not by review.
 - Don't give a colour its only definition inside a media query.
-- Don't round a corner. `{rounded.DEFAULT}` is `0` and means it.
+- Don't round a corner. `{rounded.DEFAULT}` is `0` and means it. Pills are the one exception: round is how a pick-one control reads apart from a slab.
 - Don't use `{colors.gold}` as text, or as a fill behind text. Wordmark with a stroke, or not at all.
 - Don't float white on parchment. There is no white in this system except reversed header text.
 - Don't reach for a drop shadow. Depth is tonal layering and rules.
