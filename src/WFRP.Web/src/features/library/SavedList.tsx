@@ -96,7 +96,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                   <tr>
                     <th scope="col" className={TH}>Name</th>
                     <th scope="col" className={`${TH} ${WIDE}`}>Race</th>
-                    <th scope="col" className={TH}>Career</th>
+                    <th scope="col" className={`${TH} ${WIDE}`}>Career</th>
                     <th scope="col" className={`${TH} ${WIDE}`}>Edited</th>
                     <th scope="col" className={`${TH} text-right`}>Actions</th>
                   </tr>
@@ -104,19 +104,21 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                 <tbody>
                   {shown.map((r) => {
                     const href = `${copy.base}/${r.id}`;
+                    const career = r.unreadable
+                      ? r.unreadable === 'newer_version'
+                        ? "Can't open — saved by a newer version"
+                        : "Can't open — this save couldn't be read"
+                      : (r.careerName ?? '—');
                     return (
                       <tr key={r.id} className="even:bg-table-cell-alt">
-                        <th scope="row" className={`${TD} text-left font-semibold`}>
+                        <th scope="row" className={`${TD} text-left font-semibold [overflow-wrap:anywhere]`}>
                           {r.unreadable ? r.name : <Link to={href}>{r.name}</Link>}
+                          {/* A phone has no room for a Career column beside three 44px icons
+                              (live check 2026-11-16); exactly one of the two copies is displayed. */}
+                          <span className="block font-normal text-[length:var(--fs-small)] text-ink-muted sm:hidden">{career}</span>
                         </th>
                         <td className={`${TD} ${WIDE}`}>{r.race ? raceLabel(r.race) : '—'}</td>
-                        <td className={TD}>
-                          {r.unreadable
-                            ? r.unreadable === 'newer_version'
-                              ? "Can't open — saved by a newer version"
-                              : "Can't open — this save couldn't be read"
-                            : (r.careerName ?? '—')}
-                        </td>
+                        <td className={`${TD} ${WIDE}`}>{career}</td>
                         <td className={`${TD} ${WIDE} text-ink-muted`}>{formatDate(r.updatedUtc)}</td>
                         <td className={`${TD} text-right whitespace-nowrap`}>
                           <span className="inline-flex gap-2">

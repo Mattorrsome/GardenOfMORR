@@ -419,7 +419,10 @@ button:disabled {
     @apply min-h-11 cursor-pointer rounded-full border border-woodcut bg-parchment px-4 text-ink;
   }
   .pill[aria-checked='true'] {
-    @apply bg-blood font-bold text-parchment-light;
+    @apply bg-blood text-parchment-light;
+    /* Emboldened by a stroke, not font-weight: bolder glyphs widen the pill and nudge its
+       neighbours on every pick. Second cue beside the fill (WCAG 1.4.1). */
+    -webkit-text-stroke: 0.04em currentColor;
   }
 
   .btn:focus-visible,

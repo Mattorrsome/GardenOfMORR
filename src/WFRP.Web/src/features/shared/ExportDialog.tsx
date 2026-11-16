@@ -135,7 +135,7 @@ export function ExportDialog({
       <dialog
         ref={dialog}
         aria-labelledby={`export-${id}`}
-        className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] whitespace-normal border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
         onClose={() => trigger.current?.focus()}
       >
         <h3 id={`export-${id}`} className="mb-3">

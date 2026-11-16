@@ -46,8 +46,9 @@ function stub(rows: unknown[], deleteStatus = 204) {
 }
 
 describe('SavedList', () => {
-  /** The table row whose row header is `name`. */
-  const rowOf = async (name: string) => (await screen.findByRole('rowheader', { name })).closest('tr')!;
+  /** The table row whose row header starts with `name` (it also holds the career line a phone
+   * shows under the name; jsdom applies no `sm:hidden`). */
+  const rowOf = async (name: string) => (await screen.findByRole('rowheader', { name: new RegExp(`^${name}`) })).closest('tr')!;
 
   it('renders a table named after the page with the five columns', async () => {
     stub([row({})]);
@@ -68,7 +69,7 @@ describe('SavedList', () => {
   it('each row: name links to the edit page; Edit, Export and Delete are named after it', async () => {
     stub([row({ name: 'JoJo' })]);
     renderWithProviders(<SavedList kind="npc" />);
-    const header = await screen.findByRole('rowheader', { name: 'JoJo' });
+    const header = await screen.findByRole('rowheader', { name: /^JoJo/ });
     expect(within(header).getByRole('link', { name: 'JoJo' })).toHaveAttribute('href', '/npcs/c1');
     const edit = screen.getByRole('link', { name: 'Edit JoJo' });
     expect(edit).toHaveAttribute('href', '/npcs/c1');
@@ -94,6 +95,20 @@ describe('SavedList', () => {
     for (const cell of [race, edited, screen.getByRole('columnheader', { name: 'Race' }), screen.getByRole('columnheader', { name: 'Edited' })]) {
       expect(cell).toHaveClass('hidden', 'sm:table-cell');
     }
+  });
+
+  // Live check 2026-11-16: at 375px Name + Career + three 44px icons overflow the scroll and the
+  // Delete icon was clipped. On a phone the career moves under the name; one copy shows per width.
+  it('on a phone the career shows under the name instead of in its own column', async () => {
+    stub([row({})]);
+    renderWithProviders(<SavedList kind="npc" />);
+    const tr = await rowOf('Hans');
+    const [, career] = within(tr).getAllByRole('cell');
+    for (const cell of [career, screen.getByRole('columnheader', { name: 'Career' })]) {
+      expect(cell).toHaveClass('hidden', 'sm:table-cell');
+    }
+    const under = within(within(tr).getByRole('rowheader')).getByText(career.textContent!);
+    expect(under).toHaveClass('sm:hidden');
   });
 
   it('characters link to /characters/:id and request kind=pc', async () => {

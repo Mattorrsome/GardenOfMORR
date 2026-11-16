@@ -262,6 +262,14 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('button', { name: 'Export' })).toHaveFocus();
   });
 
+  // Live check 2026-11-16: mounted in a saved-list Actions cell (`text-right whitespace-nowrap`),
+  // the dialog's heading and Format label rendered right-aligned. jsdom has no cascade, so the reset
+  // classes stand in for the layout.
+  it('does not inherit alignment or no-wrap from where it is mounted', async () => {
+    await open();
+    expect(screen.getByRole('dialog')).toHaveClass('text-left', 'whitespace-normal');
+  });
+
   it('is axe clean with the dialog open', async () => {
     await open();
     const dialog = screen.getByRole('dialog');

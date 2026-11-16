@@ -18,8 +18,11 @@ describe('site-wide base styles (2026-11-09 feedback)', () => {
   });
 
   // WCAG 1.4.1: a button's state is never colour alone (2026-11-15 button scheme).
-  it('gives every button state a second cue: bold selected pill, ticked On button, dashed disabled', () => {
-    expect(css).toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*font-bold/);
+  it('gives every button state a second cue: emboldened selected pill, ticked On button, dashed disabled', () => {
+    // A text stroke, not font-weight: a bolder font widens the pill and nudges its neighbours on
+    // every pick (live check 2026-11-16).
+    expect(css).toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*-webkit-text-stroke:/);
+    expect(css).not.toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*font-bold/);
     expect(css).toMatch(/\.btn\[aria-pressed='true'\]::before\s*\{[^}]*content:\s*'\\2713'/);
     expect(css).toMatch(/\.icon-button\[aria-disabled='true'\]\s*\{[^}]*border-dashed/);
   });
