@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -276,14 +276,54 @@ describe('ExportDialog', () => {
       return user;
     }
 
-    it('lists four choices, no description options, and PDF offers Download only', async () => {
-      const user = await openCharacter();
-      expect(screen.getAllByRole('radio').map((r) => r.parentElement!.textContent!.trim())).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
+    const footer = () => within(screen.getByRole('dialog')).getAllByRole('button').map((b) => b.textContent);
+
+    it('lists four choices and no description options', async () => {
+      await openCharacter();
+      expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+      expect(footer()).toEqual(['Cancel', 'Copy', 'Download']);
+    });
+
+    it('the format group is labelled Format', async () => {
+      await openCharacter();
+      expect(screen.getByRole('radiogroup', { name: 'Format' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Markdown' })).toBeChecked();
+    });
+
+    it('with PDF chosen, Copy stays in place, is disabled and fetches nothing', async () => {
+      const user = await openCharacter();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
       await user.click(screen.getByRole('radio', { name: 'PDF' }));
-      expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument();
+
+      // Nothing appears or disappears when the format changes: the footer never shifts.
+      expect(footer()).toEqual(['Cancel', 'Copy', 'Download']);
+      const copy = screen.getByRole('button', { name: 'Copy' });
+      expect(copy).toHaveAttribute('aria-disabled', 'true');
+      await user.click(copy);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+      // Back on a copyable format it is live again.
+      await user.click(screen.getByRole('radio', { name: 'Markdown' }));
+      expect(copy).toHaveAttribute('aria-disabled', 'false');
+    });
+
+    it('the PDF Copy tooltip says why', async () => {
+      const user = await openCharacter();
+      await user.click(screen.getByRole('radio', { name: 'PDF' }));
+      await user.hover(screen.getByRole('button', { name: 'Copy' }));
+      expect(screen.getByRole('tooltip')).toHaveTextContent('PDF can only be downloaded');
+    });
+
+    it('trigger="icon" is an icon button named after the entry', async () => {
+      const user = userEvent.setup();
+      render(<ExportDialog name="Blip" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} trigger="icon" />);
+      const trigger = screen.getByRole('button', { name: 'Export Blip' });
+      expect(trigger).toHaveClass('icon-button');
+      await user.click(trigger);
+      expect(screen.getByRole('dialog', { name: 'Export Blip' })).toBeInTheDocument();
     });
 
     it('Plain text copies via writeText from the .txt URL', async () => {

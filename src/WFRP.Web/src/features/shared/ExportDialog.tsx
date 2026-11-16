@@ -1,4 +1,6 @@
 import { useId, useRef, useState } from 'react';
+import { ExportIcon } from './icons';
+import { PickPills } from './pickers';
 import { Tooltip } from './Tooltip';
 
 /** A failed export request, carrying the server envelope's message. */
@@ -21,18 +23,26 @@ export const CHARACTER_EXPORT_FORMATS: ExportFormat[] = [
 
 export const characterExportUrl = (id: string) => (ext: ExportFormat['ext']) => `/api/characters/${encodeURIComponent(id)}/export.${ext}`;
 
-/** Export via the server export endpoints (AD-12/AD-13: no client rendering). PDF is Download only. */
+/**
+ * Export via the server export endpoints (AD-12/AD-13: no client rendering). PDF is Download only.
+ * Nothing in the dialog moves: the format is a row of pills, the footer is always Cancel / Copy /
+ * Download (Copy greys out for PDF rather than leaving), and the status line keeps its height.
+ * `trigger="icon"` is the saved-list row's icon button; the default is the worded "Export".
+ */
 export function ExportDialog({
   name,
   formats,
   urlFor,
   options = [],
+  trigger: triggerKind = 'button',
 }: {
   name: string;
   formats: ExportFormat[];
   urlFor: (ext: ExportFormat['ext'], opts: Record<string, boolean>) => string;
   options?: { key: string; label: string }[];
+  trigger?: 'button' | 'icon';
 }) {
+  const icon = triggerKind === 'icon';
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -108,17 +118,18 @@ export function ExportDialog({
 
   return (
     <>
-      <Tooltip text="Choose a format and export this entry">
+      <Tooltip text={icon ? `Export ${name}` : 'Choose a format and export this entry'} announce={!icon}>
         <button
           ref={trigger}
           type="button"
-          className="btn"
+          className={icon ? 'icon-button' : 'btn'}
+          aria-label={icon ? `Export ${name}` : undefined}
           onClick={() => {
             setStatus('');
             dialog.current?.showModal();
           }}
         >
-          Export
+          {icon ? <ExportIcon /> : 'Export'}
         </button>
       </Tooltip>
       <dialog
@@ -130,14 +141,18 @@ export function ExportDialog({
         <h3 id={`export-${id}`} className="mb-3">
           Export {name}
         </h3>
-        <fieldset className="mb-3 border border-woodcut px-3 py-2">
-          <legend className="px-1 font-semibold">Format</legend>
-          {formats.map((f) => (
-            <label key={f.key} className="block leading-8">
-              <input type="radio" name={`format-${id}`} checked={ext === f.ext} onChange={() => setFormat(f.ext)} /> {f.label}
-            </label>
-          ))}
-        </fieldset>
+        {/* The pills' radiogroup carries the name "Format"; this is its visible copy. */}
+        <p aria-hidden="true" className="mb-1 [font-variant-caps:all-small-caps]">
+          Format
+        </p>
+        <div className="mb-3">
+          <PickPills
+            label="Format"
+            value={ext}
+            options={formats.map((f) => ({ value: f.ext, label: f.label }))}
+            onPick={(value) => setFormat(value as ExportFormat['ext'])}
+          />
+        </div>
         {options.length > 0 && (
           <>
             <fieldset className="mb-3 border border-woodcut px-3 py-2">
@@ -160,14 +175,18 @@ export function ExportDialog({
               Cancel
             </button>
           </Tooltip>
-          {/* aria-disabled, not disabled: focus stays on the clicked button while the request runs. */}
-          {ext !== 'pdf' && (
-            <Tooltip text="Copy the export to your clipboard">
-              <button type="button" className="btn" aria-disabled={busy} onClick={() => !busy && !noClipboard() && copy()}>
-                Copy
-              </button>
-            </Tooltip>
-          )}
+          {/* aria-disabled, not disabled: focus stays on the clicked button while the request runs.
+              Copy stays mounted for PDF (which can't go on the clipboard) so the footer never shifts. */}
+          <Tooltip text={ext === 'pdf' ? 'PDF can only be downloaded' : 'Copy the export to your clipboard'}>
+            <button
+              type="button"
+              className="btn"
+              aria-disabled={busy || ext === 'pdf'}
+              onClick={() => ext !== 'pdf' && !busy && !noClipboard() && copy()}
+            >
+              Copy
+            </button>
+          </Tooltip>
           <Tooltip text="Save the export as a file">
             <button
               type="button"
