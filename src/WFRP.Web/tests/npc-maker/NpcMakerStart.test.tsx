@@ -92,6 +92,13 @@ function stubFetchRoutes(routes: Record<string, unknown>) {
   );
 }
 
+/** The four start paths' labels: none of them may follow the user into the builder. */
+const PATH_LABELS = /As PC from Scratch|From Scratch as A Vampire|From a NPC Template|From a Bestiary Entry|bestiary entry/i;
+
+/** The start page, with `/npcs` registered so Back has somewhere to land. */
+const renderStart = () =>
+  renderWithProviders(<NpcMakerStart />, { route: '/npcs/new', path: '/npcs/new', extraRoutes: [{ path: '/npcs', element: <p>The NPC list</p> }] });
+
 describe('NpcMakerStart — entry paths', () => {
   it('introduces the page and shows the four entry cards before any path is chosen', () => {
     stubFetch();
@@ -99,12 +106,42 @@ describe('NpcMakerStart — entry paths', () => {
 
     expect(screen.getByText('Create a New Warhammer Fantasy Roleplay Second Edition NPC')).toBeInTheDocument();
     expect(screen.getByText('How would you like to start?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /As PC from Scratch/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /From a NPC template/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /From a bestiary entry/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /As PC from Scratch/ })).toHaveTextContent('9 Steps');
+    expect(screen.getByRole('button', { name: /From a NPC Template/ })).toHaveTextContent('Pick a Template');
+    expect(screen.getByRole('button', { name: /From a Bestiary Entry/ })).toHaveTextContent('Pick a Creature');
     expect(screen.getByRole('button', { name: /From Scratch as A Vampire/ })).toBeInTheDocument();
     // A creature career is picked in the builder's career step, not from its own card.
     expect(screen.queryByRole('button', { name: /creature career/ })).not.toBeInTheDocument();
+  });
+
+  it('the intro lines carry the lead styles', () => {
+    stubFetch();
+    renderWithProviders(<NpcMakerStart />);
+    expect(screen.getByText('Create a New Warhammer Fantasy Roleplay Second Edition NPC')).toHaveClass('lead');
+    expect(screen.getByText('How would you like to start?')).toHaveClass('lead-ask');
+  });
+
+  it('the start page has a Back to NPCs button', async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    renderStart();
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
+  });
+
+  it('a pick page has Back to Start Options instead of a label line', async () => {
+    stubFetchRoutes({ '/api/statblocks?kind=NPC': { items: [], booksExplicitlyEmpty: false } });
+    const user = userEvent.setup();
+    renderStart();
+
+    await user.click(screen.getByRole('button', { name: /From a NPC Template/ }));
+    expect(await screen.findByText('No stat blocks match.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
+    expect(screen.queryByText(PATH_LABELS)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back to Start Options' }));
+    expect(screen.getByRole('button', { name: /From a NPC Template/ })).toBeInTheDocument();
+    expect(screen.queryByText('The NPC list')).not.toBeInTheDocument();
   });
 
   it('picking "As PC from Scratch" enters the builder inline, on the same screen', async () => {
@@ -118,8 +155,10 @@ describe('NpcMakerStart — entry paths', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     // The builder has no Start over of its own (2026-11-09 feedback): the path is chosen once.
     expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
-    // The entry cards are gone -- one screen reused, not a second route.
+    // The entry cards are gone -- one screen reused, not a second route -- and so is the path's
+    // label (2026-11-15 feedback): the builder shows nothing about how it was started.
     expect(screen.queryByRole('button', { name: /As PC from Scratch/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(PATH_LABELS)).not.toBeInTheDocument();
   });
 
   it('"From Scratch as A Vampire" rolls a full vampire via /generate and enters the builder', async () => {
@@ -136,7 +175,7 @@ describe('NpcMakerStart — entry paths', () => {
     // Entered the builder off the vampire draft `/api/npcs/generate` returned -- no "not built
     // yet" block, no separate confirmation step.
     expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
-    expect(screen.getByText(/From Scratch as A Vampire/)).toBeInTheDocument(); // entryLabel
+    expect(screen.queryByText(PATH_LABELS)).not.toBeInTheDocument();
   });
 
   it('a failed vampire generate call surfaces an error and stays on the entry-card screen', async () => {
@@ -162,7 +201,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /From a bestiary entry/ }));
+    await user.click(screen.getByRole('button', { name: /From a Bestiary Entry/ }));
     await user.click(await screen.findByRole('button', { name: 'Giant Rat' }));
 
     // Entered the builder (same screen, story-17's own rule) with what fromStatBlockDetail maps:
@@ -171,7 +210,7 @@ describe('NpcMakerStart — entry paths', () => {
     // Characteristics step: bold abbreviation, value, comma-separated (2026-11-12 feedback).
     const characteristics = screen.getByText((_, el) => el?.textContent === 'WS 25, BS 0, S 15, T 20, Ag 30, Int 18, WP 15, Fel 0' && el.tagName === 'SPAN');
     expect(within(characteristics).getByText('WS').tagName).toBe('B');
-    expect(screen.getByText(/bestiary entry.*Giant Rat/)).toBeInTheDocument(); // entryLabel
+    expect(screen.queryByText(PATH_LABELS)).not.toBeInTheDocument();
   });
 
   it('an unknown slug 404 from the picker surfaces the existing /statblocks error, not a blank screen', async () => {
@@ -182,7 +221,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /From a bestiary entry/ }));
+    await user.click(screen.getByRole('button', { name: /From a Bestiary Entry/ }));
     await user.click(await screen.findByRole('button', { name: 'Giant Rat' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i);
@@ -201,7 +240,7 @@ describe('NpcMakerStart — entry paths', () => {
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerStart />);
 
-    await user.click(screen.getByRole('button', { name: /From a NPC template/ }));
+    await user.click(screen.getByRole('button', { name: /From a NPC Template/ }));
 
     expect(await screen.findByRole('heading', { name: 'Road Warden' })).toBeInTheDocument();
     expect(screen.getByText('Patrols the roads.')).toBeInTheDocument();

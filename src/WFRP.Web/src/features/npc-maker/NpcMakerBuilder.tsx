@@ -149,11 +149,9 @@ export type SavedNpcState = { draft: NpcDraft; name: string; version: number | u
 export function NpcMakerBuilder({
   initialDraft,
   initialName,
-  entryLabel,
 }: {
   initialDraft?: NpcDraft;
   initialName?: string;
-  entryLabel?: string;
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -304,7 +302,6 @@ export function NpcMakerBuilder({
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {name || 'NPC Maker'}
         </h1>
-        {entryLabel ? <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">{entryLabel}</p> : null}
 
         {/* The one top bar, the same on the character page. */}
         <BuilderBar

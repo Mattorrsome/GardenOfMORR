@@ -440,4 +440,23 @@ button:disabled {
       transform: scale(0.92) rotate(-12deg);
     }
   }
+
+  /* An intro under a page title (2026-11-15 feedback: styled, not plain): `.lead` is the sentence
+   * saying what the page is for, `.lead-ask` the question it puts to the reader. */
+  .lead {
+    @apply text-center italic text-ink;
+    font-size: 1.1em;
+  }
+  .lead-ask {
+    @apply text-center font-display text-blood-dark;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.05em;
+  }
+  .lead-ask::before,
+  .lead-ask::after {
+    @apply text-table-rule;
+    content: '\2014';
+    content: '\2014' / ''; /* decorative rule */
+    margin-inline: 0.5em;
+  }
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import { apiGet, apiPost } from '../../lib/api-client';
 import { npcDraftSchema, rulesListSchema, statBlockDetailSchema, statBlockSummarySchema, type StatBlockSummary } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
@@ -7,6 +8,7 @@ import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { EMPTY_NPC_DRAFT, fromStatBlockDetail } from './npcDraftAdapter';
 import { NpcMakerBuilder } from './NpcMakerBuilder';
 import type { NpcDraft } from '../../lib/schemas';
+import { BackButton } from '../shared/BuilderBar';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -18,15 +20,15 @@ const CARD = 'min-h-11 border border-woodcut p-4 text-left';
 const CARD_TITLE = 'block font-display text-[length:var(--fs-h3)] uppercase tracking-[0.04em]';
 
 const ENTRY_CARDS: { path: EntryPath; title: string; cost: string; kind?: string }[] = [
-  { path: 'scratch', title: 'As PC from Scratch', cost: '9 steps' },
-  { path: 'template', title: 'From a NPC template', cost: 'pick a template', kind: 'NPC' },
-  { path: 'bestiary', title: 'From a bestiary entry', cost: 'pick a creature', kind: 'Creature' },
+  { path: 'scratch', title: 'As PC from Scratch', cost: '9 Steps' },
+  { path: 'template', title: 'From a NPC Template', cost: 'Pick a Template', kind: 'NPC' },
+  { path: 'bestiary', title: 'From a Bestiary Entry', cost: 'Pick a Creature', kind: 'Creature' },
   { path: 'vampire', title: 'From Scratch as A Vampire', cost: "From Night's Dark Masters" },
 ];
 
 /** A stat block picker for the two stat-block entry paths -- same list shape as the bestiary
  * browser, narrowed by `kind`. */
-function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDraft, label: string) => void }) {
+function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDraft) => void }) {
   const query = useQuery({
     queryKey: ['statblocks', 'npc-maker-picker', kind],
     queryFn: () => apiGet(`/api/statblocks?kind=${encodeURIComponent(kind)}`, listSchema),
@@ -40,13 +42,13 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
   // lands second wins even if it was the FIRST click, silently seeding the wrong creature.
   const latestRequestId = useRef(0);
 
-  const load = async (slug: string, name: string) => {
+  const load = async (slug: string) => {
     const requestId = ++latestRequestId.current;
     setPickError(null);
     try {
       const detail = await apiGet(`/api/statblocks/${encodeURIComponent(slug)}`, statBlockDetailSchema);
       if (requestId !== latestRequestId.current) return; // superseded by a newer pick
-      onPick(fromStatBlockDetail(detail), name);
+      onPick(fromStatBlockDetail(detail));
     } catch (err) {
       if (requestId !== latestRequestId.current) return;
       setPickError(err);
@@ -69,7 +71,7 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
                     <Tooltip text={`Start an NPC from ${s.name}`} announce={false} className="inline-block">
                       <button
                         type="button"
-                        onClick={() => void load(s.slug, s.name)}
+                        onClick={() => void load(s.slug)}
                         className="min-h-11 text-left text-terracotta after:absolute after:inset-0"
                       >
                         {s.name}
@@ -92,13 +94,15 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
  * `/npcs/new`: the four entry paths (EXPERIENCE.md "NPC Maker start"). Choosing a path enters the
  * builder *inline, on this same route* -- the mockup's own URL bar shows `/npcs/new` for the
  * two-pane builder too. Changing path afterwards means starting over, stated on the page rather
- * than discovered (`entry-card`, DESIGN.md).
+ * than discovered (`entry-card`, DESIGN.md). The chosen path is not carried into the builder as a
+ * label (2026-11-15 feedback); a pick page's Back returns to the four cards.
  */
 export function NpcMakerStart() {
   const headingRef = usePageHeading<HTMLHeadingElement>('NPC Maker');
+  const navigate = useNavigate();
   const [entryPath, setEntryPath] = useState<EntryPath | null>(null);
   const [vampireError, setVampireError] = useState<unknown>(null);
-  const [seed, setSeed] = useState<{ draft: NpcDraft; label: string } | null>(null);
+  const [seed, setSeed] = useState<NpcDraft | null>(null);
 
   const startOver = () => {
     setEntryPath(null);
@@ -115,7 +119,7 @@ export function NpcMakerStart() {
       try {
         const draft = await apiPost('/api/npcs/generate', { draft: EMPTY_NPC_DRAFT, randomiseAll: true, vampire: true }, npcDraftSchema);
         setEntryPath(path);
-        setSeed({ draft, label: 'From Scratch as A Vampire' });
+        setSeed(draft);
       } catch (err) {
         setVampireError(err);
       }
@@ -124,40 +128,36 @@ export function NpcMakerStart() {
 
     setEntryPath(path);
     if (path === 'scratch') {
-      setSeed({ draft: EMPTY_NPC_DRAFT, label: 'As PC from Scratch' });
+      setSeed(EMPTY_NPC_DRAFT);
     }
   };
 
   if (entryPath && seed) {
-    return <NpcMakerBuilder initialDraft={seed.draft} initialName="" entryLabel={seed.label} />;
+    return <NpcMakerBuilder initialDraft={seed} initialName="" />;
   }
 
   if (entryPath === 'template' || entryPath === 'bestiary') {
     const card = ENTRY_CARDS.find((c) => c.path === entryPath)!;
     return (
       <section className="mx-auto max-w-2xl">
+        <BackButton label="Back to Start Options" onBack={startOver} />
         <h1 ref={headingRef} tabIndex={-1}>
           NPC Maker
         </h1>
-        <p className="mb-2 text-[length:var(--fs-small)] text-ink-muted">
-          {card.title}.{' '}
-          <Tooltip text="Go back and pick a different starting point">
-            <button type="button" onClick={startOver} className="btn btn-sm">Start over</button>
-          </Tooltip>
-        </p>
-        <StatBlockPicker kind={card.kind!} onPick={(draft, label) => setSeed({ draft, label: `${card.title} — ${label}` })} />
+        <StatBlockPicker kind={card.kind!} onPick={setSeed} />
       </section>
     );
   }
 
   return (
     <section className="mx-auto max-w-3xl">
+      <BackButton label="Back to NPCs" onBack={() => navigate('/npcs')} />
       <h1 ref={headingRef} tabIndex={-1}>
         NPC Maker
       </h1>
 
-      <p className="mb-1">Create a New Warhammer Fantasy Roleplay Second Edition NPC</p>
-      <p className="mb-3">How would you like to start?</p>
+      <p className="lead mb-1">Create a New Warhammer Fantasy Roleplay Second Edition NPC</p>
+      <p className="lead-ask mb-3">How would you like to start?</p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {ENTRY_CARDS.map((card) => (
