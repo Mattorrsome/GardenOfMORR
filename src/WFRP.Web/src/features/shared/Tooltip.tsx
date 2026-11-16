@@ -1,19 +1,47 @@
 import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 
+const GUTTER = 8;
+
+/**
+ * Where a tooltip box goes, in viewport coordinates: flush below its trigger, above it when there
+ * is no room below (and there is room above), and shifted sideways to stay `GUTTER` px inside the
+ * viewport. A box wider than the viewport hugs the left gutter.
+ */
+export function placeTooltip(
+  trigger: { top: number; bottom: number; left: number },
+  box: { width: number; height: number },
+  viewport: { width: number; height: number },
+): { top: number; left: number; above: boolean } {
+  const fitsBelow = trigger.bottom + box.height <= viewport.height - GUTTER;
+  const above = !fitsBelow && trigger.top - box.height >= GUTTER;
+  return {
+    above,
+    top: above ? trigger.top - box.height : trigger.bottom,
+    left: Math.max(GUTTER, Math.min(trigger.left, viewport.width - GUTTER - box.width)),
+  };
+}
+
 /**
  * A rule-text tooltip on hover and keyboard focus (2026-11-12 feedback). WCAG 1.4.13: Escape
- * dismisses it from anywhere, it sits flush inside the hover area so the pointer can move onto it,
+ * dismisses it from anywhere, it sits flush against its trigger so the pointer can move onto it,
  * and hover and focus are tracked apart so one leaving never closes the other. Rendered only while
  * open, so a hidden copy never duplicates the text; `aria-describedby` points at it then.
  * Focus opens it only for keyboard focus (a press-then-focus is ignored): Chrome focuses a clicked button, which
  * would leave the box stuck open. `className` REPLACES the default `relative inline-block` wrapper
  * classes (NpcMakerStart relies on that).
+ *
+ * The box is `position: fixed` and placed by `placeTooltip` (2026-11-15 feedback), so it takes no
+ * part in any ancestor's layout: opening one never grows a scroll area or moves content, and a
+ * scrolling pane or a dialog cannot clip it. It stays a DOM child of the wrapper, so hovering it
+ * keeps it open and a modal dialog's top layer still shows it.
  */
 export function Tooltip({ text, children, announce = true, className = 'relative inline-block' }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }>; announce?: boolean; className?: string }) {
   const id = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [above, setAbove] = useState(false);
   const open = hovered || focused;
+  const wrapRef = useRef<HTMLSpanElement>(null);
   const boxRef = useRef<HTMLSpanElement>(null);
   // A press focuses the button in Chrome; that focus must not open the box (keyboard focus only).
   const pointerFocus = useRef(false);
@@ -30,21 +58,36 @@ export function Tooltip({ text, children, announce = true, className = 'relative
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // Keep the box inside the nearest clipping ancestor (the steps pane scrolls) or the viewport:
-  // shift it left by however far it overruns, less an 8px gutter.
+  // Place the box against its trigger before paint, and again whenever anything scrolls (capture:
+  // a pane's scroll does not bubble) or the window resizes -- tabbing to an off-screen button
+  // scrolls it into view with its tooltip already open.
   useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    let clip = box.parentElement?.parentElement ?? null;
-    while (clip && getComputedStyle(clip).overflowX === 'visible') clip = clip.parentElement;
-    const bound = Math.min(clip ? clip.getBoundingClientRect().right : Infinity, window.innerWidth);
-    const overrun = box.getBoundingClientRect().right - (bound - 8);
-    box.style.left = overrun > 0 ? `${-overrun}px` : '';
-  }, [open]);
+    if (!open) return;
+    const place = () => {
+      const wrap = wrapRef.current;
+      const box = boxRef.current;
+      if (!wrap || !box) return;
+      // Measure from the corner: at its final spot near the right edge the box would be squeezed.
+      box.style.top = '0px';
+      box.style.left = '0px';
+      const spot = placeTooltip(wrap.getBoundingClientRect(), box.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+      box.style.top = `${spot.top}px`;
+      box.style.left = `${spot.left}px`;
+      setAbove(spot.above);
+    };
+    place();
+    window.addEventListener('scroll', place, { capture: true, passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, { capture: true });
+      window.removeEventListener('resize', place);
+    };
+  }, [open, text]);
 
   const describedBy = [children.props['aria-describedby'], announce && open ? id : undefined].filter(Boolean).join(' ') || undefined;
   return (
     <span
+      ref={wrapRef}
       data-tooltip=""
       className={className}
       onMouseEnter={() => setHovered(true)}
@@ -65,7 +108,8 @@ export function Tooltip({ text, children, announce = true, className = 'relative
     >
       {cloneElement(children, { 'aria-describedby': describedBy })}
       {open ? (
-        <span ref={boxRef} className="absolute left-0 top-full z-10 block pt-1">
+        // The gap is padding on the trigger's side, inside the hover area: no margin to fall through.
+        <span ref={boxRef} className={`fixed z-50 block ${above ? 'pb-1' : 'pt-1'}`}>
           <span
             role={announce ? "tooltip" : undefined}
             id={announce ? id : undefined}

@@ -1,10 +1,48 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { Tooltip } from './Tooltip';
+import { placeTooltip, Tooltip } from './Tooltip';
+
+describe('placeTooltip', () => {
+  const vp = { width: 1000, height: 800 };
+
+  it('opens flush below the trigger', () =>
+    expect(placeTooltip({ top: 100, bottom: 144, left: 50 }, { width: 200, height: 40 }, vp)).toEqual({ top: 144, left: 50, above: false }));
+
+  it('flips above when there is no room below', () =>
+    expect(placeTooltip({ top: 740, bottom: 784, left: 50 }, { width: 200, height: 40 }, vp)).toEqual({ top: 700, left: 50, above: true }));
+
+  it('stays below when there is no room above either', () =>
+    expect(placeTooltip({ top: 10, bottom: 790, left: 50 }, { width: 200, height: 40 }, vp).above).toBe(false));
+
+  it('shifts left to stay 8px inside the right edge', () =>
+    expect(placeTooltip({ top: 100, bottom: 144, left: 900 }, { width: 200, height: 40 }, vp).left).toBe(792));
+
+  it('a box wider than the viewport sits 8px from the left edge', () =>
+    expect(placeTooltip({ top: 100, bottom: 144, left: 300 }, { width: 400, height: 40 }, { width: 375, height: 667 }).left).toBe(8));
+});
+
+/** jsdom has no layout: the trigger wrapper and the box report these rects, in a 1000x800 window. */
+function mockLayout(trigger: { top: number; bottom: number; left: number }) {
+  const rect = (r: Partial<DOMRect>) => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}), ...r });
+  const layout = { trigger };
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this.hasAttribute('data-tooltip')) return rect(layout.trigger);
+    if (this.classList.contains('fixed')) return rect({ width: 200, height: 40 });
+    return rect({});
+  });
+  vi.stubGlobal('innerWidth', 1000);
+  vi.stubGlobal('innerHeight', 800);
+  return layout;
+}
 
 describe('Tooltip', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it('shows the text on hover and hides it when the pointer leaves', async () => {
     const user = userEvent.setup();
     render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
@@ -29,37 +67,49 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
-  it('sits flush under its trigger (no gap to cross) and caps its width to the viewport', async () => {
+  it('the open box is fixed-position at the placed coordinates, flush under its trigger', async () => {
     const user = userEvent.setup();
+    mockLayout({ top: 100, bottom: 144, left: 50 });
     render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
     await user.hover(screen.getByRole('button'));
 
     const tip = screen.getByRole('tooltip');
-    // The positioned box has no margin; spacing is padding inside the hover area.
-    expect(tip.closest('.absolute')!.className).not.toMatch(/\bmt-/);
-    expect(tip.closest('.absolute')!.className).toContain('pt-1');
+    const box = tip.parentElement as HTMLElement;
+    // Fixed, so it takes no part in any ancestor's layout or scroll area (a dialog, the steps pane).
+    expect(box).toHaveClass('fixed');
+    expect(box.style.top).toBe('144px');
+    expect(box.style.left).toBe('50px');
+    // No margin: the gap is padding inside the hover area, so the pointer can cross onto the box.
+    expect(box.className).not.toMatch(/\bmt-/);
+    expect(box).toHaveClass('pt-1');
     expect(tip.className).toContain('max-w-[min(18rem,calc(100vw-2rem))]');
     expect(tip.className).not.toContain('w-72');
   });
 
-  it('shifts left to stay inside its clipping pane when the trigger sits near the right edge', async () => {
+  it('flips above its trigger when there is no room below, still flush', async () => {
     const user = userEvent.setup();
-    render(
-      <div data-testid="pane" style={{ overflowY: 'auto', overflowX: 'auto' }}>
-        <Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>
-      </div>,
-    );
-    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0, toJSON: () => ({}) });
-    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      if (this.getAttribute('data-testid') === 'pane') return rect(0, 400);
-      if (this.classList.contains('absolute')) return rect(300, 588);
-      return rect(0, 0);
-    });
+    mockLayout({ top: 740, bottom: 784, left: 50 });
+    render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
     await user.hover(screen.getByRole('button'));
 
-    // Box right 588 must end at pane right 400 minus an 8px gutter: shift -196px.
-    expect((screen.getByRole('tooltip').closest('.absolute') as HTMLElement).style.left).toBe('-196px');
-    spy.mockRestore();
+    const box = screen.getByRole('tooltip').parentElement as HTMLElement;
+    expect(box.style.top).toBe('700px');
+    expect(box).toHaveClass('pb-1');
+    expect(box).not.toHaveClass('pt-1');
+  });
+
+  it('follows its trigger when the page scrolls', async () => {
+    const user = userEvent.setup();
+    const layout = mockLayout({ top: 100, bottom: 144, left: 50 });
+    render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
+    await user.hover(screen.getByRole('button'));
+    const box = screen.getByRole('tooltip').parentElement as HTMLElement;
+    expect(box.style.top).toBe('144px');
+
+    // Tabbing to an off-screen button scrolls it into view while its tooltip is already open.
+    layout.trigger = { top: 60, bottom: 104, left: 50 };
+    fireEvent.scroll(window);
+    expect(box.style.top).toBe('104px');
   });
 
   it('Escape dismisses a hover-opened tooltip while focus is elsewhere', async () => {
