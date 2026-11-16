@@ -100,7 +100,7 @@ export function RulesListPage<T>({
                   <h2 id={`facet-${g.key}`} className="m-0 text-[length:var(--fs-h3)]">{g.label}</h2>
                   {g.selected.length > 0 ? (
                     <Tooltip text={`Remove every ${lower} filter`}>
-                      <button type="button" onClick={() => setGroup(g.key, [])} className="min-h-11 text-[length:var(--fs-small)] text-terracotta underline">
+                      <button type="button" onClick={() => setGroup(g.key, [])} className="btn btn-sm">
                         Clear {lower}
                       </button>
                     </Tooltip>
@@ -117,7 +117,7 @@ export function RulesListPage<T>({
                               type="button"
                               aria-pressed={on}
                               onClick={() => setGroup(g.key, on ? g.selected.filter((v) => v !== value) : [...g.selected, value])}
-                              className={`min-h-11 border border-woodcut px-3 text-[length:var(--fs-small)] ${on ? 'bg-woodcut text-parchment-light' : 'bg-parchment-light text-woodcut'}`}
+                              className="btn text-[length:var(--fs-small)]"
                             >
                               {value}
                             </button>
@@ -155,7 +155,7 @@ export function RulesListPage<T>({
                             type="button"
                             aria-label={`Remove filter: ${value}`}
                             onClick={() => setGroup(g.key, g.selected.filter((v) => v !== value))}
-                            className="min-h-11 border border-ink bg-ink px-3 text-[length:var(--fs-small)] text-parchment"
+                            className="btn btn-sm"
                           >
                             {value} <span aria-hidden="true">×</span>
                           </button>
@@ -172,7 +172,7 @@ export function RulesListPage<T>({
               <button
                 type="button"
                 onClick={() => setActive({})}
-                className="min-h-11 border border-woodcut bg-parchment-mid px-4 text-ink"
+                className="btn"
               >
                 Clear all filters
               </button>

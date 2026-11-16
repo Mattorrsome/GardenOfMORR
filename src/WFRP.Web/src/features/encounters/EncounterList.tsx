@@ -47,7 +47,7 @@ export function EncounterList() {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="border border-ink bg-parchment-light px-1" />
         </label>
         <Tooltip text="Create an empty encounter with this name" className="relative ml-2 inline-block">
-          <button type="submit" className="min-h-11 px-3">
+          <button type="submit" className="btn btn-primary">
             New encounter
           </button>
         </Tooltip>
@@ -70,7 +70,7 @@ export function EncounterList() {
                 <li key={e.id} className="py-1">
                   <Link to={`/encounters/${e.id}`}>{e.name}</Link>: round {e.round}, {e.combatantCount} combatants{' '}
                   <Tooltip text="Delete this encounter for good">
-                    <button type="button" className="min-h-11 px-2" onClick={() => remove.mutate({ id: e.id, version: e.version })}>
+                    <button type="button" className="btn btn-danger" onClick={() => remove.mutate({ id: e.id, version: e.version })}>
                       Delete {e.name}
                     </button>
                   </Tooltip>

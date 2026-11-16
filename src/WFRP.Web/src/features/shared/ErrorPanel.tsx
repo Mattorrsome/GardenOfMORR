@@ -4,8 +4,6 @@ import { ERROR_COPY, type ErrorKind } from './errorCopy';
 import { SignInLinks } from './SignInLinks';
 import { Tooltip } from './Tooltip';
 
-const btn = 'inline-flex min-h-11 items-center border border-woodcut px-3 no-underline';
-
 // Separate component so usePageHeading (title + focus) only runs when the panel is the page body.
 function PageHeading({ title }: { title: string }) {
   const ref = usePageHeading<HTMLHeadingElement>(title);
@@ -43,13 +41,13 @@ export function ErrorPanel({
       <div className="flex flex-wrap justify-center gap-2">
         {onRetry && (
           <Tooltip text="Run the failed request again">
-            <button type="button" onClick={onRetry} className={`${btn} bg-blood text-parchment-light`}>
+            <button type="button" onClick={onRetry} className="btn btn-primary">
               Try again
             </button>
           </Tooltip>
         )}
-        {kind === 'sign-in-failed' && <SignInLinks className={`${btn} bg-blood text-parchment-light`} />}
-        <Link to="/" className={`${btn} bg-parchment-mid text-ink`}>
+        {kind === 'sign-in-failed' && <SignInLinks className="btn btn-primary" />}
+        <Link to="/" className="btn">
           Back to home
         </Link>
       </div>

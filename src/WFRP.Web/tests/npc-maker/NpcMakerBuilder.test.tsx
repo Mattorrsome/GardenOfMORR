@@ -836,7 +836,7 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     // (bottom-aligning put it level with the range text).
     const apply = screen.getByRole('button', { name: 'Apply' });
     expect(apply.closest('[data-tooltip]')).toHaveClass('ml-auto', 'self-center'); // the tooltip wrapper is the flex item
-    expect(apply).toHaveClass('bg-blood', 'text-parchment-light');
+    expect(apply).toHaveClass('btn', 'btn-primary');
   });
 
   it("Shallya's Mercy offer is a headed notice with a real Accept button", async () => {
@@ -850,7 +850,7 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByRole('heading', { name: "Shallya's Mercy" })).toBeInTheDocument();
-    expect(within(alert).getByRole('button', { name: /Accept/ })).toHaveClass('bg-blood');
+    expect(within(alert).getByRole('button', { name: /Accept/ })).toHaveClass('btn');
   });
 });
 

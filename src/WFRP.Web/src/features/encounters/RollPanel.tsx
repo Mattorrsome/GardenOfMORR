@@ -138,17 +138,17 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           </select>
         </label>
         <Tooltip text="Roll the selected attack against the target">
-          <button type="button" data-roll-primary disabled={!rollRef} className="min-h-11 px-3" onClick={doAttack}>
+          <button type="button" data-roll-primary disabled={!rollRef} className="btn btn-primary" onClick={doAttack}>
             Roll attack
           </button>
         </Tooltip>
         <Tooltip text="Roll a Fear test for the target">
-          <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('fear')}>
+          <button type="button" disabled={!rollRef} className="btn" onClick={() => doFear('fear')}>
             Fear test
           </button>
         </Tooltip>
         <Tooltip text="Roll a Terror test for the target">
-          <button type="button" disabled={!rollRef} className="min-h-11 px-3" onClick={() => doFear('terror')}>
+          <button type="button" disabled={!rollRef} className="btn" onClick={() => doFear('terror')}>
             Terror test
           </button>
         </Tooltip>
@@ -159,7 +159,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           <input value={expression} onChange={(e) => setExpression(e.target.value)} className="w-28 border border-ink bg-parchment-light px-1" />
         </label>
         <Tooltip text="Roll the dice expression you typed">
-          <button type="button" className="min-h-11 px-3" onClick={() => doExpression(expression)}>
+          <button type="button" className="btn" onClick={() => doExpression(expression)}>
             Roll dice
           </button>
         </Tooltip>
@@ -168,7 +168,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
         <Tooltip text="Subtract this hit's damage from the target's wounds">
           <button
             type="button"
-            className="min-h-11 px-3"
+            className="btn"
             onClick={() =>
               onApplyDamage({
                 combatantId: targetId,

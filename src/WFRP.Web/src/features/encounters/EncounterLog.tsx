@@ -37,7 +37,7 @@ export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: str
           />
         </label>
         <Tooltip text="Write this note into the encounter log" className="relative ml-2 inline-block">
-          <button type="submit" className="min-h-11 px-2">
+          <button type="submit" className="btn">
             Add to log
           </button>
         </Tooltip>

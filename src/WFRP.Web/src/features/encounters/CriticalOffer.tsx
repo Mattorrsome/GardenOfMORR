@@ -48,13 +48,13 @@ export function CriticalOffer({ result, label, isCharacter, announce, onAcceptIn
       </p>
       <div className="flex flex-wrap gap-2">
         <Tooltip text="Roll on the critical table for this hit location">
-          <button type="button" className="min-h-11 px-2" disabled={!result.criticalLocation} onClick={rollEffect}>
+          <button type="button" className="btn" disabled={!result.criticalLocation} onClick={rollEffect}>
             Roll critical effect
           </button>
         </Tooltip>
         {isCharacter ? (
           <Tooltip text="Add the offered Insanity Point to this character">
-            <button type="button" className="min-h-11 px-2" onClick={onAcceptInsanity}>
+            <button type="button" className="btn" onClick={onAcceptInsanity}>
               Accept Insanity Point
             </button>
           </Tooltip>
@@ -62,7 +62,7 @@ export function CriticalOffer({ result, label, isCharacter, announce, onAcceptIn
           <span>Stat block: note the Insanity Point in the log if you want it recorded.</span>
         )}
         <Tooltip text="Dismiss this critical without applying it">
-          <button type="button" className="min-h-11 px-2" onClick={onClearCritical}>
+          <button type="button" className="btn" onClick={onClearCritical}>
             Clear Critical Value
           </button>
         </Tooltip>

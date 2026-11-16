@@ -194,6 +194,8 @@ describe('ChoiceGroupPicker — one skill, two specialisations', () => {
 
     expect(screen.getByRole('radio', { name: 'Common Knowledge (The Empire)' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: 'Common Knowledge (Kislev)' })).toHaveAttribute('aria-checked', 'false');
+    // Pick-one choices are pills, the same control as Sex and Race (2026-11-15 button scheme).
+    for (const option of screen.getAllByRole('radio')) expect(option).toHaveClass('pill');
     await user.click(screen.getByRole('radio', { name: 'Common Knowledge (Kislev)' }));
     expect(onPick).toHaveBeenCalledWith('skill', 0, 'common-knowledge:kislev');
   });

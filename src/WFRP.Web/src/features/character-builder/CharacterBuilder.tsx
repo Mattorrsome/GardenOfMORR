@@ -170,7 +170,7 @@ function AdvancementPanel({ id, document: doc, disabled, onAdvanced, onReload }:
             type="button"
             onClick={() => advance.mutate()}
             disabled={advance.isPending}
-            className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+            className="btn btn-primary"
           >
             Buy
           </button>
@@ -378,7 +378,7 @@ export function CharacterBuilder({
                     type="button"
                     onClick={() => save.mutate()}
                     disabled={save.isPending || generate.isPending || !reopened || draftIsEmpty || booksQuery.isPending}
-                    className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+                    className="btn btn-primary"
                   >
                     Save
                   </button>
@@ -408,7 +408,7 @@ export function CharacterBuilder({
                   <button
                     type="button"
                     onClick={() => edit({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                    className="min-h-11 text-terracotta underline underline-offset-[0.15em]"
+                    className="btn btn-sm"
                   >
                     Accept
                   </button>

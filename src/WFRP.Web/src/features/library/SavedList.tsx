@@ -19,7 +19,6 @@ const COPY = {
   pc: { heading: 'Characters', base: '/characters', newLabel: 'New character', empty: 'No saved characters yet.' },
 } as const;
 
-const btn = 'min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink';
 const formatDate = (utc: string) => new Date(utc).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** A kind's saved library: search, open, export, delete (spec: saved-library). */
@@ -48,7 +47,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
 
   const close = () => dialog.current?.close();
   const newLink = (
-    <Link to={`${copy.base}/new`} className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline">
+    <Link to={`${copy.base}/new`} className="btn btn-primary">
       {copy.newLabel}
     </Link>
   );
@@ -103,7 +102,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                     <Tooltip text="Delete this for good, after you confirm">
                       <button
                         type="button"
-                        className="min-h-11 px-2 text-terracotta underline"
+                        className="btn btn-danger btn-sm"
                         onClick={() => {
                           setPending(r);
                           dialog.current?.showModal();
@@ -130,14 +129,14 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
         </p>
         <div className="flex justify-end gap-2">
           <Tooltip text="Keep it and close this dialog">
-            <button type="button" className={btn} onClick={close}>
+            <button type="button" className="btn" onClick={close}>
               Cancel
             </button>
           </Tooltip>
           <Tooltip text="Permanently delete it">
             <button
               type="button"
-              className="min-h-11 border border-woodcut bg-blood-dark px-3 text-parchment"
+              className="btn btn-primary"
               onClick={() => {
                 if (pending) remove.mutate(pending);
                 close();

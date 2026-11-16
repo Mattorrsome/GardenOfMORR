@@ -36,7 +36,7 @@ export function CharacterPrint() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink"
+            className="btn"
           >
             Print
           </button>

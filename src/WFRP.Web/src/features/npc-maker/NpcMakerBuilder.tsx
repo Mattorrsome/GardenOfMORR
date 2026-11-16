@@ -74,7 +74,7 @@ function CharacteristicsPicker({
         </div>
       ))}
       <Tooltip text="Apply these values to the NPC" className="relative ml-auto inline-block self-center">
-        <button type="submit" className="min-h-11 border border-woodcut bg-blood px-4 text-parchment-light">
+        <button type="submit" className="btn btn-primary">
           Apply
         </button>
       </Tooltip>
@@ -342,7 +342,7 @@ export function NpcMakerBuilder({
                   <button
                     type="button"
                     onClick={() => generate.mutate({ acceptShallyaMercyCharacteristic: draft.pendingShallyaMercyOffer!.characteristic })}
-                    className="min-h-11 border border-woodcut bg-blood px-3 text-parchment-light"
+                    className="btn btn-sm"
                   >
                     Accept
                   </button>
@@ -580,7 +580,7 @@ export function NpcMakerBuilder({
                     type="button"
                     onClick={() => save.mutate()}
                     disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                    className="min-h-11 border border-woodcut bg-blood px-4 text-parchment-light disabled:bg-parchment-mid disabled:text-ink-faint"
+                    className="btn btn-primary"
                   >
                     Save
                   </button>

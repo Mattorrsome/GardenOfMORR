@@ -187,19 +187,19 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
       <div className="flex flex-wrap gap-2">
         <Tooltip text="Move to the next combatant in the turn order">
-          <button type="button" className="min-h-11 px-3" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
+          <button type="button" className="btn" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
             Next turn
           </button>
         </Tooltip>
         {!wide && doc.combatants.length > 1 ? (
           <>
             <Tooltip text="Look at the previous combatant, without changing the turn">
-              <button type="button" className="min-h-11 px-3" onClick={() => step(-1)}>
+              <button type="button" className="btn" onClick={() => step(-1)}>
                 Previous combatant
               </button>
             </Tooltip>
             <Tooltip text="Look at the next combatant, without changing the turn">
-              <button type="button" className="min-h-11 px-3" onClick={() => step(1)}>
+              <button type="button" className="btn" onClick={() => step(1)}>
                 Next combatant
               </button>
             </Tooltip>
@@ -283,7 +283,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
               <input type="checkbox" checked={ignoreArmour} onChange={(e) => setIgnoreArmour(e.target.checked)} /> Ignore armour
             </label>
             <Tooltip text="Subtract this damage from the selected combatant's wounds">
-              <button type="submit" className="min-h-11 px-3">
+              <button type="submit" className="btn">
                 Apply damage
               </button>
             </Tooltip>

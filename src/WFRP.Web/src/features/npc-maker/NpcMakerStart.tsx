@@ -142,7 +142,7 @@ export function NpcMakerStart() {
         <p className="mb-2 text-[length:var(--fs-small)] text-ink-muted">
           {card.title}.{' '}
           <Tooltip text="Go back and pick a different starting point">
-            <button type="button" onClick={startOver} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">Start over</button>
+            <button type="button" onClick={startOver} className="btn btn-sm">Start over</button>
           </Tooltip>
         </p>
         <StatBlockPicker kind={card.kind!} onPick={(draft, label) => setSeed({ draft, label: `${card.title} — ${label}` })} />

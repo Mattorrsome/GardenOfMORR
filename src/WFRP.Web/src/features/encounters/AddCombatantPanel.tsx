@@ -40,7 +40,7 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
               <Tooltip text="Add this character to the encounter">
                 <button
                   type="button"
-                  className="min-h-11 px-2"
+                  className="btn"
                   onClick={() => onAdd({ ref: { type: 'character', id: c.id } })}
                 >
                   Add {c.name}
@@ -75,7 +75,7 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
               <Tooltip text="Add this stat block to the encounter, once per copy">
                 <button
                   type="button"
-                  className="min-h-11 px-2"
+                  className="btn"
                   onClick={() => onAdd({ ref: { type: 'statblock', slug: s.slug }, count })}
                 >
                   Add {s.name}

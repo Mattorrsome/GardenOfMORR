@@ -30,7 +30,7 @@ export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onR
             <button
               type="button"
               disabled={none || (s.reroll && !canReroll)}
-              className="min-h-11 px-2"
+              className="btn"
               onClick={() => {
                 if (s.reroll) onReroll();
                 onSpend(s.reason, s.extraRoll);
@@ -41,7 +41,7 @@ export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onR
           </Tooltip>
         ))}
         <Tooltip text="Refill Fortune to the character's Fate total">
-          <button type="button" className="min-h-11 px-2" onClick={onRestore}>
+          <button type="button" className="btn" onClick={onRestore}>
             Restore Fortune
           </button>
         </Tooltip>

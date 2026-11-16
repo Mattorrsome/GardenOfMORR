@@ -223,8 +223,12 @@ describe('EncounterRunner', () => {
 
     const toggle = screen.getByRole('button', { name: 'Stat block for Bandit A' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // data-state turns the button's caret (open/close = arrow, 2026-11-15 button scheme).
+    expect(toggle).toHaveAttribute('data-state', 'closed');
+    expect(toggle.querySelector('.caret')).not.toBeNull();
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('data-state', 'open');
     expect(screen.getAllByText('Bandit').length).toBeGreaterThan(0);
     expectEveryButtonHasTooltip(document.body);
   });

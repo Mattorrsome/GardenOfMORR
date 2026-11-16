@@ -13,7 +13,7 @@ export function ConflictBanner({ error, onReload }: { error: unknown; onReload: 
     <InlineFrame>
       <p>This was changed somewhere else since you opened it, so your change was not saved. Reload to get the latest copy; your unsaved changes here will be lost.</p>
       <Tooltip text="Discard your edits and fetch the latest copy">
-        <button type="button" onClick={onReload} className="min-h-11 text-terracotta underline underline-offset-[0.15em]">
+        <button type="button" onClick={onReload} className="btn btn-sm">
           Reload
         </button>
       </Tooltip>

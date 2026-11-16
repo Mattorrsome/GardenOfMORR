@@ -104,7 +104,7 @@ export function CombatantRow(props: CombatantRowProps) {
           />
         </label>
         <Tooltip text="Make this combatant the one the roll panel acts for">
-          <button type="button" aria-pressed={selected} onClick={onSelect} className="min-h-11 px-2 underline">
+          <button type="button" aria-pressed={selected} onClick={onSelect} className="btn">
             {selected ? 'Rolling for this one' : 'Roll for this one'}
           </button>
         </Tooltip>
@@ -131,6 +131,7 @@ export function CombatantRow(props: CombatantRowProps) {
             <Tooltip text={`Remove condition ${c} from ${combatant.label}`} announce={false}>
               <button
                 type="button"
+                className="btn btn-sm"
                 aria-label={`Remove condition ${c} from ${combatant.label}`}
                 onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
               >
@@ -148,7 +149,7 @@ export function CombatantRow(props: CombatantRowProps) {
         <Tooltip text="Add the condition you typed to this combatant">
           <button
             type="button"
-            className="min-h-11 px-2"
+            className="btn"
             onClick={() => {
               const next = condition.trim();
               if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
@@ -177,25 +178,27 @@ export function CombatantRow(props: CombatantRowProps) {
             type="button"
             aria-expanded={open}
             aria-controls={panelId}
+            data-state={open ? 'open' : 'closed'}
             disabled={!statBlock}
             onClick={() => setOpen((o) => !o)}
-            className="min-h-11 px-2 underline"
+            className="btn"
           >
+            <span aria-hidden="true" className="caret" />
             Stat block for {combatant.label}
           </button>
         </Tooltip>
         <Tooltip text="Move this combatant earlier in the turn order">
-          <button type="button" className="min-h-11 px-2" disabled={index === 0} onClick={() => onMove(-1)}>
+          <button type="button" className="btn" disabled={index === 0} onClick={() => onMove(-1)}>
             Move {combatant.label} up
           </button>
         </Tooltip>
         <Tooltip text="Move this combatant later in the turn order">
-          <button type="button" className="min-h-11 px-2" disabled={index === count - 1} onClick={() => onMove(1)}>
+          <button type="button" className="btn" disabled={index === count - 1} onClick={() => onMove(1)}>
             Move {combatant.label} down
           </button>
         </Tooltip>
         <Tooltip text="Remove this combatant from the encounter">
-          <button type="button" className="min-h-11 px-2" onClick={onDrop}>
+          <button type="button" className="btn btn-danger" onClick={onDrop}>
             Drop {combatant.label}
           </button>
         </Tooltip>

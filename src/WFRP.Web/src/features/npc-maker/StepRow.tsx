@@ -96,8 +96,6 @@ export function RacialLists({
   );
 }
 
-const STALE_ACTION = 'min-h-11 text-terracotta underline underline-offset-[0.15em]';
-
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,
  * the stale banner, and a slot for a nested choice-group picker. Shared by all nine steps. */
 export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, picker, children }: StepRowProps) {
@@ -152,7 +150,7 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
           {stale.reason}{' '}
           {stale.onRestore ? (
             <Tooltip text={stale.restoreLabel ? 'Bring back the roll this step had before' : 'Roll this step again'}>
-              <button type="button" onClick={stale.onRestore} className={STALE_ACTION}>
+              <button type="button" onClick={stale.onRestore} className="btn btn-sm">
                 {stale.restoreLabel ?? 'Re-roll'}
               </button>
             </Tooltip>
@@ -160,14 +158,14 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             <>
               {onRoll ? (
                 <Tooltip text="Roll this step again">
-                  <button type="button" onClick={onRoll} disabled={rollDisabled} className={STALE_ACTION}>
+                  <button type="button" onClick={onRoll} disabled={rollDisabled} className="btn btn-sm">
                     Re-roll
                   </button>
                 </Tooltip>
               ) : null}{' '}
               {picker ? (
                 <Tooltip text="Choose this step by hand">
-                  <button type="button" onClick={() => setPicking(true)} className={STALE_ACTION}>
+                  <button type="button" onClick={() => setPicking(true)} className="btn btn-sm">
                     Pick
                   </button>
                 </Tooltip>
@@ -216,7 +214,7 @@ function ChoiceOption({
       role="radio"
       aria-checked={checked}
       onClick={onPick}
-      className={`min-h-11 underline underline-offset-[0.15em] ${checked ? 'font-bold text-ink no-underline' : 'text-terracotta'}`}
+      className="pill"
     >
       {option.label}
     </button>

@@ -45,7 +45,7 @@ export function CompleteProfile() {
           />
         </label>
         <Tooltip text="Save your display name and go on to the site" className="relative inline-block self-start">
-          <button type="submit" disabled={submit.isPending} className="min-h-11 border border-woodcut px-4">
+          <button type="submit" disabled={submit.isPending} className="btn btn-primary">
             Continue
           </button>
         </Tooltip>

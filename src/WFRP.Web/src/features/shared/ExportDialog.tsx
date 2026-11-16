@@ -1,8 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Tooltip } from './Tooltip';
 
-const btn = 'min-h-11 border border-woodcut bg-parchment-mid px-3 text-ink';
-
 /** A failed export request, carrying the server envelope's message. */
 class EnvelopeError extends Error {}
 
@@ -114,7 +112,7 @@ export function ExportDialog({
         <button
           ref={trigger}
           type="button"
-          className="min-h-11 px-2 text-terracotta underline"
+          className="btn"
           onClick={() => {
             setStatus('');
             dialog.current?.showModal();
@@ -158,14 +156,14 @@ export function ExportDialog({
         </p>
         <div className="flex justify-end gap-2">
           <Tooltip text="Close this dialog without exporting">
-            <button type="button" className={btn} onClick={() => dialog.current?.close()}>
+            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
               Cancel
             </button>
           </Tooltip>
           {/* aria-disabled, not disabled: focus stays on the clicked button while the request runs. */}
           {ext !== 'pdf' && (
             <Tooltip text="Copy the export to your clipboard">
-              <button type="button" className={btn} aria-disabled={busy} onClick={() => !busy && !noClipboard() && copy()}>
+              <button type="button" className="btn" aria-disabled={busy} onClick={() => !busy && !noClipboard() && copy()}>
                 Copy
               </button>
             </Tooltip>
@@ -173,7 +171,7 @@ export function ExportDialog({
           <Tooltip text="Save the export as a file">
             <button
               type="button"
-              className="inline-flex min-h-11 items-center border border-woodcut bg-blood-dark px-3 text-parchment no-underline"
+              className="btn btn-primary"
               aria-disabled={busy}
               onClick={download}
             >
