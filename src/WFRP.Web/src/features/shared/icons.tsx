@@ -2,14 +2,35 @@
 
 const ROTATIONS = [0, 45, 90, 135, 180, 225, 270, 315];
 
-/** A die face, the site's "roll" mark; `size` is a font-size class (Randomise all is bigger). */
-export function DiceIcon({ size = 'text-[2.1rem]' }: { size?: string }) {
+/** A die face, the site's "roll" mark, sized to sit inside the square icon slab. */
+export function DiceIcon() {
   return (
-    <span aria-hidden="true" className={`${size} leading-none`}>
+    <span aria-hidden="true" className="text-[1.6rem] leading-none">
       ⚄
     </span>
   );
 }
+
+/** A 16-unit line icon for the slab icon buttons (saved-list rows, the builder bar's Back). */
+function LineIcon({ d }: { d: string }) {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** A pencil: open for editing. */
+export const EditIcon = () => <LineIcon d="M3 13l1-4 7-7 3 3-7 7z M10 3l3 3" />;
+
+/** An arrow into a tray: export. */
+export const ExportIcon = () => <LineIcon d="M8 2v8 M4.5 7L8 10.5 11.5 7 M3 13h10" />;
+
+/** A bin: delete. */
+export const DeleteIcon = () => <LineIcon d="M3 4h10 M6 4V2.5h4V4 M4.5 4l.7 9.5h5.6L11.5 4 M6.8 6.5v5 M9.2 6.5v5" />;
+
+/** A left arrow: back. */
+export const BackIcon = () => <LineIcon d="M13 8H3 M7 4L3 8l4 4" />;
 
 /** A quill: "pick by hand" (write it in yourself). Feather outline after Lucide's `feather` (ISC). */
 export function PickIcon() {

@@ -1,8 +1,18 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { CollapseAllIcon, DiceIcon, ExpandAllIcon, PickIcon } from './icons';
+import { BackIcon, CollapseAllIcon, DeleteIcon, DiceIcon, EditIcon, ExpandAllIcon, ExportIcon, PickIcon } from './icons';
 
 describe('shared icons', () => {
+  it.each([
+    ['EditIcon', EditIcon],
+    ['ExportIcon', ExportIcon],
+    ['DeleteIcon', DeleteIcon],
+    ['BackIcon', BackIcon],
+  ])('%s is a decorative svg', (_name, Icon) => {
+    const { container } = render(<Icon />);
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it.each([
     ['DiceIcon', DiceIcon],
     ['PickIcon', PickIcon],

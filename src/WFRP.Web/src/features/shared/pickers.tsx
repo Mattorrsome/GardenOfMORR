@@ -57,7 +57,7 @@ export function PickPills({
             onClick={() => {
               if (o.value !== value) onPick(o.value);
             }}
-            className={`min-h-11 rounded-full border border-woodcut px-4 ${o.value === value ? 'bg-blood font-bold text-parchment-light' : 'bg-parchment text-ink'}`}
+            className="pill"
           >
             {o.label}
           </button>

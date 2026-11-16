@@ -314,7 +314,7 @@ export function NpcMakerBuilder({
                   aria-label="Randomise all"
                   className="icon-button"
                 >
-                  <DiceIcon size="text-[2.6rem]" />
+                  <DiceIcon />
                 </button>
               </Tooltip>
               <label className="ml-auto flex min-h-11 items-center gap-2 text-[length:var(--fs-small)] text-ink-muted">

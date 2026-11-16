@@ -370,7 +370,7 @@ export function CharacterBuilder({
                     aria-label="Randomise all"
                     className="icon-button"
                   >
-                    <DiceIcon size="text-[2.6rem]" />
+                    <DiceIcon />
                   </button>
                 </Tooltip>
                 <Tooltip text="Save this character to your account">

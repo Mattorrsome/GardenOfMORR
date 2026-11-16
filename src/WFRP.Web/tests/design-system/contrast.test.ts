@@ -25,6 +25,13 @@ const PAIRS: [foreground: string, background: string][] = [
   ['ink', 'table-cell-bg'],
   ['ink', 'table-cell-alt'],
   ['ink', 'slab'],
+  // The button scheme (2026-11-15 look and feel).
+  ['parchment', 'blood-dark'], // btn-primary; btn-danger hover
+  ['parchment', 'blood'], // btn-primary hover
+  ['parchment-light', 'blood'], // selected pill
+  ['blood-dark', 'parchment'], // btn-danger; lead-ask line
+  ['ink', 'parchment-shade'], // btn hover
+  ['ink-faint', 'slab-light'], // disabled
 ];
 
 const AA_NORMAL_TEXT = 4.5;
