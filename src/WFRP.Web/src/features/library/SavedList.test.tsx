@@ -46,22 +46,64 @@ function stub(rows: unknown[], deleteStatus = 204) {
 }
 
 describe('SavedList', () => {
+  /** The table row whose row header is `name`. */
+  const rowOf = async (name: string) => (await screen.findByRole('rowheader', { name })).closest('tr')!;
+
+  it('renders a table named after the page with the five columns', async () => {
+    stub([row({})]);
+    renderWithProviders(<SavedList kind="npc" />);
+    const table = await screen.findByRole('table', { name: 'NPCs' });
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Race', 'Career', 'Edited', 'Actions']);
+  });
+
   it('renders a row per saved NPC with race, career and date', async () => {
     stub([row({}), row({ id: 'c2', name: 'Greta', race: null, careerName: 'Smuggler' })]);
     renderWithProviders(<SavedList kind="npc" />);
     expect(await screen.findByRole('heading', { level: 1, name: 'NPCs' })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Hans' })).toHaveAttribute('href', '/npcs/c1');
-    expect(screen.getByText('Wood Elf · Rat Catcher')).toBeInTheDocument();
-    expect(screen.getByText('Smuggler')).toBeInTheDocument();
-    expect(screen.getAllByText('Edited 13 Nov 2026')).toHaveLength(2);
+    expect(within(await rowOf('Hans')).getAllByRole('cell').slice(0, 3).map((c) => c.textContent)).toEqual(['Wood Elf', 'Rat Catcher', '13 Nov 2026']);
+    expect(within(await rowOf('Greta')).getAllByRole('cell')[1]).toHaveTextContent('Smuggler');
     expect(screen.getByRole('link', { name: 'New NPC' })).toHaveAttribute('href', '/npcs/new');
+  });
+
+  it('each row: name links to the edit page; Edit, Export and Delete are named after it', async () => {
+    stub([row({ name: 'JoJo' })]);
+    renderWithProviders(<SavedList kind="npc" />);
+    const header = await screen.findByRole('rowheader', { name: 'JoJo' });
+    expect(within(header).getByRole('link', { name: 'JoJo' })).toHaveAttribute('href', '/npcs/c1');
+    const edit = screen.getByRole('link', { name: 'Edit JoJo' });
+    expect(edit).toHaveAttribute('href', '/npcs/c1');
+    expect(edit).toHaveClass('icon-button');
+    expect(screen.getByRole('button', { name: 'Export JoJo' })).toHaveClass('icon-button');
+    expect(screen.getByRole('button', { name: 'Delete JoJo' })).toHaveClass('icon-button', 'btn-danger');
+  });
+
+  it('a row with no race or career shows dashes', async () => {
+    stub([row({ race: null, careerName: null })]);
+    renderWithProviders(<SavedList kind="npc" />);
+    const tr = await rowOf('Hans');
+    const [race, career] = within(tr).getAllByRole('cell');
+    expect(race).toHaveTextContent(/^—$/);
+    expect(career).toHaveTextContent(/^—$/);
+    expect(tr.textContent).not.toMatch(/null|·/);
+  });
+
+  it('Race and Edited collapse on a phone', async () => {
+    stub([row({})]);
+    renderWithProviders(<SavedList kind="npc" />);
+    const [race, , edited] = within(await rowOf('Hans')).getAllByRole('cell');
+    for (const cell of [race, edited, screen.getByRole('columnheader', { name: 'Race' }), screen.getByRole('columnheader', { name: 'Edited' })]) {
+      expect(cell).toHaveClass('hidden', 'sm:table-cell');
+    }
   });
 
   it('characters link to /characters/:id and request kind=pc', async () => {
     const calls = stub([row({ kind: 'pc' })]);
     renderWithProviders(<SavedList kind="pc" />);
     expect(await screen.findByRole('link', { name: 'Hans' })).toHaveAttribute('href', '/characters/c1');
+    expect(screen.getByRole('link', { name: 'Edit Hans' })).toHaveAttribute('href', '/characters/c1');
+    expect(screen.getByRole('table', { name: 'Characters' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Characters' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New Character' })).toHaveAttribute('href', '/characters/new');
     expect(calls[0].url).toBe('/api/characters?kind=pc');
   });
 
@@ -124,14 +166,15 @@ describe('SavedList', () => {
   it.each([
     ['newer_version', "Can't open — saved by a newer version"],
     ['migration_failed', "Can't open — this save couldn't be read"],
-  ])('an unreadable (%s) row shows its reason, no link, no Export', async (unreadable, copy) => {
+  ])('an unreadable (%s) row shows its reason, no Edit or Export, and can be deleted', async (unreadable, copy) => {
     stub([row({ unreadable })]);
     renderWithProviders(<SavedList kind="npc" />);
-    expect(await screen.findByText('Hans')).toBeInTheDocument();
-    expect(screen.getByText(copy)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Hans' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete Hans' })).toBeInTheDocument();
+    const tr = await rowOf('Hans');
+    // The reason takes the Career cell.
+    expect(within(tr).getAllByRole('cell')[1]).toHaveTextContent(copy);
+    expect(within(tr).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(tr).queryByRole('button', { name: /Export/ })).not.toBeInTheDocument();
+    expect(within(tr).getByRole('button', { name: 'Delete Hans' })).toBeInTheDocument();
   });
 
   it.each([

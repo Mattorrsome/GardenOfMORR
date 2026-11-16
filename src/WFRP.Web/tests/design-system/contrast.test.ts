@@ -32,6 +32,9 @@ const PAIRS: [foreground: string, background: string][] = [
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
   ['ink', 'parchment-shade'], // btn hover
   ['ink-faint', 'slab-light'], // disabled
+  // Saved-list table rows (shaded alternate rows).
+  ['ink-muted', 'table-cell-alt'], // Edited date
+  ['terracotta', 'table-cell-alt'], // name link
 ];
 
 const AA_NORMAL_TEXT = 4.5;

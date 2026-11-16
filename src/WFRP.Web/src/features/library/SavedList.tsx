@@ -8,6 +8,7 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { raceLabel } from '../npc-maker/npcDraftAdapter';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
+import { DeleteIcon, EditIcon } from '../shared/icons';
 import { InlineError } from '../shared/InlineError';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { Tooltip } from '../shared/Tooltip';
@@ -16,8 +17,13 @@ type Summary = z.infer<typeof characterSummarySchema>;
 
 const COPY = {
   npc: { heading: 'NPCs', base: '/npcs', newLabel: 'New NPC', empty: 'No saved NPCs yet.' },
-  pc: { heading: 'Characters', base: '/characters', newLabel: 'New character', empty: 'No saved characters yet.' },
+  pc: { heading: 'Characters', base: '/characters', newLabel: 'New Character', empty: 'No saved characters yet.' },
 } as const;
+
+const TH = 'border-b-2 border-table-rule bg-table-header-bg px-2 py-1 text-left font-display font-normal tracking-[0.03em] text-table-header-fg';
+const TD = 'border-b border-table-rule px-2 py-1 align-middle';
+/** Race and Edited give way on a phone, so the row never scrolls sideways. */
+const WIDE = 'hidden sm:table-cell';
 
 const formatDate = (utc: string) => new Date(utc).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -84,36 +90,66 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                 </label>
                 {newLink}
               </div>
-              <ul className="list-none p-0">
-                {shown.map((r) => (
-                  <li key={r.id} className="py-1">
-                    {r.unreadable ? (
-                      <>
-                        <span className="font-semibold">{r.name}</span> <span>{r.unreadable === 'newer_version' ? "Can't open — saved by a newer version" : "Can't open — this save couldn't be read"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Link to={`${copy.base}/${r.id}`}>{r.name}</Link>{' '}
-                        <span>{[r.race && raceLabel(r.race), r.careerName].filter(Boolean).join(' · ')}</span>{' '}
-                        <span className="text-ink-muted">Edited {formatDate(r.updatedUtc)}</span>{' '}
-                        <ExportDialog name={r.name} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(r.id)} />
-                      </>
-                    )}{' '}
-                    <Tooltip text="Delete this for good, after you confirm">
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => {
-                          setPending(r);
-                          dialog.current?.showModal();
-                        }}
-                      >
-                        Delete {r.name}
-                      </button>
-                    </Tooltip>
-                  </li>
-                ))}
-              </ul>
+              <table className="w-full border-collapse">
+                <caption className="sr-only">{copy.heading}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={TH}>Name</th>
+                    <th scope="col" className={`${TH} ${WIDE}`}>Race</th>
+                    <th scope="col" className={TH}>Career</th>
+                    <th scope="col" className={`${TH} ${WIDE}`}>Edited</th>
+                    <th scope="col" className={`${TH} text-right`}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r) => {
+                    const href = `${copy.base}/${r.id}`;
+                    return (
+                      <tr key={r.id} className="even:bg-table-cell-alt">
+                        <th scope="row" className={`${TD} text-left font-semibold`}>
+                          {r.unreadable ? r.name : <Link to={href}>{r.name}</Link>}
+                        </th>
+                        <td className={`${TD} ${WIDE}`}>{r.race ? raceLabel(r.race) : '—'}</td>
+                        <td className={TD}>
+                          {r.unreadable
+                            ? r.unreadable === 'newer_version'
+                              ? "Can't open — saved by a newer version"
+                              : "Can't open — this save couldn't be read"
+                            : (r.careerName ?? '—')}
+                        </td>
+                        <td className={`${TD} ${WIDE} text-ink-muted`}>{formatDate(r.updatedUtc)}</td>
+                        <td className={`${TD} text-right whitespace-nowrap`}>
+                          <span className="inline-flex gap-2">
+                            {r.unreadable ? null : (
+                              <>
+                                <Tooltip text={`Edit ${r.name}`} announce={false}>
+                                  <Link to={href} className="icon-button" aria-label={`Edit ${r.name}`}>
+                                    <EditIcon />
+                                  </Link>
+                                </Tooltip>
+                                <ExportDialog trigger="icon" name={r.name} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(r.id)} />
+                              </>
+                            )}
+                            <Tooltip text={`Delete ${r.name} for good, after you confirm`} announce={false}>
+                              <button
+                                type="button"
+                                className="icon-button btn-danger"
+                                aria-label={`Delete ${r.name}`}
+                                onClick={() => {
+                                  setPending(r);
+                                  dialog.current?.showModal();
+                                }}
+                              >
+                                <DeleteIcon />
+                              </button>
+                            </Tooltip>
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </>
           );
         }}
