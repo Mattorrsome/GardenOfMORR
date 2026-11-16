@@ -17,6 +17,13 @@ describe('site-wide base styles (2026-11-09 feedback)', () => {
     expect(css).toContain('::-webkit-scrollbar-thumb');
   });
 
+  // WCAG 1.4.1: a button's state is never colour alone (2026-11-15 button scheme).
+  it('gives every button state a second cue: bold selected pill, ticked On button, dashed disabled', () => {
+    expect(css).toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*font-bold/);
+    expect(css).toMatch(/\.btn\[aria-pressed='true'\]::before\s*\{[^}]*content:\s*'\\2713'/);
+    expect(css).toMatch(/\.icon-button\[aria-disabled='true'\]\s*\{[^}]*border-dashed/);
+  });
+
   it('keeps scrollbars thin (2026-11-12 feedback): 6px in Chromium, which ignores ::-webkit-scrollbar once scrollbar-width is set', () => {
     expect(css).toMatch(/::-webkit-scrollbar\s*\{\s*width:\s*6px;\s*height:\s*6px;/);
     expect(css).toMatch(/@supports not selector\(::-webkit-scrollbar\)\s*\{[^}]*scrollbar-width:\s*thin/);

@@ -293,7 +293,9 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
     const pills = await screen.findByRole('radiogroup', { name: 'Sex' });
     expect(within(pills).getByRole('radio', { name: 'Male' })).toHaveAttribute('aria-checked', 'true');
     expect(within(pills).getByRole('radio', { name: 'Female' })).toHaveAttribute('aria-checked', 'false');
-    expect(within(pills).getByRole('radio', { name: 'Male' }).className).toContain('font-bold');
+    // The selected look (blood fill, bold) is `.pill[aria-checked='true']` in tailwind.css, pinned by
+    // tests/design-system/base-inputs.test.ts.
+    expect(within(pills).getByRole('radio', { name: 'Male' })).toHaveClass('pill');
     // Already selected: no wasted POST.
     const before = bodies.length;
     await user.click(within(pills).getByRole('radio', { name: 'Male' }));
