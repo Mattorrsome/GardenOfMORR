@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
@@ -8,9 +8,23 @@ import { EMPTY_CHARACTER_DRAFT } from '../../src/features/character-builder/char
 import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
 import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
 
+beforeAll(() => {
+  // jsdom may lack the modal API (the Export and Discard dialogs).
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+/** True when `a` comes before `b` in the document. */
+const precedes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 type FetchCall = { method: string; url: string; body?: unknown; headers?: Record<string, string> };
 
@@ -57,6 +71,28 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(await screen.findByRole('button', { name: 'Randomise Sex' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Advancement' })).not.toBeInTheDocument();
     expectEveryButtonHasTooltip(document.body);
+  });
+
+  it('the top bar holds Back, Name, Randomise All and Save on a new character', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    renderWithProviders(
+      <CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />,
+      { route: '/characters/new', path: '/characters/new' },
+    );
+
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const back = within(bar).getByRole('button', { name: 'Back to Characters' });
+    const nameBox = within(bar).getByRole('textbox', { name: 'Name' });
+    const save = within(bar).getByRole('button', { name: 'Save' });
+    expect(within(bar).getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+    expect(save).toHaveClass('btn', 'btn-primary');
+    expect(precedes(back, nameBox) && precedes(nameBox, save)).toBe(true);
+    // Not saved yet: nothing to export or print.
+    expect(within(bar).queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+    expect(within(bar).queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
+    // The bar sits above both panes.
+    expect(precedes(bar, screen.getByRole('button', { name: 'Randomise Sex' }))).toBe(true);
+    expect(precedes(bar, screen.getByRole('heading', { name: 'Live preview' }))).toBe(true);
   });
 
   it('Randomise all is the dice icon button the NPC Maker uses, not a text button', async () => {
@@ -267,8 +303,6 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
   });
 
   it('offers an Export dialog with four formats and a print view for the saved character', async () => {
-    // jsdom has no <dialog>.showModal.
-    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
     stubFetch({
       '/api/settings/books': [],
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
@@ -283,7 +317,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     expect(within(dialog).getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
     expect(screen.queryByRole('link', { name: 'Export Markdown' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Export PDF' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+    expect(screen.getByRole('link', { name: 'Print View' })).toHaveAttribute('href', `/characters/${existingId}/print`);
   });
 
   it('offers no Export button on an unsaved draft', async () => {
@@ -537,6 +571,51 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     });
   });
 
+  it('a saved character adds Print View and Export to the bar, before Save', async () => {
+    stubSaved(freshDocument());
+    render();
+
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const print = await within(bar).findByRole('link', { name: 'Print View' });
+    const exportButton = within(bar).getByRole('button', { name: 'Export' });
+    const save = within(bar).getByRole('button', { name: 'Save' });
+    expect(print).toHaveAttribute('href', `/characters/${id}/print`);
+    expect(precedes(print, exportButton) && precedes(exportButton, save)).toBe(true);
+    // Nothing is left behind above the preview.
+    expect(screen.queryByRole('navigation', { name: 'Export' })).not.toBeInTheDocument();
+  });
+
+  const renderWithList = () =>
+    renderWithProviders(<CharacterBuilder />, {
+      route: `/characters/${id}`,
+      path: '/characters/:id',
+      extraRoutes: [{ path: '/characters', element: <p>The saved list</p> }],
+    });
+
+  it('Back on an untouched character goes straight to /characters', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    renderWithList();
+
+    await user.click(await screen.findByRole('button', { name: 'Back to Characters' }));
+    expect(await screen.findByText('The saved list')).toBeInTheDocument();
+  });
+
+  it('Back after a step change asks first; Discard goes to /characters', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    renderWithList();
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await screen.findByText('9 · 2');
+    await user.click(screen.getByRole('button', { name: 'Back to Characters' }));
+    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved changes?' });
+    expect(screen.queryByText('The saved list')).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByText('The saved list')).toBeInTheDocument();
+  });
+
   it('a second Save right after the first carries the version the PUT returned, without waiting on a refetch', async () => {
     const calls = stubSaved(freshDocument());
     const user = userEvent.setup();
@@ -606,6 +685,11 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(screen.queryByRole('button', { name: 'Pick Sex' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    // The bar keeps Back and Export; Name goes with the locked steps.
+    const bar = screen.getByRole('group', { name: 'Page actions' });
+    expect(within(bar).getByRole('button', { name: 'Back to Characters' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Export' })).toBeInTheDocument();
+    expect(within(bar).queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buy' })).toBeEnabled();
     expectEveryButtonHasTooltip(document.body);
     expect((await axe(container)).violations).toEqual([]);
@@ -630,7 +714,12 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     render();
 
     await user.click(await screen.findByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/changed somewhere else/);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/changed somewhere else/);
+    // Save errors show directly under the bar, above both panes -- next to the button that caused them.
+    expect(precedes(screen.getByRole('group', { name: 'Page actions' }), alert)).toBe(true);
+    expect(precedes(alert, screen.getByRole('button', { name: 'Pick Sex' }))).toBe(true);
+    expect(precedes(alert, screen.getByRole('heading', { name: 'Live preview' }))).toBe(true);
   });
 
   it('advancement is disabled after a step change until it is saved', async () => {

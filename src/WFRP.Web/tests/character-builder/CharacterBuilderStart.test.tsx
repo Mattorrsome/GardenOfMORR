@@ -22,4 +22,15 @@ describe('CharacterBuilderStart', () => {
     expect(screen.queryByText(/Vampire/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /From scratch/i })).not.toBeInTheDocument();
   });
+
+  it('shows no title of its own: the one h1 is the builder\'s screen-reader heading (2026-11-15 feedback)', async () => {
+    stubFetch();
+    renderWithProviders(<CharacterBuilderStart />, { route: '/characters/new', path: '/characters/new' });
+    await screen.findByRole('button', { name: 'Randomise Sex' });
+
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveClass('sr-only');
+    expect(headings[0]).toHaveTextContent('New Character');
+  });
 });

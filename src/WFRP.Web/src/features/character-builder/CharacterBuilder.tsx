@@ -12,6 +12,7 @@ import {
   type CharacterResponse,
 } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { BackButton, BuilderBar } from '../shared/BuilderBar';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode, isNotFound } from '../shared/errorCopy';
@@ -346,33 +347,21 @@ export function CharacterBuilder({
           {name || 'New Character'}
         </h1>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-            {locked ? (
-              <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">Creation steps are locked once advancement has started.</p>
-            ) : (
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <label className="flex min-h-11 items-center gap-2">
-                  <span className="[font-variant-caps:all-small-caps]">Name</span>
-                  <input
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      setDirty(true);
-                    }}
-                  />
-                </label>
-                <Tooltip text="Randomise all" announce={false}>
-                  <button
-                    type="button"
-                    onClick={() => edit({ randomiseAll: true })}
-                    disabled={generate.isPending}
-                    aria-label="Randomise all"
-                    className="icon-button"
-                  >
-                    <DiceIcon />
-                  </button>
-                </Tooltip>
+        {/* The one top bar, the same on the NPC page. A locked character (advancement started) keeps
+            Back and Export only: saving would rebuild it from its creation steps and wipe its advances. */}
+        <BuilderBar
+          back={<BackButton label="Back to Characters" dirty={dirty} onBack={() => navigate('/characters')} />}
+          actions={
+            <>
+              {saved ? (
+                <>
+                  <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">
+                    Print View
+                  </Link>
+                  <ExportDialog name={saved.name || 'Unnamed Character'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} />
+                </>
+              ) : null}
+              {locked ? null : (
                 <Tooltip text="Save this character to your account">
                   <button
                     type="button"
@@ -383,19 +372,53 @@ export function CharacterBuilder({
                     Save
                   </button>
                 </Tooltip>
-              </div>
-            )}
+              )}
+            </>
+          }
+        >
+          {locked ? null : (
+            <>
+              <label className="flex min-h-11 items-center gap-2">
+                <span className="[font-variant-caps:all-small-caps]">Name</span>
+                <input
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setDirty(true);
+                  }}
+                />
+              </label>
+              <Tooltip text="Randomise all" announce={false}>
+                <button
+                  type="button"
+                  onClick={() => edit({ randomiseAll: true })}
+                  disabled={generate.isPending}
+                  aria-label="Randomise all"
+                  className="icon-button"
+                >
+                  <DiceIcon />
+                </button>
+              </Tooltip>
+            </>
+          )}
+        </BuilderBar>
 
-            <ConflictBanner
-              error={save.error}
-              onReload={() => {
-                save.reset();
-                rehydrateNext.current = true;
-                void loadQuery.refetch();
-              }}
-            />
-            {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
-            <InlineError error={generate.error} action="roll" />
+        <ConflictBanner
+          error={save.error}
+          onReload={() => {
+            save.reset();
+            rehydrateNext.current = true;
+            void loadQuery.refetch();
+          }}
+        />
+        {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
+        <InlineError error={generate.error} action="roll" />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            {locked ? (
+              <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">Creation steps are locked once advancement has started.</p>
+            ) : null}
 
             {!locked && draft.pendingShallyaMercyOffer ? (
               <div role="alert" className="mb-3 border-l-2 border-blood bg-parchment-light px-3 py-2">
@@ -452,12 +475,6 @@ export function CharacterBuilder({
 
           <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
             <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
-            {saved ? (
-              <nav aria-label="Export" className="mb-2 flex flex-wrap gap-4 text-[length:var(--fs-small)]">
-                <ExportDialog name={saved.name || 'Unnamed Character'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} />
-                <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">Print view</Link>
-              </nav>
-            ) : null}
             {saved && !dirty ? (
               <>
                 <InlineError error={previewQuery.error} action="load the preview" />
