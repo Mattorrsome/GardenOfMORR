@@ -212,6 +212,40 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task StatBlock_VeryStrongHeld_RaisesStartingStrength()
+    {
+        // 2026-11-17: Very Strong "modifies your starting profile" -- S 30 + 5, no advance; SB from it.
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-very-strong");
+        var doc = ExportFixtures.Character();
+        doc["talents"]!.AsArray().Add(new JsonObject { ["talentSlug"] = "very-strong", ["times"] = 1, ["source"] = "table:2-4" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var profile = (await GetJsonAsync(client, $"/api/characters/{id}/statblock")).GetProperty("characteristics");
+
+        Assert.Equal(35, profile.GetProperty("s").GetInt32());
+        Assert.Equal(3, profile.GetProperty("sb").GetInt32());
+        Assert.Equal(41, profile.GetProperty("ws").GetInt32()); // untouched: base 31 + advance 10
+    }
+
+    [Fact]
+    public async Task StatBlock_BestiaryTalent_AddsNoStartingBonus()
+    {
+        // A bestiary entry's printed profile already includes its own talents (Footpad prints Very Strong).
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-bestiary-talent");
+        var doc = ExportFixtures.Character();
+        doc["kind"] = "npc";
+        doc["statBlockSlug"] = "footpad";
+        doc["talents"]!.AsArray().Add(new JsonObject { ["talentSlug"] = "very-strong", ["times"] = 1, ["source"] = "statblock:footpad" });
+        var id = await InsertAsync(db, userId, doc);
+
+        var profile = (await GetJsonAsync(client, $"/api/characters/{id}/statblock")).GetProperty("characteristics");
+
+        Assert.Equal(30, profile.GetProperty("s").GetInt32());
+    }
+
+    [Fact]
     public async Task Statblock_OwnedPc_EnrichesSkillsWeaponsArmourAndProfile()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

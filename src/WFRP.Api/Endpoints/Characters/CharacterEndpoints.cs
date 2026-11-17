@@ -425,7 +425,7 @@ public static class CharacterEndpoints
         // and shapes the response.
         group.MapGet("/{id:guid}/insanity/fear-test",
             async Task<Results<Ok<InsanityTestOffer>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, int roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
+            (Guid id, int roll, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct, int modifier = 0) =>
         {
             if (!TryGetUserId(ctx, out var userId))
             {
@@ -444,7 +444,7 @@ public static class CharacterEndpoints
                 return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
             }
 
-            var willPower = ReadCharacteristic(document, "WP");
+            var willPower = (await CharacterProfile.CurrentAsync(rulesDb, document, ct))["WP"];
             var result = FearTerror.FearTest(willPower, modifier, roll);
             if (!result.IsSuccess)
             {
@@ -456,7 +456,7 @@ public static class CharacterEndpoints
 
         group.MapGet("/{id:guid}/insanity/terror-test",
             async Task<Results<Ok<TerrorTestOffer>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, int roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
+            (Guid id, int roll, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct, int modifier = 0) =>
         {
             if (!TryGetUserId(ctx, out var userId))
             {
@@ -474,7 +474,7 @@ public static class CharacterEndpoints
             {
                 return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
             }
-            var willPower = ReadCharacteristic(document, "WP");
+            var willPower = (await CharacterProfile.CurrentAsync(rulesDb, document, ct))["WP"];
             var result = FearTerror.TerrorTest(willPower, modifier, roll);
             if (!result.IsSuccess)
             {
@@ -492,7 +492,7 @@ public static class CharacterEndpoints
 
         group.MapGet("/{id:guid}/insanity/breaking-point-test",
             async Task<Results<Ok<BreakingPointOfferDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, string? path, int? roll, HttpContext ctx, AppDbContext appDb, CancellationToken ct, int modifier = 0) =>
+            (Guid id, string? path, int? roll, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct, int modifier = 0) =>
         {
             if (!TryGetUserId(ctx, out var userId))
             {
@@ -534,7 +534,7 @@ public static class CharacterEndpoints
                     $"'{path}' is not an eligible breaking-point path for this character.", "path"));
             }
 
-            var willPower = ReadCharacteristic(document, "WP");
+            var willPower = (await CharacterProfile.CurrentAsync(rulesDb, document, ct))["WP"];
             var resolution = InsanityPoints.ResolveBreakingPointTest(willPower, chosenPath, heldSlugs, modifier, roll.Value);
             if (!resolution.IsSuccess)
             {
@@ -1027,7 +1027,11 @@ public static class CharacterEndpoints
 
     private static async Task<ErrorEnvelope?> ValidateAsync(JsonElement body, RulesDbContext rulesDb, CancellationToken ct)
     {
-        var invariantError = CharacterInvariants.Validate(body).FirstOrDefault();
+        // The wounds bound is the current W, which a Starting Profile talent (Hardy) raises (2026-11-17).
+        var currentWounds = JsonNode.Parse(body.GetRawText()) is JsonObject document
+            ? (await CharacterProfile.CurrentAsync(rulesDb, document, ct))["W"]
+            : null;
+        var invariantError = CharacterInvariants.Validate(body, currentWounds).FirstOrDefault();
         if (invariantError is not null)
         {
             return invariantError;
@@ -1058,28 +1062,6 @@ public static class CharacterEndpoints
     /// <summary>The wire DTO for a document already at the current version (written, or read through <see cref="TryReadDocument"/>).</summary>
     private static CharacterResponseDto ToDto(CharacterDocument row, JsonNode? document) =>
         new(row.Id, CharacterSchemaValidator.CurrentVersion, row.Name, document, row.CreatedUtc, row.UpdatedUtc, row.Version);
-
-    /// <summary>Current value of a Main Profile characteristic (`baseCharacteristics.{key}` +
-    /// `advances.{key}`) -- null propagates both a character who does not possess it (AD-14) and a
-    /// document too malformed to even have the container object straight into
-    /// <c>SkillTest.Test</c>'s own absent-characteristic refusal, rather than an unhandled NRE/500
-    /// (AD-3: a refusal is a returned value, never an unhandled exception).</summary>
-    private static int? ReadCharacteristic(JsonObject document, string key)
-    {
-        if (document["baseCharacteristics"] is not JsonObject baseCharacteristics)
-        {
-            return null;
-        }
-
-        var baseValue = baseCharacteristics[key];
-        if (baseValue is null || baseValue.GetValueKind() == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        var advance = (document["advances"] as JsonObject)?[key]?.GetValue<int>() ?? 0;
-        return Characteristics.CurrentCharacteristic(baseValue.GetValue<int>(), advance);
-    }
 
     /// <summary>Whether the document carries a trained link to the named skill -- optionally with
     /// a specialisation, matched the way a grouped skill's spec is always matched elsewhere in this

@@ -49,6 +49,10 @@ public sealed record CharacterDraftDto(
     /// for every skill/talent the draft names, every career choice option included. Rebuilt every call.</summary>
     public IReadOnlyDictionary<string, NpcRuleTextDto> RuleTexts { get; init; } =
         new Dictionary<string, NpcRuleTextDto>();
+
+    /// <summary>Enrichment (2026-11-17): the roll plus Starting Profile talents plus the Free Advance --
+    /// what the preview and the test totals show; <c>Characteristics</c> stays the raw roll.</summary>
+    public NpcCharacteristicsDto? Current { get; init; }
 }
 
 public sealed record CharacterStepOptionsDto(
@@ -403,11 +407,15 @@ public static class CharacterGenerationEndpoints
                 PendingShallyaMercyOffer = draft.ShallyaMercyUsed ? null : FindBestShallyaMercyOffer(draft)
             };
 
+            var current = await DraftProfile.CurrentAsync(
+                db, draft.Characteristics, draft.Advances,
+                DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups), ct);
             var totals = await DraftTestTotals.ComputeAsync(
-                db, draft.Characteristics, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, [], [], [], ct);
+                db, current, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, [], [], [], ct);
             draft = draft with
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
+                Current = current,
             };
             draft = draft with
             {

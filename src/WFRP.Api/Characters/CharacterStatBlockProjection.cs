@@ -67,14 +67,11 @@ public static class CharacterStatBlockProjection
     public static CharacterStatBlockDto Build(
         Guid id, string name, JsonObject document, ResolvedRules rules, IBookFilter books, ILogger log)
     {
-        var baseValues = document["baseCharacteristics"] as JsonObject;
-        var advances = document["advances"] as JsonObject;
         var equipment = document["equipment"] as JsonObject;
 
-        int? Current(string key) =>
-            baseValues?[key] is JsonValue b && b.TryGetValue<int>(out var start)
-                ? Characteristics.CurrentCharacteristic(start, advances?[key]?.GetValue<int>() ?? 0)
-                : null;
+        // Starting Profile talents included (2026-11-17); one reader for every profile path.
+        var currentProfile = CharacterProfile.Current(document, CharacterProfile.Catalog(rules.Talents.Values));
+        int? Current(string key) => currentProfile[key];
 
         string? Disabled(string bookCode) =>
             books.IsUnrestricted || books.BookCodes.Contains(bookCode) ? null : bookCode;

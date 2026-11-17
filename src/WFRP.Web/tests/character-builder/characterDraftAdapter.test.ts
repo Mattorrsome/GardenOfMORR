@@ -281,3 +281,17 @@ describe("a PC's starting trappings (2026-11-17)", () => {
     expect(doc.textTrappings).toEqual([{ text: '10 Arrows', quantity: 1 }, { text: 'Lucky Charm', quantity: 1 }]);
   });
 });
+
+describe("the server's current profile (2026-11-17)", () => {
+  it("the PC preview shows the server's current profile", () => {
+    const draft = buildDraft({ current: { ...buildDraft().characteristics, s: 36, sb: 3 } } as Partial<CharacterDraft>);
+
+    expect(toStatBlockData(draft, 'Greta').mainProfile.s).toBe(36);
+  });
+
+  it('state.wounds is written from the current W', () => {
+    const draft = buildDraft({ current: { ...buildDraft().characteristics, w: 15 } } as Partial<CharacterDraft>);
+
+    expect(toCharacterDocument(draft, 'Greta', []).state.wounds).toBe(15);
+  });
+});

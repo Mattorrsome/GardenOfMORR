@@ -42,6 +42,20 @@ public class CharacterInsanityEndpointsTests(PostgresFixture fixture) : IAsyncLi
     }
 
     [Fact]
+    public async Task FearTest_CoolheadedHeld_UsesRaisedWillPower()
+    {
+        // 2026-11-17: Coolheaded raises the Starting Profile's WP by 5 -- target 31 + 5.
+        var (client, id) = await SeedCharacterAsync("fear-coolheaded", doc => ((JsonArray)doc["talents"]!).Add(
+            new JsonObject { ["talentSlug"] = "coolheaded", ["times"] = 1, ["source"] = "table:2-4" }));
+
+        var response = await client.GetAsync($"/api/characters/{id}/insanity/fear-test?roll=1&modifier=0");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(36, body.GetProperty("target").GetInt32());
+    }
+
+    [Fact]
     public async Task FearTest_AbsentWillPower_Returns400()
     {
         var (client, id) = await SeedCharacterAsync("fear-absent-wp", doc => ((JsonObject)doc["baseCharacteristics"]!)["WP"] = null);

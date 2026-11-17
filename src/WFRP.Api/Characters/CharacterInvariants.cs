@@ -13,7 +13,9 @@ namespace WFRP.Api.Characters;
 /// </summary>
 public static class CharacterInvariants
 {
-    public static IReadOnlyList<ErrorEnvelope> Validate(JsonElement root)
+    /// <param name="currentWounds">The current W from <see cref="CharacterProfile"/> (Starting Profile
+    /// talents included), which the caller resolves; null falls back to base + advances.</param>
+    public static IReadOnlyList<ErrorEnvelope> Validate(JsonElement root, int? currentWounds = null)
     {
         // A non-object body (an array, a bare string, ...) has no properties to inspect at all --
         // TryGetProperty throws InvalidOperationException on anything but an object. Defer entirely
@@ -40,11 +42,12 @@ public static class CharacterInvariants
             }
         }
 
-        var maxWounds = GetInt(root, "baseCharacteristics", "W") + GetInt(root, "advances", "W");
+        // The current W: the caller's, which counts Starting Profile talents (Hardy, 2026-11-17); else base + advances.
+        var maxWounds = currentWounds ?? GetInt(root, "baseCharacteristics", "W") + GetInt(root, "advances", "W");
         if (TryGetInt(root, "state", "wounds", out var wounds) && (wounds < 0 || wounds > maxWounds))
         {
             errors.Add(new ErrorEnvelope("wounds_out_of_bounds",
-                $"state.wounds must be between 0 and {maxWounds} (baseCharacteristics.W + advances.W).",
+                $"state.wounds must be between 0 and {maxWounds} (the current W: baseCharacteristics.W, plus Hardy, plus advances.W).",
                 "state.wounds"));
         }
 

@@ -406,7 +406,8 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     vampire: draft.vampire ? { type: draft.vampire.type, bloodGifts: draft.vampire.bloodGifts } : null,
     insanities: [],
     injuries: [],
-    state: { wounds: c.w ?? 0, insanity: 0, fate: c.fp ?? 0, fortune: c.fp ?? 0 },
+    // Full wounds: the current W, which a Starting Profile talent (Hardy) raises (2026-11-17).
+    state: { wounds: draft.current?.w ?? c.w ?? 0, insanity: 0, fate: c.fp ?? 0, fortune: c.fp ?? 0 },
     xp: { total: 0, spent: 0 },
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,

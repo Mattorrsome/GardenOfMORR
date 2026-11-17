@@ -30,6 +30,7 @@ export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {
   staleReasons: {},
   talentLines: {},
   ruleTexts: {},
+  current: null,
 };
 
 /** `slug-case` -> `Title Case`, same convention `npcDraftAdapter.ts` uses for a slug the draft
@@ -58,7 +59,8 @@ function dedupeTalents<T extends { talentSlug: string; times: number; source: st
  * choices work the same way an NPC's do at generation time.
  */
 export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockData {
-  const c = draft.characteristics;
+  // The server's current profile when it has sent one; never computed here (AD-13).
+  const c = draft.current ?? draft.characteristics;
   // The server's name and rule text (AD-13 enrichment); a title-cased slug and no panel without one.
   const text = (kind: 'skill' | 'talent', slug: string) => draft.ruleTexts[`${kind}:${slug}`];
   const talent = (slug: string, label?: string): EnrichedTalent => ({
@@ -178,7 +180,8 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     vampire: null,
     insanities: [],
     injuries: [],
-    state: { wounds: c.w ?? 0, insanity: 0, fate: c.fp ?? 0, fortune: c.fp ?? 0 },
+    // Full wounds: the current W, which a Starting Profile talent (Hardy) raises (2026-11-17).
+    state: { wounds: draft.current?.w ?? c.w ?? 0, insanity: 0, fate: c.fp ?? 0, fortune: c.fp ?? 0 },
     xp: { total: 0, spent: 0 },
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,
@@ -193,9 +196,10 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
  * the starting career (step 7) from the first career entry, not the current one. Career-choice
  * picks come back through `careerPicksFromDocument` + `selectionsForPicks`, like the NPC page. */
 export function fromCharacterDocument(doc: Record<string, unknown>): CharacterDraft {
+  // `current` is server enrichment: null until the reopened draft is regenerated.
   const { vampire: _v, advanceCount: _a, careerKind: _k, statBlockSlug: _s, entry: _e, current: _c, ...draft } = npcFromCharacterDocument(doc);
   const starting = (doc.careerHistory as { careerSlug: string }[] | undefined)?.[0]?.careerSlug ?? null;
-  return { ...draft, careerSlug: starting, careerName: starting ? titleCase(starting) : null };
+  return { ...draft, careerSlug: starting, careerName: starting ? titleCase(starting) : null, current: null };
 }
 
 /**

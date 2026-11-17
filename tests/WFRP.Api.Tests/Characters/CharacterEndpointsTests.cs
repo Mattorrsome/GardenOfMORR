@@ -191,6 +191,28 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(0, await db.Characters.CountAsync());
     }
 
+    [Theory]
+    [InlineData(15, HttpStatusCode.Created)]
+    [InlineData(16, HttpStatusCode.BadRequest)]
+    public async Task Post_HardyWounds_UpToStartingPlusAdvances(int wounds, HttpStatusCode expected)
+    {
+        // 2026-11-17: Hardy raises the Starting Profile's W by 1 -- max 12 + 1 + advances.W 2 = 15.
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", $"char-hardy-{wounds}", $"CharHardy{wounds}");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var document = ValidCharacter();
+        ((JsonArray)document["talents"]!).Add(new JsonObject { ["talentSlug"] = "hardy", ["times"] = 1, ["source"] = "table:2-4" });
+        ((JsonObject)document["state"]!)["wounds"] = wounds;
+
+        var response = await PostCharacterAsync(client, token, document);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Fact]
     public async Task Post_FortuneExceedsFate_Returns400_AndPersistsNothing()
     {

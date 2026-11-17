@@ -42,6 +42,39 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task PcDraft_Current_IncludesTalentBonusesAndFreeAdvance()
+    {
+        // 2026-11-17: the PC draft gets a current profile -- roll + Starting Profile talents + the Free Advance.
+        var bonus = new Dictionary<string, (string Key, int Value)>
+        {
+            ["coolheaded"] = ("wp", 5), ["fleet-footed"] = ("m", 1), ["hardy"] = ("w", 1), ["lightning-reflexes"] = ("ag", 5),
+            ["marksman"] = ("bs", 5), ["savvy"] = ("int", 5), ["suave"] = ("fel", 5), ["very-resilient"] = ("t", 5),
+            ["very-strong"] = ("s", 5), ["warrior-born"] = ("ws", 5),
+        };
+        var client = await AuthedClientAsync(fixture, "char-gen-current");
+
+        var rolledDraft = await (await client.PostAsJsonAsync("/api/characters/generate", new { randomiseAll = true }))
+            .Content.ReadFromJsonAsync<JsonObject>();
+        rolledDraft!["randomTalents"] = new JsonArray("savvy"); // a talent from the ten, whatever was rolled
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { draft = rolledDraft });
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("savvy", draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString()));
+
+        var held = draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString()!)
+            .Concat(draft.GetProperty("racialTalents").EnumerateArray().Select(t => t.GetProperty("talentSlug").GetString()!))
+            .Distinct().Where(bonus.ContainsKey).Select(t => bonus[t]).ToList();
+        var advances = draft.GetProperty("advances").EnumerateObject().ToDictionary(p => p.Name.ToLowerInvariant(), p => p.Value.GetInt32());
+        var rolled = draft.GetProperty("characteristics");
+        var current = draft.GetProperty("current");
+        foreach (var key in new[] { "ws", "bs", "s", "t", "ag", "int", "wp", "fel", "w", "m" })
+        {
+            var expected = rolled.GetProperty(key).GetInt32() + advances.GetValueOrDefault(key) + held.Where(b => b.Key == key).Sum(b => b.Value);
+            Assert.Equal(expected, current.GetProperty(key).GetInt32());
+        }
+    }
+
+    [Fact]
     public async Task RandomiseAll_FromScratch_ProducesALegalPcDraft_WithFreeAdvanceAvailable()
     {
         var client = await AuthedClientAsync(fixture, "char-gen-randomise-all");

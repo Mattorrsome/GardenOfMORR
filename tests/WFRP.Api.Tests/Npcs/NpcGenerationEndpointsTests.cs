@@ -762,6 +762,26 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task NpcDraft_RandomSavvy_RaisesCurrentIntelligence()
+    {
+        // 2026-11-17: Savvy raises the Starting Profile's Int by 5; `characteristics` keeps the roll.
+        var client = await AuthedClientAsync(fixture, "npc-gen-savvy");
+        var options = await OptionsAsync(client, "race=human");
+        var other = options.GetProperty("randomTalents").EnumerateArray().Select(o => o.GetProperty("slug").GetString()!)
+            .First(s => s is not ("savvy" or "suave" or "coolheaded" or "very-strong" or "very-resilient" or "warrior-born"
+                or "marksman" or "lightning-reflexes" or "hardy" or "fleet-footed"));
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate",
+            new { race = "human", steps = new[] { "characteristics" }, randomTalents = new[] { "savvy", other } });
+
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(
+            draft.GetProperty("characteristics").GetProperty("int").GetInt32() + 5,
+            draft.GetProperty("current").GetProperty("int").GetInt32());
+    }
+
+    [Fact]
     public async Task OverridingRandomTalents_Duplicate_Returns400()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-pick-talents-dup");
@@ -1025,7 +1045,8 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         var perception = draft.GetProperty("careerChoiceGroups").EnumerateArray()
             .Single(g => g.GetProperty("kind").GetString() == "skill" && g.GetProperty("chosenSlug").GetString() == "perception");
         Assert.Equal(expected, perception.GetProperty("chosenBonus").GetInt32());
-        var intelligence = draft.GetProperty("characteristics").GetProperty("int").GetInt32();
+        // The current profile: a rolled Savvy (+5 Int, 2026-11-17) is in it, the raw roll is not.
+        var intelligence = draft.GetProperty("current").GetProperty("int").GetInt32();
         Assert.Equal(intelligence + expected, perception.GetProperty("chosenEffectiveValue").GetInt32());
     }
 

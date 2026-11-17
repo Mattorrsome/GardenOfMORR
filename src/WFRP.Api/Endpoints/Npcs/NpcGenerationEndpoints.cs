@@ -884,7 +884,9 @@ public static class NpcGenerationEndpoints
             var entry = draft.StatBlockSlug is null ? null : await StatBlockDetails.LoadIgnoringFilterAsync(db, draft.StatBlockSlug, ct);
             var entrySource = $"statblock:{draft.StatBlockSlug}";
             List<NpcTalentDto> entryTalents = entry is null ? [] : [.. entry.Talents.Select(t => new NpcTalentDto(t.Slug, 1, entrySource))];
-            var current = CurrentCharacteristics(draft.Characteristics, draft.Advances);
+            var current = await DraftProfile.CurrentAsync(
+                db, draft.Characteristics, draft.Advances,
+                DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups), ct);
             var totals = await DraftTestTotals.ComputeAsync(
                 db, current, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups,
                 entry is null ? [] : [.. entry.Skills.Select(x => new NpcSkillDto(x.Slug, x.Specialisation, x.Mastery, entrySource, x.Characteristic))],
@@ -939,19 +941,6 @@ public static class NpcGenerationEndpoints
         return skills.Select(s => KeyValuePair.Create($"skill:{s.Slug}", new NpcRuleTextDto(s.Name, s.Description)))
             .Concat(talents.Select(t => KeyValuePair.Create($"talent:{t.Slug}", new NpcRuleTextDto(t.Name, t.Description))))
             .ToDictionary();
-    }
-
-    private static NpcCharacteristicsDto CurrentCharacteristics(NpcCharacteristicsDto c, IReadOnlyDictionary<string, int> advances)
-    {
-        int? Cur(int? start, string key) =>
-            start is int v ? Characteristics.CurrentCharacteristic(v, advances.GetValueOrDefault(key)) : null;
-        var s = Cur(c.S, "S");
-        var t = Cur(c.T, "T");
-        return new NpcCharacteristicsDto(
-            Cur(c.WS, "WS"), Cur(c.BS, "BS"), s, t, Cur(c.Ag, "Ag"), Cur(c.Int, "Int"), Cur(c.WP, "WP"), Cur(c.Fel, "Fel"),
-            Cur(c.A, "A"), Cur(c.W, "W"),
-            s is int sv ? Characteristics.StrengthBonus(sv) : c.SB, t is int tv ? Characteristics.ToughnessBonus(tv) : c.TB,
-            Cur(c.M, "M"), Cur(c.Mag, "Mag"), Cur(c.IP, "IP"), Cur(c.FP, "FP"));
     }
 
     // ---- Choice groups ---------------------------------------------------------------------

@@ -534,3 +534,11 @@ describe('career trappings at creation', () => {
       .toEqual({ 'trapping:0': 'text:Two-handed Weapon' });
   });
 });
+
+describe("the server's current profile (2026-11-17)", () => {
+  it('state.wounds is written from the current W', () => {
+    const draft = buildDraft({ current: { ...buildDraft().characteristics, w: 15 } });
+
+    expect(toCharacterDocument(draft, 'Hans', []).state.wounds).toBe(15);
+  });
+});

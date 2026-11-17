@@ -414,6 +414,9 @@ export const characterDraftSchema = z.object({
   talentLines: z.record(z.string(), z.array(testLineSchema)).default({}),
   // Server enrichment: name + rule text keyed "skill:{slug}" / "talent:{slug}" (as on the NPC draft).
   ruleTexts: z.record(z.string(), z.object({ name: z.string(), description: z.string() })).default({}),
+  // Server enrichment (2026-11-17): the roll plus Starting Profile talents plus the Free Advance;
+  // `characteristics` stays the raw roll. Null until generated.
+  current: npcCharacteristicsSchema.nullable().default(null),
 });
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 
@@ -469,7 +472,8 @@ export const npcDraftSchema = z.object({
   careerKind: z.enum(['career', 'creature-career']).nullable().default(null),
   statBlockSlug: z.string().nullable().default(null),
   entry: npcEntryContentSchema.nullable().default(null),
-  // Server enrichment: characteristics plus advances (SB/TB from the advanced S/T); null until generated.
+  // Server enrichment: characteristics plus Starting Profile talents (2026-11-17) plus advances
+  // (SB/TB from the advanced S/T); null until generated.
   current: npcCharacteristicsSchema.nullable().default(null),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;

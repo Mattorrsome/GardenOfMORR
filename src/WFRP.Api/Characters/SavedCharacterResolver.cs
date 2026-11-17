@@ -57,6 +57,7 @@ public static class SavedCharacterResolver
             await Load(skills, s => db.Skills.IgnoreQueryFilters().Include(x => x.SourceBook).Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(talents, s => db.Talents.IgnoreQueryFilters().Include(x => x.SourceBook)
                 .Include(x => x.TestBonuses).ThenInclude(b => b.Skill)
+                .Include(x => x.ProfileBonuses)
                 .Where(x => s.Contains(x.Slug)), x => x.Slug, ct),
             await Load(weapons, s => db.Weapons.IgnoreQueryFilters().Include(x => x.SourceBook)
                 .Include(x => x.QualityLinks).ThenInclude(l => l.Quality).ThenInclude(q => q.SourceBook)
@@ -72,6 +73,14 @@ public static class SavedCharacterResolver
                 .Include(x => x.TestBonuses).ThenInclude(b => b.Skill)
                 .Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values]);
     }
+
+    /// <summary>The Starting Profile bonuses of a saved character's talents (2026-11-17), book filter
+    /// ignored like every saved-character read -- for the paths that need the current profile without
+    /// the whole <see cref="ResolvedRules"/>.</summary>
+    public static async Task<IReadOnlyDictionary<string, IReadOnlyList<ProfileBonus>>> ProfileBonusesAsync(
+        RulesDbContext db, IEnumerable<string> talentSlugs, CancellationToken ct = default) =>
+        CharacterProfile.Catalog((await Load([.. talentSlugs.Distinct()], s => db.Talents.IgnoreQueryFilters()
+            .Include(x => x.ProfileBonuses).Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values);
 
     /// <summary>Display names for career slugs (careers, then creature careers), book filter ignored --
     /// the saved-library list's career column. A slug that no longer resolves is absent.</summary>
