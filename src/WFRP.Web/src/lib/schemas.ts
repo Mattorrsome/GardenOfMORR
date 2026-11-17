@@ -302,6 +302,11 @@ export const npcChoiceGroupOptionSchema = z.object({
   characteristic: z.string().nullable(),
   // The skill option's own specialisation ("History"), null when it has none -- saved as spec.
   specialisation: z.string().nullable(),
+  // A trapping option's linked rows, the printed text they leave over and its printed count
+  // (2026-11-17); absent or null on a skill or talent option.
+  items: z.array(trappingItemSchema).nullish(),
+  remainder: z.string().nullish(),
+  quantity: z.number().nullish(),
 });
 
 /** `kind` + `groupIndex` is the group's identity -- skill/talent/trapping each restart their own

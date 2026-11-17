@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WFRP.Api.Data.Rules;
+using WFRP.Api.Data.Rules.Entities;
+using WFRP.Api.Filtering;
 
 namespace WFRP.Api.Endpoints.Npcs;
 
@@ -8,9 +10,15 @@ namespace WFRP.Api.Endpoints.Npcs;
 /// resolves exactly like an ordinary career's.</summary>
 internal static class CreatureCareerProjection
 {
-    /// <summary>A text-only trapping option ("Flail") has no Trapping row; its option slug carries
-    /// this prefix so the save path can tell it from a real trapping slug.</summary>
+    /// <summary>Every career trapping option's slug is its printed text behind this prefix
+    /// (2026-11-17): an option may link several rows or none, so the text is its identity.</summary>
     public const string TextTrappingPrefix = "text:";
+
+    /// <summary>One career (or creature career) trapping option as a choice-group option: keyed and
+    /// labelled by its printed text, carrying the rows it links and the text they leave over, which
+    /// the client writes into the character's equipment and text trappings.</summary>
+    public static NpcChoiceGroupOptionDto TrappingOption(string text, IEnumerable<ITrappingLink> items, string? remainder, int? quantity) =>
+        new(TextTrappingPrefix + text, text, Items: RulesEnrichment.ToItems(items), Remainder: remainder, Quantity: quantity);
 
     /// <summary>The career's flat +X advances keyed by <c>AdvanceKey</c> name, or null if
     /// <paramref name="slug"/> is not a creature career.</summary>
@@ -28,6 +36,8 @@ internal static class CreatureCareerProjection
             .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
             .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
             .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Weapon)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Armour)
             .FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (career is null)
         {
@@ -47,11 +57,7 @@ internal static class CreatureCareerProjection
 
         specs.AddRange(career.TrappingOptions.GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "trapping", GroupIndex: g.Key,
-            // ponytail: interim (plan 2026-11-17-career-data Task 2) -- one linked trapping row keeps its
-            // slug as before; everything else stays text. Task 3 offers every option with its items.
-            Options: g.Select(o => o.Items is [{ Trapping: { } t }]
-                ? new NpcChoiceGroupOptionDto(t.Slug, t.Name)
-                : new NpcChoiceGroupOptionDto(TextTrappingPrefix + o.Text, o.Text)).ToList())));
+            Options: g.Select(o => TrappingOption(o.Text, o.Items, o.Remainder, o.Quantity)).ToList())));
 
         return specs;
     }

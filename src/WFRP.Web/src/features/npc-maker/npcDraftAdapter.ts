@@ -119,38 +119,90 @@ export function chosenOption(g: NpcChoiceGroup) {
 /** `key` is the option identity a selection names (`entryId`). */
 type CareerPick = { kind: 'skill' | 'talent' | 'trapping'; key: string };
 
-/** A saved NPC's career-choice picks: skills/talents sourced `career:`, and its trappings (a
- * `text:` pick was saved as `textTrappings`). Groups are rebuilt by the server on reopen; these
+/** A saved NPC's career-choice picks: skills/talents sourced `career:`, and everything it holds,
+ * keyed by kind (`trapping:`/`weapon:`/`armour:` slug, `text:` text) so a trapping option is
+ * matched back by all it links (2026-11-17). Groups are rebuilt by the server on reopen; these
  * are matched back onto them by `selectionsForPicks`. */
 export function careerPicksFromDocument(doc: Record<string, unknown>): CareerPick[] {
   const { skills, talents } = docSkillsAndTalents(doc);
-  const equipment = (doc.equipment as { trappings?: { trappingSlug: string }[] } | undefined) ?? {};
+  const equipment = (doc.equipment as Partial<Pick<Equipment, 'trappings' | 'weapons' | 'armour'>> | undefined) ?? {};
   const textTrappings = (doc.textTrappings as { text: string }[] | undefined) ?? [];
+  const held = (key: string) => ({ kind: 'trapping' as const, key });
   return [
     ...skills.filter((s) => s.source.startsWith('career:')).map((s) => ({ kind: 'skill' as const, key: entryId({ slug: s.skillSlug, specialisation: s.spec }) })),
     ...talents.filter((t) => t.source.startsWith('career:')).map((t) => ({ kind: 'talent' as const, key: t.talentSlug })),
-    ...(equipment.trappings ?? []).map((t) => ({ kind: 'trapping' as const, key: t.trappingSlug })),
-    ...textTrappings.map((t) => ({ kind: 'trapping' as const, key: `text:${t.text}` })),
+    ...(equipment.trappings ?? []).map((t) => held(`trapping:${t.trappingSlug}`)),
+    ...(equipment.weapons ?? []).map((w) => held(`weapon:${w.weaponSlug}`)),
+    ...(equipment.armour ?? []).map((a) => held(`armour:${a.armourSlug}`)),
+    ...textTrappings.map((t) => held(`text:${t.text}`)),
   ];
 }
 
-/** `careerChoiceSelections` for the server: each multi-option group gets the first unused pick of
- * its kind among its options -- a pick is used at most once, so two groups offering it don't both take it. */
+/** `careerChoiceSelections` for the server: each multi-option skill/talent group gets the first
+ * unused pick of its kind among its options -- a pick is used at most once, so two groups offering
+ * it don't both take it. A trapping group gets its first option the character holds in full: every
+ * linked row and the text they leave over, or an unlinked option's own text. */
 export function selectionsForPicks(groups: NpcChoiceGroup[], picks: CareerPick[]): Record<string, string> {
-  const unused = [...picks];
+  const unused = picks.filter((p) => p.kind !== 'trapping');
   const take = (g: NpcChoiceGroup) => {
     const i = unused.findIndex((p) => p.kind === g.kind && g.options.some((o) => entryId(o) === p.key));
     return i < 0 ? null : unused.splice(i, 1)[0].key;
   };
+  const held = new Set(picks.filter((p) => p.kind === 'trapping').map((p) => p.key));
+  const isHeld = (o: NpcChoiceGroup['options'][number]) =>
+    o.items?.length
+      ? o.items.every((i) => held.has(`${i.kind}:${i.slug}`)) && (!o.remainder || held.has(`text:${o.remainder}`))
+      : held.has(o.slug);
   // A single-option group resolves itself, but its pick is in the document too: claim it first,
   // or a multi-option group offering the same skill would take it in place of its own pick.
-  for (const g of groups.filter((g) => g.options.length === 1)) take(g);
+  for (const g of groups.filter((g) => g.options.length === 1 && g.kind !== 'trapping')) take(g);
   const selections: Record<string, string> = {};
   for (const g of groups.filter((g) => g.options.length > 1)) {
-    const key = take(g);
+    const heldOption = g.kind === 'trapping' ? g.options.find(isHeld) : undefined;
+    const key = g.kind === 'trapping' ? (heldOption ? entryId(heldOption) : null) : take(g);
     if (key !== null) selections[`${g.kind}:${g.groupIndex}`] = key;
   }
   return selections;
+}
+
+/** The equipment a character document carries (character.v3), plus its text trappings. */
+export type Equipment = {
+  weapons: { weaponSlug: string; craftsmanship: string; equipped: boolean }[];
+  armour: { armourSlug: string; craftsmanship: string }[];
+  trappings: { trappingSlug: string; quantity: number }[];
+  textTrappings: { text: string; quantity: number }[];
+};
+
+/**
+ * `held` plus what the chosen career trapping options give (2026-11-17): linked rows into
+ * equipment (a career weapon is carried, not in hand), and the printed text the links leave over
+ * -- or an unlinked option's whole text -- as a text trapping. An item or text already there is
+ * not added again; the text already carries any printed count, so it is quantity 1.
+ */
+export function withCareerTrappings(groups: NpcChoiceGroup[], held: Equipment): Equipment {
+  const out: Equipment = { weapons: [...held.weapons], armour: [...held.armour], trappings: [...held.trappings], textTrappings: [...held.textTrappings] };
+  const addText = (text: string) => {
+    if (!out.textTrappings.some((t) => t.text === text)) out.textTrappings.push({ text, quantity: 1 });
+  };
+  for (const option of groups.filter((g) => g.kind === 'trapping').map(chosenOption)) {
+    if (!option) continue;
+    if (!option.items?.length) {
+      addText(option.slug.startsWith('text:') ? option.slug.slice('text:'.length) : option.label);
+      continue;
+    }
+    for (const item of option.items) {
+      const craftsmanship = item.craftsmanship ?? 'Common';
+      if (item.kind === 'weapon' && !out.weapons.some((w) => w.weaponSlug === item.slug)) {
+        out.weapons.push({ weaponSlug: item.slug, craftsmanship, equipped: false });
+      } else if (item.kind === 'armour' && !out.armour.some((a) => a.armourSlug === item.slug)) {
+        out.armour.push({ armourSlug: item.slug, craftsmanship });
+      } else if (item.kind === 'trapping' && !out.trappings.some((t) => t.trappingSlug === item.slug)) {
+        out.trappings.push({ trappingSlug: item.slug, quantity: item.quantity });
+      }
+    }
+    if (option.remainder) addText(option.remainder);
+  }
+  return out;
 }
 
 /** Merges same-`talentSlug`-same-`source` entries into one with `times` summed -- the same talent
@@ -321,13 +373,14 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
       .map((slug) => ({ talentSlug: slug, times: 1, source: `career:${draft.careerSlug}` })),
   ]);
 
-  // A `text:` pick (a creature career's unslugged trapping) has no row to point at: it is kept as text.
-  const trappings = [
-    ...(entry?.trappings ?? []).flatMap((t) => (t.trapping ? [{ trappingSlug: t.trapping.slug, quantity: t.quantity ?? 1 }] : [])),
-    ...chosen('trapping').filter((slug) => !slug.startsWith('text:')).map((slug) => ({ trappingSlug: slug, quantity: 1 })),
-  ];
-  const weapons = [...new Set((entry?.weapons ?? []).map((w) => w.slug))]
-    .map((slug) => ({ weaponSlug: slug, craftsmanship: 'Common' as const, equipped: true }));
+  // The entry's weapons and slugged trappings first (its text-only ones are read from
+  // `statBlockSlug` on display), then the career's picks, each item once.
+  const equipment = withCareerTrappings(draft.careerChoiceGroups, {
+    weapons: [...new Set((entry?.weapons ?? []).map((w) => w.slug))].map((slug) => ({ weaponSlug: slug, craftsmanship: 'Common', equipped: true })),
+    armour: [],
+    trappings: (entry?.trappings ?? []).flatMap((t) => (t.trapping ? [{ trappingSlug: t.trapping.slug, quantity: t.quantity ?? 1 }] : [])),
+    textTrappings: [],
+  });
   const spells = [...new Set((entry?.spells ?? []).map((s) => s.slug))].map((slug) => ({ spellSlug: slug }));
 
   return {
@@ -348,7 +401,7 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     freeAdvance: draft.freeAdvanceKey,
     skills,
     talents,
-    equipment: { weapons, armour: [], trappings, money: { gc: 0, s: 0, p: 0 } },
+    equipment: { weapons: equipment.weapons, armour: equipment.armour, trappings: equipment.trappings, money: { gc: 0, s: 0, p: 0 } },
     spells,
     vampire: draft.vampire ? { type: draft.vampire.type, bloodGifts: draft.vampire.bloodGifts } : null,
     insanities: [],
@@ -358,7 +411,7 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,
     statBlockSlug: draft.statBlockSlug,
-    textTrappings: chosen('trapping').filter((slug) => slug.startsWith('text:')).map((slug) => ({ text: slug.slice('text:'.length), quantity: 1 })),
+    textTrappings: equipment.textTrappings,
   };
 }
 

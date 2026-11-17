@@ -1103,6 +1103,38 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Generate_Mercenary_OffersEveryTrappingGroupWithItems()
+    {
+        // 2026-11-17: every career trapping option is offered, keyed by its text, carrying the rows it
+        // links and the printed text they leave over; no group is dropped for want of a link.
+        var client = await AuthedClientAsync(fixture, "npc-gen-career-trappings");
+
+        var draft = await GenerateAsync(client, new { race = "human", careerSlug = "mercenary" });
+
+        var groups = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Where(g => g.GetProperty("kind").GetString() == "trapping").ToList();
+        Assert.Equal(4, groups.Count);
+        Assert.All(groups, g => Assert.Equal(
+            g.GetProperty("options")[0].GetProperty("slug").GetString(), g.GetProperty("chosenSlug").GetString()));
+
+        var crossbow = groups[0].GetProperty("options")[0];
+        Assert.Equal("text:Crossbow (10 Bolts)", crossbow.GetProperty("slug").GetString());
+        Assert.Equal("Crossbow (10 Bolts)", crossbow.GetProperty("label").GetString());
+        var item = Assert.Single(crossbow.GetProperty("items").EnumerateArray());
+        Assert.Equal("weapon", item.GetProperty("kind").GetString());
+        Assert.Equal("crossbow", item.GetProperty("slug").GetString());
+        Assert.Equal("10 Bolts", crossbow.GetProperty("remainder").GetString());
+
+        var armour = groups[2].GetProperty("options")[0];
+        Assert.Equal(["leather-jack", "mail-shirt"],
+            armour.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Order().ToList());
+
+        var draught = groups[3].GetProperty("options")[0];
+        Assert.Equal("text:Healing Draught", draught.GetProperty("slug").GetString());
+        Assert.Empty(draught.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
     public async Task Generate_VampireCareer_RefusedForANonVampire()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-creature-vampire-refused");

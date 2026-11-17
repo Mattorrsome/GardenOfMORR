@@ -369,11 +369,12 @@ describe('reopening a saved NPC', () => {
     expect(draft.randomTalents).toEqual(['luck', 'luck']);
   });
 
-  it('careerPicksFromDocument reads career skills, talents and trappings', () => {
+  it('careerPicksFromDocument reads career skills, talents and what the character holds', () => {
+    // Held trappings are keyed by kind (2026-11-17): an option is matched back by everything it links.
     expect(careerPicksFromDocument(doc)).toEqual([
       { kind: 'skill', key: 'dodge-blow' },
       { kind: 'talent', key: 'swimmer' },
-      { kind: 'trapping', key: 'rope' },
+      { kind: 'trapping', key: 'trapping:rope' },
       { kind: 'trapping', key: 'text:A boat' },
     ]);
   });
@@ -435,5 +436,101 @@ describe('raceLabel', () => {
     expect(raceLabel('wood-elf')).toBe('Wood Elf');
     expect(raceLabel('human')).toBe('Human');
     expect(raceLabel('snotling')).toBe('Snotling');
+  });
+});
+
+// 2026-11-17: a career trapping option carries the rows it links and the printed text they leave.
+describe('career trappings at creation', () => {
+  type Item = { kind: 'trapping' | 'weapon' | 'armour'; slug: string; name: string; quantity: number; craftsmanship: string | null };
+  const option = (text: string, items: Item[] = [], remainder: string | null = null, quantity: number | null = null) => ({
+    slug: `text:${text}`, label: text, characteristic: null, specialisation: null, items, remainder, quantity,
+  });
+  const group = (groupIndex: number, options: ReturnType<typeof option>[], chosen: number | null = 0) => ({
+    kind: 'trapping' as const, groupIndex, options, chosenSlug: chosen === null ? null : options[chosen].slug,
+    chosenEffectiveValue: null, chosenBonus: 0,
+  });
+  const crossbow: Item = { kind: 'weapon', slug: 'crossbow', name: 'Crossbow', quantity: 1, craftsmanship: 'Common' };
+  const jack: Item = { kind: 'armour', slug: 'leather-jack', name: 'Leather Jack', quantity: 1, craftsmanship: 'Best' };
+  const torches: Item = { kind: 'trapping', slug: 'torch', name: 'Torch', quantity: 3, craftsmanship: null };
+  const mercenary = () => buildDraft({
+    careerSlug: 'mercenary',
+    careerChoiceGroups: [
+      group(0, [option('Crossbow (10 Bolts)', [crossbow], '10 Bolts')]),
+      group(1, [option('Best Craftsmanship Leather Jack', [jack])]),
+      group(2, [option('3 Torches', [torches], null, 3)]),
+      group(3, [option('Healing Draught')]),
+    ],
+  });
+
+  it('writes linked trapping items into equipment and the remainder as text', () => {
+    const doc = toCharacterDocument(mercenary(), 'Hans', ['WFRPCore']);
+
+    expect(doc.equipment.weapons).toEqual([{ weaponSlug: 'crossbow', craftsmanship: 'Common', equipped: false }]);
+    expect(doc.equipment.armour).toEqual([{ armourSlug: 'leather-jack', craftsmanship: 'Best' }]);
+    expect(doc.equipment.trappings).toEqual([{ trappingSlug: 'torch', quantity: 3 }]);
+    expect(doc.textTrappings).toEqual([{ text: '10 Bolts', quantity: 1 }, { text: 'Healing Draught', quantity: 1 }]);
+  });
+
+  it('an item gained twice is written once', () => {
+    const draft = buildDraft({
+      careerSlug: 'mercenary',
+      careerChoiceGroups: [
+        group(0, [option('Crossbow (10 Bolts)', [crossbow], '10 Bolts')]),
+        group(1, [option('Crossbow with 10 Bolts', [crossbow], '10 Bolts')]),
+        group(2, [option('Healing Draught')]),
+        group(3, [option('Healing Draught')]),
+      ],
+      entry: {
+        skills: [], talents: [], armour: [], specialRules: [], lores: [], spells: [],
+        weapons: [{
+          groupIndex: 0, slug: 'crossbow', name: 'Crossbow', class: 'Missile', damageFormula: '4', damage: 4,
+          specialRule: null, range: '30/60', reload: 'Full', twoHanded: true, quantity: null, note: null,
+          qualities: [], displayName: 'Crossbow',
+        }],
+        trappings: [{ text: 'Torch', trapping: { slug: 'torch', name: 'Torch' }, quantity: 2 }],
+      },
+    });
+    draft.careerChoiceGroups.push(group(4, [option('3 Torches', [torches], null, 3)]));
+
+    const doc = toCharacterDocument(draft, 'Hans', ['WFRPCore']);
+
+    expect(doc.equipment.weapons).toEqual([{ weaponSlug: 'crossbow', craftsmanship: 'Common', equipped: true }]);
+    expect(doc.equipment.trappings).toEqual([{ trappingSlug: 'torch', quantity: 2 }]);
+    expect(doc.textTrappings).toEqual([{ text: '10 Bolts', quantity: 1 }, { text: 'Healing Draught', quantity: 1 }]);
+  });
+
+  it('leaves an unpicked group out', () => {
+    const draft = buildDraft({
+      careerSlug: 'mercenary',
+      careerChoiceGroups: [group(0, [option('Crossbow (10 Bolts)', [crossbow], '10 Bolts'), option('Healing Draught')], null)],
+    });
+
+    const doc = toCharacterDocument(draft, 'Hans', ['WFRPCore']);
+
+    expect(doc.equipment.weapons).toEqual([]);
+    expect(doc.textTrappings).toEqual([]);
+  });
+
+  it('reopening restores a linked trapping pick', () => {
+    const groups = [
+      group(0, [option('Healing Draught'), option('Crossbow (10 Bolts)', [crossbow], '10 Bolts')], null),
+      group(1, [option('3 Torches', [torches], null, 3), option('Best Craftsmanship Leather Jack', [jack])], null),
+    ];
+    const saved = toCharacterDocument(
+      buildDraft({ careerSlug: 'mercenary', careerChoiceGroups: [group(0, groups[0].options, 1), group(1, groups[1].options, 1)] }),
+      'Hans', ['WFRPCore'],
+    );
+
+    expect(selectionsForPicks(groups, careerPicksFromDocument(saved))).toEqual({
+      'trapping:0': 'text:Crossbow (10 Bolts)',
+      'trapping:1': 'text:Best Craftsmanship Leather Jack',
+    });
+  });
+
+  it('reopening still restores a text-only creature-career pick', () => {
+    const groups = [group(0, [option('Flail'), option('Two-handed Weapon')], null)];
+
+    expect(selectionsForPicks(groups, careerPicksFromDocument({ textTrappings: [{ text: 'Two-handed Weapon', quantity: 1 }] })))
+      .toEqual({ 'trapping:0': 'text:Two-handed Weapon' });
   });
 });

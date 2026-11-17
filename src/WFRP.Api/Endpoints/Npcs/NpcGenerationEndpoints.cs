@@ -42,8 +42,12 @@ public sealed record NpcTalentDto(string TalentSlug, int Times, string Source);
 /// (story 29a, DW-46) is the skill option's own, so the client saves it instead of guessing.
 /// <c>Key</c> is the option's identity -- what a selection and <c>ChosenSlug</c> name: the slug, plus
 /// the specialisation when there is one, since a group can offer one skill twice ("Common Knowledge
-/// (The Empire) or (Kislev)"). Same shape as the client's <c>entryId</c>; not sent, the client derives it.</summary>
-public sealed record NpcChoiceGroupOptionDto(string Slug, string Label, string? Characteristic = null, string? Specialisation = null)
+/// (The Empire) or (Kislev)"). Same shape as the client's <c>entryId</c>; not sent, the client derives it.
+/// A trapping option (2026-11-17) also carries the rows it links (<c>Items</c>), the printed text
+/// those leave over (<c>Remainder</c>) and its printed count (<c>Quantity</c>); null on every other kind.</summary>
+public sealed record NpcChoiceGroupOptionDto(
+    string Slug, string Label, string? Characteristic = null, string? Specialisation = null,
+    IReadOnlyList<TrappingItemDto>? Items = null, string? Remainder = null, int? Quantity = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public string Key => Specialisation is null ? Slug : $"{Slug}:{Specialisation.ToLowerInvariant()}";
@@ -1034,6 +1038,8 @@ public static class NpcGenerationEndpoints
             .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
             .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
             .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Weapon)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Armour)
             .FirstOrDefaultAsync(c => c.Slug == careerSlug, ct);
         if (career is null)
         {
@@ -1051,11 +1057,10 @@ public static class NpcGenerationEndpoints
         specs.AddRange(await TalentSpecsAsync(
             db, career.TalentOptions.Select(o => (o.GroupIndex, o.Talent, o.WildcardFamily, o.WildcardCount)), ct));
 
-        // ponytail: interim (plan 2026-11-17-career-data Task 2) -- only an option linking exactly one
-        // trapping row is offered, as before the links existed; Task 3 offers every option.
-        specs.AddRange(career.TrappingOptions.Where(o => o.Items is [{ Trapping: not null }]).GroupBy(o => o.GroupIndex).Select(g => (
+        // Every trapping option is offered (2026-11-17), linked or not: its text is its identity.
+        specs.AddRange(career.TrappingOptions.GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "trapping", GroupIndex: g.Key,
-            Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Items[0].Trapping!.Slug, o.Items[0].Trapping!.Name)).ToList())));
+            Options: g.Select(o => CreatureCareerProjection.TrappingOption(o.Text, o.Items, o.Remainder, o.Quantity)).ToList())));
 
         return specs;
     }

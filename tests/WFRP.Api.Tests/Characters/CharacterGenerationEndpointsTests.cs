@@ -327,6 +327,25 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task Generate_PcCareerChoices_OfferTrappingGroups()
+    {
+        // 2026-11-17: a PC's starting career offers its trappings too (Outlaw: bow, jerkin, shield).
+        var client = await AuthedClientAsync(fixture, "char-career-trappings");
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "male", race = "human", careerSlug = "outlaw" });
+        response.EnsureSuccessStatusCode();
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var options = draft.GetProperty("careerChoiceGroups").EnumerateArray()
+            .Where(g => g.GetProperty("kind").GetString() == "trapping")
+            .Select(g => g.GetProperty("options")[0]).ToList();
+        Assert.Equal(["text:Bow with 10 Arrows", "text:Light Armour (Leather Jerkin)", "text:Shield"],
+            options.Select(o => o.GetProperty("slug").GetString()).ToList());
+        var bow = options[0];
+        Assert.Equal("bow", Assert.Single(bow.GetProperty("items").EnumerateArray()).GetProperty("slug").GetString());
+        Assert.Equal("10 Arrows", bow.GetProperty("remainder").GetString());
+    }
+
+    [Fact]
     public async Task Generate_NonStartingBasicCareer_400_career_not_starting()
     {
         var client = await AuthedClientAsync(fixture, "char-career-notstarting");

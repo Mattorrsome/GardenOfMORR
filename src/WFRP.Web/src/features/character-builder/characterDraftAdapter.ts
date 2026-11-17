@@ -1,6 +1,6 @@
 import type { CharacterDraft } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
-import { chosenOption, fromCharacterDocument as npcFromCharacterDocument } from '../npc-maker/npcDraftAdapter';
+import { chosenOption, fromCharacterDocument as npcFromCharacterDocument, withCareerTrappings } from '../npc-maker/npcDraftAdapter';
 import { entryId } from '../stat-block/StatBlock';
 
 /** The empty draft `/characters/new`'s "from scratch" entry path starts from -- mirrors the API's
@@ -152,7 +152,8 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     ...chosen('talent').map((slug) => ({ talentSlug: slug, times: 1, source: `career:${draft.careerSlug}` })),
   ]);
 
-  const trappings = chosen('trapping').map((slug) => ({ trappingSlug: slug, quantity: 1 }));
+  // The starting career's trapping picks: linked rows into equipment, the rest as text (2026-11-17).
+  const equipment = withCareerTrappings(draft.careerChoiceGroups, { weapons: [], armour: [], trappings: [], textTrappings: [] });
 
   return {
     schemaVersion: 3,
@@ -172,7 +173,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     freeAdvance: draft.freeAdvanceKey,
     skills,
     talents,
-    equipment: { weapons: [], armour: [], trappings, money: { gc: 0, s: 0, p: 0 } },
+    equipment: { weapons: equipment.weapons, armour: equipment.armour, trappings: equipment.trappings, money: { gc: 0, s: 0, p: 0 } },
     spells: [],
     vampire: null,
     insanities: [],
@@ -182,6 +183,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     notes: '',
     shallyaMercyUsed: draft.shallyaMercyUsed,
     statBlockSlug: null,
+    textTrappings: equipment.textTrappings,
   };
 }
 

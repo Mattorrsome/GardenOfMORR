@@ -258,3 +258,26 @@ describe('mergeForSave', () => {
     expect(mergeForSave(played, toCharacterDocument(rerolled, 'G', [])).state).toEqual({ wounds: 5, insanity: 2, fate: 3, fortune: 3 });
   });
 });
+
+describe("a PC's starting trappings (2026-11-17)", () => {
+  it('are written to equipment and textTrappings', () => {
+    const bow = { kind: 'weapon' as const, slug: 'bow', name: 'Bow', quantity: 1, craftsmanship: 'Common' };
+    const option = (text: string, items: (typeof bow)[] = [], remainder: string | null = null) => ({
+      slug: `text:${text}`, label: text, characteristic: null, specialisation: null, items, remainder, quantity: null,
+    });
+    const draft = buildDraft({
+      careerChoiceGroups: [
+        { kind: 'trapping', groupIndex: 0, options: [option('Bow with 10 Arrows', [bow], '10 Arrows')],
+          chosenSlug: 'text:Bow with 10 Arrows', chosenEffectiveValue: null, chosenBonus: 0 },
+        { kind: 'trapping', groupIndex: 1, options: [option('Lucky Charm')],
+          chosenSlug: 'text:Lucky Charm', chosenEffectiveValue: null, chosenBonus: 0 },
+      ],
+    });
+
+    const doc = toCharacterDocument(draft, 'Greta', ['WFRPCore']);
+
+    expect(doc.equipment.weapons).toEqual([{ weaponSlug: 'bow', craftsmanship: 'Common', equipped: false }]);
+    expect(doc.equipment.trappings).toEqual([]);
+    expect(doc.textTrappings).toEqual([{ text: '10 Arrows', quantity: 1 }, { text: 'Lucky Charm', quantity: 1 }]);
+  });
+});
