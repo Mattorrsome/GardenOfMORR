@@ -125,7 +125,14 @@ After the builder check (2026-11-17):
     talent's description text.
 19. **Missing race limits are fixed by hand in `data/seed/career.seed.json`** in this job: every
     career note is read, the proposed `raceRestriction` changes are listed for the user's approval,
-    then hand-edited (never regenerated) and the rules DB rebuilt.
+    then hand-edited (never regenerated) and the rules DB rebuilt. **Answer (2026-11-17, option A):**
+    `raceRestriction` today is Table 2-5's *starting*-career dashes, which starting lists already read
+    directly. It becomes the career's own **entry** limit: only the nine careers whose note states one
+    (envoy, fieldwarden, hedge-wizard → human + wood-elf, kithband-warrior, runebearer, troll-slayer,
+    daemon-slayer, ghost-strider, giant-slayer); null on every other career. List and trapping matches:
+    `docs/superpowers/plans/2026-11-17-career-data-review.md` (approved). Seed edits are made by a
+    one-off script from fixed tables kept in the ingest parsers (approved as a "hand edit"); ingest is
+    never re-run.
 20. **The Arcane Lore exception stays** (option A, `Sources/Magic.md` "Arcane Lores"): once a
     character knows an Arcane Lore, its lore skill can be bought at any time for 100 XP as if it were
     in the current career, up to three times for mastery (data: `Lore.LoreSkill`).
