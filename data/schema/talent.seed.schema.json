@@ -37,7 +37,8 @@
         "isTrait",
         "hasUnextractedRules",
         "sourceBook",
-        "testBonuses"
+        "testBonuses",
+        "startingProfileBonus"
       ],
       "additionalProperties": false,
       "properties": {
@@ -77,6 +78,41 @@
         },
         "testBonuses": {
           "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/testBonuses"
+        },
+        "startingProfileBonus": {
+          "description": "What the talent adds to the Starting Profile (\"Modify your starting profile to reflect this bonus\"): Coolheaded, Fleet Footed, Hardy, Lightning Reflexes, Marksman, Savvy, Suave, Very Resilient, Very Strong, Warrior Born (2026-11-17, kept in tools/ingest/parsers/career_data_tables.py `PROFILE_BONUSES`). Empty for every other talent. Hand-authored, never parsed from rule text.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "characteristic",
+              "bonus"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "characteristic": {
+                "description": "A Main Profile characteristic, Wounds or Movement.",
+                "enum": [
+                  "WS",
+                  "BS",
+                  "S",
+                  "T",
+                  "Ag",
+                  "Int",
+                  "WP",
+                  "Fel",
+                  "W",
+                  "M"
+                ]
+              },
+              "bonus": {
+                "description": "How much it adds: +5 to a Main Profile characteristic, +1 to Wounds or Movement.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
         }
       }
     }

@@ -191,8 +191,7 @@ def run(*, check: bool, root: Path = REPO_ROOT) -> int:
     )
 
     career_lines = career.read_lines(sources_dir / career.SOURCE_FILE)
-    race_lines = career.read_lines(sources_dir / career.RACE_SOURCE_FILE)
-    career_rows, race_rows = career.build(career_lines, race_lines, "WFRPCore", registry, today)
+    career_rows, race_rows = career.build(career_lines, "WFRPCore", registry, today)
 
     creature_career_lines = creature_career.read_lines(sources_dir / creature_career.SOURCE_FILE)
     vampire_rules_lines = creature_career.read_lines(sources_dir / creature_career.VAMPIRE_RULES_SOURCE_FILE)

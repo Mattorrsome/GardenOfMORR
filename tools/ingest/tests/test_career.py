@@ -1,6 +1,6 @@
 """Direct unit tests for ``Careers List Core.md``'s parser (story 4,
 data-model.md §1.2): the skill/talent/trapping option builders, the
-Basic/Advanced heading split, Table 2-5 race restriction, and the Career
+Basic/Advanced heading split, the entry race limits, and the Career
 Entries/Exits symmetry assertion -- on synthetic fixtures, plus a handful
 of real-corpus sanity checks mirroring story 2/3's own real-tree tests."""
 
@@ -183,37 +183,23 @@ def test_a_currency_sum_outside_the_1_100_bound_keeps_quantity_null():
 # --- Table 2-5 race restriction ---------------------------------------------
 
 
-def test_race_restriction_from_a_synthetic_table_2_5():
-    lines = [
-        "### Table 2-5: Starting Career",
-        "",
-        "| Career | Dwarf | Wood Elf | Halfling | Human |",
-        "|---|---|---|---|---|",
-        "| Agitator | 01-02 | — | 01-03 | 01-02 |",
-        "| Bailiff | — | — | — | 05 |",
-    ]
-    restrictions = career.build_race_restrictions(lines)
-    assert restrictions == {"Agitator": ["Dwarf", "Halfling", "Human"], "Bailiff": ["Human"]}
-
-
-def test_a_career_open_to_every_race_has_no_restriction_key_at_all():
-    lines = [
-        "### Table 2-5: Starting Career",
-        "",
-        "| Career | Dwarf | Wood Elf | Halfling | Human |",
-        "|---|---|---|---|---|",
-        "| Outlaw | 43-45 | 46-51 | 46-48 | 51-52 |",
-    ]
-    restrictions = career.build_race_restrictions(lines)
-    # None here, not the four-item list -- every column populated means no
-    # restriction at all, and `career.build` stores that as `raceRestriction:
-    # null` directly, exactly as this function already resolves it.
-    assert restrictions["Outlaw"] is None
-
-
-def test_missing_table_2_5_heading_fails_naming_it():
-    with pytest.raises(IngestError, match="Table 2-5"):
-        career.build_race_restrictions(["no heading here"])
+def test_career_trapping_option_takes_its_links_from_the_fixed_table():
+    """2026-11-17: a career's trapping option links trapping, weapon and armour
+    rows from `career_data_tables.TRAPPING_LINKS`; what the links leave of the
+    printed text is the remainder. An unlisted text links nothing."""
+    assert career.career_trapping_option("Crossbow with 10 Bolts") == {
+        "text": "Crossbow with 10 Bolts", "quantity": None,
+        "items": [{"kind": "weapon", "slug": "crossbow", "quantity": 1, "craftsmanship": "Common"}],
+        "remainder": "10 Bolts",
+    }
+    assert career.career_trapping_option("3 Torches") == {
+        "text": "3 Torches", "quantity": 3,
+        "items": [{"kind": "trapping", "slug": "torch", "quantity": 3, "craftsmanship": None}],
+        "remainder": None,
+    }
+    assert career.career_trapping_option("Healing Draught") == {
+        "text": "Healing Draught", "quantity": None, "items": [], "remainder": None,
+    }
 
 
 # --- Career Entries / Career Exits symmetry ---------------------------------
@@ -298,19 +284,29 @@ def test_the_real_corpus_passes_its_own_entries_exits_symmetry_check():
     career.assert_entries_exits_symmetry(careers, known)  # does not raise
 
 
-def test_the_real_race_table_names_the_four_corpus_consistent_races():
-    lines = career.read_lines(REPO_ROOT / "Sources" / career.RACE_SOURCE_FILE)
-    restrictions = career.build_race_restrictions(lines)
-    assert restrictions["Agitator"] == ["Dwarf", "Halfling", "Human"]
+def test_race_restriction_comes_from_the_entry_table():
+    """2026-11-17: the races that may enter a career come from its own note, via
+    `career_data_tables.ENTRY_RACE_LIMITS` -- never Table 2-5, whose dashes are
+    starting-career odds only."""
+    from registry import SlugRegistry
+
+    career_lines = career.read_lines(REPO_ROOT / "Sources" / career.SOURCE_FILE)
+    registry = SlugRegistry.load(REPO_ROOT / "data" / "slugs" / "registry.json")
+    rows, _ = career.build(career_lines, "WFRPCore", registry, "2026-01-01")
+    limits = {r["slug"]: r["raceRestriction"] for r in rows}
+    assert limits["troll-slayer"] == ["dwarf"]
+    assert limits["hedge-wizard"] == ["human", "wood-elf"]
+    assert limits["ghost-strider"] == ["wood-elf"]
+    assert limits["agitator"] is None
+    assert sum(1 for v in limits.values() if v is not None) == 9
 
 
 def test_the_real_entertainer_career_resolves_both_ad_hoc_choice_lines():
     from registry import SlugRegistry
 
     career_lines = career.read_lines(REPO_ROOT / "Sources" / career.SOURCE_FILE)
-    race_lines = career.read_lines(REPO_ROOT / "Sources" / career.RACE_SOURCE_FILE)
     registry = SlugRegistry.load(REPO_ROOT / "data" / "slugs" / "registry.json")
-    rows, _ = career.build(career_lines, race_lines, "WFRPCore", registry, "2026-01-01")
+    rows, _ = career.build(career_lines, "WFRPCore", registry, "2026-01-01")
     entertainer = next(r for r in rows if r["name"] == "Entertainer")
 
     # The skill-line "plus choice of one: (...)" is an ordinary 8-option

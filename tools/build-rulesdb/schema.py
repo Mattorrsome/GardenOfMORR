@@ -232,13 +232,32 @@ CREATE TABLE CareerTalentOptionFrom (
     TalentId INTEGER NOT NULL REFERENCES Talent(Id)
 );
 
+-- TrappingId is always NULL since 2026-11-17 (links live in CareerTrappingOptionItem);
+-- kept one step so the API's EF model still matches, dropped with its EF mapping.
 CREATE TABLE CareerTrappingOption (
     Id INTEGER PRIMARY KEY,
     CareerId INTEGER NOT NULL REFERENCES Career(Id),
     GroupIndex INTEGER NOT NULL,
     Text TEXT NOT NULL,
     TrappingId INTEGER REFERENCES Trapping(Id),
-    Quantity INTEGER
+    Quantity INTEGER,
+    Remainder TEXT
+);
+
+-- One row per item a career trapping option links (2026-11-17): exactly the FK
+-- its Kind names is set.
+CREATE TABLE CareerTrappingOptionItem (
+    Id INTEGER PRIMARY KEY,
+    CareerTrappingOptionId INTEGER NOT NULL REFERENCES CareerTrappingOption(Id),
+    Kind TEXT NOT NULL CHECK (Kind IN ('trapping', 'weapon', 'armour')),
+    TrappingId INTEGER REFERENCES Trapping(Id),
+    WeaponId INTEGER REFERENCES Weapon(Id),
+    ArmourId INTEGER REFERENCES Armour(Id),
+    Quantity INTEGER NOT NULL,
+    Craftsmanship TEXT,
+    CHECK ((Kind = 'trapping') = (TrappingId IS NOT NULL)),
+    CHECK ((Kind = 'weapon') = (WeaponId IS NOT NULL)),
+    CHECK ((Kind = 'armour') = (ArmourId IS NOT NULL))
 );
 
 CREATE TABLE CareerExit (
@@ -301,7 +320,22 @@ CREATE TABLE CreatureCareerTrappingOption (
     GroupIndex INTEGER NOT NULL,
     Text TEXT NOT NULL,
     TrappingId INTEGER REFERENCES Trapping(Id),
-    Quantity INTEGER
+    Quantity INTEGER,
+    Remainder TEXT
+);
+
+CREATE TABLE CreatureCareerTrappingOptionItem (
+    Id INTEGER PRIMARY KEY,
+    CreatureCareerTrappingOptionId INTEGER NOT NULL REFERENCES CreatureCareerTrappingOption(Id),
+    Kind TEXT NOT NULL CHECK (Kind IN ('trapping', 'weapon', 'armour')),
+    TrappingId INTEGER REFERENCES Trapping(Id),
+    WeaponId INTEGER REFERENCES Weapon(Id),
+    ArmourId INTEGER REFERENCES Armour(Id),
+    Quantity INTEGER NOT NULL,
+    Craftsmanship TEXT,
+    CHECK ((Kind = 'trapping') = (TrappingId IS NOT NULL)),
+    CHECK ((Kind = 'weapon') = (WeaponId IS NOT NULL)),
+    CHECK ((Kind = 'armour') = (ArmourId IS NOT NULL))
 );
 
 CREATE TABLE CreatureCareerExit (
@@ -381,6 +415,15 @@ CREATE TABLE TestBonus (
     Condition TEXT,
     CHECK ((TalentId IS NULL) <> (SpecialRuleId IS NULL)),
     CHECK ((SkillId IS NULL) <> (Characteristic IS NULL))
+);
+
+-- What a talent adds to the Starting Profile (2026-11-17): Coolheaded, Hardy,
+-- Very Strong and the rest. Characteristic is a profile key (WS..Fel, W, M).
+CREATE TABLE TalentProfileBonus (
+    Id INTEGER PRIMARY KEY,
+    TalentId INTEGER NOT NULL REFERENCES Talent(Id),
+    Characteristic TEXT NOT NULL,
+    Bonus INTEGER NOT NULL
 );
 
 -- Same shape as SpecialRule (`blood_gift.seed.schema.json` is a copy of

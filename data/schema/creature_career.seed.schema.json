@@ -87,12 +87,13 @@
     },
     "trappingOption": {
       "title": "One trapping a creature career offers",
-      "description": "The text as printed, plus a `trapping` slug where the text names a row the corpus has.",
+      "description": "The text as printed, plus the trapping, weapon and armour rows it names (2026-11-17, hand-approved in docs/superpowers/plans/2026-11-17-career-data-review.md and kept in tools/ingest/parsers/career_data_tables.py). The text is what is displayed; `items` is what a character entering the creature career gains; `remainder` is the printed text the links leave over, gained as a text trapping. An option with no links is gained as its whole text.",
       "type": "object",
       "required": [
         "text",
-        "trappingSlug",
-        "quantity"
+        "quantity",
+        "items",
+        "remainder"
       ],
       "additionalProperties": false,
       "properties": {
@@ -100,17 +101,6 @@
           "description": "The trapping as printed, verbatim.",
           "type": "string",
           "minLength": 1
-        },
-        "trappingSlug": {
-          "description": "A `trapping` row's slug, or null where the printed text names nothing the corpus carries as a row.",
-          "anyOf": [
-            {
-              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
-            },
-            {
-              "type": "null"
-            }
-          ]
         },
         "quantity": {
           "description": "How many the career grants, as printed, or **null where the book prints no count**. Null is not 1: defaulting an absent count would make `1 Sword` and `Sword` indistinguishable, which is the same loss `nullableCharacteristic` refuses for a `–` characteristic.",
@@ -120,6 +110,39 @@
           ],
           "minimum": 1,
           "maximum": 100
+        },
+        "items": {
+          "description": "The rows the printed text names. Empty where it names nothing the corpus carries as a row.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trappingLink"
+          },
+          "uniqueItems": true
+        },
+        "remainder": {
+          "description": "What the links leave of the printed text (`Crossbow with 10 Bolts` links the crossbow and leaves `10 Bolts`), or null where the links cover it all. Only ever beside at least one link: an unlinked option keeps its whole text instead.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "if": {
+        "required": [
+          "remainder"
+        ],
+        "properties": {
+          "remainder": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "minItems": 1
+          }
         }
       }
     },
@@ -297,6 +320,49 @@
         "sourceBook": {
           "description": "The book this row is attributable to. AD-7: every content row names its book, and source_book is the only family exempt, being the attribution target itself.",
           "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+        }
+      }
+    },
+    "trappingLink": {
+      "title": "One row a trapping option links",
+      "description": "A trapping, weapon or armour row by slug, with how many the option grants and, for a weapon or armour, its craftsmanship grade (the same modifier the character link carries).",
+      "type": "object",
+      "required": [
+        "kind",
+        "slug",
+        "quantity",
+        "craftsmanship"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "Which family `slug` points into.",
+          "enum": [
+            "trapping",
+            "weapon",
+            "armour"
+          ]
+        },
+        "slug": {
+          "description": "The linked row's stable slug (§2.7).",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "quantity": {
+          "description": "How many the option grants. Always 1 for a weapon or armour.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "craftsmanship": {
+          "description": "A weapon's or armour's grade; null for a trapping, which has none.",
+          "anyOf": [
+            {
+              "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/craftsmanship"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

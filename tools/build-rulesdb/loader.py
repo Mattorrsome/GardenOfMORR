@@ -192,6 +192,10 @@ def load_talent(conn, ids: Ids, doc: dict, errors: list[str]) -> None:
         )
         ids.put("talent", r["slug"], cur.lastrowid)
         _load_test_bonuses(conn, ids, r, errors, source="talent", talent_id=cur.lastrowid)
+        conn.executemany(
+            "INSERT INTO TalentProfileBonus (TalentId, Characteristic, Bonus) VALUES (?,?,?)",
+            [(cur.lastrowid, b["characteristic"], b["bonus"]) for b in r["startingProfileBonus"]],
+        )
     assert_family_count(conn, "Talent", "talent", len(rows), errors)
 
 
@@ -401,18 +405,28 @@ def _insert_talent_options(conn, table: str, parent_col: str, parent_id: int, op
             )
 
 
+_LINK_COLUMN = {"trapping": "TrappingId", "weapon": "WeaponId", "armour": "ArmourId"}
+
+
 def _insert_trapping_options(conn, table: str, parent_col: str, parent_id: int, options, *, ids, errors, source, row) -> None:
+    """Each option row, then one `{table}Item` row per linked trapping/weapon/armour
+    (2026-11-17), resolved in its own family. An unresolved link is reported and
+    skipped, like every other slug miss."""
     for group_index, group in enumerate(options):
         for opt in group:
-            trapping_id = None
-            if opt["trappingSlug"] is not None:
-                trapping_id = resolve(
-                    ids, "trapping", opt["trappingSlug"], errors=errors, source=source, row=row, field="trappingOptions"
+            option_id = conn.execute(
+                f"INSERT INTO {table} ({parent_col}, GroupIndex, Text, Quantity, Remainder) VALUES (?,?,?,?,?)",
+                (parent_id, group_index, opt["text"], opt["quantity"], opt["remainder"]),
+            ).lastrowid
+            for item in opt["items"]:
+                item_id = resolve(ids, item["kind"], item["slug"], errors=errors, source=source, row=row, field="trappingOptions")
+                if item_id is None:
+                    continue
+                conn.execute(
+                    f"INSERT INTO {table}Item ({table}Id, Kind, {_LINK_COLUMN[item['kind']]}, Quantity, Craftsmanship) "
+                    "VALUES (?,?,?,?,?)",
+                    (option_id, item["kind"], item_id, item["quantity"], item["craftsmanship"]),
                 )
-            conn.execute(
-                f"INSERT INTO {table} ({parent_col}, GroupIndex, Text, TrappingId, Quantity) VALUES (?,?,?,?,?)",
-                (parent_id, group_index, opt["text"], trapping_id, opt["quantity"]),
-            )
 
 
 # ---------------------------------------------------------------- §1.2 ----

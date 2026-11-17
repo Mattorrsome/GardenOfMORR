@@ -445,6 +445,56 @@ def test_test_bonuses_are_loaded(tmp_path):
         conn.close()
 
 
+def test_trapping_option_items_are_loaded(tmp_path):
+    """2026-11-17: an option links zero or more trapping/weapon/armour rows, each by
+    its own family's id, and keeps the unlinked rest of its text as `Remainder`."""
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        options = conn.execute(
+            "SELECT o.GroupIndex, o.Text, o.Remainder FROM CareerTrappingOption o "
+            "JOIN Career c ON c.Id = o.CareerId WHERE c.Slug = 'outlaw' ORDER BY o.Id"
+        ).fetchall()
+        assert options == [
+            (0, "Rope", None),
+            (1, "Hand Weapon and Leather Jack with a Spare Strap", "Spare Strap"),
+            (1, "Guild licence", None),
+        ]
+        items = conn.execute(
+            "SELECT o.Text, i.Kind, t.Slug, w.Slug, a.Slug, i.Quantity, i.Craftsmanship "
+            "FROM CareerTrappingOptionItem i JOIN CareerTrappingOption o ON o.Id = i.CareerTrappingOptionId "
+            "LEFT JOIN Trapping t ON t.Id = i.TrappingId LEFT JOIN Weapon w ON w.Id = i.WeaponId "
+            "LEFT JOIN Armour a ON a.Id = i.ArmourId ORDER BY i.Id"
+        ).fetchall()
+        assert items == [
+            ("Rope", "trapping", "rope", None, None, 1, None),
+            ("Hand Weapon and Leather Jack with a Spare Strap", "weapon", None, "hand-weapon", None, 1, "Best"),
+            ("Hand Weapon and Leather Jack with a Spare Strap", "armour", None, None, "leather-jack", 1, "Common"),
+        ]
+    finally:
+        conn.close()
+
+
+def test_talent_profile_bonuses_are_loaded(tmp_path):
+    seed_dir = write_seed_dir(tmp_path, deep_copy_corpus())
+    out_path = tmp_path / "rules.sqlite"
+
+    build.build(seed_dir=seed_dir, schema_dir=SCHEMA_DIR, out_path=out_path)
+
+    conn = sqlite3.connect(str(out_path))
+    try:
+        rows = conn.execute(
+            "SELECT t.Slug, b.Characteristic, b.Bonus FROM TalentProfileBonus b JOIN Talent t ON t.Id = b.TalentId"
+        ).fetchall()
+        assert rows == [("coolheaded", "WP", 5)]
+    finally:
+        conn.close()
+
+
 def test_weapon_encumbrance_and_availability_are_nullable(tmp_path):
     corpus = deep_copy_corpus()
     corpus["weapon"]["rows"][0]["encumbrance"] = None

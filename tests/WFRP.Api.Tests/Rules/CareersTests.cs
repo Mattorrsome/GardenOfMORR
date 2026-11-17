@@ -33,11 +33,21 @@ public class CareersTests(PostgresFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task CareerDetail_RaceRestriction_IsAListOfRaceSlugs_NotAJsonString()
     {
-        var career = await GetAsync("/api/careers/agitator");
+        // The career's own entry limit (2026-11-17): Ghost Strider's note admits only Elves.
+        var career = await GetAsync("/api/careers/ghost-strider");
 
         var races = career.GetProperty("raceRestriction");
         Assert.Equal(JsonValueKind.Array, races.ValueKind);
-        Assert.Equal(["dwarf", "halfling", "human"], races.EnumerateArray().Select(r => r.GetString()).ToList());
+        Assert.Equal(["wood-elf"], races.EnumerateArray().Select(r => r.GetString()).ToList());
+    }
+
+    [Fact]
+    public async Task CareerDetail_RaceRestriction_IsNullWhereTheNoteLimitsNoRace()
+    {
+        // Table 2-5's starting-career dashes (Agitator: no Wood Elves) never limit entry (2026-11-17).
+        var career = await GetAsync("/api/careers/agitator");
+
+        Assert.Equal(JsonValueKind.Null, career.GetProperty("raceRestriction").ValueKind);
     }
 
     [Theory]

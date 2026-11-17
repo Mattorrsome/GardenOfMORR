@@ -17,7 +17,8 @@
           "bonus": 20,
           "condition": "listening"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "aethyric-attunement",
@@ -42,7 +43,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "alley-cat",
@@ -67,7 +69,8 @@
           "bonus": 10,
           "condition": "urban"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "ambidextrous",
@@ -77,7 +80,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-beasts",
@@ -87,7 +91,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-death",
@@ -97,7 +102,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-fire",
@@ -107,7 +113,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-the-heavens",
@@ -117,7 +124,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-life",
@@ -127,7 +135,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-light",
@@ -137,7 +146,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-metal",
@@ -147,7 +157,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "arcane-lore-shadow",
@@ -157,7 +168,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "armoured-casting",
@@ -167,7 +179,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "artistic",
@@ -194,7 +207,8 @@
           "bonus": 10,
           "condition": "objects d'art"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "contortionist",
@@ -219,7 +233,8 @@
           "bonus": 20,
           "condition": "escaping bonds, squeezing through"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "coolheaded",
@@ -229,7 +244,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "WP",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "dark-lore-chaos",
@@ -239,7 +260,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "dark-lore-necromancy",
@@ -249,7 +271,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "dark-magic",
@@ -259,7 +282,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "dealmaker",
@@ -284,7 +308,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "disarm",
@@ -294,7 +319,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-manann",
@@ -304,7 +330,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-morr",
@@ -314,7 +341,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-myrmidia",
@@ -324,7 +352,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-ranald",
@@ -334,7 +363,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-sigmar",
@@ -344,7 +374,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-shallya",
@@ -354,7 +385,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-taal-rhya",
@@ -364,7 +396,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-ulric",
@@ -374,7 +407,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "divine-lore-verena",
@@ -384,7 +418,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "dwarfcraft",
@@ -411,7 +446,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "etiquette",
@@ -436,7 +472,8 @@
           "bonus": 10,
           "condition": "with nobility"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "excellent-vision",
@@ -461,7 +498,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "fast-hands",
@@ -479,7 +517,8 @@
           "bonus": 20,
           "condition": "touch spells"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "fearless",
@@ -489,7 +528,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "flee",
@@ -499,7 +539,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "fleet-footed",
@@ -509,7 +550,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "M",
+          "bonus": 1
+        }
+      ]
     },
     {
       "slug": "flier",
@@ -519,7 +566,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "frenzy",
@@ -558,7 +606,8 @@
           "bonus": -10,
           "condition": "frenzied"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "frightening",
@@ -568,7 +617,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "grudge-born-fury",
@@ -586,7 +636,8 @@
           "bonus": 5,
           "condition": "attacking Orcs, Goblins, Hobgoblins"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "hardy",
@@ -596,7 +647,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "W",
+          "bonus": 1
+        }
+      ]
     },
     {
       "slug": "hedge-magic",
@@ -606,7 +663,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "hoverer",
@@ -616,7 +674,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "keen-senses",
@@ -634,7 +693,8 @@
           "bonus": 20,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-aethyric-armour",
@@ -644,7 +704,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-blessed-weapon",
@@ -654,7 +715,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-dispel",
@@ -664,7 +726,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-magic-alarm",
@@ -674,7 +737,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-magic-lock",
@@ -684,7 +748,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-move",
@@ -694,7 +759,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-silence",
@@ -704,7 +770,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-skywalk",
@@ -714,7 +781,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lesser-magic-shadowblood",
@@ -724,7 +792,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "NDM",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lightning-parry",
@@ -734,7 +803,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "lightning-reflexes",
@@ -744,7 +814,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "Ag",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "linguistics",
@@ -769,7 +845,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "luck",
@@ -779,7 +856,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "marksman",
@@ -789,7 +867,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "BS",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "master-gunner",
@@ -799,7 +883,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "master-orator",
@@ -809,7 +894,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "meditation",
@@ -819,7 +905,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "menacing",
@@ -844,7 +931,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "mighty-missile",
@@ -854,7 +942,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "mighty-shot",
@@ -864,7 +953,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "mimic",
@@ -888,7 +978,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "natural-weapons",
@@ -898,7 +989,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "night-vision",
@@ -908,7 +1000,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "orientation",
@@ -926,7 +1019,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "petty-magic-arcane",
@@ -936,7 +1030,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "petty-magic-divine",
@@ -946,7 +1041,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "petty-magic-hedge",
@@ -956,7 +1052,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "public-speaking",
@@ -966,7 +1063,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "quick-draw",
@@ -976,7 +1074,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "rapid-reload",
@@ -986,7 +1085,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "resistance-to-chaos",
@@ -1004,7 +1104,8 @@
           "bonus": 10,
           "condition": "resisting magic and Chaos"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "resistance-to-disease",
@@ -1022,7 +1123,8 @@
           "bonus": 10,
           "condition": "resisting disease"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "resistance-to-magic",
@@ -1040,7 +1142,8 @@
           "bonus": 10,
           "condition": "resisting magic"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "resistance-to-poison",
@@ -1058,7 +1161,8 @@
           "bonus": 10,
           "condition": "resisting poison"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "rover",
@@ -1083,7 +1187,8 @@
           "bonus": 10,
           "condition": "rural"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "savvy",
@@ -1093,7 +1198,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "Int",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "schemer",
@@ -1118,7 +1229,8 @@
           "bonus": 10,
           "condition": "resisting Charm"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "seasoned-traveller",
@@ -1143,7 +1255,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "sharpshooter",
@@ -1161,7 +1274,8 @@
           "bonus": 20,
           "condition": "aimed ranged attack"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "sixth-sense",
@@ -1171,7 +1285,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-cavalry",
@@ -1181,7 +1296,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-crossbow",
@@ -1191,7 +1307,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-engineer",
@@ -1201,7 +1318,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-entangling",
@@ -1211,7 +1329,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-fencing",
@@ -1221,7 +1340,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-flail",
@@ -1231,7 +1351,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-gunpowder",
@@ -1241,7 +1362,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-longbow",
@@ -1251,7 +1373,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-parrying",
@@ -1261,7 +1384,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-sling",
@@ -1271,7 +1395,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-throwing",
@@ -1281,7 +1406,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "specialist-weapon-group-two-handed",
@@ -1291,7 +1417,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "stout-hearted",
@@ -1309,7 +1436,8 @@
           "bonus": 10,
           "condition": "Fear, Terror, resisting Intimidate"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "street-fighting",
@@ -1327,7 +1455,8 @@
           "bonus": 10,
           "condition": "unarmed attacks"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "streetwise",
@@ -1352,7 +1481,8 @@
           "bonus": 10,
           "condition": "with the criminal underworld"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "strike-mighty-blow",
@@ -1362,7 +1492,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "strike-to-injure",
@@ -1372,7 +1503,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "strike-to-stun",
@@ -1382,7 +1514,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "strong-minded",
@@ -1392,7 +1525,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "sturdy",
@@ -1402,7 +1536,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "suave",
@@ -1412,7 +1547,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "Fel",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "sure-shot",
@@ -1422,7 +1563,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "surgery",
@@ -1440,7 +1582,8 @@
           "bonus": 10,
           "condition": null
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "super-numerate",
@@ -1472,7 +1615,8 @@
           "bonus": 20,
           "condition": "estimation"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "swashbuckler",
@@ -1482,7 +1626,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "terrifying",
@@ -1492,7 +1637,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "trapfinder",
@@ -1517,7 +1663,8 @@
           "bonus": 10,
           "condition": "traps"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "trick-riding",
@@ -1535,7 +1682,8 @@
           "bonus": 10,
           "condition": "extreme circumstances"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "tunnel-rat",
@@ -1560,7 +1708,8 @@
           "bonus": 10,
           "condition": "underground"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "undead",
@@ -1570,7 +1719,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "unsettling",
@@ -1580,7 +1730,8 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "very-resilient",
@@ -1590,7 +1741,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "T",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "very-strong",
@@ -1600,7 +1757,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "S",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "warrior-born",
@@ -1610,7 +1773,13 @@
       "isTrait": false,
       "hasUnextractedRules": false,
       "sourceBook": "WFRPCore",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": [
+        {
+          "characteristic": "WS",
+          "bonus": 5
+        }
+      ]
     },
     {
       "slug": "wrestling",
@@ -1628,7 +1797,8 @@
           "bonus": 10,
           "condition": "grappling"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "focussed-strike",
@@ -1646,7 +1816,8 @@
           "bonus": 20,
           "condition": "aimed melee attack"
         }
-      ]
+      ],
+      "startingProfileBonus": []
     },
     {
       "slug": "daemonic-aura",
@@ -1656,7 +1827,8 @@
       "isTrait": true,
       "hasUnextractedRules": false,
       "sourceBook": "OWB",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "ethereal",
@@ -1666,7 +1838,8 @@
       "isTrait": true,
       "hasUnextractedRules": false,
       "sourceBook": "OWB",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "scales",
@@ -1676,7 +1849,8 @@
       "isTrait": true,
       "hasUnextractedRules": false,
       "sourceBook": "OWB",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "unstoppable-blows",
@@ -1686,7 +1860,8 @@
       "isTrait": true,
       "hasUnextractedRules": false,
       "sourceBook": "OWB",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     },
     {
       "slug": "will-of-iron",
@@ -1696,7 +1871,8 @@
       "isTrait": true,
       "hasUnextractedRules": false,
       "sourceBook": "OWB",
-      "testBonuses": []
+      "testBonuses": [],
+      "startingProfileBonus": []
     }
   ]
 }

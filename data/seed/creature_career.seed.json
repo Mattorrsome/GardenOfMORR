@@ -109,20 +109,50 @@
         [
           {
             "text": "Medium Armour (Mail Shirt and Leather Jack)",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "armour",
+                "slug": "mail-shirt",
+                "quantity": 1,
+                "craftsmanship": "Common"
+              },
+              {
+                "kind": "armour",
+                "slug": "leather-jack",
+                "quantity": 1,
+                "craftsmanship": "Common"
+              }
+            ],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Flail",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "weapon",
+                "slug": "flail",
+                "quantity": 1,
+                "craftsmanship": "Common"
+              }
+            ],
+            "remainder": null
           },
           {
             "text": "Two-handed Weapon",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "weapon",
+                "slug": "great-weapon",
+                "quantity": 1,
+                "craftsmanship": "Common"
+              }
+            ],
+            "remainder": null
           }
         ]
       ],
@@ -313,22 +343,39 @@
         [
           {
             "text": "Medium Armour (Full Mail Armour)",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "armour",
+                "slug": "full-mail-armour",
+                "quantity": 1,
+                "craftsmanship": "Common"
+              }
+            ],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Shield",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "weapon",
+                "slug": "shield",
+                "quantity": 1,
+                "craftsmanship": "Common"
+              }
+            ],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Warband",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ]
       ],
@@ -474,8 +521,16 @@
         [
           {
             "text": "Mirror",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "trapping",
+                "slug": "mirror",
+                "quantity": 1,
+                "craftsmanship": null
+              }
+            ],
+            "remainder": null
           }
         ]
       ],
@@ -634,15 +689,31 @@
         [
           {
             "text": "Kettle",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "trapping",
+                "slug": "kettle",
+                "quantity": 1,
+                "craftsmanship": null
+              }
+            ],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Instrument",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [
+              {
+                "kind": "trapping",
+                "slug": "instrument",
+                "quantity": 1,
+                "craftsmanship": null
+              }
+            ],
+            "remainder": null
           }
         ]
       ],
@@ -815,8 +886,9 @@
         [
           {
             "text": "Magic item",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ]
       ],
@@ -1142,50 +1214,57 @@
         [
           {
             "text": "Evil Laugh",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "1 Magical Item",
-            "trappingSlug": null,
-            "quantity": 1
+            "quantity": 1,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "1d10 Trusted Followers",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "1,000 gc worth of Jewellery",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Sizeable Lair (Keep, Manor House, Large Crypt, Citadel, Spire or similar)",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Rampant Megalomania",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "1,000 gc",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ]
       ],
@@ -1432,57 +1511,65 @@
         [
           {
             "text": "Army of Undead",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Ambition beyond Possibility",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Control over the Fate of Kings and Empires",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "2d10 Fanatical Devotees",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Enormous Lair (Palace, Castle, Labyrinth, Stronghold, Tower, etc.)",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "3 Magical Items",
-            "trappingSlug": null,
-            "quantity": 3
+            "quantity": 3,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Pride beyond Hubris",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ],
         [
           {
             "text": "Wealth beyond Avarice",
-            "trappingSlug": null,
-            "quantity": null
+            "quantity": null,
+            "items": [],
+            "remainder": null
           }
         ]
       ],

@@ -120,7 +120,21 @@ VALID_ROWS: dict[str, list[dict]] = {
             "testBonuses": [
                 {"skillSlug": "intimidate", "specialisations": None, "characteristic": None, "bonus": 10, "condition": None},
             ],
-        }
+            "startingProfileBonus": [],
+        },
+        {
+            # A talent that modifies the Starting Profile (2026-11-17), so the bonus
+            # item's own bounds are reached by the depth sweep.
+            "slug": "very-strong",
+            "name": "Very Strong",
+            "description": "You gain a permanent +5% bonus to your Strength Characteristic.",
+            "maxTimes": None,
+            "isTrait": False,
+            "hasUnextractedRules": False,
+            "sourceBook": BOOK,
+            "testBonuses": [],
+            "startingProfileBonus": [{"characteristic": "S", "bonus": 5}],
+        },
     ],
     "weapon": [
         {
@@ -319,9 +333,15 @@ VALID_ROWS: dict[str, list[dict]] = {
             ],
             "talentOptions": [["coolheaded", "street-fighting"], ["flee"]],
             "trappingOptions": [
-                [{"text": "Whip", "trappingSlug": "whip", "quantity": 1}],
+                # Linked to an item, with the unlinked rest kept as text (2026-11-17).
+                [{"text": "Whip and Spare Lash", "quantity": None,
+                  "items": [{"kind": "weapon", "slug": "whip", "quantity": 1, "craftsmanship": "Common"}],
+                  "remainder": "Spare Lash"}],
                 # A printed count of nothing is a null, not a defaulted 1.
-                [{"text": "Guild licence", "trappingSlug": None, "quantity": None}],
+                [{"text": "Guild licence", "quantity": None, "items": [], "remainder": None}],
+                [{"text": "2 Torches", "quantity": 2,
+                  "items": [{"kind": "trapping", "slug": "torch", "quantity": 2, "craftsmanship": None}],
+                  "remainder": None}],
             ],
             "exits": ["zealot", "outlaw"],
             "sourceBook": BOOK,
@@ -354,7 +374,9 @@ VALID_ROWS: dict[str, list[dict]] = {
             "advances": [{"stat": "WS", "value": 5}, {"stat": "W", "value": 4}],
             "skillOptions": [[{"skillSlug": "concealment", "specialisation": None}]],
             "talentOptions": [["night-vision"]],
-            "trappingOptions": [[{"text": "Hand Weapon", "trappingSlug": None, "quantity": 1}]],
+            "trappingOptions": [[{"text": "Hand Weapon and Spare Strap", "quantity": 1,
+                                  "items": [{"kind": "weapon", "slug": "hand-weapon", "quantity": 1, "craftsmanship": "Common"}],
+                                  "remainder": "Spare Strap"}]],
             "exits": ["vampire-count"],
             "sourceBook": BOOK,
         }
@@ -1410,9 +1432,11 @@ CHILD_OBJECTS = [
     ("career", ["advances", 0]),
     ("career", ["skillOptions", 0, 0]),
     ("career", ["trappingOptions", 0, 0]),
+    ("career", ["trappingOptions", 0, 0, "items", 0]),
     ("creature_career", ["advances", 0]),
     ("creature_career", ["skillOptions", 0, 0]),
     ("creature_career", ["trappingOptions", 0, 0]),
+    ("creature_career", ["trappingOptions", 0, 0, "items", 0]),
     ("stat_block", ["characteristics"]),
     ("stat_block", ["skills", 0, 0]),
     ("stat_block", ["talents", 0, 0]),
@@ -1499,10 +1523,14 @@ GROUPS = {
     "talentOptions": [["coolheaded", "street-fighting"], ["public-speaking"]],
     "trappingOptions": [
         [
-            {"text": "Rope", "trappingSlug": "rope", "quantity": 1},
-            {"text": "Sack", "trappingSlug": None, "quantity": 2},
+            {"text": "Rope", "quantity": 1,
+             "items": [{"kind": "trapping", "slug": "rope-20-yards", "quantity": 1, "craftsmanship": None}],
+             "remainder": None},
+            {"text": "Sack", "quantity": 2, "items": [], "remainder": None},
         ],
-        [{"text": "Writing kit", "trappingSlug": "writing-kit", "quantity": 1}],
+        [{"text": "Writing kit", "quantity": 1,
+          "items": [{"kind": "trapping", "slug": "writing-kit", "quantity": 1, "craftsmanship": None}],
+          "remainder": None}],
     ],
 }
 
@@ -1668,12 +1696,59 @@ def test_a_trapping_quantity_is_nullable_and_bounded(family):
             family, ["trappingOptions", 0, 0], "quantity", bad)), bad
 
 
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_trapping_link_names_its_kind_and_slug(family):
+    """A linked item is a trapping, weapon or armour row by slug (2026-11-17),
+    with its own count and, for weapons and armour, a craftsmanship grade."""
+    link = ["trappingOptions", 0, 0, "items", 0]
+    for field, bad in (("kind", "gem"), ("kind", None), ("slug", None), ("quantity", 0),
+                       ("quantity", 101), ("craftsmanship", "Superb")):
+        assert rejects(family, with_child_field(family, link, field, bad)), (field, bad)
+    for good in ("trapping", "weapon", "armour"):
+        row = with_child_field(family, link, "kind", good)
+        doc = seed_file(family, [row])
+        assert validator(family).is_valid(doc), why(family, doc)
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_remainder_needs_linked_items(family):
+    """The remainder is what the links leave of the printed text. An option with
+    no links keeps its whole text, so a remainder beside empty links is a second
+    copy of it."""
+    option = ["trappingOptions", 0, 0]
+    assert rejects(family, with_child_field(family, option, "items", []))
+    row = with_child_field(family, option, "remainder", None)
+    doc = seed_file(family, [row])
+    assert validator(family).is_valid(doc), why(family, doc)
+
+
+@pytest.mark.parametrize("family", CAREER_LIKE)
+def test_a_trapping_option_no_longer_carries_a_trapping_slug(family):
+    """`items` replaced the single `trappingSlug` (2026-11-17); the old field is unknown."""
+    assert rejects(family, with_child_field(family, ["trappingOptions", 0, 0], "trappingSlug", None))
+
+
+def test_a_starting_profile_bonus_is_positive_and_names_a_profile_key():
+    """Coolheaded, Hardy, Very Strong and the rest raise the Starting Profile
+    (2026-11-17): a Main characteristic, Wounds or Movement, by a positive amount."""
+    talent = VALID_ROWS["talent"][1]
+    for good in ([], [{"characteristic": "W", "bonus": 1}], [{"characteristic": "M", "bonus": 1}],
+                 [{"characteristic": "Fel", "bonus": 5}]):
+        doc = seed_file("talent", [{**talent, "startingProfileBonus": good}])
+        assert validator("talent").is_valid(doc), why("talent", doc)
+    for bad in ([{"characteristic": "S", "bonus": 0}], [{"characteristic": "S", "bonus": -5}],
+                [{"characteristic": "SB", "bonus": 1}], [{"characteristic": "IP", "bonus": 1}],
+                [{"bonus": 5}], [{"characteristic": "S", "bonus": 5, "condition": None}], None):
+        assert rejects("talent", {**talent, "startingProfileBonus": bad}), bad
+
+
 # --- career: the two extracted facts, and the verbatim note ----------------
 
 
 def test_a_race_restriction_is_race_slugs_or_null():
-    """Derived from Table 2-5, keyed by race slug -- `wood-elf`, not `elf`. An
-    array because Table 2-5 can strike out any subset of its four columns; null
+    """The races that may enter the career, from its own note (2026-11-17; it was
+    Table 2-5's starting-career dashes), keyed by race slug -- `wood-elf`, not
+    `elf`. An array because a note can name any subset of the four races; null
     because a career open to everyone has no restriction, and empty because a
     career no race may enter is not a career."""
     for good in (None, ["dwarf"], ["dwarf", "human"], ["wood-elf"]):
@@ -1737,7 +1812,7 @@ def test_an_advance_value_is_a_positive_bounded_integer(family, value):
     assert rejects(family, with_child_field(family, ["advances", 0], "value", value)), value
 
 
-@pytest.mark.parametrize("shared", ["advance", "skillOption", "trappingOption"])
+@pytest.mark.parametrize("shared", ["advance", "skillOption", "trappingOption", "trappingLink"])
 def test_both_career_families_carry_the_same_child_shapes(shared):
     """§1.6: the same shape, so the advancement engine treats both through one
     interface. The difference is that a creature career's value is a flat +X and

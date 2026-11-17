@@ -21,7 +21,7 @@ import provenance
 from assertions import slugify
 from choice_groups import split_choice_groups
 from errors import IngestError
-from parsers.career import build_skill_option, build_talent_group, build_trapping_option
+from parsers.career import build_skill_option, build_talent_group, career_trapping_option
 from pipe_tables import extract_pipe_table
 from registry import Ask, SlugRegistry
 
@@ -330,7 +330,7 @@ def build(
             for resolved_group in build_talent_group(group)
         ]
         trapping_options = [
-            [build_trapping_option(option) for option in group]
+            [career_trapping_option(option) for option in group]
             for group in split_choice_groups(e["trappings_raw"])
         ]
         exits = [name_to_slug[known[name.lower()]] for name in e["exits_names"] if name.lower() in known]

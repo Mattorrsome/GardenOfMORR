@@ -6,14 +6,11 @@ loudly rather than silently emit zero Advanced careers) before
 ``ingest.py``'s manifest-count loop asserts them again against
 ``data/manifest/manifest.json``.
 
-Also builds ``race.seed.json`` and the per-career ``RaceRestriction`` map
-from Table 2-5 (`Character Rules Summary.md`) -- the same table names the
-four races in their final corpus-consistent form and is the only place
-either fact comes from. Table 2-5 only ever lists the 60 Basic careers (a
-character's *starting* career), so ``RaceRestriction`` is null for every
-Advanced career -- never derived from a Note's prose, which the corpus
-prints for 17 careers of either type but which is stored verbatim and
-never parsed.
+Also builds ``race.seed.json`` (Table 2-5's four race names, in their final
+corpus-consistent form). ``raceRestriction`` -- who may *enter* a career --
+and each trapping option's linked items come from the hand-approved fixed
+tables in ``career_data_tables`` (2026-11-17), never from Table 2-5, whose
+dashes are starting-career odds only, and never parsed from a Note.
 """
 
 from __future__ import annotations
@@ -24,12 +21,12 @@ from pathlib import Path
 from assertions import slugify
 from choice_groups import split_choice_groups, split_top_level
 from errors import IngestError
-from pipe_tables import extract_pipe_table
 from registry import Ask, SlugRegistry
+
+from parsers.career_data_tables import ENTRY_RACE_LIMITS, TRAPPING_LINKS
 
 FAMILY = "career"
 SOURCE_FILE = "Careers List Core.md"
-RACE_SOURCE_FILE = "Character Rules Summary.md"
 
 EXPECTED_BASIC_COUNT = 60
 EXPECTED_ADVANCED_COUNT = 53
@@ -46,13 +43,11 @@ _ADVANCE_TERM = re.compile(r"^([A-Za-z]+)\s*\+(\d+)%?$")
 _PAREN = re.compile(r"^(.*?)\((.*)\)\s*$")
 _LEADING_INT = re.compile(r"^(\d[\d,]*)\s+(.*)$")
 
-_RACE_TABLE_HEADING = "### Table 2-5: Starting Career"
 # Table 2-5's own four column headers, already in the corpus-consistent
 # final form (ingestion.md §2.5) -- nothing later re-derives these names.
 RACE_NAMES = ["Dwarf", "Wood Elf", "Halfling", "Human"]
 
 _MINOR_WORDS = {"of", "the", "a", "an", "and", "or", "in"}
-_MISSING = "—"  # em dash: "no restriction" / "not advanced" / "not a career"
 
 
 def read_lines(path: Path) -> list[str]:
@@ -387,7 +382,17 @@ def build_trapping_option(text: str) -> dict:
     return {"text": text, "trappingSlug": None, "quantity": quantity}
 
 
-# --- Table 2-5: the four races plus the per-career restriction map ----------
+def career_trapping_option(text: str) -> dict:
+    """A career's (or creature career's) trapping option: the printed text and
+    count, plus the trapping/weapon/armour rows it links and the text those
+    links leave over, from ``TRAPPING_LINKS`` (2026-11-17). An unlisted text
+    links nothing. A stat block keeps ``build_trapping_option``'s shape."""
+    option = build_trapping_option(text)
+    items, remainder = TRAPPING_LINKS.get(option["text"], ([], None))
+    return {"text": option["text"], "quantity": option["quantity"], "items": items, "remainder": remainder}
+
+
+# --- the four races -------------------------------------------------------------
 
 
 RACE_FAMILY = "race"
@@ -398,48 +403,12 @@ def build_race_rows(book: str, registry: SlugRegistry, issued: str) -> tuple[lis
     §2.2), through the registry exactly like `insanity`'s rows were (Code
     Map's Reuse note) -- not a bare `slugify` shortcut, so a future
     collision still resolves through AD-4's precedence rule rather than
-    silently taking the bare candidate. Also returns the name -> slug map
-    `build_race_restrictions`'s names are resolved through."""
+    silently taking the bare candidate. Also returns the name -> slug map."""
     asks = [Ask(family=RACE_FAMILY, book=book, name=name, candidate_slug=slugify(name)) for name in RACE_NAMES]
     slugs = registry.assign_all(asks, issued)
     rows = [{"slug": slug, "name": name, "sourceBook": book} for name, slug in zip(RACE_NAMES, slugs)]
     name_to_slug = dict(zip(RACE_NAMES, slugs))
     return rows, name_to_slug
-
-
-def build_race_restrictions(lines: list[str]) -> dict[str, list[str] | None]:
-    """Career (display) name -> the race *names* Table 2-5 allows (resolved
-    to slugs by the caller, once `build_race_rows` has actually assigned
-    them), or None where every column carries a value (no restriction). A
-    career absent from this map (every Advanced career -- Table 2-5 only
-    ever lists a *starting* career) is not the same as an explicit None;
-    the caller treats a missing key the same as an unrestricted career."""
-    start = None
-    for i, line in enumerate(lines):
-        if line.strip() == _RACE_TABLE_HEADING:
-            start = i
-            break
-    if start is None:
-        raise IngestError(f"heading {_RACE_TABLE_HEADING!r} not found in {RACE_SOURCE_FILE}")
-
-    idx = start
-    while idx < len(lines) and not lines[idx].strip().startswith("|"):
-        idx += 1
-    rows = extract_pipe_table(lines, idx)
-    header = rows[0]
-    if header[1:] != RACE_NAMES:
-        raise IngestError(
-            f"Table 2-5 header {header!r} does not match the expected race columns {RACE_NAMES!r}"
-        )
-
-    restrictions: dict[str, list[str] | None] = {}
-    for row in rows[1:]:
-        name = row[0]
-        allowed = [RACE_NAMES[i] for i, cell in enumerate(row[1:]) if cell.strip() != _MISSING]
-        if not allowed:
-            raise IngestError(f"Table 2-5: {name!r} has no race column with a value at all")
-        restrictions[name] = allowed if len(allowed) < len(RACE_NAMES) else None
-    return restrictions
 
 
 # --- Careers List Core.md extraction ----------------------------------------
@@ -562,14 +531,13 @@ def assert_entries_exits_symmetry(raw_careers: list[dict], known: dict[str, str]
 
 
 def build(
-    career_lines: list[str], race_lines: list[str], book: str, registry: SlugRegistry, issued: str
+    career_lines: list[str], book: str, registry: SlugRegistry, issued: str
 ) -> tuple[list[dict], list[dict]]:
     raw_careers = extract_careers(career_lines)
     known = {c["name"].lower(): c["name"] for c in raw_careers}
     assert_entries_exits_symmetry(raw_careers, known)
 
-    race_rows, race_name_to_slug = build_race_rows(book, registry, issued)
-    restriction_names = build_race_restrictions(race_lines)
+    race_rows, _ = build_race_rows(book, registry, issued)
 
     asks = [Ask(family=FAMILY, book=book, name=c["name"], candidate_slug=slugify(c["name"])) for c in raw_careers]
     slugs = registry.assign_all(asks, issued)
@@ -577,8 +545,6 @@ def build(
 
     rows = []
     for c, slug in zip(raw_careers, slugs):
-        allowed_names = restriction_names.get(c["name"]) if c["type"] == "Basic" else None
-        race_restriction = [race_name_to_slug[n] for n in allowed_names] if allowed_names is not None else None
         skill_options = [
             [opt for option in group for opt in build_skill_option_group(option)]
             for group in split_choice_groups(c["skills_raw"])
@@ -591,7 +557,7 @@ def build(
         talent_options, extra_skill_options = _move_misclassified_talents_to_skills(talent_options)
         skill_options = skill_options + extra_skill_options
         trapping_options = [
-            [build_trapping_option(option) for option in group]
+            [career_trapping_option(option) for option in group]
             for group in split_choice_groups(c["trappings_raw"])
         ]
         exits = [career_name_to_slug[name] for name in _resolved_names(c["exits_raw"], known)]
@@ -602,7 +568,7 @@ def build(
                 "type": c["type"],
                 "description": c["description"],
                 "note": c["note"],
-                "raceRestriction": race_restriction,
+                "raceRestriction": ENTRY_RACE_LIMITS.get(slug),
                 "requiresInsanity": c["name"] == REQUIRES_INSANITY,
                 "advances": c["advances"],
                 "skillOptions": skill_options,

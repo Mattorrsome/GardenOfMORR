@@ -39,8 +39,7 @@ def _build():
     today = "2026-01-01"
 
     career_lines = career.read_lines(src / career.SOURCE_FILE)
-    race_lines = career.read_lines(src / career.RACE_SOURCE_FILE)
-    career_rows, race_rows = career.build(career_lines, race_lines, "WFRPCore", registry, today)
+    career_rows, race_rows = career.build(career_lines, "WFRPCore", registry, today)
 
     cc_lines = creature_career.read_lines(src / creature_career.SOURCE_FILE)
     vr_lines = creature_career.read_lines(src / creature_career.VAMPIRE_RULES_SOURCE_FILE)
