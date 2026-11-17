@@ -18,7 +18,14 @@ public record CareerTalentOptionDto(
     TalentRef? Talent, string? WildcardFamily, int? WildcardCount,
     int? ChooseN, IReadOnlyList<TalentRef> From);
 
-public record CareerTrappingOptionDto(string Text, TrappingRef? Trapping, int? Quantity);
+/// <summary>
+/// The printed text, the trapping/weapon/armour rows it links (2026-11-17) and the printed text
+/// those links leave over. The text is what is displayed; the items are what a character gains.
+/// </summary>
+public record CareerTrappingOptionDto(string Text, IReadOnlyList<TrappingItemDto> Items, string? Remainder, int? Quantity);
+
+/// <summary>One linked row. <c>Kind</c> is <c>trapping</c>, <c>weapon</c> or <c>armour</c>; <c>Craftsmanship</c> is null for a trapping.</summary>
+public record TrappingItemDto(string Kind, string Slug, string Name, int Quantity, string? Craftsmanship);
 
 /// <summary>
 /// Options sharing a <c>GroupIndex</c> are alternatives — pick one; a single-option group is

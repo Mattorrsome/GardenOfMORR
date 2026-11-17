@@ -68,11 +68,25 @@ public static class RulesEnrichment
                     o.WildcardFamily, o.WildcardCount, o.ChooseN,
                     [.. o.From.Select(f => new TalentRef(f.Talent.Slug, f.Talent.Name, f.Talent.Description))])),
             Grouped(c.TrappingOptions, o => o.GroupIndex, o =>
-                new CareerTrappingOptionDto(o.Text,
-                    o.Trapping is null ? null : new TrappingRef(o.Trapping.Slug, o.Trapping.Name),
-                    o.Quantity)),
+                new CareerTrappingOptionDto(o.Text, ToItems(o.Items), o.Remainder, o.Quantity)),
             Links(c.Entries.Select(e => e.FromCareer)),
             Links(c.Exits.Select(e => e.ToCareer)));
+
+    /// <summary>
+    /// A trapping option's linked rows, either career family. A row the book filter hides has a
+    /// null navigation and is left out (AD-10), as a filtered trapping always was.
+    /// </summary>
+    public static List<TrappingItemDto> ToItems(IEnumerable<ITrappingLink> items) =>
+        [.. items.Select(i => (Link: i, Row: LinkedRow(i)))
+                 .Where(x => x.Row is not null)
+                 .Select(x => new TrappingItemDto(x.Link.Kind, x.Row!.Value.Slug, x.Row.Value.Name, x.Link.Quantity, x.Link.Craftsmanship))];
+
+    private static (string Slug, string Name)? LinkedRow(ITrappingLink i) => i.Kind switch
+    {
+        "weapon" => i.Weapon is { } w ? (w.Slug, w.Name) : null,
+        "armour" => i.Armour is { } a ? (a.Slug, a.Name) : null,
+        _ => i.Trapping is { } t ? (t.Slug, t.Name) : null,
+    };
 
     /// <summary>rules.sqlite stores the restriction as a JSON array of race slugs (build-rulesdb).</summary>
     private static string[]? Races(string? json) =>

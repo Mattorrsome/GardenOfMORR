@@ -27,7 +27,7 @@ internal static class CreatureCareerProjection
         var career = await db.CreatureCareers
             .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
             .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
-            .Include(c => c.TrappingOptions).ThenInclude(o => o.Trapping)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
             .FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (career is null)
         {
@@ -47,7 +47,9 @@ internal static class CreatureCareerProjection
 
         specs.AddRange(career.TrappingOptions.GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "trapping", GroupIndex: g.Key,
-            Options: g.Select(o => o.Trapping is { } t
+            // ponytail: interim (plan 2026-11-17-career-data Task 2) -- one linked trapping row keeps its
+            // slug as before; everything else stays text. Task 3 offers every option with its items.
+            Options: g.Select(o => o.Items is [{ Trapping: { } t }]
                 ? new NpcChoiceGroupOptionDto(t.Slug, t.Name)
                 : new NpcChoiceGroupOptionDto(TextTrappingPrefix + o.Text, o.Text)).ToList())));
 

@@ -200,9 +200,19 @@ const careerTalentOptionSchema = z.object({
   from: z.array(talentRefSchema),
 });
 
+/** A row a career trapping option links (2026-11-17); craftsmanship is null for a trapping. */
+export const trappingItemSchema = z.object({
+  kind: z.enum(['trapping', 'weapon', 'armour']),
+  slug: z.string(),
+  name: z.string(),
+  quantity: z.number(),
+  craftsmanship: z.string().nullable(),
+});
+
 const careerTrappingOptionSchema = z.object({
   text: z.string(),
-  trapping: trappingRefSchema.nullable(),
+  items: z.array(trappingItemSchema),
+  remainder: z.string().nullable(),
   quantity: z.number().nullable(),
 });
 

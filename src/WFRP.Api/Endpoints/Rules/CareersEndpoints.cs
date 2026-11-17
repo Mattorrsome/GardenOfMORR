@@ -86,7 +86,9 @@ public static class CareersEndpoints
                     .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
                     .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
                     .Include(c => c.TalentOptions).ThenInclude(o => o.From).ThenInclude(f => f.Talent)
-                    .Include(c => c.TrappingOptions).ThenInclude(o => o.Trapping)
+                    .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
+                    .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Weapon)
+                    .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Armour)
                     .Include(c => c.Exits).ThenInclude(e => e.ToCareer)
                     .Include(c => c.Entries).ThenInclude(e => e.FromCareer),
                 ct);

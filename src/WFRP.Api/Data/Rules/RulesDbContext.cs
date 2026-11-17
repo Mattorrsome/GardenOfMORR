@@ -89,6 +89,8 @@ public class RulesDbContext(DbContextOptions<RulesDbContext> options, IBookFilte
         b.Entity<CareerExit>().HasOne(e => e.ToCareer).WithMany(c => c.Entries).HasForeignKey(e => e.ToCareerId);
         b.Entity<CreatureCareer>().HasMany(c => c.Exits).WithOne(e => e.FromCreatureCareer).HasForeignKey(e => e.FromCreatureCareerId);
         b.Entity<CreatureCareerExit>().HasOne(e => e.ToCreatureCareer).WithMany().HasForeignKey(e => e.ToCreatureCareerId);
+        b.Entity<CareerTrappingOption>().HasMany(o => o.Items).WithOne(i => i.Option).HasForeignKey(i => i.CareerTrappingOptionId);
+        b.Entity<CreatureCareerTrappingOption>().HasMany(o => o.Items).WithOne(i => i.Option).HasForeignKey(i => i.CreatureCareerTrappingOptionId);
         b.Entity<RandomTable>().HasOne(t => t.Successor).WithMany().HasForeignKey(t => t.SupersededBy);
         b.Entity<StatBlock>().HasOne(s => s.Characteristics).WithOne(c => c.StatBlock).HasForeignKey<StatBlockCharacteristics>(c => c.StatBlockId);
         b.Entity<StatBlock>().HasMany(s => s.Armour).WithOne(a => a.StatBlock).HasForeignKey(a => a.StatBlockId);

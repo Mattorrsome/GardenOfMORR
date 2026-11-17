@@ -770,29 +770,31 @@ public static class CharacterEndpoints
     }
 
     /// <summary>Plain possession check (AD-13 draws the line at "is this legal", not "does the
-    /// character already own X"): does the caller's `equipment.trappings` already list at least one
-    /// alternative from every `CareerTrappingOption` choice group the target career defines. A
-    /// group with no resolvable (non-null) trapping row is skipped -- nothing to check it against,
-    /// so it never blocks an otherwise-legal entry.</summary>
+    /// character already own X"): for every choice group the target career defines, does the
+    /// caller's `equipment` already hold every linked row (trapping, weapon or armour, 2026-11-17)
+    /// of at least one of its options. Options with no linked row are skipped, and a group of only
+    /// such options with them -- nothing to check it against, so it never blocks an entry.</summary>
     private static async Task<bool> ComputeTrappingsHeldAsync(RulesDbContext db, string careerSlug, JsonObject document, CancellationToken ct)
     {
-        var groups = await db.CareerTrappingOptions
-            .Where(o => o.Career.Slug == careerSlug && o.TrappingId != null)
-            .Select(o => new { o.GroupIndex, Slug = o.Trapping!.Slug })
+        var options = await db.CareerTrappingOptions
+            .Where(o => o.Career.Slug == careerSlug && o.Items.Any())
+            .Select(o => new
+            {
+                o.GroupIndex,
+                Items = o.Items.Select(i => i.Kind + ":" + (i.Kind == "weapon" ? i.Weapon!.Slug : i.Kind == "armour" ? i.Armour!.Slug : i.Trapping!.Slug)).ToList(),
+            })
             .ToListAsync(ct);
 
-        if (groups.Count == 0)
-        {
-            return true;
-        }
-
+        var equipment = document["equipment"] as JsonObject;
         var held = new HashSet<string>(
-            (document["equipment"]?["trappings"] as JsonArray ?? [])
-                .OfType<JsonObject>()
-                .Select(t => t["trappingSlug"]?.GetValue<string>())
-                .OfType<string>());
+            new[] { ("trappings", "trappingSlug", "trapping"), ("weapons", "weaponSlug", "weapon"), ("armour", "armourSlug", "armour") }
+                .SelectMany(k => (equipment?[k.Item1] as JsonArray ?? [])
+                    .OfType<JsonObject>()
+                    .Select(row => row[k.Item2]?.GetValue<string>())
+                    .OfType<string>()
+                    .Select(slug => $"{k.Item3}:{slug}")));
 
-        return groups.GroupBy(g => g.GroupIndex).All(group => group.Any(g => held.Contains(g.Slug)));
+        return options.GroupBy(o => o.GroupIndex).All(group => group.Any(o => o.Items.All(held.Contains)));
     }
 
     private static Dictionary<AdvanceKey, int> ReadAdvances(JsonObject document)

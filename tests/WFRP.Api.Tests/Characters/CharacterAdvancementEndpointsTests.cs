@@ -202,6 +202,30 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         Assert.Equal(5, body.GetProperty("character").GetProperty("document").GetProperty("advances").GetProperty("WS").GetInt32());
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task CareerEntry_HoldingTheTargetsLinkedArmour_IsNotFlaggedIncomplete(bool skullcapHeld, bool expectedIncomplete)
+    {
+        // Demagogue (an Outlaw exit) has one trapping group, linked since 2026-11-17 to two armour rows:
+        // "Light Armour (Leather Jack and Leather Skullcap)". Held only when both are.
+        var document = ValidCharacter("CareerLinkedArmour");
+        var armour = document["equipment"]!["armour"]!.AsArray();
+        armour.Add(new JsonObject { ["armourSlug"] = "leather-jack", ["craftsmanship"] = "Common" });
+        if (skullcapHeld)
+        {
+            armour.Add(new JsonObject { ["armourSlug"] = "leather-skullcap", ["craftsmanship"] = "Common" });
+        }
+
+        var (id, client, token) = await CreateCharacterAsync(fixture, $"adv-career-armour-{skullcapHeld}", document);
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "demagogue" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(expectedIncomplete, body.GetProperty("trappingsIncomplete").GetBoolean());
+    }
+
     [Fact]
     public async Task CareerEntry_Basic_NotAnExit_Succeeds_At200Xp_RequiresGmApproval_Persisted()
     {

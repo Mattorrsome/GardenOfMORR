@@ -38,7 +38,20 @@ const detail = {
   talents: [
     { groupIndex: 0, options: [{ talent: { slug: 'rover', name: 'Rover', description: 'Wander widely.' }, wildcardFamily: null, wildcardCount: null, chooseN: null, from: [] }] },
   ],
-  trappings: [{ groupIndex: 0, options: [{ text: 'Hand weapon', trapping: null, quantity: 1 }] }],
+  // 2026-11-17: an option names the rows it links and keeps the rest of its text; the page shows the text.
+  trappings: [
+    {
+      groupIndex: 0,
+      options: [
+        {
+          text: 'Hand weapon',
+          items: [{ kind: 'weapon', slug: 'hand-weapon', name: 'Hand Weapon', quantity: 1, craftsmanship: 'Common' }],
+          remainder: null,
+          quantity: 1,
+        },
+      ],
+    },
+  ],
   entries: [{ slug: 'peasant', name: 'Peasant' }],
   exits: [{ slug: 'soldier', name: 'Soldier' }],
 };

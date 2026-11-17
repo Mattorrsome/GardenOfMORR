@@ -53,6 +53,17 @@ public class Talent : IBookScoped
     public int SourceBookId { get; set; }
     public SourceBook SourceBook { get; set; } = null!;
     public List<TestBonus> TestBonuses { get; set; } = [];
+    public List<TalentProfileBonus> ProfileBonuses { get; set; } = [];
+}
+
+/// <summary>What a talent adds to the Starting Profile (2026-11-17): Very Strong S +5, Hardy W +1, ….</summary>
+public class TalentProfileBonus
+{
+    public int Id { get; set; }
+    public int TalentId { get; set; }
+    public Talent Talent { get; set; } = null!;
+    public string Characteristic { get; set; } = "";
+    public int Bonus { get; set; }
 }
 
 public class SpecialRule : IBookScoped

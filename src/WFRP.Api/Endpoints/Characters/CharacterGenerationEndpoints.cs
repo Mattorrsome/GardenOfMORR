@@ -436,7 +436,7 @@ public static class CharacterGenerationEndpoints
         var career = await db.Careers
             .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
             .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
-            .Include(c => c.TrappingOptions).ThenInclude(o => o.Trapping)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
             .FirstOrDefaultAsync(c => c.Slug == careerSlug, ct);
 
         if (career is null)
@@ -456,9 +456,11 @@ public static class CharacterGenerationEndpoints
             Kind: "talent", GroupIndex: g.Key,
             Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Talent!.Slug, o.Talent.Name)).ToList())));
 
-        specs.AddRange(career.TrappingOptions.Where(o => o.Trapping is not null).GroupBy(o => o.GroupIndex).Select(g => (
+        // ponytail: interim (plan 2026-11-17-career-data Task 2) -- only an option linking exactly one
+        // trapping row is offered, as before the links existed; Task 3 offers every option.
+        specs.AddRange(career.TrappingOptions.Where(o => o.Items is [{ Trapping: not null }]).GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "trapping", GroupIndex: g.Key,
-            Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Trapping!.Slug, o.Trapping.Name)).ToList())));
+            Options: g.Select(o => new NpcChoiceGroupOptionDto(o.Items[0].Trapping!.Slug, o.Items[0].Trapping!.Name)).ToList())));
 
         selections ??= new Dictionary<string, string>();
 

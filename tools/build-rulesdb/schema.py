@@ -232,14 +232,12 @@ CREATE TABLE CareerTalentOptionFrom (
     TalentId INTEGER NOT NULL REFERENCES Talent(Id)
 );
 
--- TrappingId is always NULL since 2026-11-17 (links live in CareerTrappingOptionItem);
--- kept one step so the API's EF model still matches, dropped with its EF mapping.
+-- Links live in CareerTrappingOptionItem (2026-11-17); Remainder is the printed text they leave over.
 CREATE TABLE CareerTrappingOption (
     Id INTEGER PRIMARY KEY,
     CareerId INTEGER NOT NULL REFERENCES Career(Id),
     GroupIndex INTEGER NOT NULL,
     Text TEXT NOT NULL,
-    TrappingId INTEGER REFERENCES Trapping(Id),
     Quantity INTEGER,
     Remainder TEXT
 );
@@ -319,7 +317,6 @@ CREATE TABLE CreatureCareerTrappingOption (
     CreatureCareerId INTEGER NOT NULL REFERENCES CreatureCareer(Id),
     GroupIndex INTEGER NOT NULL,
     Text TEXT NOT NULL,
-    TrappingId INTEGER REFERENCES Trapping(Id),
     Quantity INTEGER,
     Remainder TEXT
 );

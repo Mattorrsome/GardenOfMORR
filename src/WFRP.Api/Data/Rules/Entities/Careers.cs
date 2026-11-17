@@ -71,6 +71,10 @@ public class CareerTalentOptionFrom
     public Talent Talent { get; set; } = null!;
 }
 
+/// <summary>
+/// One trapping a career offers: the printed text and count, the trapping/weapon/armour rows it
+/// links (2026-11-17), and the printed text those links leave over (<see cref="Remainder"/>).
+/// </summary>
 public class CareerTrappingOption
 {
     public int Id { get; set; }
@@ -78,9 +82,37 @@ public class CareerTrappingOption
     public Career Career { get; set; } = null!;
     public int GroupIndex { get; set; }
     public string Text { get; set; } = "";
+    public int? Quantity { get; set; }
+    public string? Remainder { get; set; }
+    public List<CareerTrappingOptionItem> Items { get; set; } = [];
+}
+
+/// <summary>One row a career trapping option links: exactly the navigation its <see cref="Kind"/> names is set.</summary>
+public class CareerTrappingOptionItem : ITrappingLink
+{
+    public int Id { get; set; }
+    public int CareerTrappingOptionId { get; set; }
+    public CareerTrappingOption Option { get; set; } = null!;
+    public string Kind { get; set; } = "";
     public int? TrappingId { get; set; }
     public Trapping? Trapping { get; set; }
-    public int? Quantity { get; set; }
+    public int? WeaponId { get; set; }
+    public Weapon? Weapon { get; set; }
+    public int? ArmourId { get; set; }
+    public Armour? Armour { get; set; }
+    public int Quantity { get; set; }
+    public string? Craftsmanship { get; set; }
+}
+
+/// <summary>What both career families' linked items share, so one projection reads either.</summary>
+public interface ITrappingLink
+{
+    string Kind { get; }
+    Trapping? Trapping { get; }
+    Weapon? Weapon { get; }
+    Armour? Armour { get; }
+    int Quantity { get; }
+    string? Craftsmanship { get; }
 }
 
 /// <summary>The career graph: a self-referencing edge table, no separate structure needed.</summary>
@@ -161,9 +193,25 @@ public class CreatureCareerTrappingOption
     public CreatureCareer CreatureCareer { get; set; } = null!;
     public int GroupIndex { get; set; }
     public string Text { get; set; } = "";
+    public int? Quantity { get; set; }
+    public string? Remainder { get; set; }
+    public List<CreatureCareerTrappingOptionItem> Items { get; set; } = [];
+}
+
+public class CreatureCareerTrappingOptionItem : ITrappingLink
+{
+    public int Id { get; set; }
+    public int CreatureCareerTrappingOptionId { get; set; }
+    public CreatureCareerTrappingOption Option { get; set; } = null!;
+    public string Kind { get; set; } = "";
     public int? TrappingId { get; set; }
     public Trapping? Trapping { get; set; }
-    public int? Quantity { get; set; }
+    public int? WeaponId { get; set; }
+    public Weapon? Weapon { get; set; }
+    public int? ArmourId { get; set; }
+    public Armour? Armour { get; set; }
+    public int Quantity { get; set; }
+    public string? Craftsmanship { get; set; }
 }
 
 public class CreatureCareerExit

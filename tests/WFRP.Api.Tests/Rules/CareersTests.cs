@@ -42,6 +42,27 @@ public class CareersTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetCareer_Mercenary_TrappingsCarryLinkedItems()
+    {
+        var career = await GetAsync("/api/careers/mercenary");
+
+        var options = career.GetProperty("trappings").EnumerateArray()
+            .SelectMany(g => g.GetProperty("options").EnumerateArray()).ToList();
+        var crossbow = options.Single(o => o.GetProperty("text").GetString() == "Crossbow (10 Bolts)");
+        var item = Assert.Single(crossbow.GetProperty("items").EnumerateArray());
+        Assert.Equal("weapon", item.GetProperty("kind").GetString());
+        Assert.Equal("crossbow", item.GetProperty("slug").GetString());
+        Assert.Equal("Crossbow", item.GetProperty("name").GetString());
+        Assert.Equal(1, item.GetProperty("quantity").GetInt32());
+        Assert.Equal("Common", item.GetProperty("craftsmanship").GetString());
+        Assert.Equal("10 Bolts", crossbow.GetProperty("remainder").GetString());
+
+        var draught = options.Single(o => o.GetProperty("text").GetString() == "Healing Draught");
+        Assert.Empty(draught.GetProperty("items").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, draught.GetProperty("remainder").ValueKind);
+    }
+
+    [Fact]
     public async Task CareerDetail_RaceRestriction_IsNullWhereTheNoteLimitsNoRace()
     {
         // Table 2-5's starting-career dashes (Agitator: no Wood Elves) never limit entry (2026-11-17).
