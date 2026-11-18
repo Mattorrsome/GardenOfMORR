@@ -1,6 +1,7 @@
 import type { NpcChoiceGroup, NpcDraft, StatBlockDetail } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
 import { entryContent } from '../bestiary/StatBlockAdapter';
+import { careerEquipmentData } from '../character-builder/characterStatBlockAdapter';
 import { entryId } from '../stat-block/StatBlock';
 
 /** The empty draft every "from scratch" entry path starts from -- mirrors the API's own
@@ -35,6 +36,7 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
   statBlockSlug: null,
   entry: null,
   current: null,
+  careerEquipment: null,
 };
 
 /**
@@ -315,8 +317,19 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
     skills: [...racialSkills, ...entrySkills, ...careerSkills].filter((s, i, all) => all.findIndex((o) => entryId(o) === entryId(s)) === i),
     talents: talentSlugs.map(talent),
-    ...(entry ? entryContent({ slug: draft.statBlockSlug ?? 'draft', ...entry }) : { specialRules: [], armour: [], weapons: [] }),
+    ...withCareerEquipment(
+      entry ? entryContent({ slug: draft.statBlockSlug ?? 'draft', ...entry }) : { specialRules: [], armour: [], weapons: [] },
+      careerEquipmentData(draft.careerEquipment),
+    ),
   };
+}
+
+/** The entry's weapons and armour, then the career's; trappings are the career's (2026-11-18). */
+function withCareerEquipment<T extends Pick<StatBlockData, 'weapons' | 'armour'>>(
+  entry: T,
+  career: Pick<StatBlockData, 'weapons' | 'armour' | 'trappings'>,
+): T & Pick<StatBlockData, 'trappings'> {
+  return { ...entry, weapons: [...entry.weapons, ...career.weapons], armour: [...entry.armour, ...career.armour], trappings: career.trappings };
 }
 
 /**

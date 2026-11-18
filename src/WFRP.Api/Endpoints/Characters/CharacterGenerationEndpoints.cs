@@ -53,6 +53,9 @@ public sealed record CharacterDraftDto(
     /// <summary>Enrichment (2026-11-17): the roll plus Starting Profile talents plus the Free Advance --
     /// what the preview and the test totals show; <c>Characteristics</c> stays the raw roll.</summary>
     public NpcCharacteristicsDto? Current { get; init; }
+
+    /// <summary>Enrichment (2026-11-18): the chosen career trappings, for the preview. Rebuilt every call.</summary>
+    public DraftEquipmentDto? CareerEquipment { get; init; }
 }
 
 public sealed record CharacterStepOptionsDto(
@@ -416,6 +419,7 @@ public static class CharacterGenerationEndpoints
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
                 Current = current,
+                CareerEquipment = await DraftEquipment.BuildAsync(db, totals.CareerChoiceGroups, current.SB, ct),
             };
             draft = draft with
             {

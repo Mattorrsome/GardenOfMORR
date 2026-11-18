@@ -120,6 +120,9 @@ public sealed record NpcDraftDto(
     /// from the advanced S/T -- what the preview shows and the test totals use. Rebuilt every call.</summary>
     public NpcCharacteristicsDto? Current { get; init; }
 
+    /// <summary>Enrichment (2026-11-18): the chosen career trappings, for the preview. Rebuilt every call.</summary>
+    public DraftEquipmentDto? CareerEquipment { get; init; }
+
     /// <summary>Enrichment (AD-13): name and rule text keyed <c>"skill:{slug}"</c>/<c>"talent:{slug}"</c>
     /// for every skill/talent the draft names, every career choice option included. Rebuilt every call.</summary>
     public IReadOnlyDictionary<string, NpcRuleTextDto> RuleTexts { get; init; } =
@@ -716,9 +719,16 @@ public static class NpcGenerationEndpoints
                 {
                     selections[key] = slug;
                 }
+                // An NPC from a bestiary entry carries the entry's printed gear: its ordinary career
+                // adds no trappings (2026-11-18). A creature career is an add-on and keeps its own.
+                var careerTrappings = draft.StatBlockSlug is null;
+                if (!careerTrappings)
+                {
+                    selections = selections.Where(s => !s.Key.StartsWith("trapping:", StringComparison.Ordinal)).ToDictionary();
+                }
                 var resolution = await ResolveCareerChoicesAsync(
                     db, draft.CareerSlug, selections, draft.Characteristics,
-                    steps.Contains("careerChoices") ? dice : null, ct);
+                    steps.Contains("careerChoices") ? dice : null, ct, careerTrappings);
                 if (resolution.Error is not null)
                 {
                     return TypedResults.BadRequest(resolution.Error);
@@ -897,6 +907,7 @@ public static class NpcGenerationEndpoints
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
                 Current = current,
+                CareerEquipment = await DraftEquipment.BuildAsync(db, totals.CareerChoiceGroups, current.SB, ct),
                 Entry = entry is null ? null : new NpcEntryContentDto(
                     totals.EntrySkills, entryTalents,
                     // The entry's weapon damage follows the NPC's own SB (a creature career can raise S).
@@ -950,10 +961,13 @@ public static class NpcGenerationEndpoints
 
     private static async Task<ChoiceResolution> ResolveCareerChoicesAsync(
         RulesDbContext db, string careerSlug, IReadOnlyDictionary<string, string>? selections,
-        NpcCharacteristicsDto characteristics, WFRP.Rules.Dice.IDieSource? randomiseWith, CancellationToken ct)
+        NpcCharacteristicsDto characteristics, WFRP.Rules.Dice.IDieSource? randomiseWith, CancellationToken ct,
+        bool careerTrappings = true)
     {
-        var specs = await CareerChoiceSpecsAsync(db, careerSlug, ct)
-            ?? await CreatureCareerProjection.ChoiceSpecsAsync(db, careerSlug, ct);
+        var careerSpecs = await CareerChoiceSpecsAsync(db, careerSlug, ct);
+        var specs = careerSpecs is null
+            ? await CreatureCareerProjection.ChoiceSpecsAsync(db, careerSlug, ct)
+            : careerTrappings ? careerSpecs : [.. careerSpecs.Where(s => s.Kind != "trapping")];
         if (specs is null)
         {
             return new ChoiceResolution(null, 0, new ErrorEnvelope("career_not_found", $"No career with slug '{careerSlug}'.", "careerSlug"));

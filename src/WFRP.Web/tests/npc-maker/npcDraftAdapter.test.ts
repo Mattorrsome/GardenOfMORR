@@ -542,3 +542,23 @@ describe("the server's current profile (2026-11-17)", () => {
     expect(toCharacterDocument(draft, 'Hans', []).state.wounds).toBe(15);
   });
 });
+
+describe('the preview shows the career equipment (2026-11-18)', () => {
+  const careerEquipment = {
+    weapons: [{
+      slug: 'crossbow', name: 'Crossbow', class: 'Missile', damageFormula: '4', range: '30/60', reload: 'Full',
+      twoHanded: true, craftsmanship: 'Common', equipped: false, qualities: [], disabledBookCode: null, damage: 4, specialRule: null,
+    }],
+    armour: [{ slug: 'leather-jack', name: 'Leather Jack', type: 'Light', locationsCovered: 'Body, Arms', armourPoints: 1, craftsmanship: 'Best', disabledBookCode: null }],
+    trappings: [{ slug: '', name: '10 Bolts', quantity: 1, disabledBookCode: null }],
+  };
+
+  it("lists the career's weapons, armour and trappings", () => {
+    const block = toStatBlockData(buildDraft({ careerEquipment }), 'Hans');
+
+    expect(block.weapons.map((w) => w.name)).toEqual(['Crossbow']);
+    expect(block.weapons[0].damage).toBe(4);
+    expect(block.armour.map((a) => a.name)).toEqual(['Leather Jack (Best)']);
+    expect(block.trappings?.map((t) => `${t.name} ×${t.quantity}`)).toEqual(['10 Bolts ×1']);
+  });
+});

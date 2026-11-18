@@ -295,3 +295,22 @@ describe("the server's current profile (2026-11-17)", () => {
     expect(toCharacterDocument(draft, 'Greta', []).state.wounds).toBe(15);
   });
 });
+
+describe('the PC preview shows the career equipment (2026-11-18)', () => {
+  it("lists the career's weapons, armour and trappings", () => {
+    const careerEquipment = {
+      weapons: [{
+        slug: 'bow', name: 'Bow', class: 'Missile', damageFormula: '3', range: '24/48', reload: 'Half',
+        twoHanded: true, craftsmanship: 'Common', equipped: false, qualities: [], disabledBookCode: null, damage: 3, specialRule: null,
+      }],
+      armour: [{ slug: 'leather-jerkin', name: 'Leather Jerkin', type: 'Light', locationsCovered: 'Body', armourPoints: 1, craftsmanship: 'Common', disabledBookCode: null }],
+      trappings: [{ slug: '', name: '10 Arrows', quantity: 1, disabledBookCode: null }],
+    };
+
+    const block = toStatBlockData(buildDraft({ careerEquipment } as Partial<CharacterDraft>), 'Greta');
+
+    expect(block.weapons.map((w) => w.name)).toEqual(['Bow']);
+    expect(block.armour.map((a) => a.name)).toEqual(['Leather Jerkin']);
+    expect(block.trappings?.map((t) => t.name)).toEqual(['10 Arrows']);
+  });
+});

@@ -383,6 +383,21 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task Generate_PcDraft_CarriesCareerEquipment()
+    {
+        // 2026-11-18: the preview shows the chosen career trappings (Outlaw: bow, jerkin, shield, "10 Arrows").
+        var client = await AuthedClientAsync(fixture, "char-career-equipment");
+        var response = await client.PostAsJsonAsync("/api/characters/generate",
+            new { sex = "male", race = "human", careerSlug = "outlaw", steps = new[] { "characteristics" } });
+        response.EnsureSuccessStatusCode();
+        var equipment = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("careerEquipment");
+
+        Assert.Equal(["bow", "shield"], equipment.GetProperty("weapons").EnumerateArray().Select(w => w.GetProperty("slug").GetString()).ToList());
+        Assert.Equal(["leather-jerkin"], equipment.GetProperty("armour").EnumerateArray().Select(a => a.GetProperty("slug").GetString()).ToList());
+        Assert.Equal(["10 Arrows"], equipment.GetProperty("trappings").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList());
+    }
+
+    [Fact]
     public async Task Generate_NonStartingBasicCareer_400_career_not_starting()
     {
         var client = await AuthedClientAsync(fixture, "char-career-notstarting");

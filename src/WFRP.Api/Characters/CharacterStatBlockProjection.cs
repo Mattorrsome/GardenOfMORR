@@ -64,6 +64,22 @@ public sealed record CharacterStatBlockDto(
 /// </summary>
 public static class CharacterStatBlockProjection
 {
+    /// <summary>A weapon row as the stat block shows it -- a saved character's, or a draft's career
+    /// pick (2026-11-18). Damage from <paramref name="strengthBonus"/>; a missing row keeps a title-cased name.</summary>
+    public static CharacterWeaponDto WeaponDto(
+        string slug, Data.Rules.Entities.Weapon? row, string craftsmanship, bool equipped, int? strengthBonus, string? disabledBookCode) =>
+        new(slug, row?.Name ?? TitleCase(slug), row?.Class ?? "", row?.DamageFormula ?? "", row?.Range, row?.Reload,
+            row?.TwoHanded ?? false, craftsmanship, equipped,
+            row is null ? [] : [.. row.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)],
+            disabledBookCode,
+            row is null || strengthBonus is not int sb ? null : Damage.EvaluateDamageFormula(row.DamageFormula, sb),
+            row?.SpecialRule);
+
+    /// <summary>An armour row as the stat block shows it (see <see cref="WeaponDto"/>).</summary>
+    public static CharacterArmourDto ArmourDto(string slug, Data.Rules.Entities.Armour? row, string craftsmanship, string? disabledBookCode) =>
+        new(slug, row?.Name ?? TitleCase(slug), row?.Type ?? "", row?.LocationsCovered ?? "", row?.ArmourPoints,
+            craftsmanship, disabledBookCode);
+
     public static CharacterStatBlockDto Build(
         Guid id, string name, JsonObject document, ResolvedRules rules, IBookFilter books, ILogger log)
     {
@@ -143,24 +159,15 @@ public static class CharacterStatBlockProjection
         {
             var slug = Str(i, "weaponSlug")!;
             var row = Resolve(rules.Weapons, "weapon", slug);
-            return new CharacterWeaponDto(
-                slug, row?.Name ?? TitleCase(slug), row?.Class ?? "", row?.DamageFormula ?? "", row?.Range, row?.Reload,
-                row?.TwoHanded ?? false, Str(i, "craftsmanship") ?? "Common", i["equipped"]?.GetValue<bool>() ?? false,
-                row is null
-                    ? []
-                    : [.. row.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)],
-                row is null ? null : Disabled(row.SourceBook.Code),
-                row is null || characteristics.SB is not int sbv ? null : Damage.EvaluateDamageFormula(row.DamageFormula, sbv),
-                row?.SpecialRule);
+            return WeaponDto(slug, row, Str(i, "craftsmanship") ?? "Common", i["equipped"]?.GetValue<bool>() ?? false,
+                characteristics.SB, row is null ? null : Disabled(row.SourceBook.Code));
         }).ToList();
 
         var armour = Items(equipment, "armour").Select(i =>
         {
             var slug = Str(i, "armourSlug")!;
             var row = Resolve(rules.Armour, "armour", slug);
-            return new CharacterArmourDto(
-                slug, row?.Name ?? TitleCase(slug), row?.Type ?? "", row?.LocationsCovered ?? "", row?.ArmourPoints,
-                Str(i, "craftsmanship") ?? "Common", row is null ? null : Disabled(row.SourceBook.Code));
+            return ArmourDto(slug, row, Str(i, "craftsmanship") ?? "Common", row is null ? null : Disabled(row.SourceBook.Code));
         }).ToList();
         armour.AddRange(entry?.Armour.SelectMany(EntryArmour) ?? []);
 

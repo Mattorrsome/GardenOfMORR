@@ -417,6 +417,8 @@ export const characterDraftSchema = z.object({
   // Server enrichment (2026-11-17): the roll plus Starting Profile talents plus the Free Advance;
   // `characteristics` stays the raw roll. Null until generated.
   current: npcCharacteristicsSchema.nullable().default(null),
+  // Server enrichment (2026-11-18): the chosen career trappings, for the preview. Null until generated.
+  careerEquipment: z.lazy(() => draftEquipmentSchema).nullable().default(null),
 });
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 
@@ -475,6 +477,8 @@ export const npcDraftSchema = z.object({
   // Server enrichment: characteristics plus Starting Profile talents (2026-11-17) plus advances
   // (SB/TB from the advanced S/T); null until generated.
   current: npcCharacteristicsSchema.nullable().default(null),
+  // Server enrichment (2026-11-18): the chosen career trappings, for the preview. Null until generated.
+  careerEquipment: z.lazy(() => draftEquipmentSchema).nullable().default(null),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;
 
@@ -584,6 +588,10 @@ export const characterStatBlockSchema = z.object({
   lores: z.array(statBlockLoreSchema).default([]),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;
+
+/** A draft's chosen career trappings (2026-11-18), shaped like the saved stat block's, for the preview. */
+export const draftEquipmentSchema = characterStatBlockSchema.pick({ weapons: true, armour: true, trappings: true });
+export type DraftEquipment = z.infer<typeof draftEquipmentSchema>;
 
 /** One row of `GET /api/characters?kind=` — `unreadable` is set for a document this build can't open. */
 export const characterSummarySchema = z.object({

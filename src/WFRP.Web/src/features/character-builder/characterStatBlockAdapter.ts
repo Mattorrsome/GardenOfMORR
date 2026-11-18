@@ -1,10 +1,55 @@
-import type { CharacterStatBlock } from '../../lib/schemas';
+import type { CharacterStatBlock, DraftEquipment } from '../../lib/schemas';
 import { spellDetails } from '../stat-block/spellDetails';
 import type { StatBlockData } from '../stat-block/types';
 
 /** `Name` or `Name (Craftsmanship)` -- Common is the unmarked default. */
 function withCraftsmanship(name: string, craftsmanship: string): string {
   return craftsmanship === 'Common' ? name : `${name} (${craftsmanship})`;
+}
+
+/**
+ * Weapons, armour and trappings as the stat block shows them -- the saved stat block's, and a
+ * draft's chosen career trappings in the builders' previews (2026-11-18), so both read alike.
+ * `uid` keeps each row's disclosure id unique within the block.
+ */
+export function equipmentToData(
+  dto: DraftEquipment,
+  uid: (slug: string) => string = (slug) => slug,
+): Pick<StatBlockData, 'weapons' | 'armour' | 'trappings'> {
+  const flag = (code: string | null) => ({ disabledBookCode: code ?? undefined });
+  return {
+    armour: dto.armour.map((a) => ({
+      slug: uid(a.slug),
+      name: withCraftsmanship(a.name, a.craftsmanship),
+      description: [a.type, a.locationsCovered && `Covers ${a.locationsCovered}`, a.armourPoints !== null && `Armour Points ${a.armourPoints}`]
+        .filter(Boolean)
+        .join('. '),
+      ...flag(a.disabledBookCode),
+    })),
+    weapons: dto.weapons.map((w) => ({
+      slug: uid(w.slug),
+      name: withCraftsmanship(w.name, w.craftsmanship),
+      class: w.class,
+      damage: w.damage,
+      damageFormula: w.damageFormula,
+      specialRule: w.specialRule ?? undefined,
+      qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
+      reload: w.reload ?? undefined,
+      range: w.range ?? undefined,
+      description: w.qualities.filter((q) => !(w.specialRule && q.name === 'Special')).map((q) => `${q.name}: ${q.description}`).join(' ') || undefined,
+      ...flag(w.disabledBookCode),
+    })),
+    trappings: dto.trappings.map((t) => ({ slug: uid(t.slug), name: t.name, quantity: t.quantity, ...flag(t.disabledBookCode) })),
+  };
+}
+
+/** A draft's chosen career trappings (server enrichment, 2026-11-18) as the builders' previews show
+ * them; row ids are prefixed so they never collide with the entry's or each other's. */
+export function careerEquipmentData(equipment: DraftEquipment | null): Pick<StatBlockData, 'weapons' | 'armour' | 'trappings'> {
+  let n = 0;
+  return equipment
+    ? equipmentToData(equipment, (slug) => `career-${slug || 'text'}-${++n}`)
+    : { weapons: [], armour: [], trappings: [] };
 }
 
 /**
@@ -51,27 +96,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
       ...flag(t.disabledBookCode),
     })),
     specialRules: dto.specialRules.map((r) => ({ slug: uid(r.slug), name: r.name, description: r.text, lines: r.lines })),
-    armour: dto.armour.map((a) => ({
-      slug: uid(a.slug),
-      name: withCraftsmanship(a.name, a.craftsmanship),
-      description: [a.type, a.locationsCovered && `Covers ${a.locationsCovered}`, a.armourPoints !== null && `Armour Points ${a.armourPoints}`]
-        .filter(Boolean)
-        .join('. '),
-      ...flag(a.disabledBookCode),
-    })),
-    weapons: dto.weapons.map((w) => ({
-      slug: uid(w.slug),
-      name: withCraftsmanship(w.name, w.craftsmanship),
-      class: w.class,
-      damage: w.damage,
-      damageFormula: w.damageFormula,
-      specialRule: w.specialRule ?? undefined,
-      qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
-      reload: w.reload ?? undefined,
-      range: w.range ?? undefined,
-      description: w.qualities.filter((q) => !(w.specialRule && q.name === 'Special')).map((q) => `${q.name}: ${q.description}`).join(' ') || undefined,
-      ...flag(w.disabledBookCode),
-    })),
+    ...equipmentToData(dto, uid),
     spells: [
       // A bestiary entry's lores: one flat row per spell, lore name leading (as the bestiary page).
       ...dto.lores.flatMap((l) => l.spells).map((s) => ({
@@ -88,7 +113,6 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
         ...flag(s.disabledBookCode),
       })),
     ],
-    trappings: dto.trappings.map((t) => ({ slug: uid(t.slug), name: t.name, quantity: t.quantity, ...flag(t.disabledBookCode) })),
     money: dto.money,
     insanities: dto.insanities.map((i) => ({
       slug: uid(i.slug),

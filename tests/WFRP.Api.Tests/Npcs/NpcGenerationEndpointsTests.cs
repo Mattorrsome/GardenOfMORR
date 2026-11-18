@@ -1246,6 +1246,52 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
             .Single(s => s.GetProperty("skillSlug").GetString() == slug);
 
     [Fact]
+    public async Task Generate_BestiaryEntry_OffersNoCareerTrappings()
+    {
+        // 2026-11-18: an NPC from a bestiary entry or template carries the entry's printed gear; its
+        // ordinary career adds no trappings (Footpad is a Thug: no mail shirt over its leather jack).
+        var client = await AuthedClientAsync(fixture, "npc-gen-entry-no-career-trappings");
+
+        var draft = await GenerateAsync(client, Resend(
+            JsonSerializer.SerializeToElement(await StatBlockDraftAsync(client, "footpad")), new { careerSlug = "thug" }));
+
+        var kinds = draft.GetProperty("careerChoiceGroups").EnumerateArray().Select(g => g.GetProperty("kind").GetString()).ToList();
+        Assert.DoesNotContain("trapping", kinds);
+        Assert.Contains("skill", kinds);
+        Assert.Empty(draft.GetProperty("careerEquipment").GetProperty("weapons").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Generate_BestiaryEntryWithACreatureCareer_StillOffersItsTrappings()
+    {
+        // A creature career is an add-on the GM applies to the creature (2026-11-06): its package stays.
+        var client = await AuthedClientAsync(fixture, "npc-gen-entry-creature-trappings");
+
+        var draft = await GenerateAsync(client, Resend(
+            JsonSerializer.SerializeToElement(await StatBlockDraftAsync(client, "gor")), new { careerSlug = "brute" }));
+
+        Assert.Contains("trapping", draft.GetProperty("careerChoiceGroups").EnumerateArray().Select(g => g.GetProperty("kind").GetString()));
+    }
+
+    [Fact]
+    public async Task Generate_Mercenary_DraftCarriesCareerEquipment()
+    {
+        // 2026-11-18: the chosen career trappings, shaped like the saved stat block's, for the preview.
+        var client = await AuthedClientAsync(fixture, "npc-gen-career-equipment");
+
+        var draft = await GenerateAsync(client, new { race = "human", careerSlug = "mercenary", steps = new[] { "characteristics" } });
+
+        var equipment = draft.GetProperty("careerEquipment");
+        var weapons = equipment.GetProperty("weapons").EnumerateArray().ToList();
+        Assert.Equal(["crossbow", "shield"], weapons.Select(w => w.GetProperty("slug").GetString()).ToList());
+        Assert.Equal(JsonValueKind.Number, weapons[0].GetProperty("damage").ValueKind);
+        Assert.Equal(["leather-jack", "mail-shirt"],
+            equipment.GetProperty("armour").EnumerateArray().Select(a => a.GetProperty("slug").GetString()).Order().ToList());
+        Assert.Equal(["10 Bolts", "Healing Draught"],
+            equipment.GetProperty("trappings").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList());
+    }
+
+    [Fact]
     public async Task Generate_FromStatBlock_CarriesTheEntrysContent()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-entry-content");

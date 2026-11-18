@@ -2,6 +2,7 @@ import type { CharacterDraft } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
 import { chosenOption, fromCharacterDocument as npcFromCharacterDocument, withCareerTrappings } from '../npc-maker/npcDraftAdapter';
 import { entryId } from '../stat-block/StatBlock';
+import { careerEquipmentData } from './characterStatBlockAdapter';
 
 /** The empty draft `/characters/new`'s "from scratch" entry path starts from -- mirrors the API's
  * own `EmptyDraft()` (`CharacterGenerationEndpoints.cs`), and `npcDraftAdapter.ts`'s
@@ -31,6 +32,7 @@ export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {
   talentLines: {},
   ruleTexts: {},
   current: null,
+  careerEquipment: null,
 };
 
 /** `slug-case` -> `Title Case`, same convention `npcDraftAdapter.ts` uses for a slug the draft
@@ -114,8 +116,8 @@ export function toStatBlockData(draft: CharacterDraft, name: string): StatBlockD
     skills: [...racialSkills, ...careerSkills].filter((s, i, all) => all.findIndex((o) => entryId(o) === entryId(s)) === i),
     talents: [...racialTalents, ...randomTalents, ...chosenTalents],
     specialRules: [],
-    armour: [],
-    weapons: [],
+    // The starting career's trapping picks, as the server sent them (2026-11-18).
+    ...careerEquipmentData(draft.careerEquipment),
   };
 }
 
