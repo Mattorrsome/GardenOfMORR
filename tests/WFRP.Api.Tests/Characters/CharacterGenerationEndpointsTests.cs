@@ -61,8 +61,12 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
         var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains("savvy", draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString()));
 
+        // Racial, random and chosen career talents all count (a random career can offer Very Strong).
         var held = draft.GetProperty("randomTalents").EnumerateArray().Select(t => t.GetString()!)
             .Concat(draft.GetProperty("racialTalents").EnumerateArray().Select(t => t.GetProperty("talentSlug").GetString()!))
+            .Concat(draft.GetProperty("careerChoiceGroups").EnumerateArray()
+                .Where(g => g.GetProperty("kind").GetString() == "talent" && g.GetProperty("chosenSlug").ValueKind == JsonValueKind.String)
+                .Select(g => g.GetProperty("chosenSlug").GetString()!))
             .Distinct().Where(bonus.ContainsKey).Select(t => bonus[t]).ToList();
         var advances = draft.GetProperty("advances").EnumerateObject().ToDictionary(p => p.Name.ToLowerInvariant(), p => p.Value.GetInt32());
         var rolled = draft.GetProperty("characteristics");
