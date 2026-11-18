@@ -47,7 +47,7 @@ export function EncounterRunner() {
   );
 }
 
-function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.Ref<HTMLHeadingElement> }) {
   const writer = useEncounterWriter(encounter.id);
   const doc = encounter.document;
   const wide = useIsTablet();
