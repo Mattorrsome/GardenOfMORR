@@ -21,7 +21,10 @@ Skill(Id, Slug, Name, Characteristic, Type[Basic|Advanced],
       Description, IsGrouped, SourceBookId)
 Talent(Id, Slug, Name, Description, MaxTimes, IsTrait,
        HasUnextractedRules, SourceBookId)
+TalentProfileBonus(TalentId, Characteristic, Bonus)   -- Very Strong S +5, Hardy W +1
 ```
+
+- **`TalentProfileBonus`** (2026-11-17) is what a talent adds to the **Starting Profile** ("Modify your starting profile to reflect this bonus"): ten talents — Coolheaded, Fleet Footed, Hardy, Lightning Reflexes, Marksman, Savvy, Suave, Very Resilient, Very Strong, Warrior Born. Hand-authored in `tools/ingest/parsers/career_data_tables.py` (`PROFILE_BONUSES`), seeded as `startingProfileBonus`. Applied at read time — see `rules-engine.md` §2.
 
 - **`IsGrouped`** marks skills taking a specialisation — `Academic Knowledge (History)`, `Speak Language (Reikspiel)`, `Trade (Gunsmith)`. One `Skill` row; the specialisation is a string on whatever links to it.
 - **`IsTrait`** marks talents that cannot be bought through careers and instead express a creature type (Flier, Frightening, Undead, Natural Weapons, …). Per `Vampire Rules.md`, **all new talents introduced in Old World Bestiary are traits.**
@@ -35,9 +38,13 @@ Career(Id, Slug, Name, Type[Basic|Advanced], Description, Note,
 CareerAdvance(CareerId, Stat, Value)             -- WS +5%, W +2, Mag +1
 CareerSkillOption(CareerId, GroupIndex, SkillId, Specialisation)
 CareerTalentOption(CareerId, GroupIndex, TalentId)
-CareerTrappingOption(CareerId, GroupIndex, Text, TrappingId?, Quantity)
+CareerTrappingOption(CareerId, GroupIndex, Text, Quantity, Remainder?)
+CareerTrappingOptionItem(CareerTrappingOptionId, Kind[trapping|weapon|armour],
+       TrappingId?, WeaponId?, ArmourId?, Quantity, Craftsmanship?)
 CareerExit(FromCareerId, ToCareerId)
 ```
+
+**Trapping options link items (2026-11-17).** An option keeps its printed `Text` (what is displayed) and links zero or more trapping, weapon or armour rows (what a character gains). `Remainder` is the printed text the links leave over — `Crossbow with 10 Bolts` links the crossbow and leaves `10 Bolts` — gained as a text trapping; an option with no links is gained as its whole text. The links are hand-approved (`docs/superpowers/plans/2026-11-17-career-data-review.md`) and kept in `tools/ingest/parsers/career_data_tables.py` (`TRAPPING_LINKS`). Creature careers share the shape.
 
 **`GroupIndex` is load-bearing.** Career entries are choice groups, not flat lists:
 
@@ -52,7 +59,7 @@ Rows sharing a `GroupIndex` are alternatives — pick one. A single-row group is
 
 `Note` is stored verbatim and always displayed. Only two machine-checkable facts are extracted, neither requiring prose parsing:
 
-- `RaceRestriction` from **Table 2-5**, where a `—` in a race's column already means unavailable. Free, and authoritative.
+- `RaceRestriction` — the races that may **enter** the career, from its own note (2026-11-17): nine careers (Envoy, Fieldwarden, Hedge Wizard, Kithband Warrior, Runebearer, Troll Slayer, Daemon Slayer, Ghost Strider, Giant Slayer), kept in `career_data_tables.py` (`ENTRY_RACE_LIMITS`). It was Table 2-5's dashes until then, but those are starting-career odds only, and the starting-career lists read Table 2-5 directly.
 - `RequiresInsanity`, a single boolean, set for Flagellant.
 
 No general requirement DSL is built for 17 strings. If a later sourcebook adds a third kind of gate, it gets a column then.
@@ -269,7 +276,7 @@ Derived values — SB, TB, encumbrance, armour points per location, wounds maxim
 - **`state.fortune` is the one true max/current pair** — a daily renewable pool equal to the character's Fate Points, recalculated at the start of each day (`Combat.md`, Fate and Fortune Points). Three of its four spend modes are in-combat, so the encounter runner reads and writes it.
 - **`advances.IP` and `advances.FP` are forbidden by the schema.** No core career advances either — `Careers List Core.md` has no `Secondary: … IP +n` or `FP +n` — and Chapter IX states outright that Fate Points may never be bought with Experience Points.
 
-**`race` is a Race slug, and it is the only race value there is.** A Wood Elf character stores `"race": "wood-elf"`, and `wood-elf` is *also* the column key every character-generation table is looked up by: Tables `2-1`, `2-2`, `2-3` and `2-5` are keyed Dwarf / **Wood Elf** / Halfling / Human, re-keyed in source (`ingestion.md` §2.5). The `Race` entity therefore carries a display label and **no table column key** — one value, one owner, nothing to derive and nothing to drift. The `RaceRestriction` taken from Table 2-5 keys the same way, and the random-race table already rolls *Wood Elf* directly.
+**`race` is a Race slug, and it is the only race value there is.** A Wood Elf character stores `"race": "wood-elf"`, and `wood-elf` is *also* the column key every character-generation table is looked up by: Tables `2-1`, `2-2`, `2-3` and `2-5` are keyed Dwarf / **Wood Elf** / Halfling / Human, re-keyed in source (`ingestion.md` §2.5). The `Race` entity therefore carries a display label and **no table column key** — one value, one owner, nothing to derive and nothing to drift. `RaceRestriction` (a career's own entry limit) keys the same way, and the random-race table already rolls *Wood Elf* directly.
 
 This asserts the only elf in the game is a Wood Elf, which is true of the whole corpus. A sourcebook adding a second elf race with no Table 2-1 column of its own would need a column-key mapping reintroduced; none does, so it is not carried speculatively.
 

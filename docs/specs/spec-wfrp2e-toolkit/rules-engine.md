@@ -36,12 +36,15 @@ Unskilled use of a **Basic** skill tests **half the characteristic, rounded up**
 |---|---|
 | Strength Bonus | first digit of S |
 | Toughness Bonus | first digit of T |
-| Current characteristic | base + advances |
+| Starting characteristic | base (the roll) + Starting Profile talent bonuses |
+| Current characteristic | starting + advances |
 | Melee damage | evaluate `DamageFormula` (`SB`, `SB+1`, `SB-3`) with attacker's SB |
 | Damage taken | `Damage − TB − AP(location)`, minimum 0 |
 | Encumbrance limit | `S × 10`; Dwarfs `S × 20`; dray animals `S × 30` |
 | Own encumbrance value | `(S + T) × 10` |
 | Movement penalty | −1 per full 50 points over the limit |
+
+**Starting Profile talents (2026-11-17).** Ten talents say "modify your starting profile to reflect this bonus": Coolheaded WP +5, Fleet Footed M +1, Hardy W +1, Lightning Reflexes Ag +5, Marksman BS +5, Savvy Int +5, Suave Fel +5, Very Resilient T +5, Very Strong S +5, Warrior Born WS +5. `WFRP.Rules.Derived.StartingProfile` adds them to the rolled `baseCharacteristics` at read time — **computed, never stored**, so the roll stays what it was (Shallya's Mercy reads it) and losing the talent loses the bonus. Each talent counts once however many times it is held. A talent that came with a bestiary entry (`statblock:` source) adds nothing: the entry's printed profile already includes it. Because advances are measured above the Starting Profile, the bonus does not use scheme headroom. Every profile reader goes through it — the saved stat block (combat, print, exports), insanity tests, the wounds bound on write, and both generators' draft `current`.
 
 ## 3. Advancement
 
