@@ -27,8 +27,8 @@ public abstract record AdvancePurchase
     /// never per career. 100 xp.</summary>
     public sealed record SkillMastery(string SkillSlug, int CurrentMastery) : AdvancePurchase;
 
-    /// <summary>A talent the current career offers. 100 xp.</summary>
-    public sealed record TalentPurchase(string TalentSlug) : AdvancePurchase;
+    /// <summary>A talent the current career offers and the character does not already hold. 100 xp.</summary>
+    public sealed record TalentPurchase(string TalentSlug, bool AlreadyHeld) : AdvancePurchase;
 
     /// <summary>Entering a new career. Three branches: an exit of the current career (100 xp),
     /// a Basic career that isn't (200 xp, flagged for GM approval), or an Advanced career that
@@ -37,8 +37,9 @@ public abstract record AdvancePurchase
     public sealed record CareerEntry(CareerSummary Target, bool TrappingsHeld) : AdvancePurchase;
 
     /// <summary>A skill or talent the current career does NOT offer -- the one legal route
-    /// outside the scheme. 200 xp, always permitted and flagged, never gated.</summary>
-    public sealed record SpecialTraining(SpecialTrainingKind Kind, string TargetSlug) : AdvancePurchase;
+    /// outside the scheme. 200 xp, flagged, never gated by career -- but a talent already held
+    /// cannot be bought again (<paramref name="AlreadyHeld"/>, talents only).</summary>
+    public sealed record SpecialTraining(SpecialTrainingKind Kind, string TargetSlug, bool AlreadyHeld = false) : AdvancePurchase;
 
     /// <summary>The one Free Advance granted at character generation (story 16,
     /// `rules-engine.md:78,96`): the same scheme-ceiling check as

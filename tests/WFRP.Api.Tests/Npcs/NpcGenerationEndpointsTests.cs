@@ -1262,6 +1262,25 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Generate_BestiaryEntry_CareerTalentItAlreadyPrints_AddsNoStartingBonus()
+    {
+        // Footpad prints Lightning Reflexes and Thug offers it: the printed Ag already includes it.
+        var client = await AuthedClientAsync(fixture, "npc-gen-entry-printed-talent");
+        var draft = await GenerateAsync(client, Resend(
+            JsonSerializer.SerializeToElement(await StatBlockDraftAsync(client, "footpad")), new { careerSlug = "thug" }));
+        var group = draft.GetProperty("careerChoiceGroups").EnumerateArray().First(g =>
+            g.GetProperty("kind").GetString() == "talent" &&
+            g.GetProperty("options").EnumerateArray().Any(o => o.GetProperty("slug").GetString() == "lightning-reflexes"));
+
+        var chosen = await GenerateAsync(client, Resend(draft, new
+        {
+            careerChoiceSelections = new Dictionary<string, string> { [$"talent:{group.GetProperty("groupIndex").GetInt32()}"] = "lightning-reflexes" },
+        }));
+
+        Assert.Equal(draft.GetProperty("current").GetProperty("ag").GetInt32(), chosen.GetProperty("current").GetProperty("ag").GetInt32());
+    }
+
+    [Fact]
     public async Task Generate_BestiaryEntryWithACreatureCareer_StillOffersItsTrappings()
     {
         // A creature career is an add-on the GM applies to the creature (2026-11-06): its package stays.

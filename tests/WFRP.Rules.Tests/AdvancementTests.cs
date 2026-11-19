@@ -183,10 +183,35 @@ public class AdvancementTests
         var career = Career("outlaw", CareerTier.Basic, new(), offeredTalents: ["rover"]);
         var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), career, AmpleXp);
 
-        var result = AdvancementEngine.Advance(state, new AdvancePurchase.TalentPurchase("rover"));
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.TalentPurchase("rover", AlreadyHeld: false));
 
         Assert.True(result.IsSuccess);
         Assert.Equal(100, result.Value.XpCost);
+    }
+
+    [Fact]
+    public void TalentPurchase_AlreadyHeld_Refuses()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new(), offeredTalents: ["rover"]);
+        var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), career, AmpleXp);
+
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.TalentPurchase("rover", AlreadyHeld: true));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("talent-already-held", result.Refusal!.Code);
+    }
+
+    [Fact]
+    public void SpecialTraining_TalentAlreadyHeld_Refuses()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new());
+        var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), career, AmpleXp);
+
+        var result = AdvancementEngine.Advance(
+            state, new AdvancePurchase.SpecialTraining(SpecialTrainingKind.Talent, "luck", AlreadyHeld: true));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("talent-already-held", result.Refusal!.Code);
     }
 
     [Fact]

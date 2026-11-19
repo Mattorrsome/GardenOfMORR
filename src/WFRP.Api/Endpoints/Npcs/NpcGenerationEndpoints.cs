@@ -896,7 +896,7 @@ public static class NpcGenerationEndpoints
             List<NpcTalentDto> entryTalents = entry is null ? [] : [.. entry.Talents.Select(t => new NpcTalentDto(t.Slug, 1, entrySource))];
             var current = await DraftProfile.CurrentAsync(
                 db, draft.Characteristics, draft.Advances,
-                DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups), ct);
+                DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups, entryTalents), ct);
             var totals = await DraftTestTotals.ComputeAsync(
                 db, current, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups,
                 entry is null ? [] : [.. entry.Skills.Select(x => new NpcSkillDto(x.Slug, x.Specialisation, x.Mastery, entrySource, x.Characteristic))],

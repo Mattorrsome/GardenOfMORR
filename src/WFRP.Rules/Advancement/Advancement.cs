@@ -116,8 +116,13 @@ public static class AdvancementEngine
                 "talentSlug");
         }
 
-        return ChargeXp(character, TalentPurchaseCost, new AdvanceOutcome(TalentPurchaseCost));
+        return purchase.AlreadyHeld
+            ? TalentAlreadyHeld(purchase.TalentSlug)
+            : ChargeXp(character, TalentPurchaseCost, new AdvanceOutcome(TalentPurchaseCost));
     }
+
+    private static Result<AdvanceOutcome> TalentAlreadyHeld(string talentSlug) =>
+        Result<AdvanceOutcome>.Refuse("talent-already-held", $"{talentSlug} is already held -- a talent cannot be taken twice.", "talentSlug");
 
     private static Result<AdvanceOutcome> EnterCareer(AdvancementState character, AdvancePurchase.CareerEntry purchase)
     {
@@ -145,7 +150,9 @@ public static class AdvancementEngine
 
     private static Result<AdvanceOutcome> PurchaseSpecialTraining(
         AdvancementState character, AdvancePurchase.SpecialTraining purchase) =>
-        ChargeXp(character, SpecialTrainingCost, new AdvanceOutcome(SpecialTrainingCost, IsSpecialTraining: true));
+        purchase is { Kind: SpecialTrainingKind.Talent, AlreadyHeld: true }
+            ? TalentAlreadyHeld(purchase.TargetSlug)
+            : ChargeXp(character, SpecialTrainingCost, new AdvanceOutcome(SpecialTrainingCost, IsSpecialTraining: true));
 
     private static Result<AdvanceOutcome> GrantFreeAdvance(AdvancementState character, AdvancePurchase.FreeAdvance purchase)
     {

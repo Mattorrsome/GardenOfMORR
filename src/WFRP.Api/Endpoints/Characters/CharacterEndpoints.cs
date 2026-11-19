@@ -855,7 +855,7 @@ public static class CharacterEndpoints
             case "talent":
                 return string.IsNullOrEmpty(request.TalentSlug)
                     ? new PurchaseResolution(null, MissingField("talentSlug"))
-                    : new PurchaseResolution(new AdvancePurchase.TalentPurchase(request.TalentSlug), null);
+                    : new PurchaseResolution(new AdvancePurchase.TalentPurchase(request.TalentSlug, HasTalent(document, request.TalentSlug)), null);
 
             case "careerEntry":
             {
@@ -883,7 +883,8 @@ public static class CharacterEndpoints
 
                 if (request.SpecialTrainingKind == "talent" && !string.IsNullOrEmpty(request.TalentSlug))
                 {
-                    return new PurchaseResolution(new AdvancePurchase.SpecialTraining(SpecialTrainingKind.Talent, request.TalentSlug), null);
+                    return new PurchaseResolution(new AdvancePurchase.SpecialTraining(
+                        SpecialTrainingKind.Talent, request.TalentSlug, HasTalent(document, request.TalentSlug)), null);
                 }
 
                 return new PurchaseResolution(null, new ErrorEnvelope(
@@ -915,6 +916,9 @@ public static class CharacterEndpoints
 
     private static bool HasSkill(JsonObject document, string skillSlug) =>
         document["skills"]!.AsArray().OfType<JsonObject>().Any(s => s["skillSlug"]?.GetValue<string>() == skillSlug);
+
+    private static bool HasTalent(JsonObject document, string talentSlug) =>
+        document["talents"]!.AsArray().OfType<JsonObject>().Any(t => t["talentSlug"]?.GetValue<string>() == talentSlug);
 
     private static int? FindSkillMastery(JsonObject document, string skillSlug) =>
         document["skills"]!.AsArray().OfType<JsonObject>()
@@ -957,7 +961,7 @@ public static class CharacterEndpoints
                 break;
 
             case AdvancePurchase.TalentPurchase t:
-                AddOrIncrementTalent(document, t.TalentSlug, provenance);
+                AddTalent(document, t.TalentSlug, provenance);
                 break;
 
             case AdvancePurchase.SpecialTraining { Kind: SpecialTrainingKind.Skill } st:
@@ -965,7 +969,7 @@ public static class CharacterEndpoints
                 break;
 
             case AdvancePurchase.SpecialTraining st:
-                AddOrIncrementTalent(document, st.TargetSlug, provenance);
+                AddTalent(document, st.TargetSlug, provenance);
                 break;
 
             case AdvancePurchase.CareerEntry ce:
@@ -1011,19 +1015,9 @@ public static class CharacterEndpoints
         entry["source"] = source;
     }
 
-    private static void AddOrIncrementTalent(JsonObject document, string talentSlug, string source)
-    {
-        var talents = document["talents"]!.AsArray();
-        var entry = talents.OfType<JsonObject>().FirstOrDefault(t => t["talentSlug"]?.GetValue<string>() == talentSlug);
-        if (entry is not null)
-        {
-            entry["times"] = (entry["times"]?.GetValue<int>() ?? 0) + 1;
-            entry["source"] = source;
-            return;
-        }
-
-        talents.Add(new JsonObject { ["talentSlug"] = talentSlug, ["times"] = 1, ["source"] = source });
-    }
+    /// <summary>The engine refuses a talent already held (<c>talent-already-held</c>), so this only ever adds.</summary>
+    private static void AddTalent(JsonObject document, string talentSlug, string source) =>
+        document["talents"]!.AsArray().Add(new JsonObject { ["talentSlug"] = talentSlug, ["times"] = 1, ["source"] = source });
 
     private static async Task<ErrorEnvelope?> ValidateAsync(JsonElement body, RulesDbContext rulesDb, CancellationToken ct)
     {

@@ -143,7 +143,7 @@ export function careerPicksFromDocument(doc: Record<string, unknown>): CareerPic
 /** `careerChoiceSelections` for the server: each multi-option skill/talent group gets the first
  * unused pick of its kind among its options -- a pick is used at most once, so two groups offering
  * it don't both take it. A trapping group gets its first option the character holds in full: every
- * linked row and the text they leave over, or an unlinked option's own text. */
+ * linked row and the text they leave over, or the option's own text. */
 export function selectionsForPicks(groups: NpcChoiceGroup[], picks: CareerPick[]): Record<string, string> {
   const unused = picks.filter((p) => p.kind !== 'trapping');
   const take = (g: NpcChoiceGroup) => {
@@ -151,10 +151,10 @@ export function selectionsForPicks(groups: NpcChoiceGroup[], picks: CareerPick[]
     return i < 0 ? null : unused.splice(i, 1)[0].key;
   };
   const held = new Set(picks.filter((p) => p.kind === 'trapping').map((p) => p.key));
+  // An option's own text counts too: a pick saved before its option was linked holds only that.
   const isHeld = (o: NpcChoiceGroup['options'][number]) =>
-    o.items?.length
-      ? o.items.every((i) => held.has(`${i.kind}:${i.slug}`)) && (!o.remainder || held.has(`text:${o.remainder}`))
-      : held.has(o.slug);
+    held.has(o.slug) ||
+    (!!o.items?.length && o.items.every((i) => held.has(`${i.kind}:${i.slug}`)) && (!o.remainder || held.has(`text:${o.remainder}`)));
   // A single-option group resolves itself, but its pick is in the document too: claim it first,
   // or a multi-option group offering the same skill would take it in place of its own pick.
   for (const g of groups.filter((g) => g.options.length === 1 && g.kind !== 'trapping')) take(g);
@@ -319,7 +319,11 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
     talents: talentSlugs.map(talent),
     ...withCareerEquipment(
       entry ? entryContent({ slug: draft.statBlockSlug ?? 'draft', ...entry }) : { specialRules: [], armour: [], weapons: [] },
-      careerEquipmentData(draft.careerEquipment),
+      // A weapon the entry already prints is written once on save, so it is shown once.
+      careerEquipmentData(draft.careerEquipment && {
+        ...draft.careerEquipment,
+        weapons: draft.careerEquipment.weapons.filter((w) => !entry?.weapons.some((e) => e.slug === w.slug)),
+      }),
     ),
   };
 }

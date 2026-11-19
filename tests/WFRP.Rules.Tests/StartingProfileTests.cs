@@ -52,6 +52,16 @@ public class StartingProfileTests
     }
 
     [Fact]
+    public void BonusesFor_StatblockAndCareerRow_AddsNothing()
+    {
+        // A footpad who also takes Lightning Reflexes from Thug: the printed profile already has it.
+        var bonuses = StartingProfile.BonusesFor(
+            [new HeldTalent("very-strong", "statblock:footpad"), new HeldTalent("very-strong", "career:thug")], Catalog);
+
+        Assert.Empty(bonuses);
+    }
+
+    [Fact]
     public void BonusesFor_HardyAndFleetFooted_RaiseWAndM()
     {
         var bonuses = StartingProfile.BonusesFor(

@@ -533,6 +533,16 @@ describe('career trappings at creation', () => {
     expect(selectionsForPicks(groups, careerPicksFromDocument({ textTrappings: [{ text: 'Two-handed Weapon', quantity: 1 }] })))
       .toEqual({ 'trapping:0': 'text:Two-handed Weapon' });
   });
+
+  it('reopening restores a pick saved as text before its option was linked', () => {
+    // A brute saved before 2026-11-17 holds "Flail" as text; the option now links the flail weapon.
+    const flail: Item = { kind: 'weapon', slug: 'flail', name: 'Flail', quantity: 1, craftsmanship: 'Common' };
+    const greatWeapon: Item = { kind: 'weapon', slug: 'great-weapon', name: 'Great Weapon', quantity: 1, craftsmanship: 'Common' };
+    const groups = [group(0, [option('Flail', [flail]), option('Two-handed Weapon', [greatWeapon])], null)];
+
+    expect(selectionsForPicks(groups, careerPicksFromDocument({ textTrappings: [{ text: 'Flail', quantity: 1 }] })))
+      .toEqual({ 'trapping:0': 'text:Flail' });
+  });
 });
 
 describe("the server's current profile (2026-11-17)", () => {
@@ -560,5 +570,25 @@ describe('the preview shows the career equipment (2026-11-18)', () => {
     expect(block.weapons[0].damage).toBe(4);
     expect(block.armour.map((a) => a.name)).toEqual(['Leather Jack (Best)']);
     expect(block.trappings?.map((t) => `${t.name} ×${t.quantity}`)).toEqual(['10 Bolts ×1']);
+  });
+
+  it('shows a weapon the entry and its career both give once, as the saved document holds it', () => {
+    const horns = { ...careerEquipment.weapons[0], slug: 'horns', name: 'Horns' };
+    const draft = buildDraft({
+      statBlockSlug: 'gor',
+      careerEquipment: { ...careerEquipment, weapons: [horns, careerEquipment.weapons[0]] },
+      entry: {
+        skills: [], talents: [], armour: [], trappings: [], specialRules: [], lores: [], spells: [],
+        weapons: [{
+          groupIndex: 0, slug: 'horns', name: 'Horns', class: 'Natural', damageFormula: 'SB', damage: 3,
+          specialRule: null, range: null, reload: null, twoHanded: false, quantity: null, note: null,
+          qualities: [], displayName: 'Horns',
+        }],
+      },
+    });
+
+    const block = toStatBlockData(draft, 'Gor');
+
+    expect(block.weapons.map((w) => w.name)).toEqual(['Horns', 'Crossbow']);
   });
 });

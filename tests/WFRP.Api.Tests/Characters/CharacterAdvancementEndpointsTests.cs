@@ -306,6 +306,36 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
     }
 
     [Fact]
+    public async Task TalentPurchase_OfATalentAlreadyHeld_Refuses_AndChargesNothing()
+    {
+        // Footpad prints Lightning Reflexes and Thug offers it: a talent cannot be taken twice.
+        var doc = ValidCharacter("Footpad", careerSlug: "thug", talents: new JsonArray(
+            new JsonObject { ["talentSlug"] = "lightning-reflexes", ["times"] = 1, ["source"] = "statblock:footpad" }));
+        doc["kind"] = "npc";
+        doc["statBlockSlug"] = "footpad";
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-held-talent", doc);
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "talent", talentSlug = "lightning-reflexes" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("talent-already-held", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+        var saved = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}");
+        Assert.Equal(0, saved.GetProperty("document").GetProperty("xp").GetProperty("spent").GetInt32());
+    }
+
+    [Fact]
+    public async Task SpecialTraining_OfATalentAlreadyHeld_Refuses()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-held-talent-st", ValidCharacter("Lucky", talents: new JsonArray(
+            new JsonObject { ["talentSlug"] = "luck", ["times"] = 1, ["source"] = "race:human" })));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "specialTraining", specialTrainingKind = "talent", talentSlug = "luck" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("talent-already-held", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task InsufficientXp_Refuses_AndChargesNothing()
     {
         var (id, client, token) = await CreateCharacterAsync(fixture, "adv-insufficient-xp", ValidCharacter("InsufficientXp", xpTotal: 50, xpSpent: 0));

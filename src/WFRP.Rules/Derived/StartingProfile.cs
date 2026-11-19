@@ -15,14 +15,19 @@ public sealed record HeldTalent(string Slug, string? Source);
 public static class StartingProfile
 {
     /// <summary>The bonuses the held talents grant, each talent counted once however many rows or
-    /// times it is held. A talent that came with a bestiary entry (<c>statblock:</c> source) grants
-    /// nothing: the entry's printed profile already includes it.</summary>
+    /// times it is held. A talent that came with a bestiary entry (any <c>statblock:</c> row) grants
+    /// nothing, even if also held from another source: the entry's printed profile already includes it.</summary>
     public static IReadOnlyList<(string TalentSlug, ProfileBonus Bonus)> BonusesFor(
-        IEnumerable<HeldTalent> held, IReadOnlyDictionary<string, IReadOnlyList<ProfileBonus>> catalog) =>
-        [.. held.Where(t => t.Source?.StartsWith("statblock:", StringComparison.Ordinal) != true)
-                .Select(t => t.Slug)
-                .Distinct(StringComparer.Ordinal)
-                .SelectMany(slug => catalog.GetValueOrDefault(slug, []).Select(b => (slug, b)))];
+        IEnumerable<HeldTalent> held, IReadOnlyDictionary<string, IReadOnlyList<ProfileBonus>> catalog)
+    {
+        var rows = held.ToList();
+        var printed = rows.Where(t => t.Source?.StartsWith("statblock:", StringComparison.Ordinal) == true)
+            .Select(t => t.Slug).ToHashSet(StringComparer.Ordinal);
+        return [.. rows.Select(t => t.Slug)
+            .Where(slug => !printed.Contains(slug))
+            .Distinct(StringComparer.Ordinal)
+            .SelectMany(slug => catalog.GetValueOrDefault(slug, []).Select(b => (slug, b)))];
+    }
 
     /// <summary>The Starting Profile: each bonus added to its key. A null (absent) characteristic stays null.</summary>
     public static IReadOnlyDictionary<string, int?> Apply(IReadOnlyDictionary<string, int?> baseProfile, IEnumerable<ProfileBonus> bonuses)
