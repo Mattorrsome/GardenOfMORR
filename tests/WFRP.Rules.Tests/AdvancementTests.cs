@@ -9,7 +9,7 @@ public class AdvancementTests
 {
     private static readonly XpState AmpleXp = new(Total: 1000, Spent: 0);
 
-    private static CareerSummary Career(
+    internal static CareerSummary Career(
         string slug,
         CareerTier tier,
         Dictionary<AdvanceKey, int> scheme,
@@ -27,17 +27,17 @@ public class AdvancementTests
             talentGroups ?? [.. (offeredTalents ?? []).Select((t, i) => new TalentGroup(i, [t]))],
             races?.ToHashSet(), requiresInsanity, isCreature, vampireOnly);
 
-    private static CharacterFacts Facts(
+    internal static CharacterFacts Facts(
         string race = "human", bool npc = false, bool vampire = false, bool insanity = false,
         KnownSkill[]? skills = null, string[]? talents = null, SkillRef[]? arcaneLoreSkills = null) =>
         new(race, npc, vampire, insanity, skills ?? [], (talents ?? []).ToHashSet(), (arcaneLoreSkills ?? []).ToHashSet());
 
-    private static AdvancementState State(
+    internal static AdvancementState State(
         Dictionary<AdvanceKey, int> advances, CareerSummary career, XpState? xp = null,
         CharacterFacts? facts = null, LoggedPurchase[]? purchases = null, bool starting = false) =>
         new(advances, career, xp ?? AmpleXp, facts ?? Facts(), purchases ?? [], starting);
 
-    private static KnownSkill Known(string slug, string? spec = null, int mastery = 0) => new(new SkillRef(slug, spec), mastery);
+    internal static KnownSkill Known(string slug, string? spec = null, int mastery = 0) => new(new SkillRef(slug, spec), mastery);
 
     [Fact]
     public void CharacteristicAdvance_WithinScheme_Succeeds()

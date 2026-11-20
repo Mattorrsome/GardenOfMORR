@@ -1,0 +1,231 @@
+using WFRP.Rules.Advancement;
+using Xunit;
+using static WFRP.Rules.Tests.AdvancementTests;
+
+namespace WFRP.Rules.Tests;
+
+/// <summary>What is open in the current career, Finish career, undo and the creation lock
+/// (advancement design goals 2, 5, 7, 11, 12, 14).</summary>
+public class CareerProgressTests
+{
+    private static readonly Dictionary<AdvanceKey, int> None = [];
+
+    private static IReadOnlyDictionary<string, IReadOnlyList<Pick>> NoPicks => new Dictionary<string, IReadOnlyList<Pick>>();
+
+    [Fact]
+    public void Of_CountsStepsAndGroups()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 10, [AdvanceKey.A] = 1 }, offeredSkills: ["concealment", "dodge-blow"]);
+        var state = State(None, career, facts: Facts(skills: [Known("concealment")]));
+
+        var progress = Progress.Of(state);
+
+        Assert.Equal(5, progress.Total);
+        Assert.Equal(1, progress.Taken);
+        Assert.False(progress.Completed);
+    }
+
+    [Fact]
+    public void Of_MarksOptionStatuses()
+    {
+        var career = Career("thief", CareerTier.Basic, new(), skillGroups:
+        [
+            new SkillGroup(0, [new SkillRef("gossip", null)]),                                         // known before: mastery open
+            new SkillGroup(1, [new SkillRef("concealment", null)]),                                    // bought this career
+            new SkillGroup(2, [new SkillRef("charm", null), new SkillRef("haggle", null)]),             // charm known earlier, haggle closed
+            new SkillGroup(3, [new SkillRef("perception", null)]),                                     // open
+        ]);
+        var state = State(None, career,
+            facts: Facts(skills: [Known("gossip"), Known("concealment"), Known("charm", mastery: 20)]),
+            purchases: [new LoggedPurchase(PurchaseKind.Skill, "concealment", null, 100)]);
+
+        var groups = Progress.Of(state).Skills;
+
+        Assert.Equal((ItemStatus.Open, PurchaseKind.Mastery), (groups[0].Options[0].Status, groups[0].Options[0].BuyKind));
+        Assert.Equal((ItemStatus.TakenThisCareer, 0), (groups[1].Options[0].Status, groups[1].Options[0].UndoIndex!.Value));
+        Assert.Equal(ItemStatus.TakenEarlier, groups[2].Options[0].Status);
+        Assert.Equal(ItemStatus.Closed, groups[2].Options[1].Status);
+        Assert.Equal((ItemStatus.Open, PurchaseKind.Skill), (groups[3].Options[0].Status, groups[3].Options[0].BuyKind));
+        Assert.Equal("skill:2", groups[2].Key);
+    }
+
+    [Fact]
+    public void Of_EverythingTaken_Completed()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 5 }, offeredSkills: ["concealment"], offeredTalents: ["rover"]);
+        var state = State(new() { [AdvanceKey.WS] = 5 }, career, facts: Facts(skills: [Known("concealment")], talents: ["rover"]));
+
+        var progress = Progress.Of(state);
+
+        Assert.True(progress.Completed);
+        Assert.Equal(progress.Total, progress.Taken);
+        Assert.Equal(new FinishQuote(0, 0, 0, 0), progress.Finish);
+    }
+
+    [Fact]
+    public void Of_CreatureCareer_NothingBuyable_Completed()
+    {
+        var brute = Career("brute", CareerTier.Advanced, new() { [AdvanceKey.S] = 10 }, offeredSkills: ["intimidate"], isCreature: true);
+
+        var progress = Progress.Of(State(new() { [AdvanceKey.S] = 10 }, brute, facts: Facts(npc: true)));
+
+        Assert.True(progress.Completed);
+        Assert.All(progress.Characteristics, c => Assert.False(c.CanBuy));
+        Assert.All(progress.Skills.SelectMany(g => g.Options), o => Assert.Null(o.BuyKind));
+    }
+
+    [Fact]
+    public void Of_Unaffordable_FlagsAffordableFalse()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 10 });
+
+        var row = Progress.Of(State(None, career, new XpState(40, 0))).Characteristics.Single();
+
+        Assert.True(row.CanBuy);
+        Assert.False(row.Affordable);
+        Assert.Equal(100, row.Cost);
+    }
+
+    [Fact]
+    public void Of_ListsSpecialTrainingBoughtThisCareer()
+    {
+        var state = State(None, Career("outlaw", CareerTier.Basic, new()), facts: Facts(talents: ["luck"]),
+            purchases: [new LoggedPurchase(PurchaseKind.SpecialTrainingTalent, "luck", null, 200)]);
+
+        var bought = Progress.Of(state).SpecialTraining.Single();
+
+        Assert.Equal(new IndexedPurchase(0, new LoggedPurchase(PurchaseKind.SpecialTrainingTalent, "luck", null, 200)), bought);
+    }
+
+    [Fact]
+    public void Finish_BuysAllOpenItems_InOneList()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 10, [AdvanceKey.W] = 1 },
+            offeredSkills: ["concealment"], offeredTalents: ["rover"]);
+        var state = State(None, career);
+
+        var result = AdvancementEngine.Finish(state, NoPicks);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(5, result.Value.Count);
+        Assert.Equal(500, result.Value.Sum(r => r.Outcome.XpCost));
+        Assert.Equal(new FinishQuote(3, 1, 1, 500), Progress.Of(state).Finish);
+    }
+
+    [Fact]
+    public void Finish_UsesPicksForAlternativesAndWildcards()
+    {
+        var career = Career("envoy", CareerTier.Basic, new(), skillGroups:
+        [
+            new SkillGroup(0, [new SkillRef("gossip", null), new SkillRef("charm", null)]),
+            new SkillGroup(1, [new SkillRef("speak-language", "any two")]),
+        ]);
+        var picks = new Dictionary<string, IReadOnlyList<Pick>>
+        {
+            ["skill:0"] = [new Pick("charm", null)],
+            ["skill:1"] = [new Pick("speak-language", "Eltharin"), new Pick("speak-language", "Khazalid")],
+        };
+
+        var result = AdvancementEngine.Finish(State(None, career), picks);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["charm", "speak-language (Eltharin)", "speak-language (Khazalid)"],
+            result.Value.Select(r => ((AdvancePurchase.SkillPurchase)r.Purchase).Skill.ToString()));
+    }
+
+    [Fact]
+    public void Finish_MissingPickForAlternatives_Refuses()
+    {
+        var career = Career("envoy", CareerTier.Basic, new(),
+            skillGroups: [new SkillGroup(0, [new SkillRef("gossip", null), new SkillRef("charm", null)])]);
+
+        var result = AdvancementEngine.Finish(State(None, career), NoPicks);
+
+        Assert.Equal("finish-pick-missing", result.Refusal!.Code);
+        Assert.Equal("skill:0", result.Refusal.Field);
+    }
+
+    [Fact]
+    public void Finish_ShortOfXp_RefusesNamingShortfall()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 10 });
+
+        var result = AdvancementEngine.Finish(State(None, career, new XpState(100, 0)), NoPicks);
+
+        Assert.Equal("insufficient-xp", result.Refusal!.Code);
+        Assert.Contains("100 more needed", result.Refusal.Message);
+    }
+
+    [Fact]
+    public void Finish_NeverBuysMastery()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new(), offeredSkills: ["gossip"]);
+
+        var result = AdvancementEngine.Finish(State(None, career, facts: Facts(skills: [Known("gossip")])), NoPicks);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value);
+    }
+
+    [Fact]
+    public void Undo_IndexOutsideCurrentCareer_Refuses()
+    {
+        var state = State(None, Career("outlaw", CareerTier.Basic, new()),
+            purchases: [new LoggedPurchase(PurchaseKind.Characteristic, "WS", null, 100)]);
+
+        Assert.Equal("purchase-not-found", AdvancementEngine.Undo(state, 1).Refusal!.Code);
+        Assert.Equal(new LoggedPurchase(PurchaseKind.Characteristic, "WS", null, 100), AdvancementEngine.Undo(state, 0).Value);
+    }
+
+    [Fact]
+    public void After_AppliesPurchaseToState()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new() { [AdvanceKey.WS] = 10 }, offeredSkills: ["concealment"]);
+        var state = State(None, career);
+        var purchase = new AdvancePurchase.SkillPurchase(new SkillRef("concealment", null));
+
+        var after = AdvancementEngine.After(state, purchase, AdvancementEngine.Advance(state, purchase).Value);
+
+        Assert.NotNull(after.Character.Known(new SkillRef("concealment", null)));
+        Assert.Equal(100, after.Xp.Spent);
+        Assert.Single(after.CurrentPurchases);
+    }
+
+    [Fact]
+    public void CreationChoicesOpen_UnpickedFreeAdvance_True()
+    {
+        var starting = Career("outlaw", CareerTier.Basic, new());
+
+        Assert.True(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: false));
+    }
+
+    [Fact]
+    public void CreationChoicesOpen_UnresolvedTalentGroup_True()
+    {
+        var starting = Career("thug", CareerTier.Basic, new(), talentGroups: [new TalentGroup(0, ["coolheaded", "street-fighting"])]);
+
+        Assert.True(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: true));
+    }
+
+    [Fact]
+    public void CreationChoicesOpen_TrappingsIgnored_AllResolved_False()
+    {
+        var starting = Career("thug", CareerTier.Basic, new(), offeredSkills: ["intimidate"],
+            talentGroups: [new TalentGroup(0, ["coolheaded", "street-fighting"])]);
+
+        Assert.False(Progress.CreationChoicesOpen(
+            starting, Facts(skills: [Known("intimidate")], talents: ["street-fighting"]), freeAdvanceTaken: true));
+    }
+
+    [Fact]
+    public void CreationLock_NoPurchasesOneCareer_Unlocked() => Assert.False(CreationLock.IsLocked(1, 0, 0, 0));
+
+    [Fact]
+    public void CreationLock_SecondCareer_Locks() => Assert.True(CreationLock.IsLocked(2, 0, 0, 0));
+
+    [Fact]
+    public void CreationLock_LoggedPurchase_Locks() => Assert.True(CreationLock.IsLocked(1, 1, 0, 0));
+
+    [Fact]
+    public void CreationLock_PreV4PaidSpend_Locks() => Assert.True(CreationLock.IsLocked(1, 0, 100, 0));
+}
