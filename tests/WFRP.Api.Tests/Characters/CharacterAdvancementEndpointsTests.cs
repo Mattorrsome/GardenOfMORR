@@ -25,7 +25,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private static async Task<(HttpClient Client, string Token)> AuthedClientAsync(PostgresFixture fixture, string subjectId)
+    internal static async Task<(HttpClient Client, string Token)> AuthedClientAsync(PostgresFixture fixture, string subjectId)
     {
         var factory = new ApiFactory(fixture.ConnectionString);
         var client = factory.CreateAuthClient();
@@ -48,7 +48,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
 
     /// <summary><see cref="BareCharacter"/> with its starting career's creation choices made: the picks above
     /// (merged with any given skills/talents) and the Free Advance on Int (+5%; Outlaw's Int ceiling is 5).</summary>
-    private static JsonObject ValidCharacter(
+    internal static JsonObject ValidCharacter(
         string name, string careerSlug = "outlaw", JsonObject? advances = null,
         int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null)
     {
@@ -81,7 +81,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         return doc;
     }
 
-    private static JsonObject BareCharacter(
+    internal static JsonObject BareCharacter(
         string name, string careerSlug = "outlaw", JsonObject? advances = null,
         int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null) =>
         new()
@@ -121,7 +121,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
             ["statBlockSlug"] = null
         };
 
-    private static async Task<(Guid Id, HttpClient Client, string Token)> CreateCharacterAsync(
+    internal static async Task<(Guid Id, HttpClient Client, string Token)> CreateCharacterAsync(
         PostgresFixture fixture, string subjectId, JsonObject document)
     {
         var (client, token) = await AuthedClientAsync(fixture, subjectId);
@@ -136,7 +136,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         return (body.GetProperty("id").GetGuid(), client, token);
     }
 
-    private static Task<HttpResponseMessage> AdvanceAsync(HttpClient client, string token, Guid id, object purchase)
+    internal static Task<HttpResponseMessage> AdvanceAsync(HttpClient client, string token, Guid id, object purchase)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"/api/characters/{id}/advance")
         {

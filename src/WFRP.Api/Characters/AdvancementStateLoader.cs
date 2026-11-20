@@ -69,6 +69,44 @@ internal static class AdvancementStateLoader
             creature.Advances.ToDictionary(a => a.Stat, a => a.Value));
     }
 
+    /// <summary>Every career the picker judges, one query per table: entry facts only (no scheme, no skill or
+    /// talent groups -- the engine's entry check reads neither) plus trapping groups. Creature careers only on request.</summary>
+    public static async Task<List<LoadedCareer>> EntryCandidatesAsync(RulesDbContext db, bool includeCreature, CancellationToken ct)
+    {
+        var none = new Dictionary<string, string>();
+        var noBonus = new Dictionary<string, int>();
+        var careers = await db.Careers.AsNoTracking().AsSplitQuery()
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Weapon)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Armour)
+            .ToListAsync(ct);
+        var result = careers.Select(c => new LoadedCareer(
+            Summary(c.Slug, c.Name, c.Type == "Advanced" ? CareerTier.Advanced : CareerTier.Basic, [], [], [],
+                c.RaceRestriction is null ? null : System.Text.Json.JsonSerializer.Deserialize<string[]>(c.RaceRestriction),
+                c.RequiresInsanity, isCreature: false, vampireOnly: false),
+            none, TrappingGroups(c.TrappingOptions.Select(o => (o.GroupIndex, CreatureCareerProjection.TrappingOption(o.Text, o.Items, o.Remainder, o.Quantity)))),
+            noBonus)).ToList();
+        if (!includeCreature)
+        {
+            return result;
+        }
+
+        var creatures = await db.CreatureCareers.AsNoTracking().AsSplitQuery()
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Weapon)
+            .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Armour)
+            .ToListAsync(ct);
+        result.AddRange(creatures.Select(c => new LoadedCareer(
+            Summary(c.Slug, c.Name, CareerTier.Basic, [], [], [], null, false, isCreature: true, vampireOnly: c.VampireOnly),
+            none, TrappingGroups(c.TrappingOptions.Select(o => (o.GroupIndex, CreatureCareerProjection.TrappingOption(o.Text, o.Items, o.Remainder, o.Quantity)))),
+            noBonus)));
+        return result;
+    }
+
+    private static List<(int GroupIndex, List<NpcChoiceGroupOptionDto> Options)> TrappingGroups(
+        IEnumerable<(int GroupIndex, NpcChoiceGroupOptionDto Option)> rows) =>
+        [.. rows.GroupBy(r => r.GroupIndex).OrderBy(g => g.Key).Select(g => (g.Key, g.Select(r => r.Option).ToList()))];
+
     public static async Task<Result<LoadedAdvancement>> LoadAsync(RulesDbContext db, JsonObject document, CancellationToken ct)
     {
         var history = (document["careerHistory"] as JsonArray ?? []).OfType<JsonObject>().ToList();

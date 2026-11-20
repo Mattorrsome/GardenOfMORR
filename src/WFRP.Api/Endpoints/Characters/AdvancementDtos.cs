@@ -59,5 +59,10 @@ public sealed record CareerHistoryDto(string CareerSlug, string CareerName, stri
 
 /// <summary>Every advancement action's answer: the saved character, what is open next, and the
 /// "permitted and flagged, never gated" markers of the purchase (a refund has a negative <c>XpCost</c>).</summary>
+/// <summary>One career the picker offers. <c>Group</c>: exit | basic | creature. <c>Cost</c> and the GM flag come
+/// from the engine; <c>Refusal</c> is its message when entry is not legal (then <c>Cost</c> is null).</summary>
+public sealed record CareerOptionDto(
+    string Slug, string Name, string Group, int? Cost, bool RequiresGmApproval, string? Refusal, IReadOnlyList<string> TrappingsGained);
+
 public sealed record AdvancementActionResponse(
     CharacterResponseDto Character, AdvancementDto Advancement, int XpCost, bool RequiresGmApproval, bool IsSpecialTraining);

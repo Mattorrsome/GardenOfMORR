@@ -6,6 +6,7 @@ using WFRP.Api.Authorization;
 using WFRP.Api.Characters;
 using WFRP.Api.Data;
 using WFRP.Api.Data.Rules;
+using WFRP.Api.Endpoints.Npcs;
 using WFRP.Rules;
 using WFRP.Rules.Advancement;
 
@@ -76,7 +77,13 @@ public static class CharacterAdvancementEndpoints
 
             if (purchase is AdvancePurchase.CareerEntry)
             {
-                EnterCareer(document, loaded.Value, target!);
+                var (choices, pickError) = ResolveEntry(target!, request.Picks);
+                if (pickError is not null)
+                {
+                    return TypedResults.BadRequest(pickError);
+                }
+
+                EnterCareer(document, loaded.Value, target!, choices!);
             }
             else
             {
@@ -86,7 +93,51 @@ public static class CharacterAdvancementEndpoints
             AddSpent(document, outcome.Value.XpCost);
             return await SaveAndRespondAsync(owned, rulesDb, appDb, outcome.Value.XpCost, outcome.Value.RequiresGmApproval, outcome.Value.IsSpecialTraining, ct);
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+
+        group.MapGet("/{id:guid}/career-options",
+            async Task<Results<Ok<IReadOnlyList<CareerOptionDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
+            if (failure is not null)
+            {
+                return Fail<IReadOnlyList<CareerOptionDto>>(failure);
+            }
+
+            var loaded = await AdvancementStateLoader.LoadAsync(rulesDb, owned!.Document, ct);
+            if (!loaded.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(loaded.Refusal!));
+            }
+
+            var state = loaded.Value.State;
+            var current = state.CurrentCareer;
+            var candidates = await AdvancementStateLoader.EntryCandidatesAsync(rulesDb, state.Character.IsNpc, ct);
+            IReadOnlyList<CareerOptionDto> options = [.. candidates
+                .Select(c => (Career: c, Group: c.Summary.IsCreature ? "creature"
+                    : current.ExitSlugs.Contains(c.Summary.Slug) ? "exit"
+                    : c.Summary.Tier == CareerTier.Basic ? "basic" : null))
+                .Where(x => x.Group is not null && x.Career.Summary.Slug != current.Slug
+                    && (!x.Career.Summary.VampireOnly || state.Character.IsVampire))
+                .OrderBy(x => x.Group switch { "exit" => 0, "basic" => 1, _ => 2 })
+                .ThenBy(x => x.Career.Summary.Name, StringComparer.Ordinal)
+                .Select(x =>
+                {
+                    var outcome = AdvancementEngine.Advance(state, new AdvancePurchase.CareerEntry(x.Career.Summary));
+                    return new CareerOptionDto(x.Career.Summary.Slug, x.Career.Summary.Name, x.Group!,
+                        outcome.IsSuccess ? outcome.Value.XpCost : null, outcome.IsSuccess && outcome.Value.RequiresGmApproval,
+                        outcome.IsSuccess ? null : outcome.Refusal!.Message, TrappingsGained(owned.Document, x.Career));
+                })];
+            return TypedResults.Ok(options);
+        });
     }
+
+    /// <summary>Single-option trapping groups not already held, then each group with alternatives as "a or b".</summary>
+    private static IReadOnlyList<string> TrappingsGained(JsonObject document, LoadedCareer career) =>
+        [.. career.TrappingGroups
+            .Select(g => g.Options.Count > 1 ? string.Join(" or ", g.Options.Select(o => o.Label))
+                : CareerTrappings.Holds(document, g.Options[0]) ? null : g.Options[0].Label)
+            .OfType<string>()];
 
     // ---- reading, saving, answering ---------------------------------------------------------------
 
@@ -249,15 +300,116 @@ public static class CharacterAdvancementEndpoints
         }
     }
 
-    /// <summary>Opens the new career's entry. Task 5 extends this with trappings, completion and creature careers.</summary>
-    private static void EnterCareer(JsonObject document, LoadedAdvancement loaded, LoadedCareer target) =>
+    /// <summary>What a career entry writes, resolved before anything is written so a missing pick changes nothing.</summary>
+    private sealed record EntryChoices(List<NpcChoiceGroupOptionDto> Trappings, List<SkillRef> Skills, List<string> Talents);
+
+    /// <summary>A single-option group resolves itself; a group with alternatives takes <c>picks[key]</c>.
+    /// Skill and talent groups count only for a creature career (a fixed package, decided 16) -- an ordinary
+    /// career's skills and talents are bought one by one.</summary>
+    private static (EntryChoices? Choices, ErrorEnvelope? Error) ResolveEntry(
+        LoadedCareer target, IReadOnlyDictionary<string, IReadOnlyList<PickDto>>? picks)
+    {
+        IReadOnlyList<PickDto> Picked(string key) => picks?.GetValueOrDefault(key) ?? [];
+        ErrorEnvelope Missing(string key, IEnumerable<string> labels) =>
+            new("career-pick-missing", $"Entering {target.Summary.Name} needs a choice: {string.Join(" or ", labels)}.", key);
+
+        var trappings = new List<NpcChoiceGroupOptionDto>();
+        foreach (var (index, options) in target.TrappingGroups)
+        {
+            var key = $"trapping:{index}";
+            var option = options.Count == 1 ? options[0] : options.FirstOrDefault(o => Picked(key).Any(p => p.Slug == o.Slug));
+            if (option is null)
+            {
+                return (null, Missing(key, options.Select(o => o.Label)));
+            }
+
+            trappings.Add(option);
+        }
+
+        var skills = new List<SkillRef>();
+        var talents = new List<string>();
+        if (!target.Summary.IsCreature)
+        {
+            return (new EntryChoices(trappings, skills, talents), null);
+        }
+
+        foreach (var g in target.Summary.SkillGroups)
+        {
+            var key = $"skill:{g.GroupIndex}";
+            // ponytail: an "any two" option takes every valid pick sent, not exactly two -- the Rules
+            // group count is internal; enforce it here if the picker ever lets a short list through.
+            List<SkillRef> chosen = g.Options is [{ WildcardCount: 0 } only]
+                ? [only]
+                : [.. Picked(key).Select(p => MatchSkill(g, p)).OfType<SkillRef>()];
+            if (chosen.Count == 0)
+            {
+                return (null, Missing(key, g.Options.Select(o => target.Labels.GetValueOrDefault(AdvancementStateLoader.SkillKey(o), o.Slug))));
+            }
+
+            skills.AddRange(chosen);
+        }
+
+        foreach (var g in target.Summary.TalentGroups)
+        {
+            var key = $"talent:{g.GroupIndex}";
+            var talent = g.Options.Count == 1 ? g.Options[0] : g.Options.FirstOrDefault(o => Picked(key).Any(p => p.Slug == o));
+            if (talent is null)
+            {
+                return (null, Missing(key, g.Options.Select(o => target.Labels.GetValueOrDefault(AdvancementStateLoader.TalentKey(o), o))));
+            }
+
+            talents.Add(talent);
+        }
+
+        return (new EntryChoices(trappings, skills, talents), null);
+    }
+
+    /// <summary>The group option a skill pick names: an exact option, or an "any N" option with the spec typed.</summary>
+    private static SkillRef? MatchSkill(SkillGroup group, PickDto pick)
+    {
+        var option = group.Options.FirstOrDefault(o => o.Slug == pick.Slug &&
+            (o.WildcardCount > 0 ? !string.IsNullOrWhiteSpace(pick.Spec) : pick.Spec is null || o.Equals(new SkillRef(pick.Slug, pick.Spec))));
+        return option is null ? null : option.WildcardCount > 0 ? new SkillRef(pick.Slug, pick.Spec!.Trim()) : option;
+    }
+
+    /// <summary>Closes the current entry (completed when everything in it was taken), opens the new one, and
+    /// writes the new career's trappings. A creature career also gives its whole package: the flat advances
+    /// (recorded as the entry's <c>advancesTaken</c>, never logged as purchases) and its skills and talents.</summary>
+    private static void EnterCareer(JsonObject document, LoadedAdvancement loaded, LoadedCareer target, EntryChoices choices)
+    {
+        loaded.CurrentEntry["completed"] = Progress.Of(loaded.State).Completed;
+
+        var taken = new JsonObject();
+        if (target.Summary.IsCreature)
+        {
+            var advances = document["advances"]!.AsObject();
+            foreach (var (stat, value) in target.CreatureBonus)
+            {
+                advances[stat] = (advances[stat]?.GetValue<int>() ?? 0) + value;
+                taken[stat] = value;
+            }
+
+            var source = $"career:{target.Summary.Slug}";
+            foreach (var skill in choices.Skills.Where(s => FindSkill(document, s) is null))
+            {
+                AddSkill(document, skill, source);
+            }
+
+            foreach (var talent in choices.Talents.Where(t => !document["talents"]!.AsArray().Any(h => h?["talentSlug"]?.GetValue<string>() == t)))
+            {
+                AddTalent(document, talent, source);
+            }
+        }
+
         document["careerHistory"]!.AsArray().Add(new JsonObject
         {
             ["careerSlug"] = target.Summary.Slug,
             ["completed"] = false,
-            ["advancesTaken"] = new JsonObject(),
+            ["advancesTaken"] = taken,
             ["purchases"] = new JsonArray(),
         });
+        CareerTrappings.Add(document, choices.Trappings);
+    }
 
     internal static void AddSpent(JsonObject document, int xp)
     {
