@@ -136,6 +136,13 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         return (body.GetProperty("id").GetGuid(), client, token);
     }
 
+    /// <summary>Outrider's trapping groups with alternatives (0: Bow | Crossbow | Bolts, 2: Whip | Lasso).</summary>
+    private static readonly Dictionary<string, object[]> OutriderPicks = new()
+    {
+        ["trapping:0"] = [new { slug = "text:Bow" }],
+        ["trapping:2"] = [new { slug = "text:Whip" }],
+    };
+
     internal static Task<HttpResponseMessage> AdvanceAsync(HttpClient client, string token, Guid id, object purchase)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"/api/characters/{id}/advance")
@@ -387,7 +394,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         var (id, client, token) = await CreateCharacterAsync(fixture, "adv-career-basic", ValidCharacter("CareerBasic"));
 
         // "outrider" is Basic and not one of Outlaw's exits.
-        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outrider" });
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outrider", picks = OutriderPicks });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -533,7 +540,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         second.EnsureSuccessStatusCode();
 
         // Career change #2: Thief -> Outrider (Basic non-exit, 200 xp, flagged).
-        var third = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outrider" });
+        var third = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outrider", picks = OutriderPicks });
         third.EnsureSuccessStatusCode();
         var thirdBody = await third.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(thirdBody.GetProperty("requiresGmApproval").GetBoolean());
