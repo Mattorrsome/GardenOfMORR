@@ -953,7 +953,7 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
         var migrated = await getResponse.Content.ReadFromJsonAsync<JsonElement>();
 
-        Assert.Equal(3, migrated.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, migrated.GetProperty("schemaVersion").GetInt32());
         Assert.False(migrated.GetProperty("document").GetProperty("shallyaMercyUsed").GetBoolean());
 
         // Not persisted by GET alone -- the row itself is still v1 until the next save.
@@ -971,7 +971,7 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
 
         Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
         var nowV2 = await db.Characters.AsNoTracking().SingleAsync(c => c.Id == row.Id);
-        Assert.Equal(3, nowV2.SchemaVersion);
+        Assert.Equal(4, nowV2.SchemaVersion);
     }
 
     private static JsonDocument ValidV1Character() => JsonDocument.Parse("""

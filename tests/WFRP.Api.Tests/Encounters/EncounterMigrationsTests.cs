@@ -33,6 +33,6 @@ public class EncounterMigrationsTests
     public void CurrentVersion_IsOne_AndIndependentOfCharacters()
     {
         Assert.Equal(1, EncounterSchemaValidator.CurrentVersion);
-        Assert.Equal(3, WFRP.Api.Characters.CharacterSchemaValidator.CurrentVersion);
+        Assert.Equal(4, WFRP.Api.Characters.CharacterSchemaValidator.CurrentVersion);
     }
 }

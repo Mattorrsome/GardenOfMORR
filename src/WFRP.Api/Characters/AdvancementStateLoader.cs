@@ -1,0 +1,194 @@
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Data.Rules;
+using WFRP.Api.Endpoints.Npcs;
+using WFRP.Rules;
+using WFRP.Rules.Advancement;
+
+namespace WFRP.Api.Characters;
+
+/// <summary>A career as the engine judges it, plus the display labels of its group options
+/// (keyed <c>skill:{slug}|{spec, lower-case}</c> / <c>talent:{slug}</c>) and its trapping groups.</summary>
+internal sealed record LoadedCareer(
+    CareerSummary Summary,
+    IReadOnlyDictionary<string, string> Labels,
+    IReadOnlyList<(int GroupIndex, List<NpcChoiceGroupOptionDto> Options)> TrappingGroups,
+    IReadOnlyDictionary<string, int> CreatureBonus);
+
+/// <summary>Everything the advancement endpoints need from one saved character: the engine state for
+/// its current career, the starting career (creation choices), and the purchase-log totals the lock reads.</summary>
+internal sealed record LoadedAdvancement(
+    AdvancementState State,
+    LoadedCareer Current,
+    CareerSummary StartingCareer,
+    JsonObject CurrentEntry,
+    int CareerCount,
+    int LoggedCount,
+    int LoggedXp,
+    bool FreeAdvanceTaken,
+    IReadOnlyDictionary<string, string> CareerNames);
+
+/// <summary>
+/// Projects a saved character document plus rules rows into <see cref="WFRP.Rules.Advancement"/>'s plain
+/// values (AD-1, AD-13: this reads, the engine judges). Career groups come from the same choice specs
+/// the creation steps use, so group indices match the creation picks.
+/// </summary>
+internal static class AdvancementStateLoader
+{
+    public static string SkillKey(SkillRef skill) => $"skill:{skill.Slug}|{skill.Spec?.ToLowerInvariant()}";
+
+    public static string TalentKey(string slug) => $"talent:{slug}";
+
+    /// <summary>An ordinary career, else a creature career, else null.</summary>
+    public static async Task<LoadedCareer?> CareerAsync(RulesDbContext db, string slug, CancellationToken ct)
+    {
+        var career = await db.Careers.Include(c => c.Advances).Include(c => c.Exits).ThenInclude(e => e.ToCareer)
+            .FirstOrDefaultAsync(c => c.Slug == slug, ct);
+        if (career is not null)
+        {
+            var specs = await NpcGenerationEndpoints.CareerChoiceSpecsAsync(db, slug, ct) ?? [];
+            var summary = Summary(career.Slug, career.Name, career.Type == "Advanced" ? CareerTier.Advanced : CareerTier.Basic,
+                [.. career.Exits.Select(e => e.ToCareer.Slug)], career.Advances.Select(a => (a.Stat, a.Value)), specs,
+                career.RaceRestriction is null ? null : System.Text.Json.JsonSerializer.Deserialize<string[]>(career.RaceRestriction),
+                career.RequiresInsanity, isCreature: false, vampireOnly: false);
+            return new LoadedCareer(summary, Labels(specs), Trappings(specs), new Dictionary<string, int>());
+        }
+
+        var creature = await db.CreatureCareers.Include(c => c.Advances).Include(c => c.Exits)
+            .FirstOrDefaultAsync(c => c.Slug == slug, ct);
+        if (creature is null)
+        {
+            return null;
+        }
+
+        var creatureSpecs = await CreatureCareerProjection.ChoiceSpecsAsync(db, slug, ct) ?? [];
+        // A creature career is a fixed package (decided 16): its scheme is empty, so nothing in it is buyable.
+        var creatureSummary = Summary(creature.Slug, creature.Name, CareerTier.Basic, [], [], creatureSpecs, null, false,
+            isCreature: true, vampireOnly: creature.VampireOnly);
+        return new LoadedCareer(creatureSummary, Labels(creatureSpecs), Trappings(creatureSpecs),
+            creature.Advances.ToDictionary(a => a.Stat, a => a.Value));
+    }
+
+    public static async Task<Result<LoadedAdvancement>> LoadAsync(RulesDbContext db, JsonObject document, CancellationToken ct)
+    {
+        var history = (document["careerHistory"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        if (history.Count == 0)
+        {
+            return Result<LoadedAdvancement>.Refuse("no_current_career", "This character has no current career to advance from.", "careerHistory");
+        }
+
+        var slugs = history.Select(h => h["careerSlug"]!.GetValue<string>()).ToList();
+        var current = await CareerAsync(db, slugs[^1], ct);
+        var starting = slugs.Count == 1 ? current : await CareerAsync(db, slugs[0], ct);
+        if (current is null || starting is null)
+        {
+            var missing = current is null ? slugs[^1] : slugs[0];
+            return Result<LoadedAdvancement>.Refuse("unresolved_reference", $"'{missing}' does not resolve to a career row.", "careerHistory.careerSlug");
+        }
+
+        var logs = history.Select(h => (h["purchases"] as JsonArray ?? []).OfType<JsonObject>().Select(ReadPurchase).ToList()).ToList();
+        var facts = await FactsAsync(db, document, ct);
+        var state = new AdvancementState(
+            ReadAdvances(document), current.Summary,
+            new XpState(Int(document["xp"]?["total"]), Int(document["xp"]?["spent"])),
+            facts, logs[^1], IsStartingCareer: history.Count == 1);
+
+        var names = await db.Careers.Where(c => slugs.Contains(c.Slug)).Select(c => new { c.Slug, c.Name })
+            .Concat(db.CreatureCareers.Where(c => slugs.Contains(c.Slug)).Select(c => new { c.Slug, c.Name }))
+            .ToListAsync(ct);
+
+        return Result<LoadedAdvancement>.Success(new LoadedAdvancement(
+            state, current, starting.Summary, history[^1], history.Count,
+            logs.Sum(l => l.Count), logs.Sum(l => l.Sum(p => p.Xp)), document["freeAdvance"] is JsonValue,
+            names.DistinctBy(n => n.Slug).ToDictionary(n => n.Slug, n => n.Name)));
+    }
+
+    public static LoggedPurchase ReadPurchase(JsonObject item) => new(
+        Enum.Parse<PurchaseKind>(item["kind"]!.GetValue<string>(), ignoreCase: true),
+        item["target"]!.GetValue<string>(), item["spec"]?.GetValue<string>(), item["xp"]!.GetValue<int>());
+
+    public static JsonObject WritePurchase(LoggedPurchase purchase) => new()
+    {
+        ["kind"] = char.ToLowerInvariant(purchase.Kind.ToString()[0]) + purchase.Kind.ToString()[1..],
+        ["target"] = purchase.Target,
+        ["spec"] = purchase.Spec,
+        ["xp"] = purchase.Xp,
+    };
+
+    public static Dictionary<AdvanceKey, int> ReadAdvances(JsonObject document)
+    {
+        var result = new Dictionary<AdvanceKey, int>();
+        foreach (var (key, value) in document["advances"] as JsonObject ?? [])
+        {
+            if (Enum.TryParse<AdvanceKey>(key, out var advanceKey) && value is JsonValue v && v.TryGetValue<int>(out var amount))
+            {
+                result[advanceKey] = amount;
+            }
+        }
+
+        return result;
+    }
+
+    private static async Task<CharacterFacts> FactsAsync(RulesDbContext db, JsonObject document, CancellationToken ct)
+    {
+        var skills = (document["skills"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(s => new KnownSkill(new SkillRef(s["skillSlug"]!.GetValue<string>(), s["spec"]?.GetValue<string>()), Int(s["mastery"])))
+            .ToList();
+        var talents = (document["talents"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(t => t["talentSlug"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+
+        // Arcane Lore exception (decided 20): talent arcane-lore-{x} knows lore the-lore-of-{x}.
+        var loreSlugs = talents.Where(t => t.StartsWith("arcane-lore-", StringComparison.Ordinal))
+            .Select(t => "the-lore-of-" + t["arcane-lore-".Length..]).ToList();
+        var loreSkills = loreSlugs.Count == 0 ? [] : await db.Lores.Where(l => loreSlugs.Contains(l.Slug) && l.LoreSkill != null)
+            .Select(l => new { l.LoreSkill!.Slug, l.LoreSkillSpecialisation }).ToListAsync(ct);
+
+        return new CharacterFacts(
+            document["race"]?.GetValue<string>() ?? "",
+            document["kind"]?.GetValue<string>() == "npc",
+            document["vampire"] is JsonObject,
+            (document["insanities"] as JsonArray)?.Count > 0,
+            skills, talents,
+            loreSkills.Select(l => new SkillRef(l.Slug, l.LoreSkillSpecialisation)).ToHashSet());
+    }
+
+    private static CareerSummary Summary(
+        string slug, string name, CareerTier tier, HashSet<string> exits, IEnumerable<(string Stat, int Value)> advances,
+        List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)> specs,
+        string[]? races, bool requiresInsanity, bool isCreature, bool vampireOnly)
+    {
+        var ceilings = new Dictionary<AdvanceKey, int>();
+        foreach (var (stat, value) in advances)
+        {
+            if (Enum.TryParse<AdvanceKey>(stat, out var key))
+            {
+                ceilings[key] = value;
+            }
+        }
+
+        return new CareerSummary(slug, name, tier, exits, new CareerScheme(ceilings),
+            [.. specs.Where(s => s.Kind == "skill").Select(s => new SkillGroup(s.GroupIndex, [.. s.Options.Select(o => new SkillRef(o.Slug, o.Specialisation))]))],
+            [.. specs.Where(s => s.Kind == "talent").Select(s => new TalentGroup(s.GroupIndex, [.. s.Options.Select(o => o.Slug)]))],
+            races?.ToHashSet(StringComparer.Ordinal), requiresInsanity, isCreature, vampireOnly);
+    }
+
+    private static Dictionary<string, string> Labels(List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)> specs)
+    {
+        var labels = new Dictionary<string, string>();
+        foreach (var (kind, _, options) in specs.Where(s => s.Kind is "skill" or "talent"))
+        {
+            foreach (var o in options)
+            {
+                labels.TryAdd(kind == "skill" ? SkillKey(new SkillRef(o.Slug, o.Specialisation)) : TalentKey(o.Slug), o.Label);
+            }
+        }
+
+        return labels;
+    }
+
+    private static List<(int GroupIndex, List<NpcChoiceGroupOptionDto> Options)> Trappings(
+        List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)> specs) =>
+        [.. specs.Where(s => s.Kind == "trapping").Select(s => (s.GroupIndex, s.Options))];
+
+    private static int Int(JsonNode? node) => node is JsonValue v && v.TryGetValue<int>(out var i) ? i : 0;
+}

@@ -227,6 +227,7 @@ app.MapAdminEndpoints();
 app.MapSettingsEndpoints();
 app.MapRulesEndpoints();
 app.MapCharacterEndpoints();
+app.MapCharacterAdvancementEndpoints();
 app.MapCharacterGenerationEndpoints();
 app.MapNpcGenerationEndpoints();
 app.MapRollEndpoints();

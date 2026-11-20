@@ -1,0 +1,335 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Authorization;
+using WFRP.Api.Characters;
+using WFRP.Api.Data;
+using WFRP.Api.Data.Rules;
+using WFRP.Rules;
+using WFRP.Rules.Advancement;
+
+namespace WFRP.Api.Endpoints.Characters;
+
+/// <summary>
+/// The Advancement tab's server actions (2026-11-17 advancement design, approach 1: one action per
+/// button). Each loads the saved character into <see cref="AdvancementStateLoader"/>'s plain state, asks
+/// <see cref="AdvancementEngine"/>, writes the outcome and its log entry into the document, saves through
+/// the same validate-then-save pipeline as every character write, and answers with the character plus
+/// what is open next -- one round trip per click; the client never works out legality (AD-13).
+/// </summary>
+public static class CharacterAdvancementEndpoints
+{
+    private const string CreationChoicesOpenMessage = "Pick your open Creation choices first.";
+
+    public static void MapCharacterAdvancementEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/characters").RequireAuthorization();
+
+        group.MapGet("/{id:guid}/advancement",
+            async Task<Results<Ok<AdvancementDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
+            if (failure is not null)
+            {
+                return Fail<AdvancementDto>(failure);
+            }
+
+            var loaded = await AdvancementStateLoader.LoadAsync(rulesDb, owned!.Document, ct);
+            return loaded.IsSuccess ? TypedResults.Ok(Project(loaded.Value, owned.Document)) : TypedResults.BadRequest(ToError(loaded.Refusal!));
+        });
+
+        group.MapPost("/{id:guid}/advance",
+            async Task<Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, AdvancePurchaseRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
+            if (failure is not null)
+            {
+                return Fail<AdvancementActionResponse>(failure);
+            }
+
+            var document = owned!.Document;
+            var loaded = await AdvancementStateLoader.LoadAsync(rulesDb, document, ct);
+            if (!loaded.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(loaded.Refusal!));
+            }
+
+            if (request.Kind != "freeAdvance" && CreationChoicesOpen(loaded.Value))
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope("creation-choices-open", CreationChoicesOpenMessage, "kind"));
+            }
+
+            var (purchase, target, requestError) = await BuildPurchaseAsync(rulesDb, loaded.Value, request, ct);
+            if (requestError is not null)
+            {
+                return TypedResults.BadRequest(requestError);
+            }
+
+            var outcome = AdvancementEngine.Advance(loaded.Value.State, purchase!);
+            if (!outcome.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(outcome.Refusal!));
+            }
+
+            if (purchase is AdvancePurchase.CareerEntry)
+            {
+                EnterCareer(document, loaded.Value, target!);
+            }
+            else
+            {
+                Apply(document, loaded.Value.CurrentEntry, purchase!, outcome.Value);
+            }
+
+            AddSpent(document, outcome.Value.XpCost);
+            return await SaveAndRespondAsync(owned, rulesDb, appDb, outcome.Value.XpCost, outcome.Value.RequiresGmApproval, outcome.Value.IsSpecialTraining, ct);
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+    }
+
+    // ---- reading, saving, answering ---------------------------------------------------------------
+
+    internal sealed record Owned(CharacterDocument Row, JsonObject Document);
+
+    internal sealed record Failure(int Status, ErrorEnvelope? Error);
+
+    internal static async Task<(Owned? Owned, Failure? Failure)> ReadOwnedAsync(Guid id, HttpContext ctx, AppDbContext appDb, CancellationToken ct)
+    {
+        if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
+        {
+            return (null, new Failure(401, null));
+        }
+
+        var row = await appDb.Characters.FirstOrDefaultAsync(c => c.Id == id && c.OwnerId == userId, ct);
+        if (row is null)
+        {
+            return (null, new Failure(404, null));
+        }
+
+        return CharacterEndpoints.TryReadDocument(row, out var document, out var error)
+            ? (new Owned(row, document), null)
+            : (null, new Failure(error!.Code == DocumentGuards.NewerVersionCode ? 409 : 400, error));
+    }
+
+    internal static Results<Ok<T>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult> Fail<T>(Failure failure) =>
+        failure.Status switch
+        {
+            401 => TypedResults.Unauthorized(),
+            404 => TypedResults.NotFound(),
+            409 => TypedResults.Conflict(failure.Error!),
+            _ => TypedResults.BadRequest(failure.Error!),
+        };
+
+    /// <summary>Validates and saves the edited document (the `xmin` token alone turns a race into one 409),
+    /// then answers with it and a fresh projection.</summary>
+    internal static async Task<Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+        SaveAndRespondAsync(Owned owned, RulesDbContext rulesDb, AppDbContext appDb, int xpCost, bool gmApproval, bool specialTraining, CancellationToken ct)
+    {
+        var updated = owned.Document.Deserialize<JsonElement>();
+        var error = await CharacterEndpoints.ValidateAsync(updated, rulesDb, ct);
+        if (error is not null)
+        {
+            return TypedResults.BadRequest(error);
+        }
+
+        owned.Row.SchemaVersion = CharacterSchemaValidator.CurrentVersion;
+        owned.Row.Document = updated.GetRawText();
+        owned.Row.UpdatedUtc = DateTime.UtcNow;
+
+        switch (await DocumentGuards.SaveAsync(appDb, owned.Row, null, ct))
+        {
+            case SaveOutcome.Gone:
+                return TypedResults.NotFound();
+            case SaveOutcome.Conflict:
+                return TypedResults.Conflict(DocumentGuards.EditConflict);
+        }
+
+        var saved = JsonNode.Parse(owned.Row.Document)!.AsObject();
+        var reloaded = await AdvancementStateLoader.LoadAsync(rulesDb, saved, ct);
+        return TypedResults.Ok(new AdvancementActionResponse(
+            CharacterEndpoints.ToDto(owned.Row, saved), Project(reloaded.Value, saved), xpCost, gmApproval, specialTraining));
+    }
+
+    internal static bool CreationChoicesOpen(LoadedAdvancement loaded) =>
+        Progress.CreationChoicesOpen(loaded.StartingCareer, loaded.State.Character, loaded.FreeAdvanceTaken);
+
+    internal static ErrorEnvelope ToError(RuleRefusal refusal) => new(refusal.Code, refusal.Message, refusal.Field);
+
+    // ---- the request → purchase mapping -----------------------------------------------------------
+
+    private static async Task<(AdvancePurchase? Purchase, LoadedCareer? Target, ErrorEnvelope? Error)> BuildPurchaseAsync(
+        RulesDbContext rulesDb, LoadedAdvancement loaded, AdvancePurchaseRequest request, CancellationToken ct)
+    {
+        SkillRef? Skill() => string.IsNullOrEmpty(request.SkillSlug) ? null : new SkillRef(request.SkillSlug, NullIfBlank(request.Spec));
+
+        switch (request.Kind)
+        {
+            case "characteristic":
+                return Enum.TryParse<AdvanceKey>(request.Key, out var key)
+                    ? (new AdvancePurchase.CharacteristicAdvance(key), null, null)
+                    : (null, null, InvalidKey(request.Key));
+            case "freeAdvance":
+                return Enum.TryParse<AdvanceKey>(request.Key, out var freeKey)
+                    ? (new AdvancePurchase.FreeAdvance(freeKey, loaded.FreeAdvanceTaken), null, null)
+                    : (null, null, InvalidKey(request.Key));
+            case "skill":
+                return Skill() is { } skill ? (new AdvancePurchase.SkillPurchase(skill), null, null) : (null, null, MissingField("skillSlug"));
+            case "skillMastery":
+                return Skill() is { } mastered ? (new AdvancePurchase.SkillMastery(mastered), null, null) : (null, null, MissingField("skillSlug"));
+            case "talent":
+                return string.IsNullOrEmpty(request.TalentSlug)
+                    ? (null, null, MissingField("talentSlug"))
+                    : (new AdvancePurchase.TalentPurchase(request.TalentSlug), null, null);
+            case "careerEntry":
+            {
+                if (string.IsNullOrEmpty(request.TargetCareerSlug))
+                {
+                    return (null, null, MissingField("targetCareerSlug"));
+                }
+
+                var target = await AdvancementStateLoader.CareerAsync(rulesDb, request.TargetCareerSlug, ct);
+                return target is null
+                    ? (null, null, new ErrorEnvelope("unresolved_reference", $"'{request.TargetCareerSlug}' does not resolve to a career row.", "targetCareerSlug"))
+                    : (new AdvancePurchase.CareerEntry(target.Summary), target, null);
+            }
+            case "specialTraining" when request.SpecialTrainingKind == "skill" && !string.IsNullOrEmpty(request.SkillSlug):
+                return (new AdvancePurchase.SpecialTraining(SpecialTrainingKind.Skill, request.SkillSlug, NullIfBlank(request.Spec)), null, null);
+            case "specialTraining" when request.SpecialTrainingKind == "talent" && !string.IsNullOrEmpty(request.TalentSlug):
+                return (new AdvancePurchase.SpecialTraining(SpecialTrainingKind.Talent, request.TalentSlug), null, null);
+            case "specialTraining":
+                return (null, null, new ErrorEnvelope("invalid_special_training",
+                    "specialTrainingKind must be 'skill' or 'talent', with the matching slug field set.", "specialTrainingKind"));
+            default:
+                return (null, null, new ErrorEnvelope("invalid_purchase_kind", $"'{request.Kind}' is not a recognised advance purchase kind.", "kind"));
+        }
+    }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static ErrorEnvelope InvalidKey(string? value) => new("invalid_advance_key", $"'{value}' is not an advanceable characteristic.", "key");
+
+    private static ErrorEnvelope MissingField(string field) => new($"missing_{field}", $"{field} is required for this purchase kind.", field);
+
+    // ---- writing outcomes into the document (AD-13: the engine decided; this writes it down) ------
+
+    /// <summary>Writes a successful non-entry purchase and appends its log entry to the current career.</summary>
+    internal static void Apply(JsonObject document, JsonObject currentEntry, AdvancePurchase purchase, AdvanceOutcome outcome)
+    {
+        var source = $"career:{currentEntry["careerSlug"]!.GetValue<string>()}";
+        switch (purchase)
+        {
+            case AdvancePurchase.CharacteristicAdvance c:
+                SetAdvance(document, currentEntry, c.Key, outcome.UpdatedAdvanceTotal!.Value);
+                break;
+            case AdvancePurchase.FreeAdvance f:
+                SetAdvance(document, currentEntry, f.Key, outcome.UpdatedAdvanceTotal!.Value);
+                document["freeAdvance"] = f.Key.ToString();
+                break;
+            case AdvancePurchase.SkillPurchase s:
+                AddSkill(document, s.Skill, source);
+                break;
+            case AdvancePurchase.SpecialTraining { Kind: SpecialTrainingKind.Skill } st:
+                AddSkill(document, new SkillRef(st.TargetSlug, st.Spec), source);
+                break;
+            case AdvancePurchase.SkillMastery m:
+                FindSkill(document, m.Skill)!["mastery"] = outcome.UpdatedMastery!.Value;
+                break;
+            case AdvancePurchase.TalentPurchase t:
+                AddTalent(document, t.TalentSlug, source);
+                break;
+            case AdvancePurchase.SpecialTraining st:
+                AddTalent(document, st.TargetSlug, source);
+                break;
+        }
+
+        if (outcome.Logged is { } logged)
+        {
+            currentEntry["purchases"]!.AsArray().Add(AdvancementStateLoader.WritePurchase(logged));
+        }
+    }
+
+    /// <summary>Opens the new career's entry. Task 5 extends this with trappings, completion and creature careers.</summary>
+    private static void EnterCareer(JsonObject document, LoadedAdvancement loaded, LoadedCareer target) =>
+        document["careerHistory"]!.AsArray().Add(new JsonObject
+        {
+            ["careerSlug"] = target.Summary.Slug,
+            ["completed"] = false,
+            ["advancesTaken"] = new JsonObject(),
+            ["purchases"] = new JsonArray(),
+        });
+
+    internal static void AddSpent(JsonObject document, int xp)
+    {
+        var record = document["xp"]!.AsObject();
+        record["spent"] = (record["spent"]?.GetValue<int>() ?? 0) + xp;
+    }
+
+    private static void SetAdvance(JsonObject document, JsonObject currentEntry, AdvanceKey key, int updatedTotal)
+    {
+        document["advances"]!.AsObject()[key.ToString()] = updatedTotal;
+        var taken = currentEntry["advancesTaken"]!.AsObject();
+        taken[key.ToString()] = (taken[key.ToString()]?.GetValue<int>() ?? 0) + AdvanceKeys.StepFor(key);
+    }
+
+    internal static JsonObject? FindSkill(JsonObject document, SkillRef skill) =>
+        document["skills"]!.AsArray().OfType<JsonObject>().FirstOrDefault(s =>
+            new SkillRef(s["skillSlug"]!.GetValue<string>(), s["spec"]?.GetValue<string>()).Equals(skill));
+
+    private static void AddSkill(JsonObject document, SkillRef skill, string source) =>
+        document["skills"]!.AsArray().Add(new JsonObject { ["skillSlug"] = skill.Slug, ["spec"] = skill.Spec, ["mastery"] = 0, ["source"] = source });
+
+    private static void AddTalent(JsonObject document, string talentSlug, string source) =>
+        document["talents"]!.AsArray().Add(new JsonObject { ["talentSlug"] = talentSlug, ["times"] = 1, ["source"] = source });
+
+    // ---- the projection on the wire ---------------------------------------------------------------
+
+    internal static AdvancementDto Project(LoadedAdvancement loaded, JsonObject document)
+    {
+        var state = loaded.State;
+        var progress = Progress.Of(state);
+        var labels = loaded.Current.Labels;
+        var history = (document["careerHistory"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var xp = state.Character.IsNpc ? null : new XpDto(state.Xp.Total, state.Xp.Spent, state.Xp.Available);
+
+        string SkillLabel(SkillRef skill, IReadOnlyList<SkillRef> groupOptions)
+        {
+            if (labels.TryGetValue(AdvancementStateLoader.SkillKey(skill), out var label))
+            {
+                return label;
+            }
+
+            // A spec taken under an "any N" option: the option's skill name with the spec typed.
+            var wildcard = groupOptions.FirstOrDefault(o => o.WildcardCount > 0 && o.Slug == skill.Slug);
+            var wildcardLabel = wildcard is null ? null : labels.GetValueOrDefault(AdvancementStateLoader.SkillKey(wildcard));
+            var name = wildcardLabel is null ? skill.Slug : wildcardLabel[..Math.Max(0, wildcardLabel.LastIndexOf(" (", StringComparison.Ordinal))];
+            return skill.Spec is null ? name : $"{name} ({skill.Spec})";
+        }
+
+        OptionProgressDto Option(OptionProgress o, IReadOnlyList<SkillRef> groupOptions) => new(
+            o.Skill?.Slug ?? o.TalentSlug!, o.Skill?.Spec,
+            o.Skill is { } skill ? SkillLabel(skill, groupOptions) : labels.GetValueOrDefault(AdvancementStateLoader.TalentKey(o.TalentSlug!), o.TalentSlug!),
+            Camel(o.Status.ToString()), o.BuyKind is { } kind ? Camel(kind.ToString()) : null, o.Cost, o.Affordable, o.UndoIndex);
+
+        var skillOptions = state.CurrentCareer.SkillGroups.ToDictionary(g => $"skill:{g.GroupIndex}", g => g.Options);
+
+        return new AdvancementDto(
+            state.CurrentCareer.Slug, state.CurrentCareer.Name, state.CurrentCareer.IsCreature, xp,
+            CreationLock.IsLocked(loaded.CareerCount, loaded.LoggedCount, state.Xp.Spent, loaded.LoggedXp),
+            CreationChoicesOpen(loaded),
+            [.. progress.Characteristics.Select(c => new CharacteristicProgressDto(c.Key.ToString(), c.Ceiling, c.Taken, c.Cost, c.CanBuy, c.Affordable, c.UndoIndex))],
+            [.. progress.Skills.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, skillOptions[g.Key]))]))],
+            [.. progress.Talents.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, []))]))],
+            [.. progress.SpecialTraining.Select(p => new PurchaseDto(p.Index, Camel(p.Purchase.Kind.ToString()), p.Purchase.Target, p.Purchase.Spec, p.Purchase.Xp))],
+            progress.Taken, progress.Total, progress.Completed,
+            new FinishQuoteDto(progress.Finish.Advances, progress.Finish.Skills, progress.Finish.Talents, progress.Finish.Xp),
+            [.. history.Select((h, i) =>
+            {
+                var slug = h["careerSlug"]!.GetValue<string>();
+                var status = i == history.Count - 1 ? "current" : h["completed"]?.GetValue<bool>() == true ? "completed" : "left";
+                return new CareerHistoryDto(slug, loaded.CareerNames.GetValueOrDefault(slug, slug), status);
+            })]);
+    }
+
+    private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+}

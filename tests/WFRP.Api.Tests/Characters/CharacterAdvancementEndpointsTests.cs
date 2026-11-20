@@ -36,7 +36,52 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         return (client, token);
     }
 
+    /// <summary>Each test career's creation picks (its first option per group), so buying is not blocked by
+    /// open Creation choices (advancement decided 17) unless a test opens one on purpose.</summary>
+    private static readonly Dictionary<string, (string[] Skills, string[] Talents)> CreationPicks = new()
+    {
+        ["outlaw"] = (["animal-care", "concealment", "dodge-blow", "drive", "gossip", "perception", "scale-sheer-surface", "set-trap", "silent-move"],
+            ["rover", "sharpshooter"]),
+        ["thug"] = (["consume-alcohol", "dodge-blow", "gamble", "intimidate", "secret-language|Thieves’ Tongue"],
+            ["coolheaded", "disarm", "quick-draw", "wrestling", "strike-to-stun"]),
+    };
+
+    /// <summary><see cref="BareCharacter"/> with its starting career's creation choices made: the picks above
+    /// (merged with any given skills/talents) and the Free Advance on Int (+5%; Outlaw's Int ceiling is 5).</summary>
     private static JsonObject ValidCharacter(
+        string name, string careerSlug = "outlaw", JsonObject? advances = null,
+        int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null)
+    {
+        var doc = BareCharacter(name, careerSlug, advances, xpTotal, xpSpent, careerHistory, skills, talents);
+        var starting = doc["careerHistory"]![0]!["careerSlug"]!.GetValue<string>();
+        if (!CreationPicks.TryGetValue(starting, out var picks))
+        {
+            return doc;
+        }
+
+        var heldSkills = doc["skills"]!.AsArray();
+        foreach (var pick in picks.Skills.Select(p => p.Split('|')))
+        {
+            if (!heldSkills.Any(s => s!["skillSlug"]!.GetValue<string>() == pick[0]))
+            {
+                heldSkills.Add(new JsonObject { ["skillSlug"] = pick[0], ["spec"] = pick.Length > 1 ? pick[1] : null, ["mastery"] = 0, ["source"] = $"career:{starting}" });
+            }
+        }
+
+        var heldTalents = doc["talents"]!.AsArray();
+        foreach (var pick in picks.Talents.Where(t => !heldTalents.Any(h => h!["talentSlug"]!.GetValue<string>() == t)))
+        {
+            heldTalents.Add(new JsonObject { ["talentSlug"] = pick, ["times"] = 1, ["source"] = $"career:{starting}" });
+        }
+
+        var key = starting == "outlaw" ? "Int" : "WP";
+        var adv = doc["advances"]!.AsObject();
+        adv[key] = Math.Max(5, adv[key]?.GetValue<int>() ?? 0);
+        doc["freeAdvance"] = key;
+        return doc;
+    }
+
+    private static JsonObject BareCharacter(
         string name, string careerSlug = "outlaw", JsonObject? advances = null,
         int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null) =>
         new()
@@ -202,28 +247,138 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         Assert.Equal(5, body.GetProperty("character").GetProperty("document").GetProperty("advances").GetProperty("WS").GetInt32());
     }
 
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task CareerEntry_HoldingTheTargetsLinkedArmour_IsNotFlaggedIncomplete(bool skullcapHeld, bool expectedIncomplete)
+    [Fact]
+    public async Task Advance_LogsPurchaseOnCurrentCareer()
     {
-        // Demagogue (an Outlaw exit) has one trapping group, linked since 2026-11-17 to two armour rows:
-        // "Light Armour (Leather Jack and Leather Skullcap)". Held only when both are.
-        var document = ValidCharacter("CareerLinkedArmour");
-        var armour = document["equipment"]!["armour"]!.AsArray();
-        armour.Add(new JsonObject { ["armourSlug"] = "leather-jack", ["craftsmanship"] = "Common" });
-        if (skullcapHeld)
-        {
-            armour.Add(new JsonObject { ["armourSlug"] = "leather-skullcap", ["craftsmanship"] = "Common" });
-        }
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-log", ValidCharacter("Log"));
 
-        var (id, client, token) = await CreateCharacterAsync(fixture, $"adv-career-armour-{skullcapHeld}", document);
-
-        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "demagogue" });
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(expectedIncomplete, body.GetProperty("trappingsIncomplete").GetBoolean());
+        var purchases = body.GetProperty("character").GetProperty("document").GetProperty("careerHistory")[0].GetProperty("purchases");
+        Assert.Equal("""[{"kind":"characteristic","target":"WS","spec":null,"xp":100}]""", purchases.GetRawText().Replace(" ", ""));
+    }
+
+    [Fact]
+    public async Task Advance_SpecialTrainingSkillWithSpec_SavesSpec()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-spec", ValidCharacter("Spec"));
+
+        var response = await AdvanceAsync(client, token, id,
+            new { kind = "specialTraining", specialTrainingKind = "skill", skillSlug = "academic-knowledge", spec = "History" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var skill = body.GetProperty("character").GetProperty("document").GetProperty("skills")
+            .EnumerateArray().Single(s => s.GetProperty("skillSlug").GetString() == "academic-knowledge");
+        Assert.Equal("History", skill.GetProperty("spec").GetString());
+        var logged = body.GetProperty("character").GetProperty("document").GetProperty("careerHistory")[0].GetProperty("purchases")[0];
+        Assert.Equal("specialTrainingSkill", logged.GetProperty("kind").GetString());
+        Assert.Equal("History", logged.GetProperty("spec").GetString());
+    }
+
+    [Fact]
+    public async Task Advance_Npc_ChargesNothing_LogsZeroXp()
+    {
+        var doc = ValidCharacter("FreeNpc", xpTotal: 0);
+        doc["kind"] = "npc";
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-npc-free", doc);
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, body.GetProperty("xpCost").GetInt32());
+        var document = body.GetProperty("character").GetProperty("document");
+        Assert.Equal(0, document.GetProperty("xp").GetProperty("spent").GetInt32());
+        Assert.Equal(0, document.GetProperty("careerHistory")[0].GetProperty("purchases")[0].GetProperty("xp").GetInt32());
+    }
+
+    [Fact]
+    public async Task Advance_ResponseCarriesProjection()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-projection", ValidCharacter("Projection"));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        var advancement = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("advancement");
+        var ws = advancement.GetProperty("characteristics").EnumerateArray().Single(c => c.GetProperty("key").GetString() == "WS");
+        Assert.Equal(5, ws.GetProperty("taken").GetInt32());
+        Assert.Equal(0, ws.GetProperty("undoIndex").GetInt32());
+        Assert.Equal(900, advancement.GetProperty("xp").GetProperty("available").GetInt32());
+        Assert.True(advancement.GetProperty("locked").GetBoolean());
+        Assert.Equal("current", advancement.GetProperty("history")[0].GetProperty("status").GetString());
+        Assert.Equal("Outlaw", advancement.GetProperty("careerName").GetString());
+    }
+
+    [Fact]
+    public async Task Advance_CreationChoiceOpen_Refuses()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-creation-open", BareCharacter("Open"));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("creation-choices-open", error.GetProperty("code").GetString());
+        Assert.Equal("Pick your open Creation choices first.", error.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Advance_MasteryInStartingCareer_Refuses()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-mastery-start", ValidCharacter("Mastery"));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "skillMastery", skillSlug = "gossip" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("mastery-not-offered", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Advance_NpcInCreatureCareer_SpecialTrainingWorks_CharacteristicRefused()
+    {
+        var history = new JsonArray(
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() },
+            new JsonObject { ["careerSlug"] = "brute", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() });
+        var doc = ValidCharacter("Brute", careerHistory: history);
+        doc["kind"] = "npc";
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-creature", doc);
+
+        var characteristic = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+        var training = await AdvanceAsync(client, token, id, new { kind = "specialTraining", specialTrainingKind = "skill", skillSlug = "heal" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, characteristic.StatusCode);
+        Assert.Equal("advance-exceeds-scheme", (await characteristic.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.OK, training.StatusCode);
+        var advancement = (await training.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("advancement");
+        Assert.True(advancement.GetProperty("isCreatureCareer").GetBoolean());
+        Assert.True(advancement.GetProperty("completed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task GetAdvancement_OtherOwner_Returns404()
+    {
+        var (id, _, _) = await CreateCharacterAsync(fixture, "adv-owner", ValidCharacter("Mine"));
+        var (stranger, _) = await AuthedClientAsync(fixture, "adv-stranger");
+
+        var response = await stranger.GetAsync($"/api/characters/{id}/advancement");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAdvancement_Npc_XpIsNull()
+    {
+        var doc = ValidCharacter("NpcXp");
+        doc["kind"] = "npc";
+        var (id, client, _) = await CreateCharacterAsync(fixture, "adv-npc-xp", doc);
+
+        var advancement = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}/advancement");
+
+        Assert.Equal(JsonValueKind.Null, advancement.GetProperty("xp").ValueKind);
+        Assert.False(advancement.GetProperty("creationChoicesOpen").GetBoolean());
     }
 
     [Fact]

@@ -193,9 +193,9 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         var id = await CreateCharacter(client);
         await RewriteCharacter(id, row =>
         {
-            row.SchemaVersion = 4;
+            row.SchemaVersion = 5;
             var doc = JsonNode.Parse(row.Document)!.AsObject();
-            doc["schemaVersion"] = 4;
+            doc["schemaVersion"] = 5;
             doc["fromTheFuture"] = true;
             row.Document = doc.ToJsonString();
         });
@@ -218,7 +218,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         }
 
         var after = await CharacterRow(id);
-        Assert.Equal(4, after.SchemaVersion);
+        Assert.Equal(5, after.SchemaVersion);
         Assert.Equal(before, after.Document);
     }
 

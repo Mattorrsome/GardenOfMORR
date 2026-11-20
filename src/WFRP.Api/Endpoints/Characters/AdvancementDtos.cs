@@ -1,0 +1,63 @@
+namespace WFRP.Api.Endpoints.Characters;
+
+/// <summary>
+/// The wire shape for one advancement purchase. <c>Kind</c> is <c>characteristic</c>, <c>skill</c>,
+/// <c>skillMastery</c>, <c>talent</c>, <c>careerEntry</c>, <c>specialTraining</c> or <c>freeAdvance</c>;
+/// other fields are null unless that kind needs them. What the character already holds is read from the
+/// saved document, never taken from the request. <c>Picks</c> answers a career entry's choice groups.
+/// </summary>
+public sealed record AdvancePurchaseRequest(
+    string Kind,
+    string? Key = null,
+    string? SkillSlug = null,
+    string? Spec = null,
+    string? TalentSlug = null,
+    string? TargetCareerSlug = null,
+    string? SpecialTrainingKind = null,
+    IReadOnlyDictionary<string, IReadOnlyList<PickDto>>? Picks = null);
+
+/// <summary>A choice for one group: a skill (with its specialisation), a talent slug, or a trapping option slug.</summary>
+public sealed record PickDto(string Slug, string? Spec = null);
+
+/// <summary>Finish career's choices, keyed by group (<c>skill:3</c>, <c>talent:1</c>).</summary>
+public sealed record FinishRequest(IReadOnlyDictionary<string, IReadOnlyList<PickDto>>? Picks = null);
+
+/// <summary>What the Advancement tab shows for the current career -- every flag decided by WFRP.Rules (AD-13).
+/// <c>Xp</c> is null for an NPC (no XP).</summary>
+public sealed record AdvancementDto(
+    string CareerSlug,
+    string CareerName,
+    bool IsCreatureCareer,
+    XpDto? Xp,
+    bool Locked,
+    bool CreationChoicesOpen,
+    IReadOnlyList<CharacteristicProgressDto> Characteristics,
+    IReadOnlyList<GroupProgressDto> Skills,
+    IReadOnlyList<GroupProgressDto> Talents,
+    IReadOnlyList<PurchaseDto> SpecialTraining,
+    int Taken,
+    int Total,
+    bool Completed,
+    FinishQuoteDto Finish,
+    IReadOnlyList<CareerHistoryDto> History);
+
+public sealed record XpDto(int Total, int Spent, int Available);
+
+public sealed record CharacteristicProgressDto(string Key, int Ceiling, int Taken, int Cost, bool CanBuy, bool Affordable, int? UndoIndex);
+
+public sealed record GroupProgressDto(string Key, bool Satisfied, int Needed, IReadOnlyList<OptionProgressDto> Options);
+
+/// <summary><c>Status</c>: open | takenThisCareer | takenEarlier | closed. <c>BuyKind</c>: skill | mastery | talent, or null.</summary>
+public sealed record OptionProgressDto(string Slug, string? Spec, string Label, string Status, string? BuyKind, int Cost, bool Affordable, int? UndoIndex);
+
+public sealed record PurchaseDto(int Index, string Kind, string Target, string? Spec, int Xp);
+
+public sealed record FinishQuoteDto(int Advances, int Skills, int Talents, int Xp);
+
+/// <summary><c>Status</c>: current | completed | left.</summary>
+public sealed record CareerHistoryDto(string CareerSlug, string CareerName, string Status);
+
+/// <summary>Every advancement action's answer: the saved character, what is open next, and the
+/// "permitted and flagged, never gated" markers of the purchase (a refund has a negative <c>XpCost</c>).</summary>
+public sealed record AdvancementActionResponse(
+    CharacterResponseDto Character, AdvancementDto Advancement, int XpCost, bool RequiresGmApproval, bool IsSpecialTraining);

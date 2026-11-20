@@ -23,6 +23,14 @@ public sealed record AdvancementState(
     bool IsStartingCareer)
 {
     public int AdvanceFor(AdvanceKey key) => Advances.GetValueOrDefault(key);
+
+    /// <summary>A character at generation, before anything is held: all a Free Advance check needs.</summary>
+    public static AdvancementState AtCreation(string careerSlug, CareerTier tier, CareerScheme scheme) => new(
+        new Dictionary<AdvanceKey, int>(),
+        new CareerSummary(careerSlug, careerSlug, tier, new HashSet<string>(), scheme, [], [], null, false, false, false),
+        new XpState(0, 0),
+        new CharacterFacts("", false, false, false, [], new HashSet<string>(), new HashSet<SkillRef>()),
+        [], IsStartingCareer: true);
 }
 
 /// <summary>

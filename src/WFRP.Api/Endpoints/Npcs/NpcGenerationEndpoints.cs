@@ -782,11 +782,7 @@ public static class NpcGenerationEndpoints
                     var careerType = await db.Careers.Where(c => c.Slug == draft.CareerSlug)
                         .Select(c => c.Type).FirstOrDefaultAsync(ct);
                     var tier = careerType == "Advanced" ? CareerTier.Advanced : CareerTier.Basic;
-                    var state = new AdvancementState(
-                        new Dictionary<AdvanceKey, int>(),
-                        new CareerSummary(draft.CareerSlug, tier, new HashSet<string>(), scheme!,
-                            new HashSet<string>(), new HashSet<string>()),
-                        new XpState(0, 0));
+                    var state = AdvancementState.AtCreation(draft.CareerSlug, tier, scheme!);
                     var outcome = AdvancementEngine.Advance(state, new AdvancePurchase.FreeAdvance(key.Value, AlreadyUsed: false));
                     if (outcome.IsSuccess)
                     {
@@ -1034,7 +1030,7 @@ public static class NpcGenerationEndpoints
         return new ChoiceResolution(resolvedGroups, unresolvedCount, null);
     }
 
-    private static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>?> CareerChoiceSpecsAsync(
+    internal static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>?> CareerChoiceSpecsAsync(
         RulesDbContext db, string careerSlug, CancellationToken ct)
     {
         var career = await db.Careers

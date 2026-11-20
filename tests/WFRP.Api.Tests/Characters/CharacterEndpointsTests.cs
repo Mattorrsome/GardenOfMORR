@@ -36,12 +36,12 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var id = body.GetProperty("id").GetGuid();
-        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("Grethe Vogel", body.GetProperty("name").GetString());
 
         var row = await db.Characters.SingleAsync(c => c.Id == id);
         Assert.Equal(userId, row.OwnerId);
-        Assert.Equal(3, row.SchemaVersion);
+        Assert.Equal(4, row.SchemaVersion);
         Assert.Equal("Grethe Vogel", row.Name);
     }
 
@@ -289,7 +289,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var document = ValidCharacter();
         // advances.WS is 10; the career history claims 15 was taken under this career.
-        ((JsonObject)document["careerHistory"]![0]!)["advancesTaken"] = new JsonObject { ["WS"] = 15 }, ["purchases"] = new JsonArray();
+        ((JsonObject)document["careerHistory"]![0]!)["advancesTaken"] = new JsonObject { ["WS"] = 15 };
 
         var response = await PostCharacterAsync(client, token, document);
 
@@ -586,7 +586,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var item = Assert.Single(body!);
         Assert.Equal(JsonValueKind.Object, item.GetProperty("document").ValueKind);
-        Assert.Equal(3, item.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, item.GetProperty("schemaVersion").GetInt32());
     }
 
     private static async Task<Guid> CreateCharacterFromAsync(HttpClient client, string token, JsonObject document)
