@@ -9,15 +9,18 @@ public sealed record XpState(int Total, int Spent)
 
 /// <summary>
 /// The plain, already-resolved advancement state <see cref="AdvancementEngine.Advance"/> judges a
-/// purchase against: the running total advance per characteristic (never starting/current
-/// split -- story 14 stores the total directly), the current career's already-projected
-/// summary, and the xp counters. Never an EF entity, never a document -- <c>WFRP.Api</c> builds
-/// this from a <c>CharacterDocument</c> plus <c>RulesDbContext</c> projections (AD-1).
+/// purchase against: the running total advance per characteristic (schemes never stack), the
+/// current career's summary, the xp counters, the character's held skills and talents, and the
+/// purchases already logged in the current career. Never an EF entity, never a document --
+/// <c>WFRP.Api</c> builds this from a <c>CharacterDocument</c> plus rules rows (AD-1).
 /// </summary>
 public sealed record AdvancementState(
     IReadOnlyDictionary<AdvanceKey, int> Advances,
     CareerSummary CurrentCareer,
-    XpState Xp)
+    XpState Xp,
+    CharacterFacts Character,
+    IReadOnlyList<LoggedPurchase> CurrentPurchases,
+    bool IsStartingCareer)
 {
     public int AdvanceFor(AdvanceKey key) => Advances.GetValueOrDefault(key);
 }
@@ -31,7 +34,7 @@ public sealed record AdvancementState(
 /// Named <c>AdvancementEngine</c>, not <c>Advancement</c>, so callers never have to disambiguate
 /// the type from the <c>WFRP.Rules.Advancement</c> namespace it lives in.
 /// </summary>
-public static class AdvancementEngine
+public static partial class AdvancementEngine
 {
     private const int CharacteristicAdvanceCost = 100;
     private const int SkillPurchaseCost = 100;
@@ -72,53 +75,121 @@ public static class AdvancementEngine
                 $"advances.{purchase.Key}");
         }
 
-        return ChargeXp(character, CharacteristicAdvanceCost,
+        return ChargeLogged(character, CharacteristicAdvanceCost, PurchaseKind.Characteristic, purchase.Key.ToString(), null,
             new AdvanceOutcome(CharacteristicAdvanceCost, UpdatedAdvanceTotal: current + step));
     }
 
     private static Result<AdvanceOutcome> PurchaseSkill(AdvancementState character, AdvancePurchase.SkillPurchase purchase)
     {
-        if (!character.CurrentCareer.OfferedSkillSlugs.Contains(purchase.SkillSlug))
+        var skill = purchase.Skill;
+        var career = character.CurrentCareer;
+        var facts = character.Character;
+
+        if (string.IsNullOrWhiteSpace(skill.Spec)
+            && career.SkillGroups.Any(g => g.Options.Any(o => o.WildcardCount > 0 && o.Slug == skill.Slug))
+            && !career.SkillGroups.Any(g => g.Options.Contains(skill)))
         {
+            return Result<AdvanceOutcome>.Refuse("missing_spec",
+                $"{career.Name} offers {skill.Slug} with a specialisation of your choice -- name it.", "spec");
+        }
+
+        if (facts.Known(skill) is not null)
+        {
+            return Result<AdvanceOutcome>.Refuse("skill-already-known", $"{skill} is already known.", "skillSlug");
+        }
+
+        var matching = career.SkillGroups.Where(g => g.Options.Any(o => Groups.Matches(o, skill))).ToList();
+        if (!facts.ArcaneLoreSkills.Contains(skill) && !matching.Any(g => !Groups.Satisfied(g, facts.Skills)))
+        {
+            if (matching.Count > 0)
+            {
+                var held = facts.Skills.First(s => matching[0].Options.Any(o => o.WildcardCount > 0 ? o.Slug == s.Skill.Slug : o.Equals(s.Skill)));
+                return Result<AdvanceOutcome>.Refuse("skill-group-taken",
+                    $"{career.Name} offers {skill} only instead of {held.Skill}, which you already have -- buy it as Special Training instead.",
+                    "skillSlug");
+            }
+
             return Result<AdvanceOutcome>.Refuse("skill-not-offered",
-                $"{character.CurrentCareer.Slug} does not offer {purchase.SkillSlug} -- buy it as Special Training instead.",
-                "skillSlug");
+                $"{career.Name} does not offer {skill} -- buy it as Special Training instead.", "skillSlug");
         }
 
-        if (purchase.AlreadyKnown)
-        {
-            return Result<AdvanceOutcome>.Refuse("skill-already-known",
-                $"{purchase.SkillSlug} is already known.", "skillSlug");
-        }
-
-        return ChargeXp(character, SkillPurchaseCost, new AdvanceOutcome(SkillPurchaseCost));
+        return ChargeLogged(character, SkillPurchaseCost, PurchaseKind.Skill, skill.Slug, skill.Spec, new AdvanceOutcome(SkillPurchaseCost));
     }
 
     private static Result<AdvanceOutcome> PurchaseMastery(AdvancementState character, AdvancePurchase.SkillMastery purchase)
     {
-        var updated = purchase.CurrentMastery + MasteryStep;
+        var skill = purchase.Skill;
+        if (character.Character.Known(skill) is not { } known)
+        {
+            return Result<AdvanceOutcome>.Refuse("skill-not-known", $"{skill} is not a skill this character already knows.", "skillSlug");
+        }
+
+        var updated = known.Mastery + MasteryStep;
         if (updated > MasteryCap)
         {
             return Result<AdvanceOutcome>.Refuse("mastery-cap",
-                $"{purchase.SkillSlug} mastery is capped at {MasteryCap}%, and it is already at {purchase.CurrentMastery}%.",
-                "mastery");
+                $"{skill} mastery is capped at {MasteryCap}%, and it is already at {known.Mastery}%.", "mastery");
         }
 
-        return ChargeXp(character, SkillMasteryCost, new AdvanceOutcome(SkillMasteryCost, UpdatedMastery: updated));
+        // Arcane Lore exception (decided 20): its lore skill can be mastered at any time, as if offered.
+        if (!character.Character.ArcaneLoreSkills.Contains(skill))
+        {
+            if (character.IsStartingCareer)
+            {
+                return MasteryNotOffered("The starting career offers no mastery -- creation granted its skills.");
+            }
+
+            if (!character.CurrentCareer.SkillGroups.Any(g => g.Options.Any(o => Groups.Matches(o, skill))))
+            {
+                return MasteryNotOffered($"{character.CurrentCareer.Name} does not offer {skill}, so it offers no mastery of it.");
+            }
+
+            if (character.CurrentPurchases.Any(p => p.Kind is PurchaseKind.Skill or PurchaseKind.SpecialTrainingSkill && Logs(p, skill)))
+            {
+                return MasteryNotOffered($"{skill} was learned in this career; mastery needs a later career that offers it.");
+            }
+
+            if (character.CurrentPurchases.Any(p => p.Kind == PurchaseKind.Mastery && Logs(p, skill)))
+            {
+                return Result<AdvanceOutcome>.Refuse("mastery-once-per-career",
+                    $"{skill} mastery has already been raised in {character.CurrentCareer.Name} -- a career sells one step.", "skillSlug");
+            }
+        }
+
+        return ChargeLogged(character, SkillMasteryCost, PurchaseKind.Mastery, skill.Slug, skill.Spec,
+            new AdvanceOutcome(SkillMasteryCost, UpdatedMastery: updated));
     }
+
+    private static bool Logs(LoggedPurchase purchase, SkillRef skill) => new SkillRef(purchase.Target, purchase.Spec).Equals(skill);
+
+    private static Result<AdvanceOutcome> MasteryNotOffered(string message) =>
+        Result<AdvanceOutcome>.Refuse("mastery-not-offered", message, "skillSlug");
 
     private static Result<AdvanceOutcome> PurchaseTalent(AdvancementState character, AdvancePurchase.TalentPurchase purchase)
     {
-        if (!character.CurrentCareer.OfferedTalentSlugs.Contains(purchase.TalentSlug))
+        var slug = purchase.TalentSlug;
+        var talents = character.Character.Talents;
+        if (talents.Contains(slug))
+        {
+            return TalentAlreadyHeld(slug);
+        }
+
+        var matching = character.CurrentCareer.TalentGroups.Where(g => g.Options.Contains(slug)).ToList();
+        if (matching.Count == 0)
         {
             return Result<AdvanceOutcome>.Refuse("talent-not-offered",
-                $"{character.CurrentCareer.Slug} does not offer {purchase.TalentSlug} -- buy it as Special Training instead.",
+                $"{character.CurrentCareer.Name} does not offer {slug} -- buy it as Special Training instead.", "talentSlug");
+        }
+
+        if (matching.All(g => Groups.Satisfied(g, talents)))
+        {
+            var held = matching[0].Options.First(talents.Contains);
+            return Result<AdvanceOutcome>.Refuse("talent-group-taken",
+                $"{character.CurrentCareer.Name} offers {slug} only instead of {held}, which you already have -- buy it as Special Training instead.",
                 "talentSlug");
         }
 
-        return purchase.AlreadyHeld
-            ? TalentAlreadyHeld(purchase.TalentSlug)
-            : ChargeXp(character, TalentPurchaseCost, new AdvanceOutcome(TalentPurchaseCost));
+        return ChargeLogged(character, TalentPurchaseCost, PurchaseKind.Talent, slug, null, new AdvanceOutcome(TalentPurchaseCost));
     }
 
     private static Result<AdvanceOutcome> TalentAlreadyHeld(string talentSlug) =>
@@ -126,33 +197,72 @@ public static class AdvancementEngine
 
     private static Result<AdvanceOutcome> EnterCareer(AdvancementState character, AdvancePurchase.CareerEntry purchase)
     {
-        var trappingsIncomplete = !purchase.TrappingsHeld;
+        var target = purchase.Target;
+        var facts = character.Character;
 
-        if (character.CurrentCareer.ExitSlugs.Contains(purchase.Target.Slug))
+        if (target.IsCreature)
         {
-            return ChargeXp(character, CareerExitEntryCost,
-                new AdvanceOutcome(CareerExitEntryCost, TrappingsIncomplete: trappingsIncomplete));
+            if (!facts.IsNpc)
+            {
+                return Result<AdvanceOutcome>.Refuse("creature-career-not-for-pc",
+                    $"{target.Name} is a creature career -- never open to a player character.", "targetCareerSlug");
+            }
+
+            return target.VampireOnly && !facts.IsVampire
+                ? Result<AdvanceOutcome>.Refuse("career-vampire-only", $"Only a vampire may enter {target.Name}.", "targetCareerSlug")
+                : Result<AdvanceOutcome>.Success(new AdvanceOutcome(0));
         }
 
-        if (purchase.Target.Tier == CareerTier.Basic)
+        if (target.RaceRestriction is { } races && !races.Contains(facts.Race))
         {
-            return ChargeXp(character, CareerNonExitEntryCost,
-                new AdvanceOutcome(CareerNonExitEntryCost, RequiresGmApproval: true, TrappingsIncomplete: trappingsIncomplete));
+            return Result<AdvanceOutcome>.Refuse("career-race-restricted",
+                $"{target.Name} is open only to {string.Join(", ", races.Order(StringComparer.Ordinal).Select(RaceName))}.",
+                "targetCareerSlug");
+        }
+
+        if (target.RequiresInsanity && !facts.HasInsanity)
+        {
+            return Result<AdvanceOutcome>.Refuse("career-needs-insanity", $"{target.Name} needs at least one insanity.", "targetCareerSlug");
+        }
+
+        if (character.CurrentCareer.ExitSlugs.Contains(target.Slug))
+        {
+            return ChargeXp(character, CareerExitEntryCost, new AdvanceOutcome(CareerExitEntryCost));
+        }
+
+        if (target.Tier == CareerTier.Basic)
+        {
+            return ChargeXp(character, CareerNonExitEntryCost, new AdvanceOutcome(CareerNonExitEntryCost, RequiresGmApproval: true));
         }
 
         // Advanced, not an exit -- refused outright. Never falls through to the 200xp branch:
         // advanced careers "must be earned through play by progressing from Basic Careers."
         return Result<AdvanceOutcome>.Refuse("advanced-career-not-exit",
-            $"{purchase.Target.Slug} is an Advanced career and is not an exit of {character.CurrentCareer.Slug} -- " +
+            $"{target.Slug} is an Advanced career and is not an exit of {character.CurrentCareer.Slug} -- " +
             "Advanced careers must be earned through play by progressing from Basic Careers.",
             "targetCareerSlug");
     }
 
-    private static Result<AdvanceOutcome> PurchaseSpecialTraining(
-        AdvancementState character, AdvancePurchase.SpecialTraining purchase) =>
-        purchase is { Kind: SpecialTrainingKind.Talent, AlreadyHeld: true }
-            ? TalentAlreadyHeld(purchase.TargetSlug)
-            : ChargeXp(character, SpecialTrainingCost, new AdvanceOutcome(SpecialTrainingCost, IsSpecialTraining: true));
+    /// <summary>"wood-elf" -> "Wood Elf": a race slug as refusal text names it.</summary>
+    private static string RaceName(string slug) =>
+        string.Join(' ', slug.Split('-').Select(w => w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]));
+
+    private static Result<AdvanceOutcome> PurchaseSpecialTraining(AdvancementState character, AdvancePurchase.SpecialTraining purchase)
+    {
+        if (purchase.Kind == SpecialTrainingKind.Talent)
+        {
+            return character.Character.Talents.Contains(purchase.TargetSlug)
+                ? TalentAlreadyHeld(purchase.TargetSlug)
+                : ChargeLogged(character, SpecialTrainingCost, PurchaseKind.SpecialTrainingTalent, purchase.TargetSlug, null,
+                    new AdvanceOutcome(SpecialTrainingCost, IsSpecialTraining: true));
+        }
+
+        var skill = new SkillRef(purchase.TargetSlug, purchase.Spec);
+        return character.Character.Known(skill) is not null
+            ? Result<AdvanceOutcome>.Refuse("skill-already-known", $"{skill} is already known.", "skillSlug")
+            : ChargeLogged(character, SpecialTrainingCost, PurchaseKind.SpecialTrainingSkill, skill.Slug, skill.Spec,
+                new AdvanceOutcome(SpecialTrainingCost, IsSpecialTraining: true));
+    }
 
     private static Result<AdvanceOutcome> GrantFreeAdvance(AdvancementState character, AdvancePurchase.FreeAdvance purchase)
     {
@@ -180,9 +290,22 @@ public static class AdvancementEngine
         return Result<AdvanceOutcome>.Success(new AdvanceOutcome(XpCost: 0, UpdatedAdvanceTotal: current + step));
     }
 
+    /// <summary><see cref="ChargeXp"/>, then attaches the log entry with what was actually charged.</summary>
+    private static Result<AdvanceOutcome> ChargeLogged(
+        AdvancementState character, int cost, PurchaseKind kind, string target, string? spec, AdvanceOutcome outcome)
+    {
+        var charged = ChargeXp(character, cost, outcome);
+        return charged.IsSuccess
+            ? Result<AdvanceOutcome>.Success(charged.Value with { Logged = new LoggedPurchase(kind, target, spec, charged.Value.XpCost) })
+            : charged;
+    }
+
+    /// <summary>NPCs are charged nothing (decided 11): their cost is 0 and never refused for xp.</summary>
     private static Result<AdvanceOutcome> ChargeXp(AdvancementState character, int cost, AdvanceOutcome outcome) =>
-        cost > character.Xp.Available
-            ? Result<AdvanceOutcome>.Refuse("insufficient-xp",
-                $"This purchase costs {cost} xp, but only {character.Xp.Available} xp is available.", "xp")
-            : Result<AdvanceOutcome>.Success(outcome);
+        character.Character.IsNpc
+            ? Result<AdvanceOutcome>.Success(outcome with { XpCost = 0 })
+            : cost > character.Xp.Available
+                ? Result<AdvanceOutcome>.Refuse("insufficient-xp",
+                    $"This purchase costs {cost} xp, but only {character.Xp.Available} xp is available.", "xp")
+                : Result<AdvanceOutcome>.Success(outcome);
 }

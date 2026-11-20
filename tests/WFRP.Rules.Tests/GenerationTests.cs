@@ -293,9 +293,11 @@ public class GenerationTests
 
         // Step 9: Free Advance, within the starting career's scheme.
         var careerSummary = new CareerSummary(
-            career, CareerTier.Basic, new HashSet<string>(), new CareerScheme(new Dictionary<AdvanceKey, int> { [AdvanceKey.WS] = 5 }),
-            new HashSet<string>(), new HashSet<string>());
-        var state = new AdvancementState(new Dictionary<AdvanceKey, int>(), careerSummary, new XpState(Total: 0, Spent: 0));
+            career, career, CareerTier.Basic, new HashSet<string>(), new CareerScheme(new Dictionary<AdvanceKey, int> { [AdvanceKey.WS] = 5 }),
+            [], [], RaceRestriction: null, RequiresInsanity: false, IsCreature: false, VampireOnly: false);
+        var facts = new CharacterFacts("human", IsNpc: false, IsVampire: false, HasInsanity: false, [], new HashSet<string>(), new HashSet<SkillRef>());
+        var state = new AdvancementState(
+            new Dictionary<AdvanceKey, int>(), careerSummary, new XpState(Total: 0, Spent: 0), facts, [], IsStartingCareer: true);
         var freeAdvance = AdvancementEngine.Advance(state, new AdvancePurchase.FreeAdvance(AdvanceKey.WS, AlreadyUsed: false));
 
         Assert.True(freeAdvance.IsSuccess);

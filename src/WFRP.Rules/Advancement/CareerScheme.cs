@@ -42,13 +42,20 @@ public sealed record CareerScheme(IReadOnlyDictionary<AdvanceKey, int> Ceilings)
     public int CeilingFor(AdvanceKey key) => Ceilings.GetValueOrDefault(key);
 }
 
-/// <summary>The caller-supplied, already-resolved projection of a Career row (`Careers.cs`'s EF
-/// entity) that the engine needs to judge a purchase -- never the EF entity itself (AD-1). Slug
-/// resolution against <c>RulesDbContext</c> stays entirely in <c>WFRP.Api</c>.</summary>
+/// <summary>The caller-supplied, already-resolved projection of a Career (or creature career) row
+/// that the engine needs to judge a purchase -- never the EF entity itself (AD-1). Its skill and
+/// talent groups are the career's choice groups, indexed as the creation picks index them.
+/// <paramref name="RaceRestriction"/> is the career's own entry limit (null: none). A creature
+/// career (<paramref name="IsCreature"/>) is a fixed package applied on entry: nothing to buy in it.</summary>
 public sealed record CareerSummary(
     string Slug,
+    string Name,
     CareerTier Tier,
     IReadOnlySet<string> ExitSlugs,
     CareerScheme Scheme,
-    IReadOnlySet<string> OfferedSkillSlugs,
-    IReadOnlySet<string> OfferedTalentSlugs);
+    IReadOnlyList<SkillGroup> SkillGroups,
+    IReadOnlyList<TalentGroup> TalentGroups,
+    IReadOnlySet<string>? RaceRestriction,
+    bool RequiresInsanity,
+    bool IsCreature,
+    bool VampireOnly);
