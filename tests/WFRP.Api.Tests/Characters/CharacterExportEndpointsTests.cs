@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using WFRP.Api.Characters;
 using WFRP.Api.Data;
 using WFRP.Api.Endpoints.Characters;
 using WFRP.Api.Export;
@@ -295,7 +296,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(JsonValueKind.Null, evaluate.GetProperty("effectiveValue").ValueKind);
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.Equal("| 41% | 28% | 30% | 34% | 38% | – | 31% | 27% |", md.Split('\n')[6]); // the absent Int is an en dash, not 0%
+        Assert.Equal("| 41% | 28% | 30% | 34% | 38% | – | 31% | 27% |", md.Split('\n')[8]); // the absent Int is an en dash, not 0% (after the Career line)
         Assert.Contains("–", md);
     }
 
@@ -522,6 +523,34 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
 
         Assert.Contains("**Common Knowledge: The Empire**", md);
+    }
+
+    [Fact]
+    public void CareerLine_FormatsCurrentAndEarlier()
+    {
+        Assert.Null(CharacterStatBlockProjection.CareerLine([]));
+        Assert.Equal("Sergeant", CharacterStatBlockProjection.CareerLine([("Sergeant", false)]));
+        Assert.Equal(
+            "Sergeant · Earlier: Mercenary (Completed), Rat Catcher (Left)",
+            CharacterStatBlockProjection.CareerLine([("Rat Catcher", false), ("Mercenary", true), ("Sergeant", false)]));
+    }
+
+    [Fact]
+    public async Task ExportMarkdown_IncludesCareerLine()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-career");
+        var doc = ExportFixtures.Character("Grethe Vogel");
+        doc["careerHistory"] = new JsonArray(
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = true, ["advancesTaken"] = new JsonObject() },
+            new JsonObject { ["careerSlug"] = "vagabond", ["completed"] = false, ["advancesTaken"] = new JsonObject() });
+        var id = await InsertAsync(db, userId, doc);
+
+        var statblock = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
+        var md = await (await client.GetAsync($"/api/characters/{id}/export.md")).Content.ReadAsStringAsync();
+
+        Assert.Equal("Vagabond · Earlier: Outlaw (Completed)", statblock.GetProperty("career").GetString());
+        Assert.Contains("**Career:** Vagabond · Earlier: Outlaw (Completed)", md);
     }
 
     [Fact]

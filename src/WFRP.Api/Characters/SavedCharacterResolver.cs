@@ -24,7 +24,8 @@ public sealed record ResolvedRules(
     IReadOnlyDictionary<string, PermanentInjury> Injuries,
     IReadOnlyDictionary<string, SkillDef> SkillCatalog,
     StatBlockDetailDto? Entry,
-    IReadOnlyList<SpecialRule> EntrySpecialRules);
+    IReadOnlyList<SpecialRule> EntrySpecialRules,
+    IReadOnlyDictionary<string, string> CareerNames);
 
 /// <summary>
 /// AD-10: the ONE place a saved character's rules rows are read for display. A saved character
@@ -71,8 +72,17 @@ public static class SavedCharacterResolver
             entry,
             [.. (await Load(entryRules, s => db.SpecialRules.IgnoreQueryFilters()
                 .Include(x => x.TestBonuses).ThenInclude(b => b.Skill)
-                .Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values]);
+                .Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values],
+            await CareerHistoryNamesAsync(db, Slugs(document, "careerHistory", "careerSlug"), ct));
     }
+
+    /// <summary>The career line's names: careers and creature careers in one query, book filter ignored.</summary>
+    private static async Task<IReadOnlyDictionary<string, string>> CareerHistoryNamesAsync(RulesDbContext db, List<string> slugs, CancellationToken ct) =>
+        slugs.Count == 0 ? new Dictionary<string, string>() : (await db.Careers.IgnoreQueryFilters().Where(c => slugs.Contains(c.Slug))
+                .Select(c => new { c.Slug, c.Name })
+                .Concat(db.CreatureCareers.IgnoreQueryFilters().Where(c => slugs.Contains(c.Slug)).Select(c => new { c.Slug, c.Name }))
+                .ToListAsync(ct))
+            .DistinctBy(n => n.Slug).ToDictionary(n => n.Slug, n => n.Name);
 
     /// <summary>The Starting Profile bonuses of a saved character's talents (2026-11-17), book filter
     /// ignored like every saved-character read -- for the paths that need the current profile without

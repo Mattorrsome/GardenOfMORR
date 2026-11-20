@@ -21,6 +21,10 @@ public static class CharacterMarkdownWriter
         var sb = new StringBuilder();
         var name = d.Name.ReplaceLineEndings(" ");
         sb.AppendLine(plain ? name.ToUpperInvariant() : $"# {name}").AppendLine();
+        if (d.Career is not null)
+        {
+            sb.AppendLine(plain ? $"Career: {d.Career}" : $"**Career:** {d.Career}").AppendLine();
+        }
 
         var c = d.Characteristics;
         Action<StringBuilder, string, string[], int?[], string> table = plain ? Columns : Table;

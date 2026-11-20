@@ -586,6 +586,7 @@ export const characterStatBlockSchema = z.object({
   // Defaulted so an encounter combatant snapshot taken before v3 still parses.
   specialRules: z.array(specialRuleSchema).default([]),
   lores: z.array(statBlockLoreSchema).default([]),
+  career: z.string().nullable().optional(),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;
 

@@ -99,3 +99,21 @@ describe('StatBlock -- saved-character sections (spells, insanities, injuries, t
     expect((await axe(container)).violations).toEqual([]);
   });
 });
+
+describe('StatBlock -- career line', () => {
+  it('renders the career line', async () => {
+    const { container } = render(
+      <StatBlock data={characterStatBlockToData(casterStatBlock({ career: 'Sergeant · Earlier: Mercenary (Completed)' }))} />,
+    );
+
+    expect(screen.getByText('Career:')).toBeInTheDocument();
+    expect(screen.getByText('Sergeant · Earlier: Mercenary (Completed)')).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('omits the career line when there is none', () => {
+    render(<StatBlock data={characterStatBlockToData(casterStatBlock({ career: null }))} />);
+
+    expect(screen.queryByText('Career:')).not.toBeInTheDocument();
+  });
+});

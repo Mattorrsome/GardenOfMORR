@@ -313,6 +313,11 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
       className="max-w-[var(--measure)] break-inside-avoid p-3 font-body text-ink print:bg-white print:p-0 print:text-black"
     >
       {showName ? <h3 className="mb-2 text-[length:var(--fs-label)] [font-variant-caps:all-small-caps]">{data.name}</h3> : null}
+      {data.career ? (
+        <div className="mb-2 text-[0.9rem] leading-[var(--lh-body)]">
+          <b>Career:</b> {data.career}
+        </div>
+      ) : null}
 
       <ProfileTable caption="Main Profile" columns={mainProfileColumns(data.mainProfile)} />
       <div className="h-[5px]" aria-hidden="true" />

@@ -50,7 +50,8 @@ public sealed record CharacterStatBlockDto(
     IReadOnlyList<CharacterInsanityDto> Insanities,
     IReadOnlyList<CharacterInjuryDto> Injuries,
     IReadOnlyList<SpecialRuleDto> SpecialRules,
-    IReadOnlyList<StatBlockLoreDto> Lores);
+    IReadOnlyList<StatBlockLoreDto> Lores,
+    string? Career = null);
 
 /// <summary>
 /// The enriched projection of a saved <c>character.v3</c> document: the one shape the builder
@@ -219,8 +220,24 @@ public static class CharacterStatBlockProjection
                 money?["gc"]?.GetValue<int>() ?? 0, money?["s"]?.GetValue<int>() ?? 0, money?["p"]?.GetValue<int>() ?? 0),
             insanities, injuries,
             [.. entry?.SpecialRules.Select(r => r with { Lines = TestTotalsInput.LinesFor(totals, r.Slug) }) ?? []],
-            entry?.Lores ?? []);
+            entry?.Lores ?? [],
+            CareerLine([.. Items(document, "careerHistory").Select(h =>
+            {
+                var slug = Str(h, "careerSlug")!;
+                return (rules.CareerNames.GetValueOrDefault(slug) ?? TitleCase(slug), h["completed"]?.GetValue<bool>() ?? false);
+            })]));
     }
+
+    /// <summary>The stat block's Career line: the current career (the last entry), then the earlier ones most
+    /// recent first, each marked Completed or Left. Null for no career.</summary>
+    public static string? CareerLine(IReadOnlyList<(string Name, bool Completed)> history) =>
+        history.Count switch
+        {
+            0 => null,
+            1 => history[0].Name,
+            _ => $"{history[^1].Name} · Earlier: "
+                + string.Join(", ", history.Take(history.Count - 1).Reverse().Select(h => $"{h.Name} ({(h.Completed ? "Completed" : "Left")})")),
+        };
 
     /// <summary>A stat block's armour line ("Leather Jerkin", AP per location) as armour rows: one
     /// per distinct AP value covering the locations at it, so combat reads the right AP; a line with

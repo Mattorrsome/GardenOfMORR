@@ -313,6 +313,7 @@ export function toStatBlockData(draft: NpcDraft, name: string): StatBlockData {
   return {
     slug: 'draft',
     name,
+    career: draft.careerName ?? undefined,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
     skills: [...racialSkills, ...entrySkills, ...careerSkills].filter((s, i, all) => all.findIndex((o) => entryId(o) === entryId(s)) === i),

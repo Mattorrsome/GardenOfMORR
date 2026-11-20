@@ -138,6 +138,8 @@ export interface StatBlockData {
   weapons: EnrichedWeapon[];
   /** The book's printed Slaughter Margin (`Challenging`), shown under the secondary profile. */
   slaughterMargin?: string;
+  /** The Career line under the name: current career, then earlier ones (server-built). */
+  career?: string;
 
   // Saved-character sections (story 24). Optional so bestiary and combatant callers render unchanged.
   spells?: EnrichedDetailEntry[];
