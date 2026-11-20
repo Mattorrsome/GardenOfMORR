@@ -95,10 +95,10 @@ describe('toStatBlockData rule text', () => {
 });
 
 describe('toCharacterDocument', () => {
-  it('writes schemaVersion 3, kind: pc, vampire: null and statBlockSlug: null -- a PC has neither', () => {
+  it('writes schemaVersion 4, kind: pc, vampire: null and statBlockSlug: null -- a PC has neither', () => {
     const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
 
-    expect(doc.schemaVersion).toBe(3);
+    expect(doc.schemaVersion).toBe(4);
     expect(doc.statBlockSlug).toBeNull();
     expect(doc.kind).toBe('pc');
     expect(doc.vampire).toBeNull();
@@ -107,7 +107,7 @@ describe('toCharacterDocument', () => {
   it('opens exactly one careerHistory entry for the starting career, seeded with the Free Advance', () => {
     const doc = toCharacterDocument(buildDraft(), 'Grethe Vogel', ['WFRPCore']);
 
-    expect(doc.careerHistory).toEqual([{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 } }]);
+    expect(doc.careerHistory).toEqual([{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }]);
     expect(doc.freeAdvance).toBe('WS');
     expect(doc.advances).toEqual({ WS: 5 });
   });

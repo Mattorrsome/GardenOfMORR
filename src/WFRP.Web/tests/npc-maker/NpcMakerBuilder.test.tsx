@@ -179,7 +179,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
   it('reopening a bestiary NPC asks the server for its entry content, so the preview and the next save keep it', async () => {
     const existingId = 'gor-npc-id';
     const document = {
-      schemaVersion: 3, name: 'Gor', kind: 'npc', race: null, sex: null, books: ['OWB'],
+      schemaVersion: 4, name: 'Gor', kind: 'npc', race: null, sex: null, books: ['OWB'],
       baseCharacteristics: { WS: 35, BS: 25, S: 35, T: 45, Ag: 30, Int: 25, WP: 30, Fel: 25, A: 1, W: 11, M: 5, Mag: 0, IP: 0, FP: 0 },
       advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
       equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
@@ -209,7 +209,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
           });
         }
         if (url.includes(`/api/characters/${existingId}`)) {
-          return ok({ id: existingId, schemaVersion: 3, name: 'Gor', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 });
+          return ok({ id: existingId, schemaVersion: 4, name: 'Gor', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 });
         }
         throw new Error(`Unhandled fetch in test: ${url}`);
       }),
@@ -859,9 +859,9 @@ describe('NpcMakerBuilder -- Save keeps the NPC; reopening restores picks', () =
     kind: 'talent' as const, groupIndex: 0, options: [option('swimmer'), option('luck')], chosenSlug, chosenEffectiveValue: null, chosenBonus: 0,
   });
   const thinDocument = {
-    schemaVersion: 3, name: 'Grethe', kind: 'npc', race: 'human', sex: 'female', books: [],
+    schemaVersion: 4, name: 'Grethe', kind: 'npc', race: 'human', sex: 'female', books: [],
     baseCharacteristics: { WS: 30, BS: 30, S: 30, T: 30, Ag: 30, Int: 30, WP: 30, Fel: 30, A: 1, W: 12, M: 4, Mag: 0, IP: 0, FP: 2 },
-    advances: {}, careerHistory: [{ careerSlug: 'boatman', completed: false, advancesTaken: {} }], freeAdvance: null,
+    advances: {}, careerHistory: [{ careerSlug: 'boatman', completed: false, advancesTaken: {}, purchases: [] }], freeAdvance: null,
     skills: [],
     talents: [
       { talentSlug: 'savvy', times: 1, source: 'race:human' },
@@ -873,7 +873,7 @@ describe('NpcMakerBuilder -- Save keeps the NPC; reopening restores picks', () =
     notes: '', shallyaMercyUsed: false, statBlockSlug: null,
   };
   const characterRow = (document: unknown) => ({
-    id: 'abc', schemaVersion: 3, name: 'Grethe', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+    id: 'abc', schemaVersion: 4, name: 'Grethe', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
   });
 
   it('after Save the builder keeps the full draft instead of rebuilding it', async () => {
@@ -1064,7 +1064,7 @@ describe('NpcMakerBuilder -- step values read as names', () => {
 
 describe('NpcMakerBuilder -- a carried draft never hides a newer save', () => {
   const doc = (name: string) => ({
-    schemaVersion: 3, name, kind: 'npc', race: 'human', sex: 'female', books: [],
+    schemaVersion: 4, name, kind: 'npc', race: 'human', sex: 'female', books: [],
     baseCharacteristics: { WS: 30, BS: 30, S: 30, T: 30, Ag: 30, Int: 30, WP: 30, Fel: 30, A: 1, W: 12, M: 4, Mag: 0, IP: 0, FP: 2 },
     advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
     equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
@@ -1072,7 +1072,7 @@ describe('NpcMakerBuilder -- a carried draft never hides a newer save', () => {
     state: { wounds: 12, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 }, notes: '', shallyaMercyUsed: false, statBlockSlug: null,
   });
   const row = (name: string, version: number) => ({
-    id: 'abc', schemaVersion: 3, name, document: doc(name), createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
+    id: 'abc', schemaVersion: 4, name, document: doc(name), createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
   });
   const carried = (version: number) => ({
     pathname: '/npcs/abc',

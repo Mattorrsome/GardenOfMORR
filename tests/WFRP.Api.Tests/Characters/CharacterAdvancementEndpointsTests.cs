@@ -41,7 +41,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         int xpTotal = 1000, int xpSpent = 0, JsonArray? careerHistory = null, JsonArray? skills = null, JsonArray? talents = null) =>
         new()
         {
-            ["schemaVersion"] = 3,
+            ["schemaVersion"] = 4,
             ["name"] = name,
             ["kind"] = "pc",
             ["race"] = "human",
@@ -54,7 +54,7 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
             },
             ["advances"] = advances ?? new JsonObject(),
             ["careerHistory"] = careerHistory ?? new JsonArray(
-                new JsonObject { ["careerSlug"] = careerSlug, ["completed"] = false, ["advancesTaken"] = new JsonObject() }),
+                new JsonObject { ["careerSlug"] = careerSlug, ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() }),
             ["freeAdvance"] = null,
             ["skills"] = skills ?? [],
             ["talents"] = talents ?? [],
@@ -266,9 +266,9 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
     {
         // Two prior stints in Outlaw already: WS already at its ceiling (10) from the first one.
         var priorHistory = new JsonArray(
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject { ["WS"] = 10 } },
-            new JsonObject { ["careerSlug"] = "thief", ["completed"] = false, ["advancesTaken"] = new JsonObject() },
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() });
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject { ["WS"] = 10 }, ["purchases"] = new JsonArray() },
+            new JsonObject { ["careerSlug"] = "thief", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() },
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() });
         var (id, client, token) = await CreateCharacterAsync(
             fixture, "adv-reenter", ValidCharacter("Reenter", advances: new JsonObject { ["WS"] = 10 }, careerHistory: priorHistory));
 
@@ -287,9 +287,9 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         // the current Outlaw stint, already held once via the second entry) must open a SECOND,
         // brand-new Thief entry rather than reopening/merging with the first one.
         var priorHistory = new JsonArray(
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject { ["WS"] = 5 } },
-            new JsonObject { ["careerSlug"] = "thief", ["completed"] = false, ["advancesTaken"] = new JsonObject() },
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() });
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject { ["WS"] = 5 }, ["purchases"] = new JsonArray() },
+            new JsonObject { ["careerSlug"] = "thief", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() },
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() });
         var (id, client, token) = await CreateCharacterAsync(
             fixture, "adv-reenter-career-entry", ValidCharacter("ReenterEntry", advances: new JsonObject { ["WS"] = 5 }, careerHistory: priorHistory));
 

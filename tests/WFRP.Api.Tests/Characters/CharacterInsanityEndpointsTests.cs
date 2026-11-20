@@ -496,7 +496,7 @@ public class CharacterInsanityEndpointsTests(PostgresFixture fixture) : IAsyncLi
     /// fear/terror/breaking-point tests have a fixed, known target.</summary>
     private static JsonObject ValidCharacter() => new()
     {
-        ["schemaVersion"] = 3,
+        ["schemaVersion"] = 4,
         ["name"] = "Insanity Test Subject",
         ["kind"] = "pc",
         ["race"] = "human",
@@ -509,7 +509,7 @@ public class CharacterInsanityEndpointsTests(PostgresFixture fixture) : IAsyncLi
         },
         ["advances"] = new JsonObject { ["WS"] = 10, ["Ag"] = 5, ["W"] = 2 },
         ["careerHistory"] = new JsonArray(
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() }),
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() }),
         ["freeAdvance"] = null,
         ["skills"] = new JsonArray(
             new JsonObject { ["skillSlug"] = "concealment", ["spec"] = null, ["mastery"] = 10, ["source"] = "career:outlaw" }),

@@ -401,7 +401,7 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
   const spells = [...new Set((entry?.spells ?? []).map((s) => s.slug))].map((slug) => ({ spellSlug: slug }));
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name,
     kind: 'npc' as const,
     race: draft.race,
@@ -413,7 +413,7 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
     },
     advances: draft.advances,
     careerHistory: draft.careerSlug
-      ? [{ careerSlug: draft.careerSlug, completed: false, advancesTaken: draft.advances }]
+      ? [{ careerSlug: draft.careerSlug, completed: false, advancesTaken: draft.advances, purchases: [] }]
       : [],
     freeAdvance: draft.freeAdvanceKey,
     skills,

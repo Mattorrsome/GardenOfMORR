@@ -387,7 +387,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
     /// <summary>The encounter tests' minimal valid character: no advances, outlaw career.</summary>
     private static JsonObject Character(string name) => new()
     {
-        ["schemaVersion"] = 3,
+        ["schemaVersion"] = 4,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -400,7 +400,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         },
         ["advances"] = new JsonObject(),
         ["careerHistory"] = new JsonArray(
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() }),
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() }),
         ["freeAdvance"] = null,
         ["skills"] = new JsonArray(),
         ["talents"] = new JsonArray(),

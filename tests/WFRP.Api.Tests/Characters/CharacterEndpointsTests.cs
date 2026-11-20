@@ -289,7 +289,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var document = ValidCharacter();
         // advances.WS is 10; the career history claims 15 was taken under this career.
-        ((JsonObject)document["careerHistory"]![0]!)["advancesTaken"] = new JsonObject { ["WS"] = 15 };
+        ((JsonObject)document["careerHistory"]![0]!)["advancesTaken"] = new JsonObject { ["WS"] = 15 }, ["purchases"] = new JsonArray();
 
         var response = await PostCharacterAsync(client, token, document);
 
@@ -898,6 +898,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var v2 = ValidCharacter();
         v2["schemaVersion"] = 2;
         v2.Remove("statBlockSlug");
+        ((JsonObject)v2["careerHistory"]![0]!).Remove("purchases");
         var row = new CharacterDocument
         {
             Id = Guid.NewGuid(), OwnerId = userId, SchemaVersion = 2, Name = "Grethe Vogel",
@@ -908,9 +909,32 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var body = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{row.Id}");
 
-        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
-        Assert.Equal(3, body.GetProperty("document").GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, body.GetProperty("document").GetProperty("schemaVersion").GetInt32());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("document").GetProperty("statBlockSlug").ValueKind);
+    }
+
+    [Fact]
+    public async Task Read_V3Row_MigratesToV4()
+    {
+        var (client, _, db, userId, factory) = await SignInAsync("v4-migrate");
+        await using var _f = factory;
+        var v3 = ValidCharacter();
+        v3["schemaVersion"] = 3;
+        ((JsonObject)v3["careerHistory"]![0]!).Remove("purchases");
+        var row = new CharacterDocument
+        {
+            Id = Guid.NewGuid(), OwnerId = userId, SchemaVersion = 3, Name = "Grethe Vogel",
+            Document = v3.ToJsonString(), CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow,
+        };
+        db.Characters.Add(row);
+        await db.SaveChangesAsync();
+
+        var body = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{row.Id}");
+
+        Assert.Equal(4, body.GetProperty("schemaVersion").GetInt32());
+        var entry = body.GetProperty("document").GetProperty("careerHistory")[0];
+        Assert.Equal(0, entry.GetProperty("purchases").GetArrayLength());
     }
 
     private static async Task<HttpResponseMessage> PostCharacterAsync(HttpClient client, string token, JsonObject document)
@@ -939,7 +963,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     /// <see cref="Put_WithInjuries_Returns200_AndRoundTripsUnchanged"/>.</summary>
     private static JsonObject ValidCharacter(string name = "Grethe Vogel") => new()
     {
-        ["schemaVersion"] = 3,
+        ["schemaVersion"] = 4,
         ["name"] = name,
         ["kind"] = "pc",
         ["race"] = "human",
@@ -952,7 +976,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         },
         ["advances"] = new JsonObject { ["WS"] = 10, ["Ag"] = 5, ["W"] = 2 },
         ["careerHistory"] = new JsonArray(
-            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject() }),
+            new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() }),
         ["freeAdvance"] = null,
         ["skills"] = new JsonArray(
             new JsonObject { ["skillSlug"] = "concealment", ["spec"] = null, ["mastery"] = 10, ["source"] = "career:outlaw" }),

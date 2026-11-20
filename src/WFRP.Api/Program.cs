@@ -202,6 +202,15 @@ if (!File.Exists(rulesDbPath))
         "with tools/build-rulesdb before starting the API.");
 }
 
+// v3 -> v4 needs the creature career slugs (an NPC's creature career bonus is never converted into
+// purchases), so it registers once the rules DB is known to exist. The rules DB is immutable per deploy.
+using (var scope = app.Services.CreateScope())
+{
+    var creatureCareerSlugs = scope.ServiceProvider.GetRequiredService<RulesDbContext>()
+        .CreatureCareers.IgnoreQueryFilters().Select(c => c.Slug).ToHashSet(StringComparer.Ordinal);
+    CharacterMigrations.Register(3, d => CharacterMigrationV3ToV4.Transform(d, creatureCareerSlugs));
+}
+
 // First, so the scheme every later middleware (auth challenges, cookies, redirects) sees is the client's.
 app.UseForwardedHeaders();
 app.UseAuthentication();

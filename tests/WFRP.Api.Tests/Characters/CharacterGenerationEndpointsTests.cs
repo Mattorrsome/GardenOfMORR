@@ -211,7 +211,7 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
 
         return new JsonObject
         {
-            ["schemaVersion"] = 3,
+            ["schemaVersion"] = 4,
             ["name"] = name,
             ["kind"] = "pc",
             ["race"] = draft.GetProperty("race").GetString(),
@@ -226,7 +226,7 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
             ["advances"] = advances,
             ["careerHistory"] = careerSlug is null
                 ? new JsonArray()
-                : new JsonArray(new JsonObject { ["careerSlug"] = careerSlug, ["completed"] = false, ["advancesTaken"] = advancesForHistory }),
+                : new JsonArray(new JsonObject { ["careerSlug"] = careerSlug, ["completed"] = false, ["advancesTaken"] = advancesForHistory, ["purchases"] = new JsonArray() }),
             ["freeAdvance"] = freeAdvance,
             ["skills"] = skills,
             ["talents"] = talents,

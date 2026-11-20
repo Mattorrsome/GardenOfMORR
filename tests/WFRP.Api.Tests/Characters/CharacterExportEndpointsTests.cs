@@ -798,11 +798,11 @@ internal static class ExportFixtures
     /// <summary>Built only from slugs in the real seed: concealment/rover/buckler/leather-jack/rags/magic-dart/the-beast-within.</summary>
     public static JsonObject Character(string name = "Grethe Vogel") => JsonNode.Parse($$$"""
         {
-          "schemaVersion": 3, "name": {{{JsonSerializer.Serialize(name)}}}, "kind": "pc", "race": "human", "sex": "female",
+          "schemaVersion": 4, "name": {{{JsonSerializer.Serialize(name)}}}, "kind": "pc", "race": "human", "sex": "female",
           "books": ["WFRPCore"],
           "baseCharacteristics": {"WS":31,"BS":28,"S":30,"T":34,"Ag":33,"Int":29,"WP":31,"Fel":27,"A":1,"W":12,"M":4,"Mag":0,"IP":0,"FP":2},
           "advances": {"WS":10,"Ag":5,"W":2},
-          "careerHistory": [{"careerSlug":"outlaw","completed":false,"advancesTaken":{}}],
+          "careerHistory": [{"careerSlug":"outlaw","completed":false,"advancesTaken":{}, "purchases": []}],
           "freeAdvance": null,
           "skills": [{"skillSlug":"concealment","spec":null,"mastery":10,"source":"career:outlaw"}],
           "talents": [{"talentSlug":"rover","times":1,"source":"career:outlaw"}],

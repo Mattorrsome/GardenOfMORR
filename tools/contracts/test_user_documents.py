@@ -727,11 +727,11 @@ def test_a_user_document_lying_about_its_version_is_caught(tmp_path):
 
 
 def test_a_version_gap_leaves_the_migration_chain_unwritable(tmp_path):
-    """v(n) -> v(n+1) is applied on read, so a v5 with no v4 has a missing link."""
+    """v(n) -> v(n+1) is applied on read, so a v6 with no v5 has a missing link."""
     errors = broken(
-        tmp_path, name="character.v5.schema.json", properties__schemaVersion={"const": 5}
+        tmp_path, name="character.v6.schema.json", properties__schemaVersion={"const": 6}
     )
-    assert any("no v4" in e for e in errors), joined(errors)
+    assert any("no v5" in e for e in errors), joined(errors)
 
 
 def test_two_files_cannot_own_one_version(tmp_path):
@@ -1104,3 +1104,55 @@ def test_character_v2_is_untouched():
     v2 = _load(V2_NAME)
     assert v2["properties"]["schemaVersion"]["const"] == 2
     assert "statBlockSlug" not in v2["properties"]
+
+
+# --- character.v4: each career's purchase log (2026-11-20 advancement) -------
+#
+# v4 is v3 plus `careerHistory[].purchases` (required) and nothing else.
+
+V4_NAME = "character.v4.schema.json"
+
+
+@lru_cache(maxsize=None)
+def v4_validator() -> Draft202012Validator:
+    return Draft202012Validator(_load(V4_NAME), registry=_resources())
+
+
+def v4_doc(purchases=None, **over) -> dict:
+    d = v3_doc(**{"schemaVersion": 4, **over})
+    for entry in d["careerHistory"]:
+        entry["purchases"] = copy.deepcopy(purchases if purchases is not None else [])
+    return d
+
+
+def test_character_v4_requires_purchases():
+    assert v4_validator().is_valid(v4_doc()), list(v4_validator().iter_errors(v4_doc()))
+    d = v4_doc()
+    del d["careerHistory"][0]["purchases"]
+    assert not v4_validator().is_valid(d)
+
+
+def test_character_v4_purchase_shape():
+    good = {"kind": "skill", "target": "speak-language", "spec": "Eltharin", "xp": 100}
+    assert v4_validator().is_valid(v4_doc([good, {"kind": "characteristic", "target": "WS", "spec": None, "xp": 0}]))
+    assert not v4_validator().is_valid(v4_doc([{**good, "kind": "career"}]))
+    assert not v4_validator().is_valid(v4_doc([{**good, "xp": -1}]))
+    assert not v4_validator().is_valid(v4_doc([{**good, "extra": 1}]))
+    assert not v4_validator().is_valid(v4_doc([{k: v for k, v in good.items() if k != "spec"}]))
+
+
+def test_character_v4_is_v3_plus_purchases_only():
+    v3, v4 = _load(V3_NAME), _load(V4_NAME)
+    assert v4["required"] == v3["required"]
+    assert v4["properties"]["schemaVersion"]["const"] == 4
+    skip = ("schemaVersion", "careerHistory")
+    assert {k: v for k, v in v4["properties"].items() if k not in skip} == {k: v for k, v in v3["properties"].items() if k not in skip}
+    h3, h4 = v3["properties"]["careerHistory"]["items"], v4["properties"]["careerHistory"]["items"]
+    assert h4["required"] == [*h3["required"], "purchases"]
+    assert {k: v for k, v in h4["properties"].items() if k != "purchases"} == h3["properties"]
+
+
+def test_character_v3_is_untouched():
+    v3 = _load(V3_NAME)
+    assert v3["properties"]["schemaVersion"]["const"] == 3
+    assert "purchases" not in v3["properties"]["careerHistory"]["items"]["properties"]

@@ -1,0 +1,705 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/character.v4.schema.json",
+  "title": "Character document, version 4",
+  "description": "data-model.md §2.1-§2.3. The permanent, frozen shape of version 4 of the character document held in `Character.Data jsonb` -- v3 (character.v3.schema.json) plus `careerHistory[].purchases` (2026-11-17 advancement design, goal 13): every XP spend recorded against the career it was made in, so the current career's purchases can be undone exactly.",
+  "$comment": "THIS FILE IS FROZEN, same as v1-v3 before it. A version 5 is a NEW file -- character.v5.schema.json -- never an edit to this one (§2.3). `CharacterMigrations.Register(3, ...)` upgrades a v3 document by giving every career entry `purchases: []`, except an NPC with exactly one ordinary (non-creature) career, whose characteristic advances above its Free Advance become 0-XP characteristic purchases so it can be reset. tools/contracts/test_user_documents.py pins that this file is v3 plus `purchases` and nothing else. The rest of v3's comment holds unchanged, including the eight cross-field invariants that belong to the writer.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "name",
+    "kind",
+    "race",
+    "sex",
+    "books",
+    "baseCharacteristics",
+    "advances",
+    "careerHistory",
+    "freeAdvance",
+    "skills",
+    "talents",
+    "equipment",
+    "spells",
+    "vampire",
+    "insanities",
+    "injuries",
+    "state",
+    "xp",
+    "notes",
+    "shallyaMercyUsed",
+    "statBlockSlug"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "description": "Mandatory on both user documents (§2.3). This file IS the v4 shape, so the version is a const, not a range: the migration chain's v(n) shapes are the schema files themselves, and `v(n) -> v(n+1)` is applied on read against the file that names n.",
+      "const": 4
+    },
+    "name": {
+      "description": "The character's name as the owner typed it. Free text, not a slug -- it is not an identity and nothing resolves against it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "kind": {
+      "description": "Whether this document is a player character or an NPC. Two values, and no third.",
+      "$comment": "Deliberately NOT StatBlock.Kind's vocabulary, and deliberately NARROWER than it: that enum is Creature|NPC|Animal|Mount|Benchmark and describes a printed bestiary row, which is a seed row and not a document anyone owns. `creature` is absent on purpose. A bestiary creature IS a stat_block row, and admitting one here would make four required non-nullable fields undischargeable: `sex`, `race`, `state.fate` and `state.fortune` have no honest value for a Giant Spider, and this file is frozen, so a document forced to assert a sex and a Fate it does not have could never be corrected. An NPC built FROM a bestiary stat block is still expressible -- that is `kind: \"npc\"` with the characteristics it does not possess set null. Lower-kebab because §2.1's document prints `\"kind\": \"npc\"`; the C# enum's casing belongs to C#, not to the persisted document. tools/contracts/test_user_documents.py pins this enum by set equality: widening it toward StatBlock.Kind is the failure this $comment exists to prevent, and a replacement-only test would not see it.",
+      "enum": [
+        "pc",
+        "npc"
+      ]
+    },
+    "race": {
+      "description": "A Race SLUG, and the only race value there is (§2.2). `wood-elf` is a race in its own right and is *also* the column key Tables 2-1, 2-2, 2-3 and 2-5 are looked up by, so there is deliberately no column-key field here: one value, one owner, nothing to derive and nothing to drift.",
+      "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+    },
+    "sex": {
+      "description": "From the new random-sex table (`rules-engine.md` §6: 01-50 male, 51-00 female). Two values because the table prints two, and the table is the whole authority here.",
+      "$comment": "Pinned by set equality in tools/contracts/test_user_documents.py. Widening this is the invisible failure: a third value has no row in the random-sex table, so nothing could roll it and nothing could look anything up by it, while every existing document stays valid and the widening goes unnoticed until a table lookup misses.",
+      "enum": [
+        "male",
+        "female"
+      ]
+    },
+    "books": {
+      "description": "The book codes active when the document was created. Informational only (§2.1) -- it is provenance, never a filter: a saved character resolves its content regardless of what the owner has since disabled (§2.6). Empty is legal; a pattern, never an enum, so a new sourcebook stays a data edit (AD-7, CAP-17).",
+      "type": "array",
+      "items": {
+        "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/bookCode"
+      },
+      "uniqueItems": true
+    },
+    "baseCharacteristics": {
+      "description": "The Starting Profile -- what the character was generated with. Never merged with `advances` (§2.2): the current value is always `base + advance`, computed, never persisted.",
+      "$comment": "SB and TB are absent by design, as are encumbrance, armour points per location and the wounds maximum: every one of them is derived by WFRP.Rules from this document plus the rules DB (§2.2, `rules-engine.md` §2). W here is only half the wounds maximum; IP is STARTING insanity (0 for a PC, non-zero for some stat blocks) and FP is the Table 2-3 starting roll, history only -- the live values live in `state`, and neither of those two pairs is a max/current pair.",
+      "type": "object",
+      "required": [
+        "WS",
+        "BS",
+        "S",
+        "T",
+        "Ag",
+        "Int",
+        "WP",
+        "Fel",
+        "A",
+        "W",
+        "M",
+        "Mag",
+        "IP",
+        "FP"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "WS": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "BS": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "S": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "T": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "Ag": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "Int": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "WP": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "Fel": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "A": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "W": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "M": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "Mag": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "IP": {
+          "$ref": "#/$defs/characteristic"
+        },
+        "FP": {
+          "$ref": "#/$defs/characteristic"
+        }
+      }
+    },
+    "advances": {
+      "description": "The total advance above the Starting Profile, per characteristic. Sparse: a key present means an advance was bought, and an absent key means none was (§2.1 prints `{ \"WS\": 10, \"Ag\": 5, \"W\": 2 }`). Never merged into `baseCharacteristics`. This total is the whole validation input for a purchase -- schemes do not stack and `careerHistory[].advancesTaken` is provenance only (`rules-engine.md` §3).",
+      "$ref": "#/$defs/advances"
+    },
+    "careerHistory": {
+      "description": "Which career each advance was bought under, in the order the careers were held. Provenance and history, NOT a validation input (§2.2): legality depends only on the total advance already stored and the current career's scheme, so re-entering a career farms nothing and this list never needs replaying.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "careerSlug",
+          "completed",
+          "advancesTaken",
+          "purchases"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "careerSlug": {
+            "description": "Points at a Career row by stable slug, never by integer id -- the rules DB is regenerated on every ingest and integer ids are not stable across regenerations (§2.7).",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "completed": {
+            "description": "Whether the career was finished before moving on. Advice, not a gate: scheme completion reads like a precondition and is not one (`rules-engine.md` §3).",
+            "type": "boolean"
+          },
+          "advancesTaken": {
+            "description": "The advances bought while in this career. `{}` for a career just entered -- §2.1 prints exactly that.",
+            "$ref": "#/$defs/advances"
+          },
+          "purchases": {
+            "description": "Every XP spend made while this career was current, in order (2026-11-17 advancement design). Only the current career's can be undone; a career change makes every earlier entry's permanent. A career entry and the Free Advance are not purchases here.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "target",
+                "spec",
+                "xp"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "description": "What was bought: a characteristic step, a skill, a skill's mastery, a talent, or a skill or talent bought as Special Training.",
+                  "enum": [
+                    "characteristic",
+                    "skill",
+                    "mastery",
+                    "talent",
+                    "specialTrainingSkill",
+                    "specialTrainingTalent"
+                  ]
+                },
+                "target": {
+                  "description": "The characteristic key (`WS`, `W`, ...) for `characteristic`; otherwise the skill or talent slug.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/advanceKey"
+                    },
+                    {
+                      "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+                    }
+                  ]
+                },
+                "spec": {
+                  "description": "The skill's specialisation, as on the skill link; null for everything else.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "xp": {
+                  "description": "The XP charged (0 for an NPC). Undo refunds exactly this.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "$comment": "Deliberately NO uniqueItems: this is an ordered log of the careers held, in order, and a career re-entered is a second entry. Scheme headroom never resets, so the second stint legitimately records the same slug with an empty advancesTaken."
+    },
+    "freeAdvance": {
+      "description": "The one +5% Main or +1 Secondary taken at creation, named by characteristic key, or null where none was taken. It is an advance above the Starting Profile like any other, so it consumes scheme headroom in the starting career and is already counted inside `advances` (`rules-engine.md` §3); this field records only which characteristic it went to.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/advanceKey"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "skills": {
+      "description": "Skill links. The specialisation is a string on the link, not a second Skill row (§1.1), and mastery is the parsed +10%/+20% suffix, never stored in the name.",
+      "$comment": "uniqueItems because a byte-identical duplicate is a second spelling of `mastery` with no rule for which row wins. It does NOT forbid the same skillSlug twice with different specs -- Academic Knowledge (History) and (Law) are two rows and must be.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "skillSlug",
+          "spec",
+          "mastery",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "skillSlug": {
+            "description": "Points at a Skill row by stable slug (§2.7).",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "spec": {
+            "description": "The specialisation for a grouped skill -- `Academic Knowledge (History)` is skillSlug `academic-knowledge` plus spec `History`. null where the skill takes none; the Skill row's `isGrouped` is the authority on which (§1.1).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "mastery": {
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/mastery"
+          },
+          "source": {
+            "$ref": "#/$defs/provenance"
+          }
+        }
+      }
+    },
+    "talents": {
+      "description": "Talent links. `times` carries a talent taken more than once; the Talent row's `maxTimes` is the ceiling and lives in the rules DB, never copied here.",
+      "$comment": "uniqueItems because a byte-identical duplicate is a second spelling of `times`, and the two would disagree about how many times the talent was taken.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "talentSlug",
+          "times",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "talentSlug": {
+            "description": "Points at a Talent row by stable slug (§2.7).",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "times": {
+            "description": "How many times the talent has been taken. At least 1 -- a talent taken zero times is an absent row, not a row of 0.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "$ref": "#/$defs/provenance"
+          }
+        }
+      }
+    },
+    "equipment": {
+      "description": "Links plus the deltas the character owns. No weapon damage, no armour points, no encumbrance value: all three are printed on the rules row or derived by the engine, and copying one here is how it goes stale (§2.1, §2.2).",
+      "type": "object",
+      "required": [
+        "weapons",
+        "armour",
+        "trappings",
+        "money"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "weapons": {
+          "description": "Weapon links. `craftsmanship` sits here and not on the Weapon row because it is a modifier applied at the character link, not a duplicated row (§1.3).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "weaponSlug",
+              "craftsmanship",
+              "equipped"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "weaponSlug": {
+                "description": "Points at a Weapon row by stable slug (§2.7). The damage formula, range, reload and qualities stay on that row.",
+                "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+              },
+              "craftsmanship": {
+                "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/craftsmanship"
+              },
+              "equipped": {
+                "description": "Whether the weapon is in hand. Encumbrance counts it either way; what changes is which attack the engine offers.",
+                "type": "boolean"
+              }
+            }
+          },
+          "$comment": "Deliberately NO uniqueItems: two identical unequipped daggers are two daggers. There is no quantity field on a weapon link, so the duplicate row IS the count -- unlike a trapping, which carries one."
+        },
+        "armour": {
+          "description": "Armour links. Armour points per location are summed by the engine from the Armour row, never persisted (§2.2).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "armourSlug",
+              "craftsmanship"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "armourSlug": {
+                "description": "Points at an Armour row by stable slug (§2.7).",
+                "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+              },
+              "craftsmanship": {
+                "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/craftsmanship"
+              }
+            }
+          },
+          "$comment": "Deliberately NO uniqueItems, for the same reason as weapons: a spare leather jack is a second row, and there is no quantity field to spell it any other way."
+        },
+        "trappings": {
+          "description": "Trapping links with a count. Trappings are an entry precondition for a new career -- flagged, not blocked (`rules-engine.md` §3) -- which is why they are resolvable rows and not a prose list.",
+          "$comment": "uniqueItems because a byte-identical duplicate is a second spelling of `quantity`.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "trappingSlug",
+              "quantity"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "trappingSlug": {
+                "description": "Points at a Trapping row by stable slug (§2.7).",
+                "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+              },
+              "quantity": {
+                "description": "How many are carried. At least 1 -- a trapping owned zero times is an absent row.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "money": {
+          "description": "Coin held, in the three denominations the book prints: gold crowns, silver shillings, brass pennies. Stored as three counts rather than one total in pennies, because the sheet is written in three columns and a single total would have to be split back for display, inventing a carry rule the book does not print. Non-negative; a debt is not a coin count.",
+          "type": "object",
+          "required": [
+            "gc",
+            "s",
+            "p"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "gc": {
+              "$ref": "#/$defs/coins"
+            },
+            "s": {
+              "$ref": "#/$defs/coins"
+            },
+            "p": {
+              "$ref": "#/$defs/coins"
+            }
+          }
+        }
+      }
+    },
+    "spells": {
+      "description": "Spell links. Casting number, casting time, range, target, duration, ingredient and description all stay on the Spell row (§1.4) -- the character carries the pointer and nothing else.",
+      "$comment": "uniqueItems because the row is a bare pointer: a duplicate carries no information at all.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "spellSlug"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "spellSlug": {
+            "description": "Points at a Spell row by stable slug (§2.7).",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          }
+        }
+      }
+    },
+    "vampire": {
+      "description": "The NDM vampire overlay, or null for every non-vampire. Present as an explicit null rather than an absent key (AD-6), and a populated block does not change any other field's shape -- a vampire is a generated character with an overlay, not a second document type (`rules-engine.md` §6).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "type",
+        "bloodGifts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "The vampire type rolled on NDM:7-1, by slug.",
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        "bloodGifts": {
+          "description": "Blood Gifts from NDM:7-4, by slug. A set -- the same gift twice is not a thing.",
+          "type": "array",
+          "items": {
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "insanities": {
+      "description": "Disorders held, by slug, alongside the `state.insanity` counter (§2.1). Real records, not free text, because Flagellant requires at least one to enter the career (§1.8) and several disorders carry live mechanics the engine reads.",
+      "$comment": "uniqueItems because a disorder gained twice from the same recorded event is one disorder. Two gains from two events differ in `gainedFrom` and stay legal.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "insanitySlug",
+          "gainedFrom"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "insanitySlug": {
+            "description": "Points at an Insanity row by stable slug (§2.7).",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "gainedFrom": {
+            "description": "Where the disorder came from, for the GM's benefit. Free text, or null where nobody recorded it.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "injuries": {
+      "description": "Permanent injuries held, by slug, with the location struck (§2.1). The five injuries -- Lost Hand, Arm, Eye, Foot, Leg -- are inflicted by the critical-effect tables, so the location is the limb actually struck.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "injurySlug",
+          "location"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "injurySlug": {
+            "description": "Points at a PermanentInjury row by stable slug (§2.7).",
+            "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+          },
+          "location": {
+            "description": "The hit location the inflicting critical effect belongs to.",
+            "$comment": "critical_effect.seed.schema.json's vocabulary verbatim, and deliberately NOT armour's: these are singular -- the limb actually struck -- and include Wing for Table AP-7, which no armour row covers. A winged creature character can hold a wing injury. Laterality (Left/Right Arm) is NOT carried: no committed vocabulary prints it, and inventing one here would freeze a guess into a permanent document shape. tools/contracts/test_user_documents.py asserts the two enums stay identical.",
+            "enum": [
+              "Arm",
+              "Leg",
+              "Head",
+              "Body",
+              "Wing"
+            ]
+          }
+        }
+      },
+      "$comment": "Deliberately NO uniqueItems, unlike skills/talents/spells/insanities. Laterality is not carried, so a character who has lost BOTH arms holds {\"injurySlug\":\"lost-arm\",\"location\":\"Arm\"} twice and the two rows are byte-identical. Forbidding that would make a real state unrepresentable in a frozen file, which is strictly worse than admitting a duplicate the writer can dedupe."
+    },
+    "state": {
+      "description": "What is currently true in play, as against the profile, which is what the character IS (§2.2). It is NOT a uniform max/current split -- reading it as one pair for all four is the mistake the shape invites.",
+      "$comment": "Per §2.2's table, exactly one of these four is a max/current pair. W: max is `baseCharacteristics.W + advances.W`, derived, so `state.wounds` is the current half. IP: `baseCharacteristics.IP` is the STARTING value and this is the accumulator -- no maximum exists, the 6-IP breaking point is a threshold constant and a character may sit at 12. FP: `baseCharacteristics.FP` is the Table 2-3 starting roll and history only; this is the current owned total, which moves down when Fate is spent (spent Fate is lost permanently) and up when awarded -- no maximum exists. Fortune is the one true max/current pair, and its max is `state.fate`, recalculated at the start of each day.",
+      "type": "object",
+      "required": [
+        "wounds",
+        "insanity",
+        "fate",
+        "fortune"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "wounds": {
+          "description": "Current wounds. Floors at 0 and never goes negative: damage exceeding remaining wounds lands the combatant at 0 and converts the excess to a Critical Value (`rules-engine.md` §4). The upper bound is `baseCharacteristics.W + advances.W` and belongs to the writer -- it is a cross-field invariant this schema cannot express.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "insanity": {
+          "description": "Accumulated Insanity Points. NO MAXIMUM. The 6-IP breaking point is a threshold constant, not a cap: 12 is a legal value, and a failure there deducts 6 and leaves 6. IP is not monotonic either -- surgery, two disorders and magic all reduce it (`rules-engine.md` §3b). A `maximum` here would be an approximation of a rule that has no ceiling, which is worse than none.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fate": {
+          "description": "Fate Points currently owned. NOT a current-out-of-max: spent Fate is lost permanently, so this is the real total and it moves both ways. Never buyable with XP, under any circumstances (`rules-engine.md` §3c), which is why `advances.FP` does not exist.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fortune": {
+          "description": "Today's unspent Fortune Points -- the daily renewable pool, recalculated at the start of each day to equal `state.fate`. The one true max/current pair on the sheet, and the encounter runner both reads and writes it: three of the four spends are in-combat.",
+          "$comment": "`state.fortune <= state.fate` is real and is the writer's, not the schema's -- and the maximum itself moves as Fate is spent or awarded, so it cannot be a `maximum` keyword even in principle.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "xp": {
+      "description": "Experience points, as two counters. `total` is everything ever awarded and `spent` is everything ever bought; available XP is the difference, computed, never persisted -- one owner, nothing to drift.",
+      "type": "object",
+      "required": [
+        "total",
+        "spent"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "description": "Every XP ever awarded. Non-decreasing in practice; the schema does not police history it cannot see.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "spent": {
+          "description": "Every XP ever spent. `xp.spent <= xp.total` is a cross-field invariant this schema cannot express; it belongs to the writer.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "notes": {
+      "description": "The owner's free text. Empty string is the normal case (§2.1 prints `\"\"`), so no minLength -- and empty is not null: the key is always present.",
+      "type": "string",
+      "maxLength": 32768
+    },
+    "shallyaMercyUsed": {
+      "description": "New in v2 (story 17). Shallya's Mercy applies exactly once per character, ever, at generation only (`WFRP.Rules.Advancement.ShallyaMercy`) -- this is that bookkeeping made real and persisted, since `WFRP.Rules` holds no state of its own and v1 had nowhere to put it. `false` for every migrated v1 document (it could not have been used before this field existed) and for every fresh character until the offer is accepted.",
+      "type": "boolean"
+    },
+    "textTrappings": {
+      "description": "Trappings with no Trapping row to point at -- a creature career's free-text picks (\"Flail\"), kept as the career prints them. Optional; absent means none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The trapping as printed.",
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "description": "How many are carried. At least 1.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "statBlockSlug": {
+      "description": "The bestiary entry (StatBlock slug) an NPC was seeded from, or null. Its special rules, lores, armour text and text-only trappings are read from that stat block whenever the document is shown; the writer refuses a slug that does not resolve.",
+      "oneOf": [
+        {
+          "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "characteristic": {
+      "title": "A Starting Profile characteristic value",
+      "description": "null means the character does not possess the characteristic and can never take or fail a test on it; 0 is a different and entirely legal value. A `kind: creature` document needs that difference for the same reason a stat block does (AD-14, §1.5).",
+      "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/nullableCharacteristic"
+    },
+    "advanceKey": {
+      "title": "A characteristic an advance may be bought for",
+      "description": "The twelve advanceable characteristics: the eight Main Profile plus A, W, M and Mag from the Secondary.",
+      "$comment": "IP and FP are absent, and that absence IS the rule. No core career prints a `Secondary: ... IP +n` or `FP +n` advance, and Chapter IX bars buying Fate with Experience Points outright (§2.2, `rules-engine.md` §3c). SB and TB are absent because they are derived, never advanced. This enum and #/$defs/advances's property keys are two statements of one fact -- JSON Schema cannot derive one from the other -- so tools/contracts/test_user_documents.py asserts they stay identical.",
+      "type": "string",
+      "enum": [
+        "WS",
+        "BS",
+        "S",
+        "T",
+        "Ag",
+        "Int",
+        "WP",
+        "Fel",
+        "A",
+        "W",
+        "M",
+        "Mag"
+      ]
+    },
+    "advances": {
+      "title": "Advances above the Starting Profile",
+      "description": "A sparse map from characteristic key to the total advance taken. `additionalProperties: false` is what forbids `IP` and `FP` -- and it names the offending field in the error, which is the whole point of rejecting rather than ignoring it.",
+      "$comment": "Sparse by design: an absent key means no advance, so a value of 0 would be a second spelling of the same fact and is refused by `minimum: 1`. Main Profile advances arrive in steps of +5% and Secondary in steps of +1; the schema does not enforce the step, because the legal step depends on which profile the characteristic sits in and the ceiling depends on the current career's scheme -- both belong to WFRP.Rules (`rules-engine.md` §3).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "WS": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "BS": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "S": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "T": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "Ag": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "Int": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "WP": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "Fel": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "A": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "W": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "M": {
+          "$ref": "#/$defs/advanceValue"
+        },
+        "Mag": {
+          "$ref": "#/$defs/advanceValue"
+        }
+      }
+    },
+    "advanceValue": {
+      "title": "One characteristic's total advance",
+      "description": "At least 1. Entering a career whose scheme value is below the advance already taken removes and refunds nothing, so an advance never decreases and is never negative (`rules-engine.md` §3).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "coins": {
+      "title": "A coin count",
+      "description": "One denomination's count. Non-negative.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "provenance": {
+      "title": "Where a skill or talent came from",
+      "description": "A provenance label such as `career:outlaw`, or null where nothing recorded it. Deliberately free text and deliberately NOT an enum: it is history for the GM's benefit, never a validation input, and a new source of a skill -- a racial grant, Special Training, a GM award -- must not need an edit to a frozen document schema.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 120
+    }
+  }
+}

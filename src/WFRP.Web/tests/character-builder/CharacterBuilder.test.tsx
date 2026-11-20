@@ -50,7 +50,7 @@ function validCharacterDocument(overrides: Record<string, unknown> = {}) {
     books: ['WFRPCore'],
     baseCharacteristics: { WS: 31, BS: 28, S: 30, T: 34, Ag: 33, Int: 29, WP: 31, Fel: 27, A: 1, W: 12, M: 4, Mag: 0, IP: 0, FP: 2 },
     advances: { WS: 10 },
-    careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 10 } }],
+    careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 10 }, purchases: [] }],
     freeAdvance: null, skills: [], talents: [],
     equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
     spells: [], vampire: null, insanities: [], injuries: [],
@@ -196,8 +196,8 @@ describe('CharacterBuilder -- advancement panel', () => {
     const startingDocument = validCharacterDocument();
     const advancedDocument = validCharacterDocument({
       careerHistory: [
-        { careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 10 } },
-        { careerSlug: 'bounty-hunter', completed: false, advancesTaken: {} },
+        { careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 10 }, purchases: [] },
+        { careerSlug: 'bounty-hunter', completed: false, advancesTaken: {}, purchases: [] },
       ],
       xp: { total: 400, spent: 400 },
     });
@@ -522,12 +522,12 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
   // Exactly what creation writes: no xp spent, one career entry, only the Free Advance taken.
   const freshDocument = (overrides: Record<string, unknown> = {}) => validCharacterDocument({
     advances: { WS: 5 }, freeAdvance: 'WS',
-    careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 } }],
+    careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
     xp: { total: 0, spent: 0 }, notes: 'Owes Hans 3 gc.',
     ...overrides,
   });
   const row = (document: Record<string, unknown>, version = 1) => ({
-    id, schemaVersion: 3, name: 'Grethe Vogel', document,
+    id, schemaVersion: 4, name: 'Grethe Vogel', document,
     createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version,
   });
   const generated = (w: number) => ({

@@ -197,10 +197,11 @@ describe('fromStatBlockDetail', () => {
 });
 
 describe('toCharacterDocument', () => {
-  it('writes schemaVersion 3 with shallyaMercyUsed carried from the draft', () => {
-    const doc = toCharacterDocument(buildDraft({ shallyaMercyUsed: true }), 'Grethe Vogel', ['WFRPCore']);
+  it('writes schemaVersion 4, an empty purchase log and shallyaMercyUsed carried from the draft', () => {
+    const doc = toCharacterDocument(buildDraft({ shallyaMercyUsed: true, careerSlug: 'boatman' }), 'Grethe Vogel', ['WFRPCore']);
 
-    expect(doc.schemaVersion).toBe(3);
+    expect(doc.schemaVersion).toBe(4);
+    expect(doc.careerHistory).toEqual([expect.objectContaining({ careerSlug: 'boatman', purchases: [] })]);
     expect(doc.statBlockSlug).toBeNull();
     expect(doc.kind).toBe('npc');
     expect(doc.shallyaMercyUsed).toBe(true);

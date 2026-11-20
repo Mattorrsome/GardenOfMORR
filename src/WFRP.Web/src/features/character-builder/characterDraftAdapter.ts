@@ -160,7 +160,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
   const equipment = withCareerTrappings(draft.careerChoiceGroups, { weapons: [], armour: [], trappings: [], textTrappings: [] });
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name,
     kind: 'pc' as const,
     race: draft.race,
@@ -172,7 +172,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     },
     advances: draft.advances,
     careerHistory: draft.careerSlug
-      ? [{ careerSlug: draft.careerSlug, completed: false, advancesTaken: draft.advances }]
+      ? [{ careerSlug: draft.careerSlug, completed: false, advancesTaken: draft.advances, purchases: [] }]
       : [],
     freeAdvance: draft.freeAdvanceKey,
     skills,
