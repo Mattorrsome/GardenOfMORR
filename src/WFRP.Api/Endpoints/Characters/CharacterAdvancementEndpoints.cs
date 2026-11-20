@@ -94,6 +94,81 @@ public static class CharacterAdvancementEndpoints
             return await SaveAndRespondAsync(owned, rulesDb, appDb, outcome.Value.XpCost, outcome.Value.RequiresGmApproval, outcome.Value.IsSpecialTraining, ct);
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
 
+        // Creation choices open never block undo or reset: they are the way back (advancement decided 17).
+        group.MapPost("/{id:guid}/purchases/{index:int}/undo",
+            async Task<Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, int index, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, loaded, failure) = await ReadAndLoadAsync(id, ctx, appDb, rulesDb, ct);
+            if (failure is not null)
+            {
+                return failure;
+            }
+
+            var undo = AdvancementEngine.Undo(loaded!.State, index);
+            if (!undo.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(undo.Refusal!));
+            }
+
+            UndoPurchase(owned!.Document, loaded.CurrentEntry, index, undo.Value);
+            await ClampWoundsAsync(rulesDb, owned.Document, ct);
+            return await SaveAndRespondAsync(owned, rulesDb, appDb, -undo.Value.Xp, false, false, ct);
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+
+        group.MapPost("/{id:guid}/career/reset",
+            async Task<Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, loaded, failure) = await ReadAndLoadAsync(id, ctx, appDb, rulesDb, ct);
+            if (failure is not null)
+            {
+                return failure;
+            }
+
+            var purchases = loaded!.State.CurrentPurchases;
+            for (var i = purchases.Count - 1; i >= 0; i--)
+            {
+                UndoPurchase(owned!.Document, loaded.CurrentEntry, i, purchases[i]);
+            }
+
+            await ClampWoundsAsync(rulesDb, owned!.Document, ct);
+            return await SaveAndRespondAsync(owned, rulesDb, appDb, -purchases.Sum(p => p.Xp), false, false, ct);
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+
+        group.MapPost("/{id:guid}/career/finish",
+            async Task<Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, FinishRequest? request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, loaded, failure) = await ReadAndLoadAsync(id, ctx, appDb, rulesDb, ct);
+            if (failure is not null)
+            {
+                return failure;
+            }
+
+            if (CreationChoicesOpen(loaded!))
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope("creation-choices-open", CreationChoicesOpenMessage, "kind"));
+            }
+
+            var picks = (request?.Picks ?? new Dictionary<string, IReadOnlyList<PickDto>>())
+                .ToDictionary(p => p.Key, p => (IReadOnlyList<Pick>)[.. p.Value.Select(d => new Pick(d.Slug, NullIfBlank(d.Spec)))]);
+            var finish = AdvancementEngine.Finish(loaded.State, picks);
+            if (!finish.IsSuccess)
+            {
+                return TypedResults.BadRequest(ToError(finish.Refusal!));
+            }
+
+            foreach (var (purchase, outcome) in finish.Value)
+            {
+                Apply(owned!.Document, loaded.CurrentEntry, purchase, outcome);
+            }
+
+            var cost = finish.Value.Sum(b => b.Outcome.XpCost);
+            AddSpent(owned!.Document, cost);
+            return await SaveAndRespondAsync(owned, rulesDb, appDb, cost, finish.Value.Any(b => b.Outcome.RequiresGmApproval), false, ct);
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+
         group.MapGet("/{id:guid}/career-options",
             async Task<Results<Ok<IReadOnlyList<CareerOptionDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
@@ -161,6 +236,20 @@ public static class CharacterAdvancementEndpoints
         return CharacterEndpoints.TryReadDocument(row, out var document, out var error)
             ? (new Owned(row, document), null)
             : (null, new Failure(error!.Code == DocumentGuards.NewerVersionCode ? 409 : 400, error));
+    }
+
+    private static async Task<(Owned? Owned, LoadedAdvancement? Loaded,
+        Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>? Failure)>
+        ReadAndLoadAsync(Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct)
+    {
+        var (owned, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
+        if (failure is not null)
+        {
+            return (null, null, Fail<AdvancementActionResponse>(failure));
+        }
+
+        var loaded = await AdvancementStateLoader.LoadAsync(rulesDb, owned!.Document, ct);
+        return loaded.IsSuccess ? (owned, loaded.Value, null) : (null, null, TypedResults.BadRequest(ToError(loaded.Refusal!)));
     }
 
     internal static Results<Ok<T>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult> Fail<T>(Failure failure) =>
@@ -409,6 +498,58 @@ public static class CharacterAdvancementEndpoints
             ["purchases"] = new JsonArray(),
         });
         CareerTrappings.Add(document, choices.Trappings);
+    }
+
+    /// <summary>Reverses one logged purchase of the current career: what it gave, its xp, and its log entry.</summary>
+    internal static void UndoPurchase(JsonObject document, JsonObject currentEntry, int index, LoggedPurchase purchase)
+    {
+        var skill = new SkillRef(purchase.Target, purchase.Spec);
+        switch (purchase.Kind)
+        {
+            case PurchaseKind.Characteristic:
+                var key = Enum.Parse<AdvanceKey>(purchase.Target);
+                Lower(document["advances"]!.AsObject(), key);
+                Lower(currentEntry["advancesTaken"]!.AsObject(), key);
+                break;
+            case PurchaseKind.Skill or PurchaseKind.SpecialTrainingSkill:
+                document["skills"]!.AsArray().Remove(FindSkill(document, skill));
+                break;
+            case PurchaseKind.Mastery:
+                var row = FindSkill(document, skill)!;
+                row["mastery"] = row["mastery"]!.GetValue<int>() - 10;
+                break;
+            case PurchaseKind.Talent or PurchaseKind.SpecialTrainingTalent:
+                var talents = document["talents"]!.AsArray();
+                talents.Remove(talents.FirstOrDefault(t => t?["talentSlug"]?.GetValue<string>() == purchase.Target));
+                break;
+        }
+
+        AddSpent(document, -purchase.Xp);
+        currentEntry["purchases"]!.AsArray().RemoveAt(index);
+    }
+
+    /// <summary>One step off an advance total; the key goes when it reaches 0.</summary>
+    private static void Lower(JsonObject advances, AdvanceKey key)
+    {
+        var left = (advances[key.ToString()]?.GetValue<int>() ?? 0) - AdvanceKeys.StepFor(key);
+        if (left > 0)
+        {
+            advances[key.ToString()] = left;
+        }
+        else
+        {
+            advances.Remove(key.ToString());
+        }
+    }
+
+    /// <summary>Current wounds never sit above the Wounds characteristic an undo leaves (e.g. Hardy undone at full wounds).</summary>
+    private static async Task ClampWoundsAsync(RulesDbContext rulesDb, JsonObject document, CancellationToken ct)
+    {
+        if ((await CharacterProfile.CurrentAsync(rulesDb, document, ct))["W"] is int max
+            && document["state"]?["wounds"] is JsonValue wounds && wounds.GetValue<int>() > max)
+        {
+            document["state"]!["wounds"] = max;
+        }
     }
 
     internal static void AddSpent(JsonObject document, int xp)
