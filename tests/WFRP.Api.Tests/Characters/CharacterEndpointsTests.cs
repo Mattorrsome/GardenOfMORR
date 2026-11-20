@@ -70,7 +70,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-kind-put", "CharKindPut");
         var token = await TestAuth.GetAntiforgeryTokenAsync(client);
-        var id = await CreateCharacterAsync(client, token);
+        var id = await CreateCharacterAsync(client, token, unlocked: true);
 
         var updated = ValidCharacter();
         updated["kind"] = "npc";
@@ -681,7 +681,7 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "char-put-invariant", "CharPutInvariant");
         var token = await TestAuth.GetAntiforgeryTokenAsync(client);
-        var id = await CreateCharacterAsync(client, token);
+        var id = await CreateCharacterAsync(client, token, unlocked: true);
 
         var document = ValidCharacter("Should Not Land");
         ((JsonObject)document["advances"]!)["IP"] = 1;
@@ -792,9 +792,17 @@ public class CharacterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(0, await db.Characters.CountAsync());
     }
 
-    private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token, string name = "Grethe Vogel")
+    /// <summary>The fixture's xp.spent 300 with no purchase log is a pre-v4 paid spend, so the saved character is
+    /// creation-locked; <paramref name="unlocked"/> saves it with nothing spent, for tests that edit creation fields.</summary>
+    private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token, string name = "Grethe Vogel", bool unlocked = false)
     {
-        var response = await PostCharacterAsync(client, token, ValidCharacter(name));
+        var document = ValidCharacter(name);
+        if (unlocked)
+        {
+            document["xp"]!["spent"] = 0;
+        }
+
+        var response = await PostCharacterAsync(client, token, document);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         return body.GetProperty("id").GetGuid();

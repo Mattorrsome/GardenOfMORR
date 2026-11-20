@@ -197,7 +197,8 @@ public static class CharacterEndpoints
                     DocumentGuards.NewerVersion("character", existing.SchemaVersion, CharacterSchemaValidator.CurrentVersion));
             }
 
-            var error = await ValidateAsync(body, rulesDb, ct);
+            var error = (TryReadDocument(existing, out var stored, out _) ? await CreationLockErrorAsync(stored, body, rulesDb, ct) : null)
+                ?? await ValidateAsync(body, rulesDb, ct);
             if (error is not null)
             {
                 return TypedResults.BadRequest(error);
@@ -627,6 +628,41 @@ public static class CharacterEndpoints
                 AddTalent("frenzy");
                 break;
         }
+    }
+
+    private static readonly string[] CreationFields =
+        ["kind", "race", "sex", "baseCharacteristics", "advances", "careerHistory", "freeAdvance", "skills", "talents", "shallyaMercyUsed"];
+
+    /// <summary>The creation lock on a plain save (decided 4-6, goal 11): while the stored character is locked, its
+    /// creation fields and <c>xp.spent</c> must arrive unchanged -- compared as JSON values, so key order and
+    /// whitespace never matter. Everything else (name, notes, equipment, xp.total, state) stays editable.</summary>
+    private static async Task<ErrorEnvelope?> CreationLockErrorAsync(JsonObject stored, JsonElement body, RulesDbContext rulesDb, CancellationToken ct)
+    {
+        var history = (stored["careerHistory"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var logged = history.SelectMany(h => (h["purchases"] as JsonArray ?? []).OfType<JsonObject>()).ToList();
+        var spent = stored["xp"]?["spent"]?.GetValue<int>() ?? 0;
+        if (!CreationLock.IsLocked(history.Count, logged.Count, spent, logged.Sum(p => p["xp"]!.GetValue<int>()))
+            || JsonNode.Parse(body.GetRawText()) is not JsonObject incoming)
+        {
+            return null;
+        }
+
+        var field = CreationFields.FirstOrDefault(f => !JsonNode.DeepEquals(stored[f], incoming[f]))
+            ?? (JsonNode.DeepEquals(stored["xp"]?["spent"], (incoming["xp"] as JsonObject)?["spent"]) ? null : "xp.spent");
+        if (field is null)
+        {
+            return null;
+        }
+
+        if (history.Count > 1)
+        {
+            return new ErrorEnvelope("creation-locked", "Creation steps are locked for good after a career change.", field);
+        }
+
+        var slug = history[0]["careerSlug"]!.GetValue<string>();
+        var names = await SavedCharacterResolver.CareerNamesAsync(rulesDb, [slug], ct);
+        return new ErrorEnvelope(
+            "creation-locked", $"Creation steps are locked while purchases exist. Reset {names.GetValueOrDefault(slug, slug)} to unlock.", field);
     }
 
     internal static async Task<ErrorEnvelope?> ValidateAsync(JsonElement body, RulesDbContext rulesDb, CancellationToken ct)
