@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
 import { EMPTY_CHARACTER_DRAFT } from '../../src/features/character-builder/characterDraftAdapter';
 import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
+import { outlawAdvancement } from '../../src/features/advancement/__fixtures__/advancement';
 import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
 
 beforeAll(() => {
@@ -209,7 +210,7 @@ describe('CharacterBuilder -- advancement panel', () => {
           id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: advancedDocument,
           createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-02T00:00:00Z', version: 1,
         },
-        xpCost: 100, requiresGmApproval: false, isSpecialTraining: false,
+        advancement: outlawAdvancement, xpCost: 100, requiresGmApproval: false, isSpecialTraining: false,
       },
       '/api/auth/antiforgery-token': { token: 'test-token' },
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
@@ -333,7 +334,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
       '/api/auth/antiforgery-token': { token: 'test-token' },
       [`/api/characters/${existingId}/advance`]: {
         character: savedCharacter(validCharacterDocument({ xp: { total: 400, spent: 350 } })),
-        xpCost: 50, requiresGmApproval: false, isSpecialTraining: false,
+        advancement: outlawAdvancement, xpCost: 50, requiresGmApproval: false, isSpecialTraining: false,
       },
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
       [`/api/characters/${existingId}`]: savedCharacter(),
