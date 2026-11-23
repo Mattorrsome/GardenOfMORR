@@ -1,0 +1,106 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
+import { PreviewPane, PreviewToggle, usePreviewShown } from './PreviewToggle';
+
+beforeAll(() => {
+  // jsdom may lack the modal API.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+function stubMatchMedia(wide: boolean) {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: wide, media: q, addEventListener: () => {}, removeEventListener: () => {},
+  }));
+}
+
+function Harness() {
+  const [shown, setShown] = usePreviewShown();
+  return (
+    <>
+      <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls="preview" />
+      <PreviewPane id="preview" shown={shown} onClose={() => setShown(false)}>
+        <button type="button" className="btn">Inside</button>
+      </PreviewPane>
+    </>
+  );
+}
+
+const toggle = () => screen.getByRole('button', { name: /Preview/ });
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('PreviewToggle', () => {
+  it('remembers the choice across mounts', async () => {
+    stubMatchMedia(true);
+    const user = userEvent.setup();
+    const first = render(<Harness />);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true'); // the lg default
+    await user.click(toggle());
+    first.unmount();
+
+    render(<Harness />);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('falls back to the default when storage throws', async () => {
+    stubMatchMedia(true);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('a hidden preview is removed, not just invisible', () => {
+    stubMatchMedia(true);
+    localStorage.setItem('gom.preview', 'hidden');
+    render(<Harness />);
+
+    expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Inside', hidden: true })).toBeNull();
+  });
+
+  it('below lg it opens a dialog and Escape returns focus to the toggle', async () => {
+    stubMatchMedia(false);
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false'); // the phone default
+
+    await user.click(toggle());
+    expect(screen.getByRole('dialog', { name: 'Preview' })).toHaveAttribute('open');
+    screen.getByRole('button', { name: 'Inside' }).focus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(toggle()).toHaveFocus();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('is axe clean with every button tooltipped', async () => {
+    stubMatchMedia(true);
+    const { container } = render(<Harness />);
+    expect(screen.getByRole('region', { name: 'Preview' })).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+    expectEveryButtonHasTooltip(screen.getByRole('button', { name: /Preview/ }).parentElement!);
+  });
+});

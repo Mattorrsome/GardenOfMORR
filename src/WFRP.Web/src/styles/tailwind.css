@@ -418,6 +418,7 @@ button:disabled {
   .pill {
     @apply min-h-11 cursor-pointer rounded-full border border-woodcut bg-parchment px-4 text-ink;
   }
+  .pill[aria-selected='true'],
   .pill[aria-checked='true'] {
     @apply bg-blood text-parchment-light;
     /* Emboldened by a stroke, not font-weight: bolder glyphs widen the pill and nudge its
@@ -426,6 +427,7 @@ button:disabled {
   }
   /* Forced colours drop both fills and leave only the hairline stroke: use the system highlight. */
   @media (forced-colors: active) {
+    .pill[aria-selected='true'],
     .pill[aria-checked='true'] {
       forced-color-adjust: none;
       background: Highlight;
