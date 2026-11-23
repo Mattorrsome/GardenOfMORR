@@ -21,7 +21,7 @@ public class CharacterUndoFinishTests(PostgresFixture fixture) : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private static Task<HttpResponseMessage> PostAsync(HttpClient client, string token, string path, object? body = null)
+    internal static Task<HttpResponseMessage> PostAsync(HttpClient client, string token, string path, object? body = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body ?? new { }) };
         request.Headers.Add("X-XSRF-TOKEN", token);

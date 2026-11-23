@@ -146,7 +146,7 @@ public static class Progress
             || startingCareer.SkillGroups.Any(g => !Groups.Satisfied(g, facts.Skills))
             || startingCareer.TalentGroups.Any(g => !Groups.Satisfied(g, facts.Talents)));
 
-    internal static int Needed(SkillGroup group) => Math.Max(1, group.Options.Max(o => o.WildcardCount));
+    public static int Needed(SkillGroup group) => Math.Max(1, group.Options.Max(o => o.WildcardCount));
 
     /// <summary>How much of a group the character already holds, capped at what it needs.</summary>
     internal static int Held(SkillGroup group, IReadOnlyList<KnownSkill> skills) =>

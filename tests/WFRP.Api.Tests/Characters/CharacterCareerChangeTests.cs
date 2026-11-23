@@ -238,4 +238,105 @@ public class CharacterCareerChangeTests(PostgresFixture fixture) : IAsyncLifetim
         Assert.DoesNotContain(npcOptions, o => o.GetProperty("slug").GetString() == "thrall");
         Assert.Contains(vampireOptions, o => o.GetProperty("slug").GetString() == "thrall");
     }
+
+    // ---- Plan 3 Task 3: entry pick groups, adding the starting career's trappings ----------------
+
+    private static async Task<Dictionary<string, JsonElement>> EntryGroupsAsync(HttpClient client, Guid id, string slug) =>
+        (await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}/career-options/{slug}/groups"))
+            .EnumerateArray().ToDictionary(g => g.GetProperty("key").GetString()!);
+
+    private static List<string> Labels(JsonElement group) =>
+        [.. group.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("label").GetString()!)];
+
+    [Fact]
+    public async Task EntryGroups_Outrider_ListsTrappingAlternatives()
+    {
+        var (id, client, _) = await CreateCharacterAsync(fixture, "cc-groups-outrider", ValidCharacter("Groups"));
+
+        var groups = await EntryGroupsAsync(client, id, "outrider");
+
+        Assert.Equal(new[] { "trapping:0", "trapping:2" }, groups.Keys.Order());
+        Assert.Contains("Bow", Labels(groups["trapping:0"]));
+        Assert.Contains("Bolts", Labels(groups["trapping:0"]));
+        Assert.Contains(Labels(groups["trapping:0"]), l => l.StartsWith("Crossbow"));
+        Assert.Equal(1, groups["trapping:0"].GetProperty("needed").GetInt32());
+    }
+
+    [Fact]
+    public async Task EntryGroups_UnknownCareer_Returns404()
+    {
+        var (id, client, _) = await CreateCharacterAsync(fixture, "cc-groups-404", ValidCharacter("Groups404"));
+
+        var response = await client.GetAsync($"/api/characters/{id}/career-options/not-a-career/groups");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task EntryGroups_CreatureCareer_ListsSkillAndTalentPicks()
+    {
+        var doc = ValidCharacter("CreatureGroups");
+        doc["kind"] = "npc";
+        var (id, client, _) = await CreateCharacterAsync(fixture, "cc-groups-creature", doc);
+
+        var brute = await EntryGroupsAsync(client, id, "brute");
+        Assert.Contains("skill:1", brute.Keys);
+        Assert.Contains("skill:5", brute.Keys);
+        Assert.Contains("talent:3", brute.Keys);
+        Assert.Contains("trapping:1", brute.Keys);
+        Assert.DoesNotContain("skill:0", brute.Keys); // Consume Alcohol: a single fixed option
+
+        // Apprentice Shaman's Common Knowledge (any one) is a single option still needing a typed spec.
+        var shaman = await EntryGroupsAsync(client, id, "apprentice-shaman");
+        var wildcard = shaman.Values.Single(g => g.GetProperty("options").EnumerateArray()
+            .Any(o => o.GetProperty("slug").GetString() == "common-knowledge"));
+        Assert.True(wildcard.GetProperty("options")[0].GetProperty("needsSpec").GetBoolean());
+        Assert.DoesNotContain(shaman.Values, g => g.GetProperty("options").EnumerateArray()
+            .Any(o => o.GetProperty("slug").GetString() == "channelling"));
+    }
+
+    private static async Task<Dictionary<string, object[]>> FirstPicksAsync(HttpClient client, Guid id, string slug) =>
+        (await EntryGroupsAsync(client, id, slug)).ToDictionary(
+            g => g.Key, g => new object[] { new { slug = g.Value.GetProperty("options")[0].GetProperty("slug").GetString() } });
+
+    [Fact]
+    public async Task AddStartingTrappings_AddsThemAndClearsTheFlag()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "cc-start-trappings", ValidCharacter("StartTrappings"));
+        Assert.True((await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}/advancement"))
+            .GetProperty("startingTrappingsMissing").GetBoolean());
+
+        var response = await CharacterUndoFinishTests.PostAsync(client, token, $"/api/characters/{id}/career/trappings",
+            new { picks = await FirstPicksAsync(client, id, "outlaw") });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(body.GetProperty("advancement").GetProperty("startingTrappingsMissing").GetBoolean());
+        Assert.Equal(0, body.GetProperty("xpCost").GetInt32());
+        var equipment = body.GetProperty("character").GetProperty("document").GetProperty("equipment");
+        Assert.NotEqual(0, equipment.GetProperty("weapons").GetArrayLength() + equipment.GetProperty("armour").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task AddStartingTrappings_MissingPick_Refuses()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "cc-start-trappings-missing", ValidCharacter("StartMissing", careerSlug: "outrider"));
+
+        var response = await CharacterUndoFinishTests.PostAsync(client, token, $"/api/characters/{id}/career/trappings", new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("career-pick-missing", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task AddStartingTrappings_Locked_StillWorks()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "cc-start-trappings-locked", ValidCharacter("StartLocked"));
+        Assert.Equal(HttpStatusCode.OK, (await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" })).StatusCode);
+
+        var response = await CharacterUndoFinishTests.PostAsync(client, token, $"/api/characters/{id}/career/trappings",
+            new { picks = await FirstPicksAsync(client, id, "outlaw") });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 }

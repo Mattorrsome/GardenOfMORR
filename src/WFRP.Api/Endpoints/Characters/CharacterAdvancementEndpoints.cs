@@ -205,6 +205,62 @@ public static class CharacterAdvancementEndpoints
                 })];
             return TypedResults.Ok(options);
         });
+
+        group.MapGet("/{id:guid}/career-options/{slug}/groups",
+            async Task<Results<Ok<IReadOnlyList<EntryGroupDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, string slug, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (_, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
+            if (failure is not null)
+            {
+                return Fail<IReadOnlyList<EntryGroupDto>>(failure);
+            }
+
+            var target = await AdvancementStateLoader.CareerAsync(rulesDb, slug, saved: false, ct);
+            return target is null ? TypedResults.NotFound() : TypedResults.Ok(EntryGroups(target));
+        });
+
+        // The starting career's trappings, added late: never blocked by the lock or open creation choices (decided 7).
+        group.MapPost("/{id:guid}/career/trappings",
+            async Task<Results<Ok<AdvancementActionResponse>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, FinishRequest? request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
+        {
+            var (owned, loaded, failure) = await ReadAndLoadAsync(id, ctx, appDb, rulesDb, ct);
+            if (failure is not null)
+            {
+                return failure;
+            }
+
+            var (trappings, error) = ResolveTrappings(loaded!.Starting, request?.Picks);
+            if (error is not null)
+            {
+                return TypedResults.BadRequest(error);
+            }
+
+            CareerTrappings.Add(owned!.Document, trappings!);
+            return await SaveAndRespondAsync(owned, rulesDb, appDb, 0, false, false, ct);
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+    }
+
+    /// <summary>The groups entering <paramref name="target"/> needs a pick for: trapping groups with alternatives,
+    /// and for a creature career (a fixed package, decided 16) its skill and talent groups that are not one fixed option.</summary>
+    private static IReadOnlyList<EntryGroupDto> EntryGroups(LoadedCareer target)
+    {
+        var groups = target.TrappingGroups.Where(g => g.Options.Count > 1)
+            .Select(g => new EntryGroupDto($"trapping:{g.GroupIndex}", 1, [.. g.Options.Select(o => new EntryOptionDto(o.Slug, null, o.Label, false))]))
+            .ToList();
+        if (!target.Summary.IsCreature)
+        {
+            return groups;
+        }
+
+        groups.AddRange(target.Summary.SkillGroups.Where(g => g.Options is not [{ WildcardCount: 0 }])
+            .Select(g => new EntryGroupDto($"skill:{g.GroupIndex}", Progress.Needed(g), [.. g.Options.Select(o => new EntryOptionDto(
+                o.Slug, o.Spec, target.Labels.GetValueOrDefault(AdvancementStateLoader.SkillKey(o), o.Slug), o.WildcardCount > 0))])));
+        groups.AddRange(target.Summary.TalentGroups.Where(g => g.Options.Count > 1)
+            .Select(g => new EntryGroupDto($"talent:{g.GroupIndex}", 1, [.. g.Options.Select(o => new EntryOptionDto(
+                o, null, target.Labels.GetValueOrDefault(AdvancementStateLoader.TalentKey(o), o), false))])));
+        return groups;
     }
 
     /// <summary>Single-option trapping groups not already held, then each group with alternatives as "a or b".</summary>
@@ -292,7 +348,7 @@ public static class CharacterAdvancementEndpoints
     }
 
     internal static bool CreationChoicesOpen(LoadedAdvancement loaded) =>
-        Progress.CreationChoicesOpen(loaded.StartingCareer, loaded.State.Character, loaded.FreeAdvanceTaken, loaded.CareerCount);
+        Progress.CreationChoicesOpen(loaded.Starting.Summary,loaded.State.Character, loaded.FreeAdvanceTaken, loaded.CareerCount);
 
     internal static ErrorEnvelope ToError(RuleRefusal refusal) => new(refusal.Code, refusal.Message, refusal.Field);
 
@@ -399,27 +455,19 @@ public static class CharacterAdvancementEndpoints
         LoadedCareer target, IReadOnlyDictionary<string, IReadOnlyList<PickDto>>? picks)
     {
         IReadOnlyList<PickDto> Picked(string key) => picks?.GetValueOrDefault(key) ?? [];
-        ErrorEnvelope Missing(string key, IEnumerable<string> labels) =>
-            new("career-pick-missing", $"Entering {target.Summary.Name} needs a choice: {string.Join(" or ", labels)}.", key);
+        ErrorEnvelope Missing(string key, IEnumerable<string> labels) => MissingPick(target, key, labels);
 
-        var trappings = new List<NpcChoiceGroupOptionDto>();
-        foreach (var (index, options) in target.TrappingGroups)
+        var (trappings, trappingError) = ResolveTrappings(target, picks);
+        if (trappingError is not null)
         {
-            var key = $"trapping:{index}";
-            var option = options.Count == 1 ? options[0] : options.FirstOrDefault(o => Picked(key).Any(p => p.Slug == o.Slug));
-            if (option is null)
-            {
-                return (null, Missing(key, options.Select(o => o.Label)));
-            }
-
-            trappings.Add(option);
+            return (null, trappingError);
         }
 
         var skills = new List<SkillRef>();
         var talents = new List<string>();
         if (!target.Summary.IsCreature)
         {
-            return (new EntryChoices(trappings, skills, talents), null);
+            return (new EntryChoices(trappings!, skills, talents), null);
         }
 
         foreach (var g in target.Summary.SkillGroups)
@@ -450,7 +498,31 @@ public static class CharacterAdvancementEndpoints
             talents.Add(talent);
         }
 
-        return (new EntryChoices(trappings, skills, talents), null);
+        return (new EntryChoices(trappings!, skills, talents), null);
+    }
+
+    private static ErrorEnvelope MissingPick(LoadedCareer target, string key, IEnumerable<string> labels) =>
+        new("career-pick-missing", $"{target.Summary.Name} needs a choice: {string.Join(" or ", labels)}.", key);
+
+    /// <summary>A career's trappings: a single-option group resolves itself, a group with alternatives takes <c>picks[key]</c>.</summary>
+    private static (List<NpcChoiceGroupOptionDto>? Trappings, ErrorEnvelope? Error) ResolveTrappings(
+        LoadedCareer target, IReadOnlyDictionary<string, IReadOnlyList<PickDto>>? picks)
+    {
+        var trappings = new List<NpcChoiceGroupOptionDto>();
+        foreach (var (index, options) in target.TrappingGroups)
+        {
+            var key = $"trapping:{index}";
+            var picked = picks?.GetValueOrDefault(key) ?? [];
+            var option = options.Count == 1 ? options[0] : options.FirstOrDefault(o => picked.Any(p => p.Slug == o.Slug));
+            if (option is null)
+            {
+                return (null, MissingPick(target, key, options.Select(o => o.Label)));
+            }
+
+            trappings.Add(option);
+        }
+
+        return (trappings, null);
     }
 
     /// <summary>The group option a skill pick names: an exact option, or an "any N" option with the spec typed.</summary>
@@ -626,7 +698,8 @@ public static class CharacterAdvancementEndpoints
             })],
             loaded.Profile,
             CreationLock.Note(loaded.CareerCount, loaded.LoggedCount, state.Xp.Spent, loaded.LoggedXp, state.CurrentCareer.Name),
-            false);
+            loaded.Starting.TrappingGroups.Count > 0
+                && !loaded.Starting.TrappingGroups.SelectMany(g => g.Options).Any(o => CareerTrappings.Holds(document, o)));
     }
 
     private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];

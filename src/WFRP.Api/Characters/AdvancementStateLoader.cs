@@ -21,7 +21,7 @@ internal sealed record LoadedCareer(
 internal sealed record LoadedAdvancement(
     AdvancementState State,
     LoadedCareer Current,
-    CareerSummary StartingCareer,
+    LoadedCareer Starting,
     JsonObject CurrentEntry,
     int CareerCount,
     int LoggedCount,
@@ -139,7 +139,7 @@ internal static class AdvancementStateLoader
         var names = await SavedCharacterResolver.CareerNamesAsync(db, [.. slugs.Distinct()], ct);
 
         return Result<LoadedAdvancement>.Success(new LoadedAdvancement(
-            state, current, starting.Summary, history[^1], history.Count,
+            state, current, starting, history[^1], history.Count,
             logs.Sum(l => l.Count), logs.Sum(l => l.Sum(p => p.Xp)), document["freeAdvance"] is JsonValue,
             names, await ProfileAsync(db, document, current, ct)));
     }
