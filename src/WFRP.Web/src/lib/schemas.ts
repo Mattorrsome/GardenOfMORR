@@ -384,6 +384,19 @@ export const characterResponseSchema = z.object({
 });
 export type CharacterResponse = z.infer<typeof characterResponseSchema>;
 
+/** One row of the Advancement profile table (`ProfileRowDto`): Starting (roll plus Starting Profile
+ * talents), Advance (the career's ceiling or a creature career's package), Taken, Current. Advance and
+ * Taken are null for SB, TB, IP and FP. Lives here so the draft schemas can carry it. */
+export const profileRowSchema = z.object({
+  key: z.string(),
+  starting: z.number().nullable(),
+  startingNote: z.string().nullable(),
+  advance: z.number().nullable(),
+  taken: z.number().nullable(),
+  current: z.number().nullable(),
+});
+export type ProfileRow = z.infer<typeof profileRowSchema>;
+
 // ---- Character Builder (story 23, CAP-8) --------------------------------------------------
 // `POST /api/characters/generate`'s response. Reuses the NPC Maker's sub-schemas verbatim
 // (`npcCharacteristicsSchema`/`npcSkillSchema`/`npcTalentSchema`/`npcChoiceGroupSchema`/
@@ -419,19 +432,11 @@ export const characterDraftSchema = z.object({
   current: npcCharacteristicsSchema.nullable().default(null),
   // Server enrichment (2026-11-18): the chosen career trappings, for the preview. Null until generated.
   careerEquipment: z.lazy(() => draftEquipmentSchema).nullable().default(null),
+  // Server enrichment (2026-11-23): the Advancement profile table; null until a race is rolled.
+  profile: z.array(profileRowSchema).nullable().default(null),
 });
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 
-/** `POST /api/characters/{id}/advance`'s success response: the freshly-persisted character plus
- * the two "permitted and flagged, never gated" markers `AdvanceOutcome` carries -- never written
- * to the document itself. */
-export const advanceResponseSchema = z.object({
-  character: characterResponseSchema,
-  xpCost: z.number(),
-  requiresGmApproval: z.boolean(),
-  isSpecialTraining: z.boolean(),
-});
-export type AdvanceResponse = z.infer<typeof advanceResponseSchema>;
 
 /** A bestiary entry's own content on an NPC draft (`NpcEntryContentDto`), rebuilt by the server
  * from `statBlockSlug` on every response. */
@@ -478,6 +483,8 @@ export const npcDraftSchema = z.object({
   current: npcCharacteristicsSchema.nullable().default(null),
   // Server enrichment (2026-11-18): the chosen career trappings, for the preview. Null until generated.
   careerEquipment: z.lazy(() => draftEquipmentSchema).nullable().default(null),
+  // Server enrichment (2026-11-23): the Advancement profile table; null until a race is rolled.
+  profile: z.array(profileRowSchema).nullable().default(null),
 });
 export type NpcDraft = z.infer<typeof npcDraftSchema>;
 

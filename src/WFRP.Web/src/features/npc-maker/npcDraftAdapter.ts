@@ -37,6 +37,7 @@ export const EMPTY_NPC_DRAFT: NpcDraft = {
   entry: null,
   current: null,
   careerEquipment: null,
+  profile: null,
 };
 
 /**

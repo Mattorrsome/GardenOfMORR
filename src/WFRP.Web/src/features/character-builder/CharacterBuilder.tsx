@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
+import { advancementActionResponseSchema } from '../advancement/schemas';
 import {
-  advanceResponseSchema,
   bookSettingSchema,
   characterDraftSchema,
   characterResponseSchema,
@@ -72,7 +72,7 @@ function AdvancementPanel({ id, document: doc, disabled, onAdvanced, onReload }:
         if (specialTrainingKind === 'skill') body.skillSlug = skillSlug;
         else body.talentSlug = talentSlug;
       }
-      return apiPost(`/api/characters/${id}/advance`, body, advanceResponseSchema);
+      return apiPost(`/api/characters/${id}/advance`, body, advancementActionResponseSchema);
     },
     onSuccess: (result) => {
       setFlags({
