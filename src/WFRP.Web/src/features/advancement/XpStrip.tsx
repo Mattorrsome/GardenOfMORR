@@ -1,0 +1,45 @@
+import { useId, useState } from 'react';
+import { InlineError } from '../shared/InlineError';
+import { Tooltip } from '../shared/Tooltip';
+
+/** A PC's XP (spec Call 1): Awarded, Spent, Available, and one signed Award box -- a negative amount
+ * corrects a mistake. Never blocked; the caller saves `total + amount` and the server refuses a total
+ * below Spent (`error`). */
+export function XpStrip({ xp, onAward, error }: {
+  xp: { total: number; spent: number; available: number }; onAward: (amount: number) => void; error: unknown;
+}) {
+  const id = useId();
+  const [amount, setAmount] = useState('');
+  const value = Number(amount);
+  const usable = amount.trim() !== '' && Number.isInteger(value) && value !== 0;
+  return (
+    <section aria-label="Experience" className="mb-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span>Awarded {xp.total}</span>
+        <span>Spent {xp.spent}</span>
+        <span className="font-semibold">Available {xp.available}</span>
+        <span className="inline-flex items-center gap-1">
+          <label htmlFor={id} className="[font-variant-caps:all-small-caps]">
+            Award XP
+          </label>
+          <input id={id} type="number" step={1} className="min-h-11 w-24" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Tooltip text={usable ? 'Add this amount to the XP awarded (negative takes it away)' : 'Type a whole number first'}>
+            <button
+              type="button"
+              className="btn"
+              aria-disabled={!usable || undefined}
+              onClick={() => {
+                if (!usable) return;
+                onAward(value);
+                setAmount('');
+              }}
+            >
+              Award
+            </button>
+          </Tooltip>
+        </span>
+      </div>
+      <InlineError error={error} action="award XP" />
+    </section>
+  );
+}

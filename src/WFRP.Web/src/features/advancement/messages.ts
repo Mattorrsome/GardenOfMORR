@@ -20,3 +20,5 @@ export const enteredMessage = (career: string) => (r: AdvancementActionResponse)
 
 export const resetMessage = (career: string) => (r: AdvancementActionResponse) =>
   `Reset ${career}.${r.advancement.xp ? ` ${-r.xpCost} XP refunded.` : ''}`;
+
+export const trappingsAddedMessage = (career: string) => (r: AdvancementActionResponse) => `Added ${career} trappings.${flags(r)}`;
