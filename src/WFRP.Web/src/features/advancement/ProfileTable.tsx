@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { ProfileRow } from '../../lib/schemas';
 import { Tooltip } from '../shared/Tooltip';
+import { ActionButton, type BuyProps } from './ActionButton';
 import { boughtMessage, undidMessage } from './messages';
-import type { Advancement, AdvancementActionResponse } from './schemas';
+import type { Advancement } from './schemas';
 
 const MAIN = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel'];
 const SECONDARY = ['A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP'];
@@ -11,13 +12,7 @@ const ROWS = ['Starting', 'Advance', 'Taken', 'Current'] as const;
 const TH = 'border-b-2 border-table-rule bg-table-header-bg px-2 py-1 font-display font-normal tracking-[0.03em] text-table-header-fg';
 const TD = 'border-b border-table-rule px-2 py-1 text-center align-middle';
 
-type Buy = {
-  characteristics: Advancement['characteristics'];
-  blocked: string | null;
-  pending: boolean;
-  run: (path: string, body: object, message: (r: AdvancementActionResponse) => string) => void;
-  xpAvailable: number | null;
-};
+type Buy = BuyProps & { characteristics: Advancement['characteristics'] };
 
 const show = (value: number | null) => (value === null ? '—' : String(value));
 
@@ -28,25 +23,11 @@ const show = (value: number | null) => (value === null ? '—' : String(value));
 export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
   const byKey = new Map(rows.map((r) => [r.key, r]));
 
-  const button = (label: string, glyph: string, tooltip: string, unusable: string | null, onRun: () => void) => {
-    const reason = buy?.blocked ?? unusable;
-    const disabled = reason !== null || buy?.pending === true;
-    return (
-      <Tooltip text={reason ?? tooltip}>
-        <button
-          type="button"
-          className="btn btn-sm min-w-8"
-          aria-label={label}
-          aria-disabled={disabled || undefined}
-          onClick={() => {
-            if (!disabled) onRun();
-          }}
-        >
-          {glyph}
-        </button>
-      </Tooltip>
-    );
-  };
+  const button = (label: string, glyph: string, tooltip: string, unusable: string | null, onRun: () => void) => (
+    <ActionButton label={label} tooltip={tooltip} unusable={unusable} buy={buy!} onRun={onRun}>
+      {glyph}
+    </ActionButton>
+  );
 
   const taken = (key: string): ReactNode => {
     const row = byKey.get(key);
