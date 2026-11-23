@@ -42,6 +42,29 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task Generate_Draft_CarriesProfileRows()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-profile-rows");
+        var seed = await (await client.PostAsJsonAsync("/api/characters/generate", new { sex = "male", race = "human", careerSlug = "outlaw", steps = new[] { "characteristics" } }))
+            .Content.ReadFromJsonAsync<JsonObject>();
+        seed!["freeAdvanceKey"] = "Int";
+        seed["advances"] = new JsonObject { ["Int"] = 5 };
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { draft = seed });
+        response.EnsureSuccessStatusCode();
+        var rows = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("profile").EnumerateArray().ToList();
+
+        Assert.Equal(16, rows.Count);
+        var intRow = rows.Single(r => r.GetProperty("key").GetString() == "Int");
+        Assert.Equal(5, intRow.GetProperty("advance").GetInt32());
+        Assert.Equal(5, intRow.GetProperty("taken").GetInt32());
+        Assert.Equal(intRow.GetProperty("starting").GetInt32() + 5, intRow.GetProperty("current").GetInt32());
+        var ws = rows.Single(r => r.GetProperty("key").GetString() == "WS");
+        Assert.Equal(10, ws.GetProperty("advance").GetInt32());
+        Assert.Equal(0, ws.GetProperty("taken").GetInt32());
+    }
+
+    [Fact]
     public async Task PcDraft_Current_IncludesTalentBonusesAndFreeAdvance()
     {
         // 2026-11-17: the PC draft gets a current profile -- roll + Starting Profile talents + the Free Advance.

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Characters;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints.Npcs;
 using WFRP.Api.Endpoints.Rules.Dtos;
@@ -53,6 +54,9 @@ public sealed record CharacterDraftDto(
     /// <summary>Enrichment (2026-11-17): the roll plus Starting Profile talents plus the Free Advance --
     /// what the preview and the test totals show; <c>Characteristics</c> stays the raw roll.</summary>
     public NpcCharacteristicsDto? Current { get; init; }
+
+    /// <summary>Enrichment (2026-11-23): the Advancement profile table's rows; null until a race is rolled.</summary>
+    public IReadOnlyList<ProfileRowDto>? Profile { get; init; }
 
     /// <summary>Enrichment (2026-11-18): the chosen career trappings, for the preview. Rebuilt every call.</summary>
     public DraftEquipmentDto? CareerEquipment { get; init; }
@@ -406,15 +410,15 @@ public static class CharacterGenerationEndpoints
                 PendingShallyaMercyOffer = draft.ShallyaMercyUsed ? null : FindBestShallyaMercyOffer(draft)
             };
 
-            var current = await DraftProfile.CurrentAsync(
-                db, draft.Characteristics, draft.Advances,
-                DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups), ct);
+            var heldTalents = DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups).ToList();
+            var current = await DraftProfile.CurrentAsync(db, draft.Characteristics, draft.Advances, heldTalents, ct);
             var totals = await DraftTestTotals.ComputeAsync(
                 db, current, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups, [], [], [], ct);
             draft = draft with
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
                 Current = current,
+                Profile = await DraftProfile.RowsAsync(db, draft.Race, draft.Characteristics, draft.Advances, heldTalents, draft.CareerSlug, ct),
                 CareerEquipment = await DraftEquipment.BuildAsync(db, totals.CareerChoiceGroups, current.SB, ct),
             };
             draft = draft with

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using WFRP.Api.Characters;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Rules.Dtos;
@@ -119,6 +120,9 @@ public sealed record NpcDraftDto(
     /// <summary>Enrichment (AD-13): <see cref="Characteristics"/> plus <see cref="Advances"/>, with SB/TB
     /// from the advanced S/T -- what the preview shows and the test totals use. Rebuilt every call.</summary>
     public NpcCharacteristicsDto? Current { get; init; }
+
+    /// <summary>Enrichment (2026-11-23): the Advancement profile table's rows; null until a race is rolled.</summary>
+    public IReadOnlyList<ProfileRowDto>? Profile { get; init; }
 
     /// <summary>Enrichment (2026-11-18): the chosen career trappings, for the preview. Rebuilt every call.</summary>
     public DraftEquipmentDto? CareerEquipment { get; init; }
@@ -890,9 +894,8 @@ public static class NpcGenerationEndpoints
             var entry = draft.StatBlockSlug is null ? null : await StatBlockDetails.LoadIgnoringFilterAsync(db, draft.StatBlockSlug, ct);
             var entrySource = $"statblock:{draft.StatBlockSlug}";
             List<NpcTalentDto> entryTalents = entry is null ? [] : [.. entry.Talents.Select(t => new NpcTalentDto(t.Slug, 1, entrySource))];
-            var current = await DraftProfile.CurrentAsync(
-                db, draft.Characteristics, draft.Advances,
-                DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups, entryTalents), ct);
+            var heldTalents = DraftProfile.HeldTalents(draft.RacialTalents, draft.RandomTalents, draft.CareerChoiceGroups, entryTalents).ToList();
+            var current = await DraftProfile.CurrentAsync(db, draft.Characteristics, draft.Advances, heldTalents, ct);
             var totals = await DraftTestTotals.ComputeAsync(
                 db, current, draft.RandomTalents, draft.RacialSkills, draft.RacialTalents, draft.CareerChoiceGroups,
                 entry is null ? [] : [.. entry.Skills.Select(x => new NpcSkillDto(x.Slug, x.Specialisation, x.Mastery, entrySource, x.Characteristic))],
@@ -903,6 +906,7 @@ public static class NpcGenerationEndpoints
             {
                 RacialSkills = totals.RacialSkills, CareerChoiceGroups = totals.CareerChoiceGroups, TalentLines = totals.TalentLines,
                 Current = current,
+                Profile = await DraftProfile.RowsAsync(db, draft.Race, draft.Characteristics, draft.Advances, heldTalents, draft.CareerSlug, ct),
                 CareerEquipment = await DraftEquipment.BuildAsync(db, totals.CareerChoiceGroups, current.SB, ct),
                 Entry = entry is null ? null : new NpcEntryContentDto(
                     totals.EntrySkills, entryTalents,

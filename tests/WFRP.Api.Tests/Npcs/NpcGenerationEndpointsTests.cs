@@ -102,6 +102,25 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task NpcGenerate_Draft_CarriesProfileRows()
+    {
+        var client = await AuthedClientAsync(fixture, "npc-gen-profile-rows");
+        var seed = await (await client.PostAsJsonAsync("/api/npcs/generate", new { race = "human", careerSlug = "outlaw", steps = new[] { "characteristics" } }))
+            .Content.ReadFromJsonAsync<JsonObject>();
+        seed!["advances"] = new JsonObject { ["Int"] = 5 };
+
+        var response = await client.PostAsJsonAsync("/api/npcs/generate", new { draft = seed });
+        response.EnsureSuccessStatusCode();
+        var rows = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("profile").EnumerateArray().ToList();
+
+        Assert.Equal(16, rows.Count);
+        var intRow = rows.Single(r => r.GetProperty("key").GetString() == "Int");
+        Assert.Equal(5, intRow.GetProperty("advance").GetInt32());
+        Assert.Equal(5, intRow.GetProperty("taken").GetInt32());
+        Assert.Equal(intRow.GetProperty("starting").GetInt32() + 5, intRow.GetProperty("current").GetInt32());
+    }
+
+    [Fact]
     public async Task ExplicitChoiceGroupPick_RecordsTheSlug_AndDropsUnresolvedCount()
     {
         var client = await AuthedClientAsync(fixture, "npc-gen-choice-pick");
