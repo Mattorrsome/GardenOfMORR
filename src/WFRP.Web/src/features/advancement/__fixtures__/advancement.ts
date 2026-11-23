@@ -43,7 +43,7 @@ export const outlawAdvancement = {
   history: [{ careerSlug: 'outlaw', careerName: 'Outlaw', status: 'current' }],
   profile: [
     row('WS', 41, 10, 5, 46), row('BS', 28, 10, 0, 28), row('S', 30, 0, 0, 30), row('T', 34, 0, 0, 34),
-    row('Ag', 33, 10, 0, 33), row('Int', 34, 5, 0, 34, 'Includes Savvy +5%'), row('WP', 31, 0, 0, 31), row('Fel', 27, 0, 0, 27),
+    row('Ag', 33, 10, 0, 33), row('Int', 35, 5, 0, 35, 'Includes Savvy +5%'), row('WP', 31, 0, 0, 31), row('Fel', 27, 0, 0, 27),
     row('A', 1, 1, 0, 1), row('W', 12, 2, 0, 12), row('SB', 3, null, null, 3), row('TB', 3, null, null, 3),
     row('M', 4, 0, 0, 4), row('Mag', 0, 0, 0, 0), row('IP', 0, null, null, 0), row('FP', 2, null, null, 2),
   ],
