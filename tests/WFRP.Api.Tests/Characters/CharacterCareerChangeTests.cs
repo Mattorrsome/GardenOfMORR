@@ -114,6 +114,33 @@ public class CharacterCareerChangeTests(PostgresFixture fixture) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Advancement_CreatureCareer_ProfileShowsPackage()
+    {
+        var doc = ValidCharacter("BruteRows");
+        doc["kind"] = "npc";
+        var (id, client, token) = await CreateCharacterAsync(fixture, "cc-creature-rows", doc);
+        Assert.Equal(HttpStatusCode.OK, (await AdvanceAsync(client, token, id, new
+        {
+            kind = "careerEntry", targetCareerSlug = "brute",
+            picks = new Dictionary<string, object[]>
+            {
+                ["skill:1"] = [new { slug = "evaluate" }],
+                ["skill:5"] = [new { slug = "search" }],
+                ["talent:3"] = [new { slug = "specialist-weapon-group-flail" }],
+                ["trapping:1"] = [new { slug = "text:Flail" }],
+            },
+        })).StatusCode);
+
+        var advancement = await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}/advancement");
+
+        var rows = advancement.GetProperty("profile").EnumerateArray().ToDictionary(r => r.GetProperty("key").GetString()!);
+        Assert.Equal(20, rows["WS"].GetProperty("advance").GetInt32());
+        Assert.Equal(20, rows["WS"].GetProperty("taken").GetInt32());
+        Assert.Equal(6, rows["W"].GetProperty("advance").GetInt32());
+        Assert.Empty(advancement.GetProperty("characteristics").EnumerateArray().Where(c => c.GetProperty("canBuy").GetBoolean()));
+    }
+
+    [Fact]
     public async Task ChangeCareer_NpcIntoCreatureCareer_AppliesPackage()
     {
         var doc = ValidCharacter("Brute");

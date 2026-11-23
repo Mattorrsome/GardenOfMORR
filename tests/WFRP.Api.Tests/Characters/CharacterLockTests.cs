@@ -185,5 +185,6 @@ public class CharacterLockTests(PostgresFixture fixture) : IAsyncLifetime
         var error = await ErrorAsync(response);
         Assert.Equal("creation-locked", error.GetProperty("code").GetString());
         Assert.Equal("advances", error.GetProperty("field").GetString());
+        Assert.Equal("Creation steps are locked: XP was spent before purchases were logged.", error.GetProperty("message").GetString());
     }
 }

@@ -1,3 +1,5 @@
+using WFRP.Api.Characters;
+
 namespace WFRP.Api.Endpoints.Characters;
 
 /// <summary>
@@ -39,16 +41,19 @@ public sealed record AdvancementDto(
     int Total,
     bool Completed,
     FinishQuoteDto Finish,
-    IReadOnlyList<CareerHistoryDto> History);
+    IReadOnlyList<CareerHistoryDto> History,
+    IReadOnlyList<ProfileRowDto> Profile,
+    string? LockNote,
+    bool StartingTrappingsMissing);
 
 public sealed record XpDto(int Total, int Spent, int Available);
 
-public sealed record CharacteristicProgressDto(string Key, int Ceiling, int Taken, int Cost, bool CanBuy, bool Affordable, int? UndoIndex);
+public sealed record CharacteristicProgressDto(string Key, int Ceiling, int Taken, int Cost, bool CanBuy, bool Affordable, int? UndoIndex, int Step);
 
 public sealed record GroupProgressDto(string Key, bool Satisfied, int Needed, IReadOnlyList<OptionProgressDto> Options);
 
 /// <summary><c>Status</c>: open | takenThisCareer | takenEarlier | closed. <c>BuyKind</c>: skill | mastery | talent, or null.</summary>
-public sealed record OptionProgressDto(string Slug, string? Spec, string Label, string Status, string? BuyKind, int Cost, bool Affordable, int? UndoIndex);
+public sealed record OptionProgressDto(string Slug, string? Spec, string Label, string Status, string? BuyKind, int Cost, bool Affordable, int? UndoIndex, bool NeedsSpec);
 
 public sealed record PurchaseDto(int Index, string Kind, string Target, string? Spec, int Xp);
 

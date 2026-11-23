@@ -10,7 +10,8 @@ public sealed record CharacteristicProgress(AdvanceKey Key, int Ceiling, int Tak
 
 /// <summary>One option of a skill or talent group. <c>BuyKind</c> is set only when it can be bought
 /// now (a skill, its mastery, or a talent).</summary>
-public sealed record OptionProgress(SkillRef? Skill, string? TalentSlug, ItemStatus Status, PurchaseKind? BuyKind, int Cost, bool Affordable, int? UndoIndex);
+public sealed record OptionProgress(SkillRef? Skill, string? TalentSlug, ItemStatus Status, PurchaseKind? BuyKind, int Cost, bool Affordable, int? UndoIndex,
+    int Mastery = 0);
 
 /// <summary>A skill or talent group; <c>Key</c> is <c>skill:{GroupIndex}</c> / <c>talent:{GroupIndex}</c>,
 /// the key Finish career's picks use. <c>Needed</c> is 1, or N for an "any N" wildcard.</summary>
@@ -68,11 +69,13 @@ public static class Progress
         {
             var bought = LastIndex(p => p.Kind is PurchaseKind.Skill or PurchaseKind.SpecialTrainingSkill or PurchaseKind.Mastery
                 && new SkillRef(p.Target, p.Spec).Equals(skill));
-            if (facts.Known(skill) is not null)
+            if (facts.Known(skill) is { } known)
             {
-                return bought is not null ? Option(skill, null, ItemStatus.TakenThisCareer, null, bought)
-                    : Legal(new AdvancePurchase.SkillMastery(skill)) ? Option(skill, null, ItemStatus.Open, PurchaseKind.Mastery, null)
-                    : Option(skill, null, ItemStatus.TakenEarlier, null, null);
+                Result<AdvanceOutcome>? masteryBuy = career.IsCreature ? null : AdvancementEngine.Advance(ample, new AdvancePurchase.SkillMastery(skill));
+                var mastery = masteryBuy is { IsSuccess: true } masteryOk ? masteryOk.Value.UpdatedMastery : null;
+                return bought is not null ? Option(skill, null, ItemStatus.TakenThisCareer, null, bought) with { Mastery = known.Mastery }
+                    : mastery is int reaches ? Option(skill, null, ItemStatus.Open, PurchaseKind.Mastery, null) with { Mastery = reaches }
+                    : Option(skill, null, ItemStatus.TakenEarlier, null, null) with { Mastery = known.Mastery };
             }
 
             return !groupSatisfied && Legal(new AdvancePurchase.SkillPurchase(skill))
@@ -158,6 +161,13 @@ public static class CreationLock
 {
     public static bool IsLocked(int careerCount, int loggedPurchaseCount, int xpSpent, int loggedXp) =>
         careerCount > 1 || loggedPurchaseCount > 0 || xpSpent > loggedXp;
+
+    /// <summary>Why creation is locked, naming the way back when there is one (suggestion 10); null when unlocked.</summary>
+    public static string? Note(int careerCount, int loggedPurchaseCount, int xpSpent, int loggedXp, string careerName) =>
+        careerCount > 1 ? "Creation steps are locked for good after a career change."
+        : loggedPurchaseCount > 0 ? $"Creation steps are locked while purchases exist. Reset {careerName} to unlock."
+        : xpSpent > loggedXp ? "Creation steps are locked: XP was spent before purchases were logged."
+        : null;
 }
 
 public static partial class AdvancementEngine

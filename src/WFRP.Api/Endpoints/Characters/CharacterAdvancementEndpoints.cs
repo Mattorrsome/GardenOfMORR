@@ -600,8 +600,11 @@ public static class CharacterAdvancementEndpoints
 
         OptionProgressDto Option(OptionProgress o, IReadOnlyList<SkillRef> groupOptions) => new(
             o.Skill?.Slug ?? o.TalentSlug!, o.Skill?.Spec,
-            o.Skill is { } skill ? SkillLabel(skill, groupOptions) : labels.GetValueOrDefault(AdvancementStateLoader.TalentKey(o.TalentSlug!), o.TalentSlug!),
-            Camel(o.Status.ToString()), o.BuyKind is { } kind ? Camel(kind.ToString()) : null, o.Cost, o.Affordable, o.UndoIndex);
+            o.Skill is { } skill
+                ? SkillLabel(skill, groupOptions) + (o.Mastery > 0 ? $" +{o.Mastery}%" : "")
+                : labels.GetValueOrDefault(AdvancementStateLoader.TalentKey(o.TalentSlug!), o.TalentSlug!),
+            Camel(o.Status.ToString()), o.BuyKind is { } kind ? Camel(kind.ToString()) : null, o.Cost, o.Affordable, o.UndoIndex,
+            o.Skill?.WildcardCount > 0);
 
         var skillOptions = state.CurrentCareer.SkillGroups.ToDictionary(g => $"skill:{g.GroupIndex}", g => g.Options);
 
@@ -609,7 +612,7 @@ public static class CharacterAdvancementEndpoints
             state.CurrentCareer.Slug, state.CurrentCareer.Name, state.CurrentCareer.IsCreature, xp,
             CreationLock.IsLocked(loaded.CareerCount, loaded.LoggedCount, state.Xp.Spent, loaded.LoggedXp),
             CreationChoicesOpen(loaded),
-            [.. progress.Characteristics.Select(c => new CharacteristicProgressDto(c.Key.ToString(), c.Ceiling, c.Taken, c.Cost, c.CanBuy, c.Affordable, c.UndoIndex))],
+            [.. progress.Characteristics.Select(c => new CharacteristicProgressDto(c.Key.ToString(), c.Ceiling, c.Taken, c.Cost, c.CanBuy, c.Affordable, c.UndoIndex, AdvanceKeys.StepFor(c.Key)))],
             [.. progress.Skills.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, skillOptions[g.Key]))]))],
             [.. progress.Talents.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, []))]))],
             [.. progress.SpecialTraining.Select(p => new PurchaseDto(p.Index, Camel(p.Purchase.Kind.ToString()), p.Purchase.Target, p.Purchase.Spec, p.Purchase.Xp))],
@@ -620,7 +623,10 @@ public static class CharacterAdvancementEndpoints
                 var slug = h["careerSlug"]!.GetValue<string>();
                 var status = i == history.Count - 1 ? "current" : h["completed"]?.GetValue<bool>() == true ? "completed" : "left";
                 return new CareerHistoryDto(slug, loaded.CareerNames.GetValueOrDefault(slug, slug), status);
-            })]);
+            })],
+            loaded.Profile,
+            CreationLock.Note(loaded.CareerCount, loaded.LoggedCount, state.Xp.Spent, loaded.LoggedXp, state.CurrentCareer.Name),
+            false);
     }
 
     private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];

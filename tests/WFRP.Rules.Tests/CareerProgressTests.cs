@@ -252,6 +252,27 @@ public class CareerProgressTests
     public void CreationLock_SecondCareer_Locks() => Assert.True(CreationLock.IsLocked(2, 0, 0, 0));
 
     [Fact]
+    public void CreationLock_Note_EachCase()
+    {
+        Assert.Null(CreationLock.Note(1, 0, 0, 0, "Outlaw"));
+        Assert.Equal("Creation steps are locked for good after a career change.", CreationLock.Note(2, 1, 100, 100, "Thief"));
+        Assert.Equal("Creation steps are locked while purchases exist. Reset Outlaw to unlock.", CreationLock.Note(1, 1, 100, 100, "Outlaw"));
+        Assert.Equal("Creation steps are locked: XP was spent before purchases were logged.", CreationLock.Note(1, 0, 100, 0, "Outlaw"));
+    }
+
+    [Fact]
+    public void Progress_KnownSkillInALaterCareer_OpenMasteryCarriesTheMasteryItReaches()
+    {
+        var career = Career("thief", CareerTier.Basic, new(), offeredSkills: ["concealment"]);
+        var state = State(None, career, facts: Facts(skills: [Known("concealment", mastery: 10)]));
+
+        var option = Progress.Of(state).Skills.Single().Options.Single();
+
+        Assert.Equal(PurchaseKind.Mastery, option.BuyKind);
+        Assert.Equal(20, option.Mastery);
+    }
+
+    [Fact]
     public void CreationLock_LoggedPurchase_Locks() => Assert.True(CreationLock.IsLocked(1, 1, 0, 0));
 
     [Fact]

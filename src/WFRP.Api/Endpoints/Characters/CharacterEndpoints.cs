@@ -641,7 +641,8 @@ public static class CharacterEndpoints
         var history = (stored["careerHistory"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         var logged = history.SelectMany(h => (h["purchases"] as JsonArray ?? []).OfType<JsonObject>()).ToList();
         var spent = stored["xp"]?["spent"]?.GetValue<int>() ?? 0;
-        if (!CreationLock.IsLocked(history.Count, logged.Count, spent, logged.Sum(p => p["xp"]!.GetValue<int>()))
+        var loggedXp = logged.Sum(p => p["xp"]!.GetValue<int>());
+        if (!CreationLock.IsLocked(history.Count, logged.Count, spent, loggedXp)
             || JsonNode.Parse(body.GetRawText()) is not JsonObject incoming)
         {
             return null;
@@ -654,15 +655,9 @@ public static class CharacterEndpoints
             return null;
         }
 
-        if (history.Count > 1)
-        {
-            return new ErrorEnvelope("creation-locked", "Creation steps are locked for good after a career change.", field);
-        }
-
-        var slug = history[0]["careerSlug"]!.GetValue<string>();
+        var slug = history[^1]["careerSlug"]!.GetValue<string>();
         var names = await SavedCharacterResolver.CareerNamesAsync(rulesDb, [slug], ct);
-        return new ErrorEnvelope(
-            "creation-locked", $"Creation steps are locked while purchases exist. Reset {names.GetValueOrDefault(slug, slug)} to unlock.", field);
+        return new ErrorEnvelope("creation-locked", CreationLock.Note(history.Count, logged.Count, spent, loggedXp, names.GetValueOrDefault(slug, slug))!, field);
     }
 
     internal static async Task<ErrorEnvelope?> ValidateAsync(JsonElement body, RulesDbContext rulesDb, CancellationToken ct)

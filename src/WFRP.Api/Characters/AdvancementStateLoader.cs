@@ -4,6 +4,7 @@ using WFRP.Api.Data.Rules;
 using WFRP.Api.Endpoints.Npcs;
 using WFRP.Rules;
 using WFRP.Rules.Advancement;
+using WFRP.Rules.Derived;
 
 namespace WFRP.Api.Characters;
 
@@ -26,7 +27,8 @@ internal sealed record LoadedAdvancement(
     int LoggedCount,
     int LoggedXp,
     bool FreeAdvanceTaken,
-    IReadOnlyDictionary<string, string> CareerNames);
+    IReadOnlyDictionary<string, string> CareerNames,
+    IReadOnlyList<ProfileRowDto> Profile);
 
 /// <summary>
 /// Projects a saved character document plus rules rows into <see cref="WFRP.Rules.Advancement"/>'s plain
@@ -139,7 +141,24 @@ internal static class AdvancementStateLoader
         return Result<LoadedAdvancement>.Success(new LoadedAdvancement(
             state, current, starting.Summary, history[^1], history.Count,
             logs.Sum(l => l.Count), logs.Sum(l => l.Sum(p => p.Xp)), document["freeAdvance"] is JsonValue,
-            names));
+            names, await ProfileAsync(db, document, current, ct)));
+    }
+
+    /// <summary>The profile table's rows: Advance is the current career's ceilings, or a creature career's package.</summary>
+    private static async Task<IReadOnlyList<ProfileRowDto>> ProfileAsync(RulesDbContext db, JsonObject document, LoadedCareer current, CancellationToken ct)
+    {
+        var held = CharacterProfile.HeldTalents(document).ToList();
+        var slugs = held.Select(t => t.Slug).Distinct().ToList();
+        var rows = await db.Talents.IgnoreQueryFilters().Include(t => t.ProfileBonuses)
+            .Where(t => slugs.Contains(t.Slug) && t.ProfileBonuses.Any()).ToListAsync(ct);
+        var baseValues = document["baseCharacteristics"] as JsonObject;
+        var rolled = (baseValues ?? []).ToDictionary(p => p.Key, p => p.Value is JsonValue v && v.TryGetValue<int>(out var i) ? i : (int?)null);
+        var ceilings = current.Summary.IsCreature
+            ? current.CreatureBonus
+            : current.Summary.Scheme.Ceilings.ToDictionary(c => c.Key.ToString(), c => c.Value);
+        return ProfileTable.Rows(
+            rolled, StartingProfile.BonusesFor(held, CharacterProfile.Catalog(rows)), rows.ToDictionary(t => t.Slug, t => t.Name),
+            ReadAdvances(document).ToDictionary(a => a.Key.ToString(), a => a.Value), ceilings);
     }
 
     public static LoggedPurchase ReadPurchase(JsonObject item) => new(

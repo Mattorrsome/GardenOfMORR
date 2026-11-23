@@ -153,6 +153,75 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         return client.SendAsync(request);
     }
 
+    // ---- Plan 3 Task 1: profile rows, wildcard flag, mastery labels -------------------------------
+
+    private static async Task<JsonElement> AdvancementAsync(HttpClient client, Guid id) =>
+        await client.GetFromJsonAsync<JsonElement>($"/api/characters/{id}/advancement");
+
+    private static JsonElement Row(JsonElement advancement, string key) =>
+        advancement.GetProperty("profile").EnumerateArray().Single(r => r.GetProperty("key").GetString() == key);
+
+    [Fact]
+    public async Task Advancement_ProfileRows_StartingCurrentAdvanceTaken()
+    {
+        var (id, client, _) = await CreateCharacterAsync(fixture, "rows", ValidCharacter("Rows", advances: new JsonObject { ["WS"] = 10 }));
+
+        var advancement = await AdvancementAsync(client, id);
+
+        Assert.Equal(16, advancement.GetProperty("profile").GetArrayLength());
+        var ws = Row(advancement, "WS");
+        Assert.Equal(31, ws.GetProperty("starting").GetInt32());
+        Assert.Equal(10, ws.GetProperty("advance").GetInt32());
+        Assert.Equal(10, ws.GetProperty("taken").GetInt32());
+        Assert.Equal(41, ws.GetProperty("current").GetInt32());
+        var sb = Row(advancement, "SB");
+        Assert.Equal(JsonValueKind.Null, sb.GetProperty("advance").ValueKind);
+        Assert.Equal(JsonValueKind.Null, sb.GetProperty("taken").ValueKind);
+        Assert.Equal(3, sb.GetProperty("current").GetInt32());
+        Assert.Equal(5, advancement.GetProperty("characteristics").EnumerateArray()
+            .Single(c => c.GetProperty("key").GetString() == "WS").GetProperty("step").GetInt32());
+    }
+
+    [Fact]
+    public async Task Advancement_StartingNote_NamesTheTalent()
+    {
+        var talents = new JsonArray(new JsonObject { ["talentSlug"] = "very-strong", ["times"] = 1, ["source"] = "race:human" });
+        var (id, client, _) = await CreateCharacterAsync(fixture, "note", ValidCharacter("Note", talents: talents));
+
+        var s = Row(await AdvancementAsync(client, id), "S");
+
+        Assert.Equal(35, s.GetProperty("starting").GetInt32());
+        Assert.Equal("Includes Very Strong +5%", s.GetProperty("startingNote").GetString());
+        Assert.Equal(JsonValueKind.Null, Row(await AdvancementAsync(client, id), "WS").GetProperty("startingNote").ValueKind);
+    }
+
+    [Fact]
+    public async Task Advancement_WildcardOption_NeedsSpec()
+    {
+        var (id, client, _) = await CreateCharacterAsync(fixture, "wild", BareCharacter("Wild", careerSlug: "militiaman"));
+
+        var options = (await AdvancementAsync(client, id)).GetProperty("skills").EnumerateArray()
+            .SelectMany(g => g.GetProperty("options").EnumerateArray()).ToList();
+
+        Assert.Contains(options, o => o.GetProperty("slug").GetString() == "trade" && o.GetProperty("needsSpec").GetBoolean());
+        Assert.Contains(options, o => o.GetProperty("slug").GetString() != "trade" && !o.GetProperty("needsSpec").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Advancement_KnownSkill_LabelShowsMastery()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "mastery-label", ValidCharacter("Mastery"));
+        Assert.Equal(HttpStatusCode.OK, (await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "thief" })).StatusCode);
+
+        var concealment = (await AdvancementAsync(client, id)).GetProperty("skills").EnumerateArray()
+            .SelectMany(g => g.GetProperty("options").EnumerateArray())
+            .Single(o => o.GetProperty("slug").GetString() == "concealment");
+
+        Assert.Equal("mastery", concealment.GetProperty("buyKind").GetString());
+        Assert.EndsWith(" +10%", concealment.GetProperty("label").GetString());
+    }
+
     /// <summary>AD-10: a saved character's own careers resolve whatever books the user has switched off.</summary>
     [Fact]
     public async Task Advancement_CareerFromADisabledBook_StillLoadsAndBuys()
