@@ -5,6 +5,7 @@ using WFRP.Api.Endpoints;
 using WFRP.Api.Endpoints.Npcs;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
+using WFRP.Rules.Advancement;
 
 namespace WFRP.Api.Characters;
 
@@ -112,7 +113,45 @@ public static class CharacterReferenceValidator
             }
         }
 
-        return null;
+        return await PurchaseTargetsErrorAsync(db, root, ct);
+    }
+
+    /// <summary>Every logged purchase names a real characteristic, skill or talent, so undoing it can always reverse it.</summary>
+    private static async Task<ErrorEnvelope?> PurchaseTargetsErrorAsync(RulesDbContext db, JsonElement root, CancellationToken ct)
+    {
+        const string field = "careerHistory.purchases.target";
+        var skills = new List<string>();
+        var talents = new List<string>();
+        var purchases = root.TryGetProperty("careerHistory", out var history) && history.ValueKind == JsonValueKind.Array
+            ? history.EnumerateArray()
+                .Where(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("purchases", out var p) && p.ValueKind == JsonValueKind.Array)
+                .SelectMany(e => e.GetProperty("purchases").EnumerateArray())
+            : [];
+        foreach (var purchase in purchases)
+        {
+            if (!TryGetString(purchase, "kind", out var kind) || !TryGetString(purchase, "target", out var target))
+            {
+                continue; // the schema names the missing field
+            }
+
+            switch (kind)
+            {
+                case "characteristic" when !Enum.TryParse<AdvanceKey>(target, out var key) || !Enum.IsDefined(key) || key.ToString() != target:
+                    return Unresolved(target!, field);
+                case "skill" or "mastery" or "specialTrainingSkill":
+                    skills.Add(target!);
+                    break;
+                case "talent" or "specialTrainingTalent":
+                    talents.Add(target!);
+                    break;
+            }
+        }
+
+        var missing = skills.Count == 0 ? null
+            : await FirstUnresolvedAsync(skills, s => db.Skills.IgnoreQueryFilters().Where(x => s.Contains(x.Slug)).Select(x => x.Slug), ct);
+        missing ??= talents.Count == 0 ? null
+            : await FirstUnresolvedAsync(talents, s => db.Talents.IgnoreQueryFilters().Where(x => s.Contains(x.Slug)).Select(x => x.Slug), ct);
+        return missing is null ? null : Unresolved(missing, field);
     }
 
     private static async Task<string?> FirstUnresolvedAsync(

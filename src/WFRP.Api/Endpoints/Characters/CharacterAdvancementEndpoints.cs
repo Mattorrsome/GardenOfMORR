@@ -292,7 +292,7 @@ public static class CharacterAdvancementEndpoints
     }
 
     internal static bool CreationChoicesOpen(LoadedAdvancement loaded) =>
-        Progress.CreationChoicesOpen(loaded.StartingCareer, loaded.State.Character, loaded.FreeAdvanceTaken);
+        Progress.CreationChoicesOpen(loaded.StartingCareer, loaded.State.Character, loaded.FreeAdvanceTaken, loaded.CareerCount);
 
     internal static ErrorEnvelope ToError(RuleRefusal refusal) => new(refusal.Code, refusal.Message, refusal.Field);
 
@@ -328,7 +328,7 @@ public static class CharacterAdvancementEndpoints
                     return (null, null, MissingField("targetCareerSlug"));
                 }
 
-                var target = await AdvancementStateLoader.CareerAsync(rulesDb, request.TargetCareerSlug, ct);
+                var target = await AdvancementStateLoader.CareerAsync(rulesDb, request.TargetCareerSlug, saved: false, ct);
                 return target is null
                     ? (null, null, new ErrorEnvelope("unresolved_reference", $"'{request.TargetCareerSlug}' does not resolve to a career row.", "targetCareerSlug"))
                     : (new AdvancePurchase.CareerEntry(target.Summary), target, null);
@@ -514,9 +514,8 @@ public static class CharacterAdvancementEndpoints
             case PurchaseKind.Skill or PurchaseKind.SpecialTrainingSkill:
                 document["skills"]!.AsArray().Remove(FindSkill(document, skill));
                 break;
-            case PurchaseKind.Mastery:
-                var row = FindSkill(document, skill)!;
-                row["mastery"] = row["mastery"]!.GetValue<int>() - 10;
+            case PurchaseKind.Mastery when FindSkill(document, skill) is { } row: // a row edited away leaves only the refund
+                row["mastery"] = Math.Max(0, row["mastery"]!.GetValue<int>() - 10);
                 break;
             case PurchaseKind.Talent or PurchaseKind.SpecialTrainingTalent:
                 var talents = document["talents"]!.AsArray();

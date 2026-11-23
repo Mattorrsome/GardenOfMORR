@@ -1031,9 +1031,9 @@ public static class NpcGenerationEndpoints
     }
 
     internal static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>?> CareerChoiceSpecsAsync(
-        RulesDbContext db, string careerSlug, CancellationToken ct)
+        RulesDbContext db, string careerSlug, CancellationToken ct, bool ignoreBookFilter = false)
     {
-        var career = await db.Careers
+        var career = await (ignoreBookFilter ? db.Careers.IgnoreQueryFilters() : db.Careers)
             .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
             .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
             .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
@@ -1054,7 +1054,7 @@ public static class NpcGenerationEndpoints
                 o.Skill.Characteristic, o.Specialisation)).ToList())));
 
         specs.AddRange(await TalentSpecsAsync(
-            db, career.TalentOptions.Select(o => (o.GroupIndex, o.Talent, o.WildcardFamily, o.WildcardCount)), ct));
+            db, career.TalentOptions.Select(o => (o.GroupIndex, o.Talent, o.WildcardFamily, o.WildcardCount)), ct, ignoreBookFilter));
 
         // Every trapping option is offered (2026-11-17), linked or not: its text is its identity.
         specs.AddRange(career.TrappingOptions.GroupBy(o => o.GroupIndex).Select(g => (
@@ -1071,7 +1071,7 @@ public static class NpcGenerationEndpoints
     /// their keys. A choose-N-from row (no talent, no family) is still left out.</summary>
     internal static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>> TalentSpecsAsync(
         RulesDbContext db, IEnumerable<(int GroupIndex, WFRP.Api.Data.Rules.Entities.Talent? Talent, string? WildcardFamily, int? WildcardCount)> rows,
-        CancellationToken ct)
+        CancellationToken ct, bool ignoreBookFilter = false)
     {
         var groups = rows.GroupBy(r => r.GroupIndex).OrderBy(g => g.Key).ToList();
         var nextIndex = groups.Count == 0 ? 0 : groups.Max(g => g.Key) + 1;
@@ -1087,7 +1087,7 @@ public static class NpcGenerationEndpoints
                 }
                 else if (row.WildcardFamily is { } family)
                 {
-                    options.AddRange(await db.Talents.Where(t => t.Slug.StartsWith(family + "-"))
+                    options.AddRange(await (ignoreBookFilter ? db.Talents.IgnoreQueryFilters() : db.Talents).Where(t => t.Slug.StartsWith(family + "-"))
                         .OrderBy(t => t.Name).Select(t => new NpcChoiceGroupOptionDto(t.Slug, t.Name)).ToListAsync(ct));
                 }
             }

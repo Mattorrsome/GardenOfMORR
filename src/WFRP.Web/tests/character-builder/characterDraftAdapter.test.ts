@@ -222,6 +222,11 @@ describe('isCreationLocked', () => {
     expect(isCreationLocked({ ...doc, careerHistory: [...doc.careerHistory, { careerSlug: 'bounty-hunter', completed: false, advancesTaken: {} }] })).toBe(true);
   });
 
+  it('is true once any purchase is logged, even a free one (an NPC pays 0 xp)', () => {
+    const purchases = [{ kind: 'talent', target: 'hardy', spec: null, xp: 0 }];
+    expect(isCreationLocked({ ...doc, careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: {}, purchases }] })).toBe(true);
+  });
+
   it('is true when the career entry holds an advance creation never writes', () => {
     expect(isCreationLocked({ ...doc, careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5, BS: 5 } }] })).toBe(true);
   });

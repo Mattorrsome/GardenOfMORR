@@ -153,6 +153,28 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         return client.SendAsync(request);
     }
 
+    /// <summary>AD-10: a saved character's own careers resolve whatever books the user has switched off.</summary>
+    [Fact]
+    public async Task Advancement_CareerFromADisabledBook_StillLoadsAndBuys()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "adv-disabled-book", ValidCharacter("Disabled"));
+        var put = new HttpRequestMessage(HttpMethod.Put, "/api/settings/books")
+        {
+            Content = JsonContent.Create(new { books = new[] { new { code = "WFRPCore", enabled = false }, new { code = "NDM", enabled = true } } }),
+        };
+        put.Headers.Add("X-XSRF-TOKEN", token);
+        (await client.SendAsync(put)).EnsureSuccessStatusCode();
+
+        var view = await client.GetAsync($"/api/characters/{id}/advancement");
+        var buy = await AdvanceAsync(client, token, id, new { kind = "characteristic", key = "WS" });
+
+        Assert.Equal(HttpStatusCode.OK, view.StatusCode);
+        var advancement = await view.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Outlaw", advancement.GetProperty("careerName").GetString());
+        Assert.NotEmpty(advancement.GetProperty("skills").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK, buy.StatusCode);
+    }
+
     [Fact]
     public async Task Advance_WithoutAuthentication_Returns401()
     {

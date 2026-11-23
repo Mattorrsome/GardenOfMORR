@@ -54,7 +54,7 @@ function AdvancementPanel({ id, document: doc, disabled, onAdvanced, onReload }:
   const [talentSlug, setTalentSlug] = useState('');
   const [targetCareerSlug, setTargetCareerSlug] = useState('');
   const [specialTrainingKind, setSpecialTrainingKind] = useState<'skill' | 'talent'>('skill');
-  const [flags, setFlags] = useState<{ requiresGmApproval: boolean; isSpecialTraining: boolean; trappingsIncomplete: boolean; xpCost: number } | null>(null);
+  const [flags, setFlags] = useState<{ requiresGmApproval: boolean; isSpecialTraining: boolean; xpCost: number } | null>(null);
 
   const careerHistory = (doc.careerHistory as { careerSlug: string }[] | undefined) ?? [];
   const currentCareerSlug = careerHistory.at(-1)?.careerSlug ?? null;
@@ -78,7 +78,6 @@ function AdvancementPanel({ id, document: doc, disabled, onAdvanced, onReload }:
       setFlags({
         requiresGmApproval: result.requiresGmApproval,
         isSpecialTraining: result.isSpecialTraining,
-        trappingsIncomplete: result.trappingsIncomplete,
         xpCost: result.xpCost,
       });
       onAdvanced(result.character);
@@ -192,7 +191,6 @@ function AdvancementPanel({ id, document: doc, disabled, onAdvanced, onReload }:
           Bought for {flags.xpCost} xp.
           {flags.requiresGmApproval ? ' Requires GM approval.' : ''}
           {flags.isSpecialTraining ? ' Special training.' : ''}
-          {flags.trappingsIncomplete ? ' Trappings incomplete.' : ''}
         </p>
       ) : null}
     </div>

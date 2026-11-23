@@ -65,6 +65,24 @@ public class CharacterUndoFinishTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Empty(document["careerHistory"]![0]!["purchases"]!.AsArray());
     }
 
+    [Theory]
+    [InlineData("talent", "no-such-talent")]
+    [InlineData("mastery", "no-such-skill")]
+    [InlineData("characteristic", "luck")] // slug-shaped, so only the reference check catches it
+    public async Task Save_PurchaseNamingAnUnknownTarget_Refused(string kind, string target)
+    {
+        var (client, token) = await AuthedClientAsync(fixture, $"bad-log-{kind}");
+        var doc = ValidCharacter("BadLog");
+        doc["careerHistory"]![0]!["purchases"] = new JsonArray(new JsonObject { ["kind"] = kind, ["target"] = target, ["spec"] = null, ["xp"] = 0 });
+
+        var response = await PostAsync(client, token, "/api/characters", doc);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("unresolved_reference", error.GetProperty("code").GetString());
+        Assert.Equal("careerHistory.purchases.target", error.GetProperty("field").GetString());
+    }
+
     [Fact]
     public async Task Undo_EarlierCareerPurchase_Refuses()
     {
@@ -88,12 +106,12 @@ public class CharacterUndoFinishTests(PostgresFixture fixture) : IAsyncLifetime
                 new { kind = "specialTraining", specialTrainingKind = "skill", skillSlug = "academic-knowledge", spec })).StatusCode);
         }
 
-        var response = await PostAsync(client, token, $"/api/characters/{id}/purchases/0/undo");
+        var response = await PostAsync(client, token, $"/api/characters/{id}/purchases/1/undo");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var specs = Body(response)["character"]!["document"]!["skills"]!.AsArray()
             .Where(s => s!["skillSlug"]!.GetValue<string>() == "academic-knowledge").Select(s => s!["spec"]!.GetValue<string>());
-        Assert.Equal(new[] { "Law" }, specs);
+        Assert.Equal(new[] { "History" }, specs); // undoing the second row proves it is matched by spec, not slug
     }
 
     [Fact]

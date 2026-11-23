@@ -30,9 +30,9 @@ internal static class CreatureCareerProjection
     }
 
     public static async Task<List<(string Kind, int GroupIndex, List<NpcChoiceGroupOptionDto> Options)>?> ChoiceSpecsAsync(
-        RulesDbContext db, string slug, CancellationToken ct)
+        RulesDbContext db, string slug, CancellationToken ct, bool ignoreBookFilter = false)
     {
-        var career = await db.CreatureCareers
+        var career = await (ignoreBookFilter ? db.CreatureCareers.IgnoreQueryFilters() : db.CreatureCareers)
             .Include(c => c.SkillOptions).ThenInclude(o => o.Skill)
             .Include(c => c.TalentOptions).ThenInclude(o => o.Talent)
             .Include(c => c.TrappingOptions).ThenInclude(o => o.Items).ThenInclude(i => i.Trapping)
@@ -53,7 +53,7 @@ internal static class CreatureCareerProjection
                 o.Skill.Characteristic, o.Specialisation)).ToList())));
 
         specs.AddRange(await NpcGenerationEndpoints.TalentSpecsAsync(
-            db, career.TalentOptions.Select(o => (o.GroupIndex, o.Talent, o.WildcardFamily, o.WildcardCount)), ct));
+            db, career.TalentOptions.Select(o => (o.GroupIndex, o.Talent, o.WildcardFamily, o.WildcardCount)), ct, ignoreBookFilter));
 
         specs.AddRange(career.TrappingOptions.GroupBy(o => o.GroupIndex).Select(g => (
             Kind: "trapping", GroupIndex: g.Key,

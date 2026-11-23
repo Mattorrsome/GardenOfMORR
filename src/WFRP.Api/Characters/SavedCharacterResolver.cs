@@ -73,16 +73,8 @@ public static class SavedCharacterResolver
             [.. (await Load(entryRules, s => db.SpecialRules.IgnoreQueryFilters()
                 .Include(x => x.TestBonuses).ThenInclude(b => b.Skill)
                 .Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values],
-            await CareerHistoryNamesAsync(db, Slugs(document, "careerHistory", "careerSlug"), ct));
+            await CareerNamesAsync(db, Slugs(document, "careerHistory", "careerSlug"), ct));
     }
-
-    /// <summary>The career line's names: careers and creature careers in one query, book filter ignored.</summary>
-    private static async Task<IReadOnlyDictionary<string, string>> CareerHistoryNamesAsync(RulesDbContext db, List<string> slugs, CancellationToken ct) =>
-        slugs.Count == 0 ? new Dictionary<string, string>() : (await db.Careers.IgnoreQueryFilters().Where(c => slugs.Contains(c.Slug))
-                .Select(c => new { c.Slug, c.Name })
-                .Concat(db.CreatureCareers.IgnoreQueryFilters().Where(c => slugs.Contains(c.Slug)).Select(c => new { c.Slug, c.Name }))
-                .ToListAsync(ct))
-            .DistinctBy(n => n.Slug).ToDictionary(n => n.Slug, n => n.Name);
 
     /// <summary>The Starting Profile bonuses of a saved character's talents (2026-11-17), book filter
     /// ignored like every saved-character read -- for the paths that need the current profile without
@@ -93,7 +85,8 @@ public static class SavedCharacterResolver
             .Include(x => x.ProfileBonuses).Where(x => s.Contains(x.Slug)), x => x.Slug, ct)).Values);
 
     /// <summary>Display names for career slugs (careers, then creature careers), book filter ignored --
-    /// the saved-library list's career column. A slug that no longer resolves is absent.</summary>
+    /// the saved-library list's career column, the stat block's Career line and the advancement view.
+    /// A slug that no longer resolves is absent.</summary>
     public static async Task<Dictionary<string, string>> CareerNamesAsync(RulesDbContext db, List<string> slugs, CancellationToken ct = default)
     {
         var names = await db.Careers.IgnoreQueryFilters().Where(c => slugs.Contains(c.Slug))

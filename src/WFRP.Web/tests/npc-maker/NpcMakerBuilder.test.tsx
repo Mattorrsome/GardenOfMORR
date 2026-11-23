@@ -176,6 +176,33 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
   });
 
+  it('a saved NPC with logged purchases offers no Save, only the locked note', async () => {
+    const existingId = 'locked-npc-id';
+    const document = {
+      schemaVersion: 4, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female',
+      books: ['WFRPCore'],
+      baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+      advances: {}, freeAdvance: null, skills: [], talents: [{ talentSlug: 'hardy', times: 1, source: 'specialTraining' }],
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: {}, purchases: [{ kind: 'specialTrainingTalent', target: 'hardy', spec: null, xp: 0 }] }],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+      spells: [], vampire: null, insanities: [], injuries: [],
+      state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 },
+      notes: '', shallyaMercyUsed: false,
+    };
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/npcs/generate': EMPTY_NPC_DRAFT,
+      '/api/npcs/options': { races: [], startingCareers: [], otherCareers: [], creatureCareers: [], randomTalents: [] },
+      [`/api/characters/${existingId}`]: {
+        id: existingId, schemaVersion: 4, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+      },
+    });
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+
+    expect(await screen.findByText('Creation steps are locked once advancement has started.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
   it('reopening a bestiary NPC asks the server for its entry content, so the preview and the next save keep it', async () => {
     const existingId = 'gor-npc-id';
     const document = {

@@ -168,6 +168,18 @@ public class CareerProgressTests
     }
 
     [Fact]
+    public void Undo_SkillWithItsMasteryLoggedLater_Refuses()
+    {
+        var lore = new SkillRef("academic-knowledge", "Magic");
+        var state = State(None, Career("journeyman-wizard", CareerTier.Advanced, new()),
+            facts: Facts(skills: [new KnownSkill(lore, 10)], arcaneLoreSkills: [lore]),
+            purchases: [new LoggedPurchase(PurchaseKind.Skill, lore.Slug, lore.Spec, 100), new LoggedPurchase(PurchaseKind.Mastery, lore.Slug, lore.Spec, 100)]);
+
+        Assert.Equal("undo-mastery-first", AdvancementEngine.Undo(state, 0).Refusal!.Code);
+        Assert.True(AdvancementEngine.Undo(state, 1).IsSuccess);
+    }
+
+    [Fact]
     public void Undo_IndexOutsideCurrentCareer_Refuses()
     {
         var state = State(None, Career("outlaw", CareerTier.Basic, new()),
@@ -196,7 +208,7 @@ public class CareerProgressTests
     {
         var starting = Career("outlaw", CareerTier.Basic, new());
 
-        Assert.True(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: false));
+        Assert.True(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: false, careerCount: 1));
     }
 
     [Fact]
@@ -204,7 +216,7 @@ public class CareerProgressTests
     {
         var starting = Career("thug", CareerTier.Basic, new(), talentGroups: [new TalentGroup(0, ["coolheaded", "street-fighting"])]);
 
-        Assert.True(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: true));
+        Assert.True(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: true, careerCount: 1));
     }
 
     [Fact]
@@ -214,7 +226,23 @@ public class CareerProgressTests
             talentGroups: [new TalentGroup(0, ["coolheaded", "street-fighting"])]);
 
         Assert.False(Progress.CreationChoicesOpen(
-            starting, Facts(skills: [Known("intimidate")], talents: ["street-fighting"]), freeAdvanceTaken: true));
+            starting, Facts(skills: [Known("intimidate")], talents: ["street-fighting"]), freeAdvanceTaken: true, careerCount: 1));
+    }
+
+    [Fact]
+    public void CreationChoicesOpen_CreatureStartWithoutFreeAdvance_False()
+    {
+        var starting = Career("brute", CareerTier.Basic, new(), isCreature: true);
+
+        Assert.False(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: false, careerCount: 1));
+    }
+
+    [Fact]
+    public void CreationChoicesOpen_AfterCareerChange_False()
+    {
+        var starting = Career("thug", CareerTier.Basic, new(), talentGroups: [new TalentGroup(0, ["coolheaded", "street-fighting"])]);
+
+        Assert.False(Progress.CreationChoicesOpen(starting, Facts(), freeAdvanceTaken: false, careerCount: 2));
     }
 
     [Fact]

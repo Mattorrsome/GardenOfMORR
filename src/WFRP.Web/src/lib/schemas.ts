@@ -423,14 +423,13 @@ export const characterDraftSchema = z.object({
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 
 /** `POST /api/characters/{id}/advance`'s success response: the freshly-persisted character plus
- * the three "permitted and flagged, never gated" markers `AdvanceOutcome` carries -- never written
+ * the two "permitted and flagged, never gated" markers `AdvanceOutcome` carries -- never written
  * to the document itself. */
 export const advanceResponseSchema = z.object({
   character: characterResponseSchema,
   xpCost: z.number(),
   requiresGmApproval: z.boolean(),
   isSpecialTraining: z.boolean(),
-  trappingsIncomplete: z.boolean(),
 });
 export type AdvanceResponse = z.infer<typeof advanceResponseSchema>;
 

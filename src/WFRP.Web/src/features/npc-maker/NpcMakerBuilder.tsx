@@ -13,6 +13,7 @@ import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
+import { isCreationLocked } from '../character-builder/characterDraftAdapter';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
@@ -288,6 +289,8 @@ export function NpcMakerBuilder({
   if (holdLoader || wrongKind) return <PageLoader />;
 
   const saved = isExistingId ? loadQuery.data : undefined;
+  // Save rebuilds the document from its creation steps, which the server refuses once advancement has started.
+  const locked = saved !== undefined && isCreationLocked(saved.document);
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
@@ -311,16 +314,18 @@ export function NpcMakerBuilder({
           actions={
             <>
               {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
-              <Tooltip text="Save this NPC to your account">
-                <button
-                  type="button"
-                  onClick={() => save.mutate()}
-                  disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                  className="btn btn-primary"
-                >
-                  Save
-                </button>
-              </Tooltip>
+              {locked ? null : (
+                <Tooltip text="Save this NPC to your account">
+                  <button
+                    type="button"
+                    onClick={() => save.mutate()}
+                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                    className="btn btn-primary"
+                  >
+                    Save
+                  </button>
+                </Tooltip>
+              )}
             </>
           }
         >
@@ -360,6 +365,9 @@ export function NpcMakerBuilder({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            {locked ? (
+              <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">Creation steps are locked once advancement has started.</p>
+            ) : null}
             <label className="mb-3 flex min-h-11 items-center justify-end gap-2 text-[length:var(--fs-small)] text-ink-muted">
               Advances
               <input

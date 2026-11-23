@@ -205,11 +205,13 @@ export function fromCharacterDocument(doc: Record<string, unknown>): CharacterDr
 }
 
 /**
- * True once the saved PC has anything bought through `POST /api/characters/{id}/advance` -- what
+ * True once the saved character has anything bought through `POST /api/characters/{id}/advance` -- what
  * `CharacterEndpoints.ApplyOutcome` writes that `toCharacterDocument` never does:
  * - `xp.spent > 0`: every paid purchase (characteristic, skill, mastery, talent, special training,
  *   career entry) adds its cost here.
  * - a second `careerHistory` entry: `CareerEntry` appends one.
+ * - any logged purchase (`careerHistory[].purchases`, saved character v4): the server's own lock
+ *   (`CreationLock`) -- the only signal for an NPC, whose purchases cost 0 xp.
  * - `careerHistory[0].advancesTaken` naming any characteristic but the Free Advance: creation writes
  *   only that one there; a characteristic purchase adds to it. Redundant with xp today, kept so an
  *   advance survives a hand-edited/refunded xp total.
@@ -219,9 +221,9 @@ export function fromCharacterDocument(doc: Record<string, unknown>): CharacterDr
  */
 export function isCreationLocked(doc: Record<string, unknown>): boolean {
   const spent = (doc.xp as { spent?: number } | undefined)?.spent ?? 0;
-  const history = (doc.careerHistory as { advancesTaken?: Record<string, number> }[] | undefined) ?? [];
+  const history = (doc.careerHistory as { advancesTaken?: Record<string, number>; purchases?: unknown[] }[] | undefined) ?? [];
   const taken = Object.keys(history[0]?.advancesTaken ?? {});
-  return spent > 0 || history.length > 1 || taken.some((key) => key !== doc.freeAdvance);
+  return spent > 0 || history.length > 1 || history.some((h) => (h.purchases?.length ?? 0) > 0) || taken.some((key) => key !== doc.freeAdvance);
 }
 
 type State = { wounds: number; insanity: number; fate: number; fortune: number };

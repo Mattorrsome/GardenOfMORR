@@ -134,11 +134,14 @@ public static class Progress
     }
 
     /// <summary>Buying is blocked until every creation choice is made (decided 17): the Free Advance and
-    /// every skill and talent group of the starting career. Trapping groups never block (decided 7).</summary>
-    public static bool CreationChoicesOpen(CareerSummary startingCareer, CharacterFacts facts, bool freeAdvanceTaken) =>
-        !freeAdvanceTaken
-        || startingCareer.SkillGroups.Any(g => !Groups.Satisfied(g, facts.Skills))
-        || startingCareer.TalentGroups.Any(g => !Groups.Satisfied(g, facts.Talents));
+    /// every skill and talent group of the starting career. Trapping groups never block (decided 7). A creature
+    /// career has no Free Advance (its scheme is empty), and after a career change creation is locked for good, so
+    /// nothing left open then can ever be picked -- neither blocks buying.</summary>
+    public static bool CreationChoicesOpen(CareerSummary startingCareer, CharacterFacts facts, bool freeAdvanceTaken, int careerCount) =>
+        careerCount == 1
+        && ((!freeAdvanceTaken && !startingCareer.IsCreature)
+            || startingCareer.SkillGroups.Any(g => !Groups.Satisfied(g, facts.Skills))
+            || startingCareer.TalentGroups.Any(g => !Groups.Satisfied(g, facts.Talents)));
 
     internal static int Needed(SkillGroup group) => Math.Max(1, group.Options.Max(o => o.WildcardCount));
 
@@ -254,10 +257,21 @@ public static partial class AdvancementEngine
             "Choose an option for every group with alternatives before finishing the career.", groupKey);
 
     /// <summary>Only purchases logged in the current career can be undone (decided 5, 6).</summary>
-    public static Result<LoggedPurchase> Undo(AdvancementState state, int index) =>
-        index >= 0 && index < state.CurrentPurchases.Count
-            ? Result<LoggedPurchase>.Success(state.CurrentPurchases[index])
-            : Result<LoggedPurchase>.Refuse("purchase-not-found", "Only purchases made in the current career can be undone.", "index");
+    public static Result<LoggedPurchase> Undo(AdvancementState state, int index)
+    {
+        if (index < 0 || index >= state.CurrentPurchases.Count)
+        {
+            return Result<LoggedPurchase>.Refuse("purchase-not-found", "Only purchases made in the current career can be undone.", "index");
+        }
+
+        // An Arcane Lore skill can be learned and mastered in one career (decided 20): its mastery goes first.
+        var purchase = state.CurrentPurchases[index];
+        var skill = new SkillRef(purchase.Target, purchase.Spec);
+        return purchase.Kind is PurchaseKind.Skill or PurchaseKind.SpecialTrainingSkill
+            && state.CurrentPurchases.Skip(index + 1).Any(p => p.Kind == PurchaseKind.Mastery && new SkillRef(p.Target, p.Spec).Equals(skill))
+            ? Result<LoggedPurchase>.Refuse("undo-mastery-first", $"Undo the mastery of {skill} bought after it first.", "index")
+            : Result<LoggedPurchase>.Success(purchase);
+    }
 
     /// <summary>The state a successful purchase leaves: advances, skills, talents, the log and xp spent.</summary>
     public static AdvancementState After(AdvancementState state, AdvancePurchase purchase, AdvanceOutcome outcome)

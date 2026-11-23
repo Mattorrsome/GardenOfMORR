@@ -39,14 +39,16 @@ internal static class AdvancementStateLoader
 
     public static string TalentKey(string slug) => $"talent:{slug}";
 
-    /// <summary>An ordinary career, else a creature career, else null.</summary>
-    public static async Task<LoadedCareer?> CareerAsync(RulesDbContext db, string slug, CancellationToken ct)
+    /// <summary>An ordinary career, else a creature career, else null. <paramref name="saved"/>: a career the character
+    /// already holds, which resolves whatever books are switched off (AD-10); a career to enter respects the filter.</summary>
+    public static async Task<LoadedCareer?> CareerAsync(RulesDbContext db, string slug, bool saved, CancellationToken ct)
     {
-        var career = await db.Careers.Include(c => c.Advances).Include(c => c.Exits).ThenInclude(e => e.ToCareer)
+        var career = await (saved ? db.Careers.IgnoreQueryFilters() : db.Careers)
+            .Include(c => c.Advances).Include(c => c.Exits).ThenInclude(e => e.ToCareer)
             .FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (career is not null)
         {
-            var specs = await NpcGenerationEndpoints.CareerChoiceSpecsAsync(db, slug, ct) ?? [];
+            var specs = await NpcGenerationEndpoints.CareerChoiceSpecsAsync(db, slug, ct, ignoreBookFilter: saved) ?? [];
             var summary = Summary(career.Slug, career.Name, career.Type == "Advanced" ? CareerTier.Advanced : CareerTier.Basic,
                 [.. career.Exits.Select(e => e.ToCareer.Slug)], career.Advances.Select(a => (a.Stat, a.Value)), specs,
                 career.RaceRestriction is null ? null : System.Text.Json.JsonSerializer.Deserialize<string[]>(career.RaceRestriction),
@@ -54,14 +56,15 @@ internal static class AdvancementStateLoader
             return new LoadedCareer(summary, Labels(specs), Trappings(specs), new Dictionary<string, int>());
         }
 
-        var creature = await db.CreatureCareers.Include(c => c.Advances).Include(c => c.Exits)
+        var creature = await (saved ? db.CreatureCareers.IgnoreQueryFilters() : db.CreatureCareers)
+            .Include(c => c.Advances).Include(c => c.Exits)
             .FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (creature is null)
         {
             return null;
         }
 
-        var creatureSpecs = await CreatureCareerProjection.ChoiceSpecsAsync(db, slug, ct) ?? [];
+        var creatureSpecs = await CreatureCareerProjection.ChoiceSpecsAsync(db, slug, ct, ignoreBookFilter: saved) ?? [];
         // A creature career is a fixed package (decided 16): its scheme is empty, so nothing in it is buyable.
         var creatureSummary = Summary(creature.Slug, creature.Name, CareerTier.Basic, [], [], creatureSpecs, null, false,
             isCreature: true, vampireOnly: creature.VampireOnly);
@@ -116,8 +119,8 @@ internal static class AdvancementStateLoader
         }
 
         var slugs = history.Select(h => h["careerSlug"]!.GetValue<string>()).ToList();
-        var current = await CareerAsync(db, slugs[^1], ct);
-        var starting = slugs.Count == 1 ? current : await CareerAsync(db, slugs[0], ct);
+        var current = await CareerAsync(db, slugs[^1], saved: true, ct);
+        var starting = slugs.Count == 1 ? current : await CareerAsync(db, slugs[0], saved: true, ct);
         if (current is null || starting is null)
         {
             var missing = current is null ? slugs[^1] : slugs[0];
@@ -131,14 +134,12 @@ internal static class AdvancementStateLoader
             new XpState(Int(document["xp"]?["total"]), Int(document["xp"]?["spent"])),
             facts, logs[^1], IsStartingCareer: history.Count == 1);
 
-        var names = await db.Careers.Where(c => slugs.Contains(c.Slug)).Select(c => new { c.Slug, c.Name })
-            .Concat(db.CreatureCareers.Where(c => slugs.Contains(c.Slug)).Select(c => new { c.Slug, c.Name }))
-            .ToListAsync(ct);
+        var names = await SavedCharacterResolver.CareerNamesAsync(db, [.. slugs.Distinct()], ct);
 
         return Result<LoadedAdvancement>.Success(new LoadedAdvancement(
             state, current, starting.Summary, history[^1], history.Count,
             logs.Sum(l => l.Count), logs.Sum(l => l.Sum(p => p.Xp)), document["freeAdvance"] is JsonValue,
-            names.DistinctBy(n => n.Slug).ToDictionary(n => n.Slug, n => n.Name)));
+            names));
     }
 
     public static LoggedPurchase ReadPurchase(JsonObject item) => new(
@@ -178,7 +179,7 @@ internal static class AdvancementStateLoader
         // Arcane Lore exception (decided 20): talent arcane-lore-{x} knows lore the-lore-of-{x}.
         var loreSlugs = talents.Where(t => t.StartsWith("arcane-lore-", StringComparison.Ordinal))
             .Select(t => "the-lore-of-" + t["arcane-lore-".Length..]).ToList();
-        var loreSkills = loreSlugs.Count == 0 ? [] : await db.Lores.Where(l => loreSlugs.Contains(l.Slug) && l.LoreSkill != null)
+        var loreSkills = loreSlugs.Count == 0 ? [] : await db.Lores.IgnoreQueryFilters().Where(l => loreSlugs.Contains(l.Slug) && l.LoreSkill != null)
             .Select(l => new { l.LoreSkill!.Slug, l.LoreSkillSpecialisation }).ToListAsync(ct);
 
         return new CharacterFacts(
