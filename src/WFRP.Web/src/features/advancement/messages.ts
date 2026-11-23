@@ -10,3 +10,13 @@ export const boughtMessage = (label: string) => (r: AdvancementActionResponse) =
 
 export const undidMessage = (label: string) => (r: AdvancementActionResponse) =>
   `Undid ${label}.${r.advancement.xp ? ` ${-r.xpCost} XP refunded.` : ''}${flags(r)}`;
+
+/** The block note while the starting career's creation picks are open (Plan 2 decided 17). */
+export const CREATION_CHOICES_OPEN = 'Pick your open Creation choices first.';
+
+export const finishedMessage = (career: string) => (r: AdvancementActionResponse) => `Finished ${career}.${flags(r)}`;
+
+export const enteredMessage = (career: string) => (r: AdvancementActionResponse) => `Entered ${career}.${flags(r)}`;
+
+export const resetMessage = (career: string) => (r: AdvancementActionResponse) =>
+  `Reset ${career}.${r.advancement.xp ? ` ${-r.xpCost} XP refunded.` : ''}`;
