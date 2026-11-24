@@ -13,10 +13,12 @@ const subscribe = (onChange: () => void) => {
 /** True at `lg` and up; wide where matchMedia is absent. */
 const useIsLg = () => useSyncExternalStore(subscribe, () => media()?.matches ?? true);
 
-/** The preview's shown/hidden choice, remembered per browser (`gom.preview`). Without a stored
- * choice it is shown at `lg` and hidden below; blocked storage only loses the memory. */
+/** The preview's shown/hidden choice, remembered per browser (`gom.preview`) and applied at `lg` and
+ * up; below `lg` it always starts closed (the preview is a dialog there). Without a stored choice it
+ * is shown at `lg`; blocked storage only loses the memory. */
 export function usePreviewShown(): [boolean, (shown: boolean) => void] {
   const [shown, setShownState] = useState(() => {
+    if (media()?.matches === false) return false;
     try {
       const stored = localStorage.getItem(KEY);
       if (stored === 'shown' || stored === 'hidden') return stored === 'shown';

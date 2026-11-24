@@ -55,6 +55,14 @@ describe('PreviewToggle', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('below lg a remembered "shown" still starts closed', () => {
+    stubMatchMedia(false);
+    localStorage.setItem('gom.preview', 'shown');
+    render(<Harness />);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('falls back to the default when storage throws', async () => {
     stubMatchMedia(true);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
