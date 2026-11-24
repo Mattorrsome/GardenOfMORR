@@ -76,6 +76,9 @@ export function CharacterBuilder({
   const wroteNext = useRef(false);
   // An action landed while Creation had unsaved edits: rebuild the steps once they are saved or dropped.
   const rehydratePending = useRef(false);
+  // The steps as last loaded or saved: Save swaps only the creation-given equipment against it, keeping
+  // what the Advancement tab added (spec goal 7).
+  const baseDraft = useRef<CharacterDraft | null>(null);
   const [shown, setShown] = usePreviewShown();
   const previewId = useId();
   const [chosenTab, setChosenTab] = useState<string | null>(null);
@@ -103,6 +106,12 @@ export function CharacterBuilder({
     if (!loadQuery.data || wrongKind) return;
     const wrote = wroteNext.current;
     wroteNext.current = false;
+    if (wrote && !rehydrateNext.current && !isCreationLocked(loadQuery.data.document)) {
+      // A tab write on an unlocked row (Award XP, Trappings) changes no creation field: only Save's
+      // base moves -- no rebuild, so no rate-limited generate calls.
+      setBase(loadQuery.data);
+      return;
+    }
     if (!rehydrateNext.current && !wrote && !(rehydratePending.current && !dirty)) return;
     if (dirty && !rehydrateNext.current) {
       // Never overwrite unsaved Creation edits (Review Focus 3): Save merges onto the new row instead.
@@ -116,6 +125,7 @@ export function CharacterBuilder({
     const picks = careerPicksFromDocument(loadQuery.data.document);
     setBase(loadQuery.data);
     setDraft(fromDoc);
+    baseDraft.current = fromDoc;
     setReopened(false);
     setName(loadQuery.data.name);
     setDirty(false);
@@ -129,7 +139,10 @@ export function CharacterBuilder({
           const careerChoiceSelections = selectionsForPicks(d.careerChoiceGroups, picks);
           return Object.keys(careerChoiceSelections).length ? generate.mutateAsync({ draft: d, careerChoiceSelections }) : d;
         })
-        .then(() => setReopened(true))
+        .then((d) => {
+          baseDraft.current = d;
+          setReopened(true);
+        })
         // Shown by the roll alert (`generate.error`).
         .catch(() => {});
     } else {
@@ -166,7 +179,8 @@ export function CharacterBuilder({
         return { updated: await apiPut(`/api/characters/${id}`, document, { ifMatch: base.version }, characterResponseSchema) };
       }
       if (base) {
-        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, built), { ifMatch: base.version }, characterResponseSchema);
+        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, built, baseDraft.current ? toCharacterDocument(baseDraft.current, '', books) : built), { ifMatch: base.version }, characterResponseSchema);
+        baseDraft.current = draft;
         return { updated };
       }
       return { created: await apiPost('/api/characters', built, characterResponseSchema) };

@@ -285,6 +285,31 @@ describe("a PC's starting trappings (2026-11-17)", () => {
     expect(doc.equipment.trappings).toEqual([]);
     expect(doc.textTrappings).toEqual([{ text: '10 Arrows', quantity: 1 }, { text: 'Lucky Charm', quantity: 1 }]);
   });
+
+  it('a re-save keeps what was added since and swaps only the changed career picks (spec goal 7)', () => {
+    const bow = { kind: 'weapon' as const, slug: 'bow', name: 'Bow', quantity: 1, craftsmanship: 'Common' };
+    const option = (text: string, items: (typeof bow)[] = []) => ({
+      slug: `text:${text}`, label: text, characteristic: null, specialisation: null, items, remainder: null, quantity: null,
+    });
+    const picking = (text: string) => buildDraft({
+      careerChoiceGroups: [{
+        kind: 'trapping', groupIndex: 0, options: [option('Bow', [bow]), option('Lucky Charm')],
+        chosenSlug: `text:${text}`, chosenEffectiveValue: null, chosenBonus: 0,
+      }],
+    });
+    const before = toCharacterDocument(picking('Bow'), 'Greta', []);
+    // Saved, then the Advancement tab added a sword and a rope, and the GM handed over 5 gc.
+    const loaded = {
+      ...before,
+      equipment: { ...before.equipment, weapons: [...before.equipment.weapons, { weaponSlug: 'sword', craftsmanship: 'Good', equipped: true }], money: { gc: 5, s: 0, p: 0 } },
+      textTrappings: [{ text: 'Rope', quantity: 2 }],
+    };
+
+    const merged = mergeForSave(loaded, toCharacterDocument(picking('Lucky Charm'), 'Greta', []), before);
+
+    expect(merged.equipment).toEqual({ weapons: [{ weaponSlug: 'sword', craftsmanship: 'Good', equipped: true }], armour: [], trappings: [], money: { gc: 5, s: 0, p: 0 } });
+    expect(merged.textTrappings).toEqual([{ text: 'Rope', quantity: 2 }, { text: 'Lucky Charm', quantity: 1 }]);
+  });
 });
 
 describe("the server's current profile (2026-11-17)", () => {

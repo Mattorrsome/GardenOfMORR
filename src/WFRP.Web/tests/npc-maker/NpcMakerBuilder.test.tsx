@@ -15,7 +15,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-type FetchCall = { method: string; url: string };
+type FetchCall = { method: string; url: string; body?: unknown };
 
 /** Routes each fetch by matching the request URL + method against the given handlers, and logs
  * every call so a test can assert which endpoints were (or weren't) hit. */
@@ -27,7 +27,7 @@ function stubFetch(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      calls.push({ method, url });
+      calls.push({ method, url, body: init?.body ? JSON.parse(init.body as string) : undefined });
       const match = Object.entries(handlers).find(([pattern]) => url.includes(pattern));
       if (!match) throw new Error(`Unhandled fetch in test: ${method} ${url}`);
       const [, body] = match;
@@ -145,6 +145,42 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     );
     // Never a second, brand-new character forked off the one being edited.
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/characters')).toBe(false);
+  });
+
+  it("a re-save keeps the saved copy's notes, play state and added trappings (spec goal 7)", async () => {
+    const existingId = 'existing-npc-id';
+    const document = {
+      schemaVersion: 4, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female',
+      books: ['WFRPCore'],
+      baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+      advances: {}, careerHistory: [], freeAdvance: null, skills: [], talents: [],
+      equipment: { weapons: [{ weaponSlug: 'sword', craftsmanship: 'Good', equipped: true }], armour: [], trappings: [], money: { gc: 5, s: 0, p: 0 } },
+      textTrappings: [{ text: 'Lucky Charm', quantity: 1 }],
+      spells: [], vampire: null, insanities: [], injuries: [],
+      state: { wounds: 6, insanity: 1, fate: 2, fortune: 0 }, xp: { total: 0, spent: 0 },
+      notes: 'Hates Hans.', shallyaMercyUsed: false,
+    };
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 'test-token' },
+      [`/api/characters/${existingId}`]: {
+        id: existingId, schemaVersion: 4, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    await user.click(saveButton);
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({
+      notes: 'Hates Hans.',
+      state: { wounds: 6, insanity: 1, fate: 2, fortune: 0 },
+      equipment: { weapons: [{ weaponSlug: 'sword', craftsmanship: 'Good', equipped: true }], money: { gc: 5, s: 0, p: 0 } },
+      textTrappings: [{ text: 'Lucky Charm', quantity: 1 }],
+    });
   });
 
   it('a saved NPC offers an Export dialog with four formats; an unsaved draft offers none', async () => {

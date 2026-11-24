@@ -463,6 +463,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
       '/api/characters/generate': ({ body }: { body: { steps?: string[] } }) => generated(body.steps?.includes('woundsFate') ? 9 : 12),
       [`/api/characters/${id}/statblock`]: casterStatBlock(),
       [`/api/characters/${id}/advancement`]: advancement,
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
       [`/api/characters/${id}`]: ({ method, body }: { method: string; body?: unknown }) =>
         method === 'PUT' ? (typeof put === 'function' ? put(body) : put) : row(document),
     });
@@ -666,6 +667,65 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     const second = calls.filter((c) => c.method === 'PUT')[1];
     expect(second.headers?.['If-Match']).toBe('"2"');
     expect(second.body).toMatchObject({ name: 'Grethe Vogel the Bold', xp: { total: 100 } });
+  });
+
+  it('a trapping added on the Advancement tab survives a Creation save, without rebuilding the steps', async () => {
+    const calls = stubSaved(freshDocument(), (body: Record<string, unknown>) => row(body, 2));
+    const user = userEvent.setup();
+    render();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    const generates = calls.filter((c) => c.url.includes('/generate')).length;
+    await user.click(screen.getByRole('tab', { name: 'Advancement' }));
+    await user.click(screen.getByRole('button', { name: /^Add item/ }));
+    await user.type(screen.getByLabelText('Text trapping'), 'Lucky Charm');
+    await user.click(screen.getByRole('button', { name: 'Add text trapping' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1));
+    await screen.findByText('Lucky Charm');
+    // A tab write changes no creation field: the steps stay, and no rate-limited generate call is made.
+    expect(calls.filter((c) => c.url.includes('/generate'))).toHaveLength(generates);
+
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    await user.click(screen.getByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await screen.findByText('9 · 2');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(2));
+    const second = calls.filter((c) => c.method === 'PUT')[1];
+    expect(second.headers?.['If-Match']).toBe('"2"');
+    expect(second.body?.textTrappings).toContainEqual({ text: 'Lucky Charm', quantity: 1 });
+  });
+
+  it('a purchase landing after the user switched to Creation and edited keeps the edited step', async () => {
+    const document = freshDocument();
+    let release: (v: unknown) => void = () => {};
+    const bought = freshDocument({ xp: { total: 400, spent: 50 } });
+    stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      '/api/characters/generate': ({ body }: { body: { steps?: string[] } }) => generated(body.steps?.includes('woundsFate') ? 9 : 12),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: unlockedAdvancement,
+      [`/api/characters/${id}/advance`]: () => new Promise((resolve) => {
+        release = resolve;
+      }),
+      [`/api/characters/${id}`]: row(document),
+    });
+    const user = userEvent.setup();
+    render();
+
+    await user.click(await screen.findByRole('tab', { name: 'Advancement' }));
+    const buy = () => screen.getAllByRole('button', { name: 'Buy BS +5%' })[0];
+    await waitFor(() => expect(buy()).not.toHaveAttribute('aria-disabled'));
+    await user.click(buy());
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    await user.click(screen.getByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await screen.findByText('9 · 2');
+
+    release({ character: row(bought, 2), advancement: outlawAdvancement, xpCost: 50, requiresGmApproval: false, isSpecialTraining: false });
+    // The purchase locked the character (its lock note shows), and the edited step is still there.
+    expect(await screen.findByText(LOCK_NOTE!)).toBeInTheDocument();
+    expect(screen.getByText('9 · 2')).toBeInTheDocument();
   });
 
   it('the preview toggle is in the bar and hides the preview', async () => {

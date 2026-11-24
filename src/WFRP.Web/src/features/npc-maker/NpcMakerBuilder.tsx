@@ -14,7 +14,7 @@ import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { isCreationLocked } from '../character-builder/characterDraftAdapter';
-import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
+import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, mergeForSave, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
@@ -185,6 +185,9 @@ export function NpcMakerBuilder({
   const wroteNext = useRef(false);
   // An action landed while Creation had unsaved edits: rebuild once they are saved or dropped.
   const rehydratePending = useRef(false);
+  // The steps as last loaded or saved: Save swaps only the creation-given equipment against it, keeping
+  // what the Advancement tab added (spec goal 7).
+  const baseDraft = useRef<NpcDraft | null>(carried?.draft ?? null);
   const [shown, setShown] = usePreviewShown();
   const previewId = useId();
   const [chosenTab, setChosenTab] = useState<string | null>(null);
@@ -205,6 +208,12 @@ export function NpcMakerBuilder({
     firstLoad.current = false;
     const wrote = wroteNext.current;
     wroteNext.current = false;
+    if (wrote && !rehydrateNext.current && !isCreationLocked(loadQuery.data.document)) {
+      // A tab write on an unlocked row (Trappings) changes no creation field: only Save's If-Match
+      // moves -- no rebuild, so no rate-limited generate calls.
+      setBaseVersion(loadQuery.data.version);
+      return;
+    }
     if (wrote && dirty && !rehydrateNext.current) {
       // Never overwrite unsaved Creation edits (Review Focus 3); Save goes onto the new version.
       rehydratePending.current = true;
@@ -218,6 +227,7 @@ export function NpcMakerBuilder({
       const picks = careerPicksFromDocument(loadQuery.data.document);
       setBaseVersion(loadQuery.data.version);
       setDraft(reopened);
+      baseDraft.current = reopened;
       setName(loadQuery.data.name);
       setDirty(false);
       // The server re-totals the racial skills, rebuilds the career's choice groups (and a bestiary
@@ -227,7 +237,10 @@ export function NpcMakerBuilder({
           .mutateAsync({ draft: reopened })
           .then((d) => {
             const careerChoiceSelections = selectionsForPicks(d.careerChoiceGroups, picks);
-            if (Object.keys(careerChoiceSelections).length) generate.mutate({ draft: d, careerChoiceSelections });
+            return Object.keys(careerChoiceSelections).length ? generate.mutateAsync({ draft: d, careerChoiceSelections }) : d;
+          })
+          .then((d) => {
+            baseDraft.current = d;
           })
           // Shown by the roll alert (`generate.error`).
           .catch(() => {});
@@ -272,9 +285,13 @@ export function NpcMakerBuilder({
       const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
       // Locked (Call 4): the steps are read-only, so Save renames the stored document and nothing else.
       const stored = loadQuery.data;
-      const document = isExistingId && stored && isCreationLocked(stored.document)
-        ? { ...stored.document, name: name || 'Unnamed NPC' }
-        : toCharacterDocument(draft, name || 'Unnamed NPC', books);
+      const built = toCharacterDocument(draft, name || 'Unnamed NPC', books);
+      const document = !isExistingId || !stored
+        ? built
+        : isCreationLocked(stored.document)
+          ? { ...stored.document, name: name || 'Unnamed NPC' }
+          // The saved copy's notes, play state and equipment survive a re-save (spec goal 7).
+          : mergeForSave(stored.document, built, baseDraft.current ? toCharacterDocument(baseDraft.current, '', books) : built);
       // Reopening a saved NPC (`/npcs/:id`) and clicking Save must update that same row, not fork
       // a second character -- the matrix's own "Old v1 document reopened ... rewritten as v2 on
       // next save" row only holds if the next save is a PUT to the row it was read from.
@@ -287,6 +304,7 @@ export function NpcMakerBuilder({
       return apiPost('/api/characters', document, characterResponseSchema);
     },
     onSuccess: (saved) => {
+      baseDraft.current = draft;
       setBaseVersion(saved.version);
       setDirty(false);
       void queryClient.invalidateQueries({ queryKey: advancementKey(saved.id) });

@@ -435,6 +435,55 @@ export function toCharacterDocument(draft: NpcDraft, name: string, books: string
   };
 }
 
+type State = { wounds: number; insanity: number; fate: number; fortune: number };
+type Base = Record<string, number | null>;
+type Row = Record<string, unknown>;
+
+/** `held` minus what `before` gave that `after` no longer gives, plus what `after` newly gives and
+ * `held` lacks -- matched on `key`, one row each. A row both give keeps the held copy (its quantity,
+ * craftsmanship or `equipped` may have changed since). */
+function swapPicks(held: Row[] = [], before: Row[] = [], after: Row[] = [], key: string): Row[] {
+  const out = [...held];
+  const gone = [...before];
+  const added: Row[] = [];
+  for (const row of after) {
+    const i = gone.findIndex((b) => b[key] === row[key]);
+    if (i >= 0) gone.splice(i, 1);
+    else added.push(row);
+  }
+  for (const row of gone) {
+    const i = out.findIndex((h) => h[key] === row[key]);
+    if (i >= 0) out.splice(i, 1);
+  }
+  return [...out, ...added.filter((a) => !out.some((h) => h[key] === a[key]))];
+}
+
+/** The PUT body for re-saved creation steps: the rebuilt document (name, books, rolls), keeping the
+ * saved `xp.total`, `notes` and play `state` (the encounter runner writes wounds/insanity/fortune).
+ * Only a new base Wounds resets current wounds, and a new base Fate resets fate and fortune.
+ * Equipment is the saved copy (money, and anything the Advancement tab added -- spec goal 7) with
+ * only the creation-given items swapped: `before` is the document the steps built when they were
+ * last saved or loaded; omitted, the creation picks are taken as unchanged. */
+export function mergeForSave(loaded: Row, built: Row, before: Row = built): Row {
+  const total = (loaded.xp as { total?: number } | undefined)?.total ?? 0;
+  const builtState = built.state as State;
+  const loadedBase = (loaded.baseCharacteristics ?? {}) as Base;
+  const builtBase = built.baseCharacteristics as Base;
+  const state = { ...builtState, ...(loaded.state as State | undefined) };
+  if (builtBase.W !== loadedBase.W) state.wounds = builtState.wounds;
+  if (builtBase.FP !== loadedBase.FP) Object.assign(state, { fate: builtState.fate, fortune: builtState.fortune });
+  const eq = (doc: Row) => (doc.equipment ?? {}) as Record<string, Row[] | Row | undefined>;
+  const list = (doc: Row, name: string) => eq(doc)[name] as Row[] | undefined;
+  const equipment = {
+    weapons: swapPicks(list(loaded, 'weapons'), list(before, 'weapons'), list(built, 'weapons'), 'weaponSlug'),
+    armour: swapPicks(list(loaded, 'armour'), list(before, 'armour'), list(built, 'armour'), 'armourSlug'),
+    trappings: swapPicks(list(loaded, 'trappings'), list(before, 'trappings'), list(built, 'trappings'), 'trappingSlug'),
+    money: eq(loaded).money ?? eq(built).money,
+  };
+  const textTrappings = swapPicks(loaded.textTrappings as Row[] | undefined, before.textTrappings as Row[] | undefined, built.textTrappings as Row[] | undefined, 'text');
+  return { ...built, xp: { ...(built.xp as object), total }, notes: loaded.notes ?? built.notes, state, equipment, textTrappings };
+}
+
 export const RACE_LABELS: Record<string, string> = { human: 'Human', halfling: 'Halfling', dwarf: 'Dwarf', 'wood-elf': 'Wood Elf' };
 
 /** A race slug as a display label; an unknown slug falls back to `titleCase`. */
