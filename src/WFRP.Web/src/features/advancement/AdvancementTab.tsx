@@ -11,7 +11,7 @@ import { CREATION_CHOICES_OPEN } from './messages';
 import { ProfileTable } from './ProfileTable';
 import { SpecialTraining } from './SpecialTraining';
 import { TrappingsSection } from './TrappingsSection';
-import { useAdvancement, useAdvancementAction, useAnnouncer, useFieldPut } from './useAdvancement';
+import { useAdvancement, useAdvancementAction, useAdvancementWriting, useAnnouncer, useFieldPut } from './useAdvancement';
 import { XpStrip } from './XpStrip';
 
 export const SAVE_FIRST = 'Save your Creation changes before buying advances.';
@@ -56,6 +56,8 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
   const xpPut = useFieldPut(id, saved, onWrite);
   const trappingsPut = useFieldPut(id, saved, onWrite);
   const statBlock = useCharacterStatBlock(active ? id : undefined);
+  // Any write in flight (a buy, a career dialog, Award XP, Trappings) holds every action on the tab.
+  const pending = useAdvancementWriting(id);
   const advancement = query.data;
 
   if (!advancement) {
@@ -68,7 +70,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
   }
 
   const blocked = dirty ? SAVE_FIRST : advancement.creationChoicesOpen ? CREATION_CHOICES_OPEN : null;
-  const buy: BuyProps = { blocked, pending: action.pending, run: action.run, xpAvailable: advancement.xp?.available ?? null };
+  const buy: BuyProps = { blocked, pending, run: action.run, xpAvailable: advancement.xp?.available ?? null };
   const doc = saved.document;
   const skills = (doc.skills as { skillSlug: string; spec: string | null }[] | undefined) ?? [];
   const talents = (doc.talents as { talentSlug: string; times: number }[] | undefined) ?? [];
@@ -86,6 +88,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
       {advancement.xp ? (
         <XpStrip
           xp={advancement.xp}
+          pending={pending}
           error={xpPut.error instanceof ConflictError ? null : xpPut.error}
           onAward={(amount) => xpPut.save((d) => {
             const xp = (d.xp ?? { total: 0, spent: 0 }) as { total: number; spent: number };
@@ -102,8 +105,9 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
         document={doc}
         names={statBlock.data ? { weapons: statBlock.data.weapons ?? [], armour: statBlock.data.armour ?? [], trappings: statBlock.data.trappings ?? [] } : null}
         onSave={trappingsPut.save}
+        pending={pending}
         addStarting={advancement.startingTrappingsMissing && starting
-          ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run: action.run, pending: action.pending }
+          ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run: action.run, pending }
           : undefined}
       />
       {trappingsPut.error instanceof ConflictError ? null : <InlineError error={trappingsPut.error} action="save the trappings" />}

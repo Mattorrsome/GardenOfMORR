@@ -5,8 +5,8 @@ import { Tooltip } from '../shared/Tooltip';
 /** A PC's XP (spec Call 1): Awarded, Spent, Available, and one signed Award box -- a negative amount
  * corrects a mistake. Never blocked; the caller saves `total + amount` and the server refuses a total
  * below Spent (`error`). */
-export function XpStrip({ xp, onAward, error }: {
-  xp: { total: number; spent: number; available: number }; onAward: (amount: number) => void; error: unknown;
+export function XpStrip({ xp, onAward, error, pending = false }: {
+  xp: { total: number; spent: number; available: number }; onAward: (amount: number) => void; error: unknown; pending?: boolean;
 }) {
   const id = useId();
   const [amount, setAmount] = useState('');
@@ -27,9 +27,9 @@ export function XpStrip({ xp, onAward, error }: {
             <button
               type="button"
               className="btn"
-              aria-disabled={!usable || undefined}
+              aria-disabled={!usable || pending || undefined}
               onClick={() => {
-                if (!usable) return;
+                if (!usable || pending) return;
                 onAward(value);
                 setAmount('');
               }}

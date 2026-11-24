@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -46,7 +46,7 @@ describe('GroupChips', () => {
     const user = userEvent.setup();
     const { run } = renderChips();
     await user.click(screen.getByRole('button', { name: 'Buy Search' }));
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'skill', skillSlug: 'search', spec: null }, expect.any(Function));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'skill', skillSlug: 'search', spec: null }, expect.any(Function), expect.any(Function));
     await user.click(screen.getByRole('button', { name: 'Undo Gossip' }));
     expect(run).toHaveBeenLastCalledWith('/purchases/2/undo', {}, expect.any(Function));
   });
@@ -55,7 +55,7 @@ describe('GroupChips', () => {
     const user = userEvent.setup();
     const { run } = renderChips();
     await user.click(screen.getByRole('button', { name: 'Buy Perception +10%' }));
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'skillMastery', skillSlug: 'perception', spec: null }, expect.any(Function));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'skillMastery', skillSlug: 'perception', spec: null }, expect.any(Function), expect.any(Function));
   });
 
   it('a talent option sends talentSlug', async () => {
@@ -64,7 +64,7 @@ describe('GroupChips', () => {
     render(<GroupChips heading="Talents" buy={{ blocked: null, pending: false, run, xpAvailable: 900 }}
       groups={[{ key: 'talent:0', satisfied: false, needed: 1, options: [option({ slug: 'rover', label: 'Rover', status: 'open', buyKind: 'talent' })] }]} />);
     await user.click(screen.getByRole('button', { name: 'Buy Rover' }));
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'talent', talentSlug: 'rover' }, expect.any(Function));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'talent', talentSlug: 'rover' }, expect.any(Function), expect.any(Function));
   });
 
   it('a wildcard option asks for its specialisation before buying', async () => {
@@ -81,7 +81,11 @@ describe('GroupChips', () => {
     await user.type(screen.getByRole('textbox', { name: 'Specialisation' }), 'Reikspiel');
     expect(buy).not.toHaveAttribute('aria-disabled');
     await user.click(buy);
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'skill', skillSlug: 'speak-language', spec: 'Reikspiel' }, expect.any(Function));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'skill', skillSlug: 'speak-language', spec: 'Reikspiel' }, expect.any(Function), expect.any(Function));
+    // The prompt keeps its text until the buy succeeds (a refusal shows beside it).
+    expect(screen.getByRole('textbox', { name: 'Specialisation' })).toHaveValue('   Reikspiel');
+    act(() => run.mock.lastCall![3]());
+    expect(screen.queryByRole('textbox', { name: 'Specialisation' })).toBeNull();
   });
 
   it('is axe clean and every button has a tooltip', async () => {

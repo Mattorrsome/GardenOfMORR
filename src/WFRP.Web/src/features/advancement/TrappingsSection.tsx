@@ -51,8 +51,8 @@ const withQuantity = (name: string, quantity: number) => (quantity > 1 ? `${name
 
 /** Everything the character carries, one list; every change saves at once through `onSave` (locked or
  * not, never blocked). Add searches the three item lists or takes free text. */
-export function TrappingsSection({ document, names, onSave, addStarting }: {
-  document: Doc; names: ItemNames | null; onSave: (edit: (doc: Doc) => Doc) => void; addStarting?: AddStarting;
+export function TrappingsSection({ document, names, onSave, addStarting, pending = false }: {
+  document: Doc; names: ItemNames | null; onSave: (edit: (doc: Doc) => Doc) => void; addStarting?: AddStarting; pending?: boolean;
 }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
@@ -82,11 +82,9 @@ export function TrappingsSection({ document, names, onSave, addStarting }: {
             return (
               <li key={r.key} className="flex items-center justify-between gap-2 border-b border-table-rule py-1">
                 <span>{r.label}</span>
-                <Tooltip text={`Remove ${name} from the trappings`}>
-                  <button type="button" className="btn btn-sm" aria-label={`Remove ${name}`} onClick={() => onSave(r.remove)}>
-                    Remove
-                  </button>
-                </Tooltip>
+                <ActionButton variant="btn-sm" label={`Remove ${name}`} tooltip={`Remove ${name} from the trappings`} buy={{ blocked: null, pending }} onRun={() => onSave(r.remove)}>
+                  Remove
+                </ActionButton>
               </li>
             );
           })}
@@ -102,12 +100,12 @@ export function TrappingsSection({ document, names, onSave, addStarting }: {
         </Tooltip>
         {addStarting ? <StartingTrappings add={addStarting} /> : null}
       </div>
-      {open ? <AddPanel id={panelId} onSave={onSave} /> : null}
+      {open ? <AddPanel id={panelId} onSave={onSave} pending={pending} /> : null}
     </section>
   );
 }
 
-function AddPanel({ id, onSave }: { id: string; onSave: (edit: (doc: Doc) => Doc) => void }) {
+function AddPanel({ id, onSave, pending }: { id: string; onSave: (edit: (doc: Doc) => Doc) => void; pending: boolean }) {
   const searchId = useId();
   const textId = useId();
   const quantityId = useId();
@@ -148,7 +146,7 @@ function AddPanel({ id, onSave }: { id: string; onSave: (edit: (doc: Doc) => Doc
         <ul className="mb-2 flex flex-wrap gap-2">
           {results.map((r) => (
             <li key={`${r.kind}:${r.slug}`}>
-              <ActionButton variant="btn-sm" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending: false }}
+              <ActionButton variant="btn-sm" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
                 unusable={r.kind === 'trappings' && !quantityOk ? 'Type a quantity of 1 or more first' : null}
                 onRun={() => add(r.kind, r.slug)}>
                 {r.name}
@@ -162,7 +160,7 @@ function AddPanel({ id, onSave }: { id: string; onSave: (edit: (doc: Doc) => Doc
           Text trapping
         </label>
         <input id={textId} type="text" className="min-h-11" value={text} onChange={(e) => setText(e.target.value)} />
-        <ActionButton variant="" label="Add text trapping" tooltip="Add this text as a trapping" buy={{ blocked: null, pending: false }}
+        <ActionButton variant="" label="Add text trapping" tooltip="Add this text as a trapping" buy={{ blocked: null, pending }}
           unusable={!text.trim() ? 'Type the trapping first' : !quantityOk ? 'Type a quantity of 1 or more first' : null}
           onRun={() => {
             const entry = { text: text.trim(), quantity: count };

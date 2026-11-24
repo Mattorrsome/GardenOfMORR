@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -71,6 +71,32 @@ describe('FinishDialog', () => {
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(onDone.mock.calls[0][1]).toBe('Finished Outlaw.');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a dialog closed with Escape while posting cannot be re-sent', async () => {
+    let release!: () => void;
+    const held = new Promise((resolve) => {
+      release = () => resolve(actionResponse);
+    });
+    const calls = stubFetch({ '/api/characters/c1/career/finish': () => ({ status: 200, body: held }) });
+    const user = userEvent.setup();
+    renderWithClient(<FinishDialog advancement={advancement} buy={buy()} />);
+
+    const trigger = screen.getByRole('button', { name: 'Finish career…' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Finish Outlaw' });
+    const group = within(dialog).getByRole('group', { name: /Common Knowledge \(the Empire\) or Trade \(any one\)/ });
+    await user.click(within(group).getByRole('radio', { name: /Trade/ }));
+    await user.type(within(group).getByRole('textbox', { name: 'Trade (any one) specialisation' }), 'Cartographer');
+    await user.click(within(dialog).getByRole('button', { name: 'Finish career' }));
+    act(() => (dialog as HTMLDialogElement).close()); // Escape
+
+    await vi.waitFor(() => expect(trigger).toHaveAttribute('aria-disabled', 'true'));
+    await user.click(trigger);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    await act(async () => release());
+    await vi.waitFor(() => expect(trigger).not.toHaveAttribute('aria-disabled'));
   });
 
   it('Finish keeps the dialog open and shows the shortfall when XP is short', async () => {

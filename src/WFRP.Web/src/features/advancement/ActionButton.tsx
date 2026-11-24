@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Tooltip } from '../shared/Tooltip';
 import type { AdvancementActionResponse } from './schemas';
 
-export type RunAction = (path: string, body: object, message: (r: AdvancementActionResponse) => string) => void;
+export type RunAction = (path: string, body: object, message: (r: AdvancementActionResponse) => string, onSuccess?: () => void) => void;
 
 /** What every buy/undo control needs from the tab. `blocked` (the dirty note, or open Creation
  * choices) and `pending` disable them all; the caller decides `blocked`, the server everything else. */

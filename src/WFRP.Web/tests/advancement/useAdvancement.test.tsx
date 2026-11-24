@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { outlawAdvancement, outlawCharacter } from '../../src/features/advancement/__fixtures__/advancement';
 import { advancementSchema } from '../../src/features/advancement/schemas';
-import { advancementKey, useAdvancementAction } from '../../src/features/advancement/useAdvancement';
+import { advancementKey, useAdvancementAction, useAdvancementWriting, useFieldPut } from '../../src/features/advancement/useAdvancement';
 
 const id = outlawCharacter.id;
 
@@ -60,5 +60,54 @@ describe('advancement schemas and hooks', () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
+
+  // One reply per call, in order; a Promise holds the response until it resolves.
+  function stubReplies(...replies: ({ status: number; body: unknown } | Promise<{ status: number; body: unknown }>)[]) {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('antiforgery-token')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
+      const reply = await replies.shift()!;
+      return { ok: reply.status < 300, status: reply.status, statusText: 'x', json: async () => reply.body };
+    }));
+  }
+  const refusal = { status: 400, body: { code: 'insufficient-xp', message: 'Not enough XP.', field: 'xp' } };
+  const bought = { status: 200, body: { character: outlawCharacter, advancement: outlawAdvancement, xpCost: 100, requiresGmApproval: false, isSpecialTraining: false } };
+
+  it('a field PUT in flight marks the character as writing', async () => {
+    let release!: () => void;
+    stubReplies(new Promise((resolve) => {
+      release = () => resolve({ status: 200, body: { ...outlawCharacter, version: 9 } });
+    }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => ({ put: useFieldPut(id, outlawCharacter), writing: useAdvancementWriting(id) }), { wrapper: wrapper(client) });
+
+    expect(result.current.writing).toBe(false);
+    act(() => result.current.put.save((d) => d));
+    await waitFor(() => expect(result.current.writing).toBe(true));
+    act(() => release());
+    await waitFor(() => expect(result.current.writing).toBe(false));
+  });
+
+  it('a refused buy re-enables every action', async () => {
+    stubReplies(refusal);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => ({ action: useAdvancementAction(id, vi.fn()), writing: useAdvancementWriting(id) }), { wrapper: wrapper(client) });
+
+    act(() => result.current.action.run('/advance', { kind: 'characteristic', key: 'WS' }, () => ''));
+    await waitFor(() => expect(result.current.action.error).not.toBeNull());
+    expect(result.current.writing).toBe(false);
+  });
+
+  it('run calls its onSuccess only on success', async () => {
+    stubReplies(refusal, bought);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onSuccess = vi.fn();
+    const { result } = renderHook(() => useAdvancementAction(id, vi.fn()), { wrapper: wrapper(client) });
+
+    act(() => result.current.run('/advance', { kind: 'characteristic', key: 'WS' }, () => '', onSuccess));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(onSuccess).not.toHaveBeenCalled();
+    act(() => result.current.run('/advance', { kind: 'characteristic', key: 'WS' }, () => '', onSuccess));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
   });
 });

@@ -8,7 +8,7 @@ import { ActionButton, type BuyProps } from './ActionButton';
 import { CREATION_CHOICES_OPEN, enteredMessage, finishedMessage, resetMessage } from './messages';
 import { PickGroups, type PickGroup, type Picks } from './PickGroups';
 import { careerOptionSchema, entryGroupSchema, type Advancement, type AdvancementActionResponse, type CareerOption } from './schemas';
-import { useAdvancementAction } from './useAdvancement';
+import { useAdvancementAction, useAdvancementWriting } from './useAdvancement';
 
 /** The career actions' props: the tab's buy props plus who to post for and who hears the result. */
 export type CareerBuy = BuyProps & { characterId: string; onDone: (r: AdvancementActionResponse, message: string) => void };
@@ -26,10 +26,12 @@ function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }
   const triggerId = useId();
   const titleId = useId();
   const [open, setOpen] = useState(false);
+  // The dialog's own post counts too: closed with Escape mid-request, it cannot be opened and sent again.
+  const writing = useAdvancementWriting(buy.characterId);
   const close = () => dialog.current?.close();
   return (
     <>
-      <ActionButton id={triggerId} variant="" label={trigger} tooltip={triggerTooltip} buy={{ blocked, pending: buy.pending }}
+      <ActionButton id={triggerId} variant="" label={trigger} tooltip={triggerTooltip} buy={{ blocked, pending: buy.pending || writing }}
         onRun={() => {
           setOpen(true);
           dialog.current?.showModal();

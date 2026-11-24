@@ -17,8 +17,8 @@ export function GroupChips({ heading, groups, buy }: { heading: 'Skills' | 'Tale
     const body = o.buyKind === 'talent'
       ? { kind: 'talent', talentSlug: o.slug }
       : { kind: o.buyKind === 'mastery' ? 'skillMastery' : 'skill', skillSlug: o.slug, spec: o.needsSpec ? spec : o.spec };
-    buy!.run('/advance', body, boughtMessage(label));
-    setAsking(null);
+    // The prompt (and its typed text) stays until the buy succeeds: a refusal shows beside it.
+    buy!.run('/advance', body, boughtMessage(label), () => setAsking(null));
   };
 
   const renderOption = (o: OptionProgress, key: string) => {
