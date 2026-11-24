@@ -370,4 +370,28 @@ public class CareerProgressTests
 
         Assert.DoesNotContain(Progress.Of(state).Skills, g => g.Key.StartsWith("skill:arcane", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(new[] { "history", "magic" }, true)] // the wildcard group is full: only the arcane chip can buy it
+    [InlineData(new[] { "history" }, false)]         // the wildcard group is open: its "any" option takes the spec
+    public void Progress_ArcaneLore_SatisfiedWildcardGroupStillGetsAChip(string[] known, bool chip)
+    {
+        var career = Career("journeyman-wizard", CareerTier.Advanced, new(),
+            skillGroups: [new SkillGroup(0, [new SkillRef("academic-knowledge", "any two")])]);
+        var astronomy = new SkillRef("academic-knowledge", "astronomy");
+        var state = State(None, career, facts: Facts(
+            skills: [.. known.Select(s => Known("academic-knowledge", s))], arcaneLoreSkills: [astronomy]));
+
+        var arcane = Progress.Of(state).Skills.Where(g => g.Key.StartsWith("skill:arcane", StringComparison.Ordinal)).ToList();
+
+        if (chip)
+        {
+            var option = Assert.Single(Assert.Single(arcane).Options);
+            Assert.Equal(ItemStatus.Open, option.Status);
+        }
+        else
+        {
+            Assert.Empty(arcane);
+        }
+    }
 }

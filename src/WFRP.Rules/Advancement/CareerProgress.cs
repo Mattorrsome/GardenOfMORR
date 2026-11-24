@@ -130,9 +130,12 @@ public static class Progress
         }
 
         // Arcane Lore exception (decided 20): each lore skill the career doesn't offer gets its own chip, so it can
-        // be bought and undone like a career option. Needed 0: outside the totals and Finish.
+        // be bought and undone like a career option. Needed 0: outside the totals and Finish. A wildcard group
+        // offers it only while it can still take it (open) or already lists it (known); a full one can't.
+        bool Offers(SkillGroup g, SkillRef s) => g.Options.Any(o => o.Equals(s)
+            || (Groups.Matches(o, s) && (facts.Known(s) is not null || !Groups.Satisfied(g, facts.Skills))));
         skills.AddRange(facts.ArcaneLoreSkills
-            .Where(s => !career.SkillGroups.Any(g => g.Options.Any(o => Groups.Matches(o, s))))
+            .Where(s => !career.SkillGroups.Any(g => Offers(g, s)))
             .OrderBy(s => s.Slug, StringComparer.Ordinal).ThenBy(s => s.Spec, StringComparer.Ordinal)
             .Select((s, i) => new GroupProgress($"skill:arcane:{i}", false, 0, [SkillOption(s, false)])));
 
