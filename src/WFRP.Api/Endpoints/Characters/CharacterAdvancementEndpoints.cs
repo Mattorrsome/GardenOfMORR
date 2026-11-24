@@ -210,13 +210,15 @@ public static class CharacterAdvancementEndpoints
             async Task<Results<Ok<IReadOnlyList<EntryGroupDto>>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
             (Guid id, string slug, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, CancellationToken ct) =>
         {
-            var (_, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
+            var (owned, failure) = await ReadOwnedAsync(id, ctx, appDb, ct);
             if (failure is not null)
             {
                 return Fail<IReadOnlyList<EntryGroupDto>>(failure);
             }
 
-            var target = await AdvancementStateLoader.CareerAsync(rulesDb, slug, saved: false, ct);
+            // The character's own starting career resolves whatever books are off (AD-10), as `/career/trappings` does.
+            var starting = owned!.Document["careerHistory"]?[0]?["careerSlug"]?.GetValue<string>();
+            var target = await AdvancementStateLoader.CareerAsync(rulesDb, slug, saved: slug == starting, ct);
             return target is null ? TypedResults.NotFound() : TypedResults.Ok(EntryGroups(target));
         });
 
@@ -343,6 +345,11 @@ public static class CharacterAdvancementEndpoints
 
         var saved = JsonNode.Parse(owned.Row.Document)!.AsObject();
         var reloaded = await AdvancementStateLoader.LoadAsync(rulesDb, saved, ct);
+        if (!reloaded.IsSuccess)
+        {
+            return TypedResults.BadRequest(ToError(reloaded.Refusal!));
+        }
+
         return TypedResults.Ok(new AdvancementActionResponse(
             CharacterEndpoints.ToDto(owned.Row, saved), Project(reloaded.Value, saved), xpCost, gmApproval, specialTraining));
     }
@@ -685,7 +692,7 @@ public static class CharacterAdvancementEndpoints
             CreationLock.IsLocked(loaded.CareerCount, loaded.LoggedCount, state.Xp.Spent, loaded.LoggedXp),
             CreationChoicesOpen(loaded),
             [.. progress.Characteristics.Select(c => new CharacteristicProgressDto(c.Key.ToString(), c.Ceiling, c.Taken, c.Cost, c.CanBuy, c.Affordable, c.UndoIndex, AdvanceKeys.StepFor(c.Key)))],
-            [.. progress.Skills.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, skillOptions[g.Key]))]))],
+            [.. progress.Skills.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, skillOptions.GetValueOrDefault(g.Key, [])))]))],
             [.. progress.Talents.Select(g => new GroupProgressDto(g.Key, g.Satisfied, g.Needed, [.. g.Options.Select(o => Option(o, []))]))],
             [.. progress.SpecialTraining.Select(p => new PurchaseDto(p.Index, Camel(p.Purchase.Kind.ToString()), p.Purchase.Target, p.Purchase.Spec, p.Purchase.Xp))],
             progress.Taken, progress.Total, progress.Completed,

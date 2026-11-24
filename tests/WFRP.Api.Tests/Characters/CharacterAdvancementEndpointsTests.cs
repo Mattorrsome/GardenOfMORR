@@ -654,4 +654,64 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         Assert.Equal(31, document.GetProperty("baseCharacteristics").GetProperty("WS").GetInt32());
         Assert.Equal(400, document.GetProperty("xp").GetProperty("spent").GetInt32()); // 100 + 100 + 200
     }
+    private static async Task DisableCoreAsync(HttpClient client, string token)
+    {
+        var put = new HttpRequestMessage(HttpMethod.Put, "/api/settings/books")
+        {
+            Content = JsonContent.Create(new { books = new[] { new { code = "WFRPCore", enabled = false }, new { code = "NDM", enabled = true } } }),
+        };
+        put.Headers.Add("X-XSRF-TOKEN", token);
+        (await client.SendAsync(put)).EnsureSuccessStatusCode();
+    }
+
+    /// <summary>AD-10: the starting career's groups ("Add {Career} trappings") resolve whatever books are off.</summary>
+    [Fact]
+    public async Task CareerGroups_StartingCareerFromDisabledBook_Ok()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "groups-start-disabled", ValidCharacter("GroupsStart"));
+        await DisableCoreAsync(client, token);
+
+        var response = await client.GetAsync($"/api/characters/{id}/career-options/outlaw/groups");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>The exemption is the character's own starting career only.</summary>
+    [Fact]
+    public async Task CareerGroups_OtherCareerFromDisabledBook_NotFound()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "groups-other-disabled", ValidCharacter("GroupsOther"));
+        await DisableCoreAsync(client, token);
+
+        var response = await client.GetAsync($"/api/characters/{id}/career-options/thief/groups");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Advancement_ArcaneLoreGroup_Projected()
+    {
+        var talents = new JsonArray(new JsonObject { ["talentSlug"] = "arcane-lore-fire", ["times"] = 1, ["source"] = "race:human" });
+        var (id, client, _) = await CreateCharacterAsync(fixture, "arcane-group", ValidCharacter("Arcane", talents: talents));
+
+        var response = await client.GetAsync($"/api/characters/{id}/advancement");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var group = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("skills").EnumerateArray()
+            .Single(g => g.GetProperty("key").GetString() == "skill:arcane:0");
+        var option = Assert.Single(group.GetProperty("options").EnumerateArray());
+        Assert.NotEqual(option.GetProperty("slug").GetString(), option.GetProperty("label").GetString());
+        Assert.Equal("skill", option.GetProperty("buyKind").GetString());
+    }
+
+    [Fact]
+    public async Task Advance_CareerEntry_CurrentCareer_400()
+    {
+        var (id, client, token) = await CreateCharacterAsync(fixture, "reenter-current", ValidCharacter("ReenterCurrent"));
+
+        var response = await AdvanceAsync(client, token, id, new { kind = "careerEntry", targetCareerSlug = "outlaw" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("career-already-current", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
 }
