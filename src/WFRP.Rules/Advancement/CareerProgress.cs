@@ -129,6 +129,13 @@ public static class Progress
             return new CareerProgress(characteristics, skills, talents, specialTraining, total, total, true, new FinishQuote(0, 0, 0, 0));
         }
 
+        // Arcane Lore exception (decided 20): each lore skill the career doesn't offer gets its own chip, so it can
+        // be bought and undone like a career option. Needed 0: outside the totals and Finish.
+        skills.AddRange(facts.ArcaneLoreSkills
+            .Where(s => !career.SkillGroups.Any(g => g.Options.Any(o => Groups.Matches(o, s))))
+            .OrderBy(s => s.Slug, StringComparer.Ordinal).ThenBy(s => s.Spec, StringComparer.Ordinal)
+            .Select((s, i) => new GroupProgress($"skill:arcane:{i}", false, 0, [SkillOption(s, false)])));
+
         var openSteps = stepsTotal - stepsTaken;
         var openSkills = skills.Sum(g => g.Needed) - skillTaken;
         var openTalents = talents.Count - talentTaken;
@@ -228,6 +235,11 @@ public static partial class AdvancementEngine
 
             foreach (var pick in chosen.Take(missing))
             {
+                if (!group.Options.Any(o => Groups.Matches(o, new SkillRef(pick.Slug, pick.Spec))))
+                {
+                    return PickInvalid($"skill:{group.GroupIndex}");
+                }
+
                 if (Buy(new AdvancePurchase.SkillPurchase(new SkillRef(pick.Slug, pick.Spec))) is { } refusal)
                 {
                     return Refused(refusal);
@@ -235,12 +247,18 @@ public static partial class AdvancementEngine
             }
         }
 
-        foreach (var group in state.CurrentCareer.TalentGroups.Where(g => !Groups.Satisfied(g, state.Character.Talents)))
+        // Judged against `current` (lazily, per group): a talent an earlier group bought satisfies a later one offering it.
+        foreach (var group in state.CurrentCareer.TalentGroups.Where(g => !Groups.Satisfied(g, current.Character.Talents)))
         {
             var chosen = group.Options is [var only] ? only : picks.GetValueOrDefault($"talent:{group.GroupIndex}")?.FirstOrDefault()?.Slug;
             if (chosen is null)
             {
                 return PickMissing($"talent:{group.GroupIndex}");
+            }
+
+            if (!group.Options.Contains(chosen))
+            {
+                return PickInvalid($"talent:{group.GroupIndex}");
             }
 
             if (Buy(new AdvancePurchase.TalentPurchase(chosen)) is { } refusal)
@@ -261,6 +279,10 @@ public static partial class AdvancementEngine
 
     private static Result<IReadOnlyList<(AdvancePurchase, AdvanceOutcome)>> Refused(RuleRefusal refusal) =>
         Result<IReadOnlyList<(AdvancePurchase, AdvanceOutcome)>>.Refuse(refusal.Code, refusal.Message, refusal.Field);
+
+    private static Result<IReadOnlyList<(AdvancePurchase, AdvanceOutcome)>> PickInvalid(string groupKey) =>
+        Result<IReadOnlyList<(AdvancePurchase, AdvanceOutcome)>>.Refuse("finish-pick-invalid",
+            "That choice is not one of this group's options.", groupKey);
 
     private static Result<IReadOnlyList<(AdvancePurchase, AdvanceOutcome)>> PickMissing(string groupKey) =>
         Result<IReadOnlyList<(AdvancePurchase, AdvanceOutcome)>>.Refuse("finish-pick-missing",

@@ -208,6 +208,11 @@ public static partial class AdvancementEngine
         var target = purchase.Target;
         var facts = character.Character;
 
+        if (target.Slug == character.CurrentCareer.Slug)
+        {
+            return Result<AdvanceOutcome>.Refuse("career-already-current", $"{target.Name} is already the current career.", "targetCareerSlug");
+        }
+
         if (target.IsCreature)
         {
             if (!facts.IsNpc)

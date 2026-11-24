@@ -277,4 +277,97 @@ public class CareerProgressTests
 
     [Fact]
     public void CreationLock_PreV4PaidSpend_Locks() => Assert.True(CreationLock.IsLocked(1, 0, 100, 0));
+    [Fact]
+    public void Finish_TwoTalentGroupsSharingATalent_BuysItOnce()
+    {
+        var career = Career("outlaw", CareerTier.Basic, new(),
+            talentGroups: [new TalentGroup(0, ["a", "b"]), new TalentGroup(1, ["a", "c"])]);
+        IReadOnlyList<string> Bought(string second)
+        {
+            var picks = new Dictionary<string, IReadOnlyList<Pick>> { ["talent:0"] = [new Pick("a", null)], ["talent:1"] = [new Pick(second, null)] };
+            var result = AdvancementEngine.Finish(State(None, career), picks);
+            Assert.True(result.IsSuccess, result.Refusal?.Code);
+            return [.. result.Value.Select(r => ((AdvancePurchase.TalentPurchase)r.Purchase).TalentSlug)];
+        }
+
+        // Buying a for group 0 satisfies group 1 too: its pick is never bought (today: talent-group-taken).
+        Assert.Equal(["a"], Bought("c"));
+        Assert.Equal(["a"], Bought("a"));
+    }
+
+    [Fact]
+    public void Finish_PickNotInGroup_Refused()
+    {
+        var career = Career("envoy", CareerTier.Basic, new(), skillGroups:
+        [
+            new SkillGroup(0, [new SkillRef("gossip", null), new SkillRef("haggle", null)]),
+            new SkillGroup(1, [new SkillRef("charm", null), new SkillRef("dodge-blow", null)]),
+        ]);
+        var skillPick = new Dictionary<string, IReadOnlyList<Pick>> { ["skill:0"] = [new Pick("charm", null)], ["skill:1"] = [new Pick("dodge-blow", null)] };
+
+        var skill = AdvancementEngine.Finish(State(None, career), skillPick);
+
+        Assert.Equal("finish-pick-invalid", skill.Refusal!.Code);
+        Assert.Equal("skill:0", skill.Refusal.Field);
+
+        var talents = Career("thug", CareerTier.Basic, new(), talentGroups: [new TalentGroup(0, ["a", "b"]), new TalentGroup(1, ["c", "d"])]);
+        var talentPick = new Dictionary<string, IReadOnlyList<Pick>> { ["talent:0"] = [new Pick("c", null)], ["talent:1"] = [new Pick("d", null)] };
+
+        var talent = AdvancementEngine.Finish(State(None, talents), talentPick);
+
+        Assert.Equal("finish-pick-invalid", talent.Refusal!.Code);
+        Assert.Equal("talent:0", talent.Refusal.Field);
+    }
+
+    [Fact]
+    public void Finish_ArcaneLoreSkillAsGroupPick_Refused()
+    {
+        var command = new SkillRef("command", null);
+        var career = Career("journeyman-wizard", CareerTier.Advanced, new(),
+            skillGroups: [new SkillGroup(0, [new SkillRef("gossip", null), new SkillRef("haggle", null)])]);
+        var picks = new Dictionary<string, IReadOnlyList<Pick>> { ["skill:0"] = [new Pick("command", null)] };
+
+        var result = AdvancementEngine.Finish(State(None, career, facts: Facts(arcaneLoreSkills: [command])), picks);
+
+        Assert.Equal("finish-pick-invalid", result.Refusal!.Code);
+    }
+
+    [Fact]
+    public void Progress_ArcaneLore_AddsAGroupPerLoreSkill()
+    {
+        var command = new SkillRef("command", null);
+        var state = State(None, Career("journeyman-wizard", CareerTier.Advanced, new(), offeredSkills: ["gossip"]),
+            facts: Facts(arcaneLoreSkills: [command]));
+
+        var group = Assert.Single(Progress.Of(state).Skills, g => g.Key == "skill:arcane:0");
+
+        Assert.Equal(0, group.Needed);
+        var option = Assert.Single(group.Options);
+        Assert.Equal(command, option.Skill);
+        Assert.Equal(ItemStatus.Open, option.Status);
+        Assert.Equal(PurchaseKind.Skill, option.BuyKind);
+    }
+
+    [Fact]
+    public void Progress_ArcaneLore_UndoIndexIsLatest()
+    {
+        var command = new SkillRef("command", null);
+        var state = State(None, Career("journeyman-wizard", CareerTier.Advanced, new()),
+            facts: Facts(skills: [new KnownSkill(command, 10)], arcaneLoreSkills: [command]),
+            purchases: [new LoggedPurchase(PurchaseKind.Skill, "command", null, 100), new LoggedPurchase(PurchaseKind.Mastery, "command", null, 100)]);
+
+        var option = Assert.Single(Assert.Single(Progress.Of(state).Skills, g => g.Key == "skill:arcane:0").Options);
+
+        Assert.Equal(ItemStatus.TakenThisCareer, option.Status);
+        Assert.Equal(1, option.UndoIndex);
+    }
+
+    [Fact]
+    public void Progress_ArcaneLore_SkipsSkillsTheCareerOffers()
+    {
+        var state = State(None, Career("journeyman-wizard", CareerTier.Advanced, new(), offeredSkills: ["command"]),
+            facts: Facts(arcaneLoreSkills: [new SkillRef("command", null)]));
+
+        Assert.DoesNotContain(Progress.Of(state).Skills, g => g.Key.StartsWith("skill:arcane", StringComparison.Ordinal));
+    }
 }

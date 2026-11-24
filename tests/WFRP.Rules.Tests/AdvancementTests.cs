@@ -595,4 +595,15 @@ public class AdvancementTests
         Assert.Equal(0, result.Value.XpCost);
         Assert.Equal(new LoggedPurchase(PurchaseKind.Characteristic, "WS", null, 0), result.Value.Logged);
     }
+    [Fact]
+    public void EnterCareer_CurrentCareer_Refused()
+    {
+        var outlaw = Career("outlaw", CareerTier.Basic, new(), exits: ["outlaw"]);
+        var state = State(None, outlaw);
+
+        var result = AdvancementEngine.Advance(state, new AdvancePurchase.CareerEntry(outlaw));
+
+        Assert.Equal("career-already-current", result.Refusal!.Code);
+        Assert.Equal("targetCareerSlug", result.Refusal.Field);
+    }
 }
