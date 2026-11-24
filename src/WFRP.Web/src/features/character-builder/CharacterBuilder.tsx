@@ -278,7 +278,7 @@ export function CharacterBuilder({
                 <button
                   type="button"
                   onClick={() => save.mutate()}
-                  disabled={save.isPending || generate.isPending || !reopened || draftIsEmpty || booksQuery.isPending}
+                  disabled={save.isPending || generate.isPending || !reopened || draftIsEmpty || booksQuery.isPending || writing}
                   className="btn btn-primary"
                 >
                   Save

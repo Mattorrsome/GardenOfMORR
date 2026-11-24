@@ -447,6 +447,41 @@ describe('NpcMakerBuilder -- an unlocked saved NPC mid-write', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeEnabled());
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
   });
+
+  it('Save is disabled while a trapping save is in flight', async () => {
+    let release: () => void = () => {};
+    const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+      if (url.includes('/api/settings/books')) return ok([]);
+      if (url.includes('/api/npcs/options')) return ok({ races: [], startingCareers: [], otherCareers: [], creatureCareers: [], randomTalents: [] });
+      if (url.includes('/api/npcs/generate')) return ok({ ...EMPTY_NPC_DRAFT, sex: 'female', race: 'human' });
+      if (url.endsWith('/advancement')) return ok({ ...outlawAdvancement, xp: null, locked: false, lockNote: null });
+      if (url.endsWith('/statblock')) return ok(casterStatBlock());
+      if (/\/api\/(weapons|armour|trappings)$/.test(url)) return ok([]);
+      if (url.endsWith(`/api/characters/${npcId}`)) {
+        if (method !== 'PUT') return ok(row);
+        const body = JSON.parse(init!.body as string);
+        return new Promise((resolve) => {
+          release = () => resolve(ok({ ...row, document: body, version: 2 }));
+        });
+      }
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`);
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${npcId}`, path: '/npcs/:id' });
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await user.click(screen.getByRole('tab', { name: 'Advancement' }));
+    await user.click(screen.getByRole('button', { name: /^Add item/ }));
+    await user.type(screen.getByLabelText('Text trapping'), 'Lucky Charm');
+    await user.click(screen.getByRole('button', { name: 'Add text trapping' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    await act(async () => release());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
 });
 
 describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {

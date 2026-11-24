@@ -603,7 +603,7 @@ export function NpcMakerBuilder({
                   <button
                     type="button"
                     onClick={() => save.mutate()}
-                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending || writing}
                     className="btn btn-primary"
                   >
                     Save

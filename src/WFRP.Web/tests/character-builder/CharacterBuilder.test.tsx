@@ -727,6 +727,35 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
   });
 
+  it('Save is disabled while a purchase is in flight', async () => {
+    const document = freshDocument();
+    let release: (v: unknown) => void = () => {};
+    stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      '/api/characters/generate': ({ body }: { body: { steps?: string[] } }) => generated(body.steps?.includes('woundsFate') ? 9 : 12),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: unlockedAdvancement,
+      [`/api/characters/${id}/advance`]: () => new Promise((resolve) => {
+        release = resolve;
+      }),
+      [`/api/characters/${id}`]: row(document),
+    });
+    const user = userEvent.setup();
+    render();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await user.click(await screen.findByRole('tab', { name: 'Advancement' }));
+    const buy = () => screen.getAllByRole('button', { name: 'Buy BS +5%' })[0];
+    await waitFor(() => expect(buy()).not.toHaveAttribute('aria-disabled'));
+    await user.click(buy());
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    release({ character: row(document, 2), advancement: unlockedAdvancement, xpCost: 0, requiresGmApproval: false, isSpecialTraining: false });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
+
   it('the preview toggle is in the bar and hides the preview', async () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
