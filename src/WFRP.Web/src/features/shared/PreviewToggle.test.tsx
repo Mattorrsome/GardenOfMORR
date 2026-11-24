@@ -63,6 +63,16 @@ describe('PreviewToggle', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('below lg a toggle leaves the remembered choice alone', async () => {
+    stubMatchMedia(false);
+    localStorage.setItem('gom.preview', 'shown');
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(toggle());
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(localStorage.getItem('gom.preview')).toBe('shown');
+  });
+
   it('falls back to the default when storage throws', async () => {
     stubMatchMedia(true);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
