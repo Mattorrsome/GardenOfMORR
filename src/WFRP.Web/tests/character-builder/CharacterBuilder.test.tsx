@@ -695,10 +695,9 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(second.body?.textTrappings).toContainEqual({ text: 'Lucky Charm', quantity: 1 });
   });
 
-  it('a purchase landing after the user switched to Creation and edited keeps the edited step', async () => {
+  it('Creation steps are read-only while a purchase is in flight', async () => {
     const document = freshDocument();
     let release: (v: unknown) => void = () => {};
-    const bought = freshDocument({ xp: { total: 400, spent: 50 } });
     stubFetch({
       '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
       '/api/auth/antiforgery-token': { token: 't' },
@@ -719,13 +718,13 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     await waitFor(() => expect(buy()).not.toHaveAttribute('aria-disabled'));
     await user.click(buy());
     await user.click(screen.getByRole('tab', { name: 'Creation' }));
-    await user.click(screen.getByRole('button', { name: 'Randomise Wounds & Fate' }));
-    await screen.findByText('9 · 2');
+    // No step edit can race the purchase from a stale version.
+    expect(screen.queryByRole('button', { name: 'Randomise Wounds & Fate' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).toBeNull();
 
-    release({ character: row(bought, 2), advancement: outlawAdvancement, xpCost: 50, requiresGmApproval: false, isSpecialTraining: false });
-    // The purchase locked the character (its lock note shows), and the edited step is still there.
-    expect(await screen.findByText(LOCK_NOTE!)).toBeInTheDocument();
-    expect(screen.getByText('9 · 2')).toBeInTheDocument();
+    release({ character: row(document, 2), advancement: unlockedAdvancement, xpCost: 0, requiresGmApproval: false, isSpecialTraining: false });
+    expect(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
   });
 
   it('the preview toggle is in the bar and hides the preview', async () => {

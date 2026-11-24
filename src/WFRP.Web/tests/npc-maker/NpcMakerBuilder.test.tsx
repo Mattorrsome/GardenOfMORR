@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -394,6 +394,60 @@ function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT, options: unkn
 
 /** True when `a` comes before `b` in the document. */
 const precedes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('NpcMakerBuilder -- an unlocked saved NPC mid-write', () => {
+  const npcId = 'open-npc-id';
+  const document = {
+    schemaVersion: 4, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female',
+    books: ['WFRPCore'],
+    baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
+    advances: {}, freeAdvance: null, skills: [], talents: [],
+    careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: {}, purchases: [] }],
+    equipment: { weapons: [], armour: [], trappings: [], money: { gc: 0, s: 0, p: 0 } },
+    spells: [], vampire: null, insanities: [], injuries: [],
+    state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 },
+    notes: '', shallyaMercyUsed: false,
+  };
+  const row = { id: npcId, schemaVersion: 4, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 };
+
+  it('the steps are disabled while a trapping save is in flight', async () => {
+    let release: () => void = () => {};
+    const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+      if (url.includes('/api/settings/books')) return ok([]);
+      if (url.includes('/api/npcs/options')) return ok({ races: [], startingCareers: [], otherCareers: [], creatureCareers: [], randomTalents: [] });
+      if (url.includes('/api/npcs/generate')) return ok({ ...EMPTY_NPC_DRAFT, sex: 'female', race: 'human' });
+      if (url.endsWith('/advancement')) return ok({ ...outlawAdvancement, xp: null, locked: false, lockNote: null });
+      if (url.endsWith('/statblock')) return ok(casterStatBlock());
+      if (/\/api\/(weapons|armour|trappings)$/.test(url)) return ok([]);
+      if (url.endsWith(`/api/characters/${npcId}`)) {
+        if (method !== 'PUT') return ok(row);
+        const body = JSON.parse(init!.body as string);
+        return new Promise((resolve) => {
+          release = () => resolve(ok({ ...row, document: body, version: 2 }));
+        });
+      }
+      throw new Error(`Unhandled fetch in test: ${method} ${url}`);
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${npcId}`, path: '/npcs/:id' });
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeEnabled());
+    await user.click(screen.getByRole('tab', { name: 'Advancement' }));
+    await user.click(screen.getByRole('button', { name: /^Add item/ }));
+    await user.type(screen.getByLabelText('Text trapping'), 'Lucky Charm');
+    await user.click(screen.getByRole('button', { name: 'Add text trapping' }));
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).toBeNull();
+
+    await act(async () => release());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+  });
+});
 
 describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
   beforeAll(() => {

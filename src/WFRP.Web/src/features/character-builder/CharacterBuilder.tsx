@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { AdvancementTab } from '../advancement/AdvancementTab';
-import { advancementKey, useAdvancement } from '../advancement/useAdvancement';
+import { advancementKey, useAdvancement, useAdvancementWriting } from '../advancement/useAdvancement';
 import { BuilderTabs } from '../shared/BuilderTabs';
 import { PreviewPane, PreviewToggle, usePreviewShown } from '../shared/PreviewToggle';
 import {
@@ -86,6 +86,8 @@ export function CharacterBuilder({
   // it loads only while shown (and refetches when shown again).
   const previewQuery = useCharacterStatBlock(isExistingId && shown ? id : undefined);
   const advancementQuery = useAdvancement(isExistingId ? id : undefined);
+  // A purchase or tab write in flight holds the steps: an edit now would race it from a stale version.
+  const writing = useAdvancementWriting(isExistingId ? id : undefined);
 
   // A saved NPC belongs on /npcs/:id: redirect before anything else renders or writes.
   const wrongKind = loadQuery.data !== undefined && loadQuery.data.document.kind !== 'pc';
@@ -245,7 +247,7 @@ export function CharacterBuilder({
         </div>
       ) : null}
 
-      <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked ? undefined : edit} />
+      <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked || writing ? undefined : edit} />
 
       <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">Unresolved choices never block save, preview, print or export.</p>
     </>
@@ -295,7 +297,7 @@ export function CharacterBuilder({
               }}
             />
           </label>
-          {locked ? null : (
+          {locked || writing ? null : (
             <Tooltip text="Randomise all" announce={false}>
               <button
                 type="button"

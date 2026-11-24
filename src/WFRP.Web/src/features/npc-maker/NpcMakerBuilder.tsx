@@ -22,7 +22,7 @@ import { PickPills, PickSelect } from '../shared/pickers';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
 import { AdvancementTab } from '../advancement/AdvancementTab';
-import { advancementKey, useAdvancement } from '../advancement/useAdvancement';
+import { advancementKey, useAdvancement, useAdvancementWriting } from '../advancement/useAdvancement';
 import { BuilderTabs } from '../shared/BuilderTabs';
 import { PreviewPane, PreviewToggle, usePreviewShown } from '../shared/PreviewToggle';
 
@@ -192,6 +192,8 @@ export function NpcMakerBuilder({
   const previewId = useId();
   const [chosenTab, setChosenTab] = useState<string | null>(null);
   const advancementQuery = useAdvancement(isExistingId ? id : undefined);
+  // A purchase or tab write in flight holds the steps: an edit now would race it from a stale version.
+  const writing = useAdvancementWriting(isExistingId ? id : undefined);
   const queryClient = useQueryClient();
 
   // A saved PC belongs on /characters/:id: redirect before any rehydrate/generate/save runs.
@@ -375,7 +377,7 @@ export function NpcMakerBuilder({
             ) : null}
 
             {/* Locked (Call 5): the steps stay readable, every control in them disabled. */}
-            <fieldset disabled={locked} className="min-w-0 border-t border-parchment-shade">
+            <fieldset disabled={locked || writing} className="min-w-0 border-t border-parchment-shade">
               <StepRow
                 number={1}
                 label="Sex"
@@ -621,7 +623,7 @@ export function NpcMakerBuilder({
               }}
             />
           </label>
-          {locked ? null : (
+          {locked || writing ? null : (
             <Tooltip text="Randomise all" announce={false}>
               <button
                 type="button"
