@@ -130,7 +130,9 @@ internal static class AdvancementStateLoader
         }
 
         var logs = history.Select(h => (h["purchases"] as JsonArray ?? []).OfType<JsonObject>().Select(ReadPurchase).ToList()).ToList();
-        var facts = await FactsAsync(db, document, ct);
+        var (facts, loreLabels) = await FactsAsync(db, document, ct);
+        // An Arcane Lore's skill gets its own chip (decided 20) but sits in no career group: label it from the rules DB.
+        current = current with { Labels = loreLabels.Concat(current.Labels).GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last().Value) };
         var state = new AdvancementState(
             ReadAdvances(document), current.Summary,
             new XpState(Int(document["xp"]?["total"]), Int(document["xp"]?["spent"])),
@@ -187,7 +189,7 @@ internal static class AdvancementStateLoader
         return result;
     }
 
-    private static async Task<CharacterFacts> FactsAsync(RulesDbContext db, JsonObject document, CancellationToken ct)
+    private static async Task<(CharacterFacts Facts, Dictionary<string, string> LoreLabels)> FactsAsync(RulesDbContext db, JsonObject document, CancellationToken ct)
     {
         var skills = (document["skills"] as JsonArray ?? []).OfType<JsonObject>()
             .Select(s => new KnownSkill(new SkillRef(s["skillSlug"]!.GetValue<string>(), s["spec"]?.GetValue<string>()), Int(s["mastery"])))
@@ -199,15 +201,18 @@ internal static class AdvancementStateLoader
         var loreSlugs = talents.Where(t => t.StartsWith("arcane-lore-", StringComparison.Ordinal))
             .Select(t => "the-lore-of-" + t["arcane-lore-".Length..]).ToList();
         var loreSkills = loreSlugs.Count == 0 ? [] : await db.Lores.IgnoreQueryFilters().Where(l => loreSlugs.Contains(l.Slug) && l.LoreSkill != null)
-            .Select(l => new { l.LoreSkill!.Slug, l.LoreSkillSpecialisation }).ToListAsync(ct);
+            .Select(l => new { l.LoreSkill!.Slug, l.LoreSkill.Name, l.LoreSkillSpecialisation }).ToListAsync(ct);
 
-        return new CharacterFacts(
+        var loreLabels = loreSkills.ToDictionary(
+            l => SkillKey(new SkillRef(l.Slug, l.LoreSkillSpecialisation)),
+            l => l.LoreSkillSpecialisation is null ? l.Name : $"{l.Name} ({l.LoreSkillSpecialisation})");
+        return (new CharacterFacts(
             document["race"]?.GetValue<string>() ?? "",
             document["kind"]?.GetValue<string>() == "npc",
             document["vampire"] is JsonObject,
             (document["insanities"] as JsonArray)?.Count > 0,
             skills, talents,
-            loreSkills.Select(l => new SkillRef(l.Slug, l.LoreSkillSpecialisation)).ToHashSet());
+            loreSkills.Select(l => new SkillRef(l.Slug, l.LoreSkillSpecialisation)).ToHashSet()), loreLabels);
     }
 
     private static CareerSummary Summary(
