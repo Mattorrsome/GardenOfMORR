@@ -61,6 +61,7 @@ describe('FinishDialog', () => {
     const group = within(dialog).getByRole('group', { name: /Common Knowledge \(the Empire\) or Trade \(any one\)/ });
     expect(within(dialog).queryByRole('group', { name: /Dodge Blow/ })).toBeNull();
     expect(within(group).queryByRole('radio', { checked: true })).toBeNull(); // never preselected (AD-16)
+    await user.click(within(group).getByRole('radio', { name: /Trade/ }));
     await user.type(within(group).getByRole('textbox', { name: 'Trade (any one) specialisation' }), 'Cartographer');
     expect((await axe(container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(container);
@@ -71,6 +72,24 @@ describe('FinishDialog', () => {
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(onDone.mock.calls[0][1]).toBe('Finished Outlaw.');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('typing a wildcard text keeps the pick, and picking it later uses the text', async () => {
+    const calls = stubFetch({ '/api/characters/c1/career/finish': actionResponse });
+    const user = userEvent.setup();
+    renderWithClient(<FinishDialog advancement={advancement} buy={buy()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Finish career…' }));
+    const dialog = screen.getByRole('dialog', { name: 'Finish Outlaw' });
+    const group = within(dialog).getByRole('group', { name: /Common Knowledge \(the Empire\) or Trade \(any one\)/ });
+    await user.click(within(group).getByRole('radio', { name: /Common Knowledge/ }));
+    await user.type(within(group).getByRole('textbox', { name: 'Trade (any one) specialisation' }), 'Cartographer');
+    expect(within(group).getByRole('radio', { name: /Common Knowledge/ })).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(within(group).getByRole('radio', { name: /Trade/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Finish career' }));
+    const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/career/finish'));
+    expect(post?.body).toEqual({ picks: { 'skill:1': [{ slug: 'trade', spec: 'Cartographer' }] } });
   });
 
   it('a dialog closed with Escape while posting cannot be re-sent', async () => {

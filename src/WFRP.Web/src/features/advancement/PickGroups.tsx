@@ -24,6 +24,8 @@ export function PickGroups({ groups, value, onChange }: { groups: PickGroup[]; v
 
   const type = (g: PickGroup, o: PickOption, text: string) => {
     setTexts({ ...texts, [`${g.key}|${optionKey(o)}`]: text });
+    // Typing never switches the pick: an unpicked option keeps the text for when it is picked.
+    if (!isPicked(g.key, o)) return;
     const others = (value[g.key] ?? []).filter((p) => p.slug !== o.slug);
     setGroup(g.key, g.needed > 1 ? [...others, { slug: o.slug, spec: text }] : [{ slug: o.slug, spec: text }]);
   };
