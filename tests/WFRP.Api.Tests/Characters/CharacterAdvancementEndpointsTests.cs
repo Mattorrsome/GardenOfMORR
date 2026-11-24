@@ -676,6 +676,16 @@ public class CharacterAdvancementEndpointsTests(PostgresFixture fixture) : IAsyn
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Fact]
+    public async Task CareerGroups_NoCareerHistory_Ok()
+    {
+        var (id, client, _) = await CreateCharacterAsync(fixture, "groups-no-career", BareCharacter("NoCareer", careerHistory: new JsonArray()));
+
+        var response = await client.GetAsync($"/api/characters/{id}/career-options/outlaw/groups");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     /// <summary>The exemption is the character's own starting career only.</summary>
     [Fact]
     public async Task CareerGroups_OtherCareerFromDisabledBook_NotFound()

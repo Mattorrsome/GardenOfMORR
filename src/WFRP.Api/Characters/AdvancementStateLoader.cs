@@ -203,9 +203,7 @@ internal static class AdvancementStateLoader
         var loreSkills = loreSlugs.Count == 0 ? [] : await db.Lores.IgnoreQueryFilters().Where(l => loreSlugs.Contains(l.Slug) && l.LoreSkill != null)
             .Select(l => new { l.LoreSkill!.Slug, l.LoreSkill.Name, l.LoreSkillSpecialisation }).ToListAsync(ct);
 
-        var loreLabels = loreSkills.ToDictionary(
-            l => SkillKey(new SkillRef(l.Slug, l.LoreSkillSpecialisation)),
-            l => l.LoreSkillSpecialisation is null ? l.Name : $"{l.Name} ({l.LoreSkillSpecialisation})");
+        var loreLabels = LoreLabels(loreSkills.Select(l => (l.Slug, l.Name, l.LoreSkillSpecialisation)));
         return (new CharacterFacts(
             document["race"]?.GetValue<string>() ?? "",
             document["kind"]?.GetValue<string>() == "npc",
@@ -213,6 +211,15 @@ internal static class AdvancementStateLoader
             (document["insanities"] as JsonArray)?.Count > 0,
             skills, talents,
             loreSkills.Select(l => new SkillRef(l.Slug, l.LoreSkillSpecialisation)).ToHashSet()), loreLabels);
+    }
+
+    /// <summary>Two lores can share one skill+spec; the first label wins.</summary>
+    internal static Dictionary<string, string> LoreLabels(IEnumerable<(string Slug, string Name, string? Spec)> loreSkills)
+    {
+        var labels = new Dictionary<string, string>();
+        foreach (var (slug, name, spec) in loreSkills)
+            labels.TryAdd(SkillKey(new SkillRef(slug, spec)), spec is null ? name : $"{name} ({spec})");
+        return labels;
     }
 
     private static CareerSummary Summary(

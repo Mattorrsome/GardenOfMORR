@@ -217,7 +217,7 @@ public static class CharacterAdvancementEndpoints
             }
 
             // The character's own starting career resolves whatever books are off (AD-10), as `/career/trappings` does.
-            var starting = owned!.Document["careerHistory"]?[0]?["careerSlug"]?.GetValue<string>();
+            var starting = owned!.Document["careerHistory"] is JsonArray { Count: > 0 } h ? h[0]?["careerSlug"]?.GetValue<string>() : null;
             var target = await AdvancementStateLoader.CareerAsync(rulesDb, slug, saved: slug == starting, ct);
             return target is null ? TypedResults.NotFound() : TypedResults.Ok(EntryGroups(target));
         });
