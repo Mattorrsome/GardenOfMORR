@@ -21,6 +21,10 @@ import { DiceIcon } from '../shared/icons';
 import { PickPills, PickSelect } from '../shared/pickers';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
+import { AdvancementTab } from '../advancement/AdvancementTab';
+import { advancementKey, useAdvancement } from '../advancement/useAdvancement';
+import { BuilderTabs } from '../shared/BuilderTabs';
+import { PreviewPane, PreviewToggle, usePreviewShown } from '../shared/PreviewToggle';
 
 /** Eight number inputs (WS … Fel) bounded by the options' ranges; Apply posts only the filled keys
  * that differ from the draft. Uncontrolled and keyed on the draft value, so typing never loses
@@ -169,8 +173,6 @@ export function NpcMakerBuilder({
   const carried = useLocation().state as SavedNpcState | null;
   const [draft, setDraft] = useState<NpcDraft>(carried?.draft ?? initialDraft ?? EMPTY_NPC_DRAFT);
   const [name, setName] = useState(carried?.name ?? initialName ?? '');
-  const [advanceCountInput, setAdvanceCountInput] = useState('0');
-  const appliedAdvanceCount = useRef('0');
   // Edited since the last load or save: Back asks before discarding it (2026-11-15 feedback).
   const [dirty, setDirty] = useState(false);
   // Rebuild from the document on first load and on a conflict's Reload -- never after our own save.
@@ -179,6 +181,14 @@ export function NpcMakerBuilder({
   // The row version the draft is based on: Save's If-Match. A background refetch never moves it, so
   // a save made elsewhere since is a 409, not silently overwritten.
   const [baseVersion, setBaseVersion] = useState(carried?.version);
+  // The Advancement tab wrote the row (a purchase, Trappings): rebuild the steps from it.
+  const wroteNext = useRef(false);
+  // An action landed while Creation had unsaved edits: rebuild once they are saved or dropped.
+  const rehydratePending = useRef(false);
+  const [shown, setShown] = usePreviewShown();
+  const previewId = useId();
+  const [chosenTab, setChosenTab] = useState<string | null>(null);
+  const advancementQuery = useAdvancement(isExistingId ? id : undefined);
   const queryClient = useQueryClient();
 
   // A saved PC belongs on /characters/:id: redirect before any rehydrate/generate/save runs.
@@ -193,15 +203,22 @@ export function NpcMakerBuilder({
     // again elsewhere since (another tab, a reload long after), the server copy wins.
     const carriedIsStale = firstLoad.current && carried !== null && carried.version !== loadQuery.data.version;
     firstLoad.current = false;
-    if (rehydrateNext.current || carriedIsStale) {
+    const wrote = wroteNext.current;
+    wroteNext.current = false;
+    if (wrote && dirty && !rehydrateNext.current) {
+      // Never overwrite unsaved Creation edits (Review Focus 3); Save goes onto the new version.
+      rehydratePending.current = true;
+      setBaseVersion(loadQuery.data.version);
+      return;
+    }
+    if (rehydrateNext.current || carriedIsStale || wrote || (rehydratePending.current && !dirty)) {
       rehydrateNext.current = false;
+      rehydratePending.current = false;
       const reopened = fromCharacterDocument(loadQuery.data.document);
       const picks = careerPicksFromDocument(loadQuery.data.document);
       setBaseVersion(loadQuery.data.version);
       setDraft(reopened);
       setName(loadQuery.data.name);
-      setAdvanceCountInput('0');
-      appliedAdvanceCount.current = '0';
       setDirty(false);
       // The server re-totals the racial skills, rebuilds the career's choice groups (and a bestiary
       // NPC's entry content from `statBlockSlug`); the saved picks are then matched back onto those groups.
@@ -216,7 +233,7 @@ export function NpcMakerBuilder({
           .catch(() => {});
       }
     }
-  }, [loadQuery.data]);
+  }, [loadQuery.data, dirty]);
 
   const previewHeadingId = useId();
   const headingRef = usePageHeading<HTMLHeadingElement>(name || 'NPC Maker');
@@ -253,7 +270,11 @@ export function NpcMakerBuilder({
   const save = useMutation({
     mutationFn: async () => {
       const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
-      const document = toCharacterDocument(draft, name || 'Unnamed NPC', books);
+      // Locked (Call 4): the steps are read-only, so Save renames the stored document and nothing else.
+      const stored = loadQuery.data;
+      const document = isExistingId && stored && isCreationLocked(stored.document)
+        ? { ...stored.document, name: name || 'Unnamed NPC' }
+        : toCharacterDocument(draft, name || 'Unnamed NPC', books);
       // Reopening a saved NPC (`/npcs/:id`) and clicking Save must update that same row, not fork
       // a second character -- the matrix's own "Old v1 document reopened ... rewritten as v2 on
       // next save" row only holds if the next save is a PUT to the row it was read from.
@@ -268,6 +289,7 @@ export function NpcMakerBuilder({
     onSuccess: (saved) => {
       setBaseVersion(saved.version);
       setDirty(false);
+      void queryClient.invalidateQueries({ queryKey: advancementKey(saved.id) });
       navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
     },
   });
@@ -301,89 +323,20 @@ export function NpcMakerBuilder({
   const talentName = (slug: string) =>
     draft.ruleTexts[`talent:${slug}`]?.name ?? options?.randomTalents.find((t) => t.slug === slug)?.name ?? titleCase(slug);
 
-  return (
-    <FadeIn>
-      <section aria-label="NPC Maker">
-        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-          {name || 'NPC Maker'}
-        </h1>
+  const advancement = advancementQuery.data;
+  // Default: Advancement once a saved NPC is locked, else Creation; the user's pick wins after.
+  const tab = chosenTab ?? (saved && advancement?.locked ? 'advancement' : 'creation');
+  const reload = () => {
+    rehydrateNext.current = true;
+    void loadQuery.refetch();
+    void advancementQuery.refetch();
+  };
 
-        {/* The one top bar, the same on the character page. */}
-        <BuilderBar
-          back={<BackButton label="Back to NPCs" dirty={dirty} onBack={() => navigate('/npcs')} />}
-          actions={
-            <>
-              {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
-              {locked ? null : (
-                <Tooltip text="Save this NPC to your account">
-                  <button
-                    type="button"
-                    onClick={() => save.mutate()}
-                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
-                    className="btn btn-primary"
-                  >
-                    Save
-                  </button>
-                </Tooltip>
-              )}
-            </>
-          }
-        >
-          <label className="flex min-h-11 items-center gap-2">
-            <span className="[font-variant-caps:all-small-caps]">Name</span>
-            <input
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setDirty(true);
-              }}
-            />
-          </label>
-          <Tooltip text="Randomise all" announce={false}>
-            <button
-              type="button"
-              onClick={() => edit({ randomiseAll: true })}
-              disabled={generate.isPending}
-              aria-label="Randomise all"
-              className="icon-button"
-            >
-              <DiceIcon />
-            </button>
-          </Tooltip>
-        </BuilderBar>
-
-        <ConflictBanner
-          error={save.error}
-          onReload={() => {
-            save.reset();
-            rehydrateNext.current = true;
-            void loadQuery.refetch();
-          }}
-        />
-        {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
-        <InlineError error={generate.error} action="roll" />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
-            {locked ? (
-              <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">Creation steps are locked once advancement has started.</p>
+  const creation = (
+    <>
+            {locked && advancement?.lockNote ? (
+              <p className="mb-3 text-[length:var(--fs-small)] text-ink-muted">{advancement.lockNote}</p>
             ) : null}
-            <label className="mb-3 flex min-h-11 items-center justify-end gap-2 text-[length:var(--fs-small)] text-ink-muted">
-              Advances
-              <input
-                value={advanceCountInput}
-                onChange={(e) => setAdvanceCountInput(e.target.value)}
-                onBlur={() => {
-                  // Tabbing through is not an edit: apply (and mark unsaved) only a changed count.
-                  if (advanceCountInput === appliedAdvanceCount.current) return;
-                  appliedAdvanceCount.current = advanceCountInput;
-                  edit({ advanceCount: Number(advanceCountInput) || 0 });
-                }}
-                inputMode="numeric"
-                className="w-12 text-center"
-              />
-            </label>
-
             {draft.pendingShallyaMercyOffer ? (
               <InlineFrame title="Shallya's Mercy">
                 <p>
@@ -403,7 +356,8 @@ export function NpcMakerBuilder({
               </InlineFrame>
             ) : null}
 
-            <div className="border-t border-parchment-shade">
+            {/* Locked (Call 5): the steps stay readable, every control in them disabled. */}
+            <fieldset disabled={locked} className="min-w-0 border-t border-parchment-shade">
               <StepRow
                 number={1}
                 label="Sex"
@@ -601,22 +555,120 @@ export function NpcMakerBuilder({
                   ) : undefined
                 }
               />
-            </div>
+            </fieldset>
 
             <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
               Unresolved choices never block save, preview, print or export. An NPC with an open choice
               is a legitimate thing to take to the table.
             </p>
+    </>
+  );
+
+  return (
+    <FadeIn>
+      <section aria-label="NPC Maker">
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+          {name || 'NPC Maker'}
+        </h1>
+
+        {/* The one top bar, the same on the character page. */}
+        <BuilderBar
+          back={<BackButton label="Back to NPCs" dirty={dirty} onBack={() => navigate('/npcs')} />}
+          actions={
+            <>
+              <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
+              {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
+              {(
+                <Tooltip text={locked ? 'Save the new name' : 'Save this NPC to your account'}>
+                  <button
+                    type="button"
+                    onClick={() => save.mutate()}
+                    disabled={save.isPending || draftIsEmpty || booksQuery.isPending}
+                    className="btn btn-primary"
+                  >
+                    Save
+                  </button>
+                </Tooltip>
+              )}
+            </>
+          }
+        >
+          <label className="flex min-h-11 items-center gap-2">
+            <span className="[font-variant-caps:all-small-caps]">Name</span>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setDirty(true);
+              }}
+            />
+          </label>
+          {locked ? null : (
+            <Tooltip text="Randomise all" announce={false}>
+              <button
+                type="button"
+                onClick={() => edit({ randomiseAll: true })}
+                disabled={generate.isPending}
+                aria-label="Randomise all"
+                className="icon-button"
+              >
+                <DiceIcon />
+              </button>
+            </Tooltip>
+          )}
+        </BuilderBar>
+
+        <ConflictBanner
+          error={save.error}
+          onReload={() => {
+            save.reset();
+            rehydrateNext.current = true;
+            void loadQuery.refetch();
+          }}
+        />
+        {save.error instanceof ConflictError ? null : <InlineError error={save.error} action="save" />}
+        <InlineError error={generate.error} action="roll" />
+
+        <div className={shown ? 'grid grid-cols-1 gap-6 lg:grid-cols-2' : ''}>
+          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+            <BuilderTabs
+              label="NPC"
+              selected={tab}
+              onSelect={setChosenTab}
+              tabs={[
+                { id: 'creation', label: 'Creation', panel: creation },
+                {
+                  id: 'advancement',
+                  label: 'Advancement',
+                  panel: (
+                    <AdvancementTab
+                      id={saved ? id : undefined}
+                      saved={saved}
+                      draftProfile={draft.profile}
+                      race={draft.race ? raceLabel(draft.race) : null}
+                      dirty={dirty}
+                      onWrite={() => {
+                        wroteNext.current = true;
+                      }}
+                      active={tab === 'advancement'}
+                      onConflictReload={reload}
+                    />
+                  ),
+                },
+              ]}
+            />
           </div>
 
-          <section aria-labelledby={previewHeadingId} className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
-            <h2 id={previewHeadingId} className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">
-              Live preview
-            </h2>
-            <LocalLoader busy={generate.isPending}>
-              <StatBlock data={previewData} />
-            </LocalLoader>
-          </section>
+          <PreviewPane id={previewId} shown={shown} onClose={() => setShown(false)}>
+            <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
+              <h2 id={previewHeadingId} className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">
+                Live preview
+              </h2>
+              <LocalLoader busy={generate.isPending}>
+                <StatBlock data={previewData} />
+              </LocalLoader>
+            </div>
+          </PreviewPane>
         </div>
       </section>
     </FadeIn>

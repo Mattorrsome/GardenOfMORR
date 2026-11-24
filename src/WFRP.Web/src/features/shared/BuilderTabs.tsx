@@ -29,7 +29,7 @@ export function BuilderTabs({ label, tabs, selected, onSelect }: { label: string
     <div>
       <div role="tablist" aria-label={label} className="mb-3 flex flex-wrap gap-2">
         {tabs.map((t, i) => (
-          <Tooltip key={t.id} text={`Show the ${t.label} tab`}>
+          <Tooltip key={t.id} text={`Show the ${t.label} tab`} announce={false}>
             <button
               ref={(el) => {
                 refs.current[i] = el;

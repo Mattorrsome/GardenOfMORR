@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
-import { EMPTY_CHARACTER_DRAFT } from '../../src/features/character-builder/characterDraftAdapter';
+import { EMPTY_CHARACTER_DRAFT, isCreationLocked } from '../../src/features/character-builder/characterDraftAdapter';
 import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
 import { outlawAdvancement } from '../../src/features/advancement/__fixtures__/advancement';
 import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
@@ -22,6 +22,7 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 /** True when `a` comes before `b` in the document. */
@@ -72,6 +73,27 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(await screen.findByRole('button', { name: 'Randomise Sex' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Advancement' })).not.toBeInTheDocument();
     expectEveryButtonHasTooltip(document.body);
+  });
+
+  it('a new character shows Creation by default; the Advancement tab shows the draft table and "Save to start advancing"', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(
+      <CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human', profile: outlawAdvancement.profile }} initialName="" />,
+      { route: '/characters/new', path: '/characters/new' },
+    );
+
+    expect(await screen.findByRole('tab', { name: 'Creation' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+
+    await user.click(screen.getByRole('tab', { name: 'Advancement' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Advancement' });
+    expect(within(panel).getByText('Save to start advancing.')).toBeInTheDocument();
+    expect(within(panel).getAllByRole('table').length).toBeGreaterThan(0);
+    expect(within(panel).queryByRole('button', { name: /^Buy / })).toBeNull();
+    expectEveryButtonHasTooltip(document.body);
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it('the top bar holds Back, Name, Randomise All and Save on a new character', async () => {
@@ -171,114 +193,6 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(within(value).getByText('WS').parentElement).toHaveTextContent(/^WS 31$/);
   });
 
-  it('an existing id with no initialDraft loads the saved document and renders the advancement panel', async () => {
-    const existingId = 'existing-pc-id';
-    stubFetch({
-      '/api/settings/books': [],
-      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
-      [`/api/characters/${existingId}`]: {
-        id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument(),
-        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
-      },
-    });
-
-    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
-
-    expect(await screen.findByRole('heading', { name: 'Advancement' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Randomise Sex' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Current career: outlaw/)).toBeInTheDocument();
-    expect(screen.getByText(/xp available: 100/)).toBeInTheDocument();
-  });
-});
-
-describe('CharacterBuilder -- advancement panel', () => {
-  it('a successful CareerEntry purchase replaces the document, showing the new current career', async () => {
-    const existingId = 'existing-pc-id';
-    const startingDocument = validCharacterDocument();
-    const advancedDocument = validCharacterDocument({
-      careerHistory: [
-        { careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 10 }, purchases: [] },
-        { careerSlug: 'bounty-hunter', completed: false, advancesTaken: {}, purchases: [] },
-      ],
-      xp: { total: 400, spent: 400 },
-    });
-
-    const calls = stubFetch({
-      '/api/settings/books': [],
-      [`/api/characters/${existingId}/advance`]: {
-        character: {
-          id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: advancedDocument,
-          createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-02T00:00:00Z', version: 1,
-        },
-        advancement: outlawAdvancement, xpCost: 100, requiresGmApproval: false, isSpecialTraining: false,
-      },
-      '/api/auth/antiforgery-token': { token: 'test-token' },
-      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
-      [`/api/characters/${existingId}`]: {
-        id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: startingDocument,
-        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
-      },
-    });
-
-    const user = userEvent.setup();
-    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
-
-    expect(await screen.findByText(/Current career: outlaw/)).toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText('Purchase'), 'careerEntry');
-    await user.type(screen.getByLabelText('Target career slug'), 'bounty-hunter');
-    await user.click(screen.getByRole('button', { name: 'Buy' }));
-
-    await waitFor(() => expect(screen.getByText(/Current career: bounty-hunter/)).toBeInTheDocument());
-
-    const advanceCall = calls.find((c) => c.url === `/api/characters/${existingId}/advance`);
-    expect(advanceCall?.body).toEqual({ kind: 'careerEntry', targetCareerSlug: 'bounty-hunter' });
-    expect(screen.getByText(/Bought for 100 xp/)).toBeInTheDocument();
-  });
-
-  it('a refused purchase shows the AD-3 rule text and leaves the document unchanged', async () => {
-    const existingId = 'existing-pc-id';
-
-    // The advance endpoint returns a non-ok AD-3 envelope; everything else is an ordinary 200.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.includes('/advance')) {
-          return {
-            ok: false, status: 400,
-            json: async () => ({ code: 'advance-exceeds-scheme', message: "Outlaw's advance scheme allows WS +10%, and you have already taken +10%.", field: 'advances.WS' }),
-          };
-        }
-        if (url.includes('/generate')) {
-          return { ok: true, status: 200, json: async () => EMPTY_CHARACTER_DRAFT };
-        }
-        if (url.includes('/antiforgery-token')) {
-          return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
-        }
-        if (url.includes('/api/settings/books')) {
-          return { ok: true, status: 200, json: async () => [] };
-        }
-        if (url.includes('/statblock')) {
-          return { ok: true, status: 200, json: async () => casterStatBlock() };
-        }
-        return {
-          ok: true, status: 200,
-          json: async () => ({
-            id: existingId, schemaVersion: 2, name: 'Grethe Vogel', document: validCharacterDocument(),
-            createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
-          }),
-        };
-      }),
-    );
-
-    const user = userEvent.setup();
-    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
-
-    await screen.findByText(/Current career: outlaw/);
-    await user.click(screen.getByRole('button', { name: 'Buy' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/advance scheme allows WS/);
-  });
 });
 
 describe('CharacterBuilder -- post-save preview reads the /statblock projection', () => {
@@ -332,6 +246,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     const calls = stubFetch({
       '/api/settings/books': [],
       '/api/auth/antiforgery-token': { token: 'test-token' },
+      [`/api/characters/${existingId}/advancement`]: outlawAdvancement,
       [`/api/characters/${existingId}/advance`]: {
         character: savedCharacter(validCharacterDocument({ xp: { total: 400, spent: 350 } })),
         advancement: outlawAdvancement, xpCost: 50, requiresGmApproval: false, isSpecialTraining: false,
@@ -345,7 +260,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     await screen.findByRole('button', { name: 'Magic Dart' });
     const before = calls.filter((c) => c.url.endsWith('/statblock')).length;
 
-    await user.click(screen.getByRole('button', { name: 'Buy' }));
+    await user.click((await screen.findAllByRole('button', { name: 'Buy BS +5%' }))[0]);
 
     await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/statblock')).length).toBeGreaterThan(before));
   });
@@ -519,7 +434,8 @@ describe('CharacterBuilder -- a saved NPC opened on the PC page', () => {
 
 describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
   const id = 'saved-pc-id';
-  const LOCK_NOTE = 'Creation steps are locked once advancement has started.';
+  const LOCK_NOTE = outlawAdvancement.lockNote;
+  const unlockedAdvancement = { ...outlawAdvancement, locked: false, lockNote: null };
   // Exactly what creation writes: no xp spent, one career entry, only the Free Advance taken.
   const freshDocument = (overrides: Record<string, unknown> = {}) => validCharacterDocument({
     advances: { WS: 5 }, freeAdvance: 'WS',
@@ -535,14 +451,20 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     ...EMPTY_CHARACTER_DRAFT, sex: 'female', race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw', freeAdvanceKey: 'WS', advances: { WS: 5 },
     characteristics: { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 31, bs: 28, s: 30, t: 34, ag: 33, int: 29, wp: 31, fel: 27, a: 1, w, m: 4, mag: 0, ip: 0, fp: 2 },
   });
-  const stubSaved = (document: Record<string, unknown>, put: unknown = row(document, 2)) =>
+  const stubSaved = (
+    document: Record<string, unknown>,
+    put: unknown = row(document, 2),
+    advancement: unknown = isCreationLocked(document) ? outlawAdvancement : unlockedAdvancement,
+  ) =>
     stubFetch({
       '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
       '/api/auth/antiforgery-token': { token: 't' },
       '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
       '/api/characters/generate': ({ body }: { body: { steps?: string[] } }) => generated(body.steps?.includes('woundsFate') ? 9 : 12),
       [`/api/characters/${id}/statblock`]: casterStatBlock(),
-      [`/api/characters/${id}`]: ({ method }: { method: string }) => (method === 'PUT' ? put : row(document)),
+      [`/api/characters/${id}/advancement`]: advancement,
+      [`/api/characters/${id}`]: ({ method, body }: { method: string; body?: unknown }) =>
+        method === 'PUT' ? (typeof put === 'function' ? put(body) : put) : row(document),
     });
   const render = () => renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
 
@@ -554,7 +476,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(await screen.findByRole('button', { name: 'Pick Sex' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
     expect(screen.queryByText(LOCK_NOTE)).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Advancement' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Creation' })).toHaveAttribute('aria-selected', 'true');
     expectEveryButtonHasTooltip(document.body);
     expect((await axe(container)).violations).toEqual([]);
 
@@ -660,40 +582,104 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     const calls = stubSaved(freshDocument({ xp: { total: 400, spent: 100 } }));
     render();
 
-    expect(await screen.findByText(LOCK_NOTE)).toBeInTheDocument();
-    await screen.findByRole('button', { name: 'Buy' });
+    expect(await screen.findByText(LOCK_NOTE!)).toBeInTheDocument();
+    await screen.findAllByRole('button', { name: 'Buy BS +5%' });
     expect(calls.some((c) => c.url.includes('/generate'))).toBe(false);
   });
 
-  it('an unsaved rename disables advancement, so a purchase never drops it', async () => {
+  it('dirty Creation steps block buying with the save-first note', async () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
     render();
 
-    const buy = await screen.findByRole('button', { name: 'Buy' });
-    await waitFor(() => expect(buy).toBeEnabled());
+    await user.click(await screen.findByRole('tab', { name: 'Advancement' }));
+    const buy = () => screen.getAllByRole('button', { name: 'Buy BS +5%' })[0];
+    await waitFor(() => expect(buy()).not.toHaveAttribute('aria-disabled'));
     await user.type(screen.getByRole('textbox', { name: 'Name' }), ' the Bold');
-    expect(screen.getByRole('button', { name: 'Buy' })).toBeDisabled();
+    expect(buy()).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(buy());
+    expect(buy()).toHaveAccessibleDescription('Save your Creation changes before buying advances.');
   });
 
-  it('a PC with xp spent shows its steps read-only with the lock note; axe clean', async () => {
+  it("a locked character opens on Advancement and shows the server's lock note; axe clean on both tabs", async () => {
     stubSaved(freshDocument({ xp: { total: 400, spent: 100 } }));
+    const user = userEvent.setup();
     const { container } = render();
 
-    expect(await screen.findByText(LOCK_NOTE)).toBeInTheDocument();
-    expect(screen.getByText('Female')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Randomise Sex' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pick Sex' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
-    // The bar keeps Back and Export; Name goes with the locked steps.
-    const bar = screen.getByRole('group', { name: 'Page actions' });
-    expect(within(bar).getByRole('button', { name: 'Back to Characters' })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Export' })).toBeInTheDocument();
-    expect(within(bar).queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Buy' })).toBeEnabled();
+    const advancementTab = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(advancementTab).toHaveAttribute('aria-selected', 'true'));
+    expect(await screen.findAllByRole('button', { name: 'Buy BS +5%' })).not.toHaveLength(0);
     expectEveryButtonHasTooltip(document.body);
     expect((await axe(container)).violations).toEqual([]);
+
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    expect(screen.getByText(LOCK_NOTE!)).toBeVisible();
+    expect(screen.queryByText('Creation steps are locked once advancement has started.')).not.toBeInTheDocument();
+    expect(screen.getByText('Female')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise Sex' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+    const bar = screen.getByRole('group', { name: 'Page actions' });
+    expect(within(bar).getByRole('button', { name: 'Export' })).toBeInTheDocument();
+    expect(within(bar).getByRole('textbox', { name: 'Name' })).toBeEnabled();
+    expect(within(bar).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expectEveryButtonHasTooltip(document.body);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('a locked character can be renamed: Save PUTs the stored document with the new name only', async () => {
+    const document = freshDocument({ xp: { total: 400, spent: 100 } });
+    const calls = stubSaved(document);
+    const user = userEvent.setup();
+    render();
+
+    const nameBox = await screen.findByDisplayValue('Grethe Vogel');
+    await user.type(nameBox, ' the Bold');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const put = calls.find((c) => c.method === 'PUT')!;
+    expect(put.headers?.['If-Match']).toBe('"1"');
+    expect(put.body).toEqual({ ...document, name: 'Grethe Vogel the Bold' });
+    expect(calls.some((c) => c.url.includes('/generate'))).toBe(false);
+  });
+
+  it('a purchase never overwrites unsaved Creation edits', async () => {
+    const document = freshDocument();
+    const calls = stubSaved(document, (body: Record<string, unknown>) => row(body, 2));
+    const user = userEvent.setup();
+    render();
+
+    const nameBox = await screen.findByDisplayValue('Grethe Vogel');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    await user.type(nameBox, ' the Bold');
+    await user.click(screen.getByRole('tab', { name: 'Advancement' }));
+    await user.type(screen.getByLabelText('Award XP'), '100');
+    await user.click(screen.getByRole('button', { name: 'Award' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1));
+
+    // The award landed (a new row version), and the typed name is still there.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Grethe Vogel the Bold'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(2));
+    const second = calls.filter((c) => c.method === 'PUT')[1];
+    expect(second.headers?.['If-Match']).toBe('"2"');
+    expect(second.body).toMatchObject({ name: 'Grethe Vogel the Bold', xp: { total: 100 } });
+  });
+
+  it('the preview toggle is in the bar and hides the preview', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    render();
+
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const toggle = within(bar).getByRole('button', { name: 'Preview' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Preview' })).toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Preview' })).not.toBeInTheDocument();
   });
 
   it('a 409 on Save shows the conflict banner', async () => {
@@ -723,18 +709,21 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(precedes(alert, screen.getByRole('heading', { name: 'Live preview' }))).toBe(true);
   });
 
-  it('advancement is disabled after a step change until it is saved', async () => {
+  it('advancement is blocked after a step change until it is saved', async () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
     render();
 
-    const buy = await screen.findByRole('button', { name: 'Buy' });
-    await waitFor(() => expect(buy).toBeEnabled());
+    const buy = () => screen.getAllByRole('button', { name: 'Buy BS +5%' })[0];
+    await user.click(await screen.findByRole('tab', { name: 'Advancement' }));
+    await waitFor(() => expect(buy()).not.toHaveAttribute('aria-disabled'));
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
     await user.click(screen.getByRole('button', { name: 'Randomise Sex' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy' })).toBeDisabled());
+    await user.click(screen.getByRole('tab', { name: 'Advancement' }));
+    await waitFor(() => expect(buy()).toHaveAttribute('aria-disabled', 'true'));
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy' })).toBeEnabled());
+    await waitFor(() => expect(buy()).not.toHaveAttribute('aria-disabled'));
   });
 
   it('Save stays disabled until the reopen has re-applied the saved career picks', async () => {

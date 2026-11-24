@@ -7,9 +7,12 @@ import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
 import { EMPTY_NPC_DRAFT } from '../../src/features/npc-maker/npcDraftAdapter';
 import type { NpcDraft } from '../../src/lib/schemas';
 import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
+import { outlawAdvancement } from '../../src/features/advancement/__fixtures__/advancement';
+import { casterStatBlock } from '../../src/features/stat-block/__fixtures__/characterStatBlock';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 type FetchCall = { method: string; url: string };
@@ -85,8 +88,8 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
       { route: '/npcs/new', path: '/npcs/new' },
     );
 
-    const pane = await screen.findByRole('region', { name: 'Live preview' });
-    expect(pane).toHaveClass('lg:overflow-y-auto', 'lg:px-3');
+    const pane = await screen.findByRole('region', { name: 'Preview' });
+    expect(pane.firstElementChild).toHaveClass('lg:overflow-y-auto', 'lg:px-3');
   });
 
   it('saving a freshly-generated (not-yet-saved) draft POSTs to /api/characters', async () => {
@@ -176,9 +179,9 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
   });
 
-  it('a saved NPC with logged purchases offers no Save, only the locked note', async () => {
-    const existingId = 'locked-npc-id';
-    const document = {
+  describe('a locked NPC (logged purchases)', () => {
+    const lockedId = 'locked-npc-id';
+    const lockedDocument = {
       schemaVersion: 4, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female',
       books: ['WFRPCore'],
       baseCharacteristics: { WS: 43, BS: 33, S: 31, T: 32, Ag: 38, Int: 30, WP: 29, Fel: 28, A: 1, W: 14, M: 4, Mag: 0, IP: 0, FP: 2 },
@@ -189,18 +192,88 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
       state: { wounds: 14, insanity: 0, fate: 2, fortune: 2 }, xp: { total: 0, spent: 0 },
       notes: '', shallyaMercyUsed: false,
     };
-    stubFetch({
-      '/api/settings/books': [],
-      '/api/npcs/generate': EMPTY_NPC_DRAFT,
-      '/api/npcs/options': { races: [], startingCareers: [], otherCareers: [], creatureCareers: [], randomTalents: [] },
-      [`/api/characters/${existingId}`]: {
-        id: existingId, schemaVersion: 4, name: 'Grethe Vogel', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
-      },
-    });
-    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+    const row = { id: lockedId, schemaVersion: 4, name: 'Grethe Vogel', document: lockedDocument, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 };
+    // An NPC has no XP (null), so no XP strip.
+    const advancement = { ...outlawAdvancement, xp: null };
+    type Call = { method: string; url: string; body?: Record<string, unknown>; headers?: Record<string, string> };
 
-    expect(await screen.findByText('Creation steps are locked once advancement has started.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    function stubLocked(): Call[] {
+      const calls: Call[] = [];
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        const body = init?.body ? JSON.parse(init.body as string) : undefined;
+        calls.push({ method, url, body, headers: init?.headers as Record<string, string> | undefined });
+        const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+        if (url.includes('/api/auth/antiforgery-token')) return ok({ token: 't' });
+        if (url.includes('/api/settings/books')) return ok([]);
+        if (url.includes('/api/npcs/options')) return ok({ races: [], startingCareers: [], otherCareers: [], creatureCareers: [], randomTalents: [] });
+        if (url.includes('/api/npcs/generate')) return ok({ ...EMPTY_NPC_DRAFT, sex: 'female', race: 'human' });
+        if (url.endsWith('/advancement')) return ok(advancement);
+        if (url.endsWith('/statblock')) return ok(casterStatBlock());
+        if (url.endsWith(`/api/characters/${lockedId}`)) return ok(method === 'PUT' ? { ...row, name: body.name, document: body, version: 2 } : row);
+        throw new Error(`Unhandled fetch in test: ${method} ${url}`);
+      }));
+      return calls;
+    }
+    const renderLocked = () => renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${lockedId}`, path: '/npcs/:id' });
+
+    it("opens on Advancement and shows the server's lock note; axe clean on both tabs", async () => {
+      stubLocked();
+      const user = userEvent.setup();
+      const { container } = renderLocked();
+
+      const advancementTab = await screen.findByRole('tab', { name: 'Advancement' });
+      await waitFor(() => expect(advancementTab).toHaveAttribute('aria-selected', 'true'));
+      expect(await screen.findAllByRole('button', { name: 'Buy BS +5%' })).not.toHaveLength(0);
+      expect(screen.queryByLabelText('Award XP')).not.toBeInTheDocument();
+      expectEveryButtonHasTooltip(document.body);
+      expect((await axe(container)).violations).toEqual([]);
+
+      await user.click(screen.getByRole('tab', { name: 'Creation' }));
+      expect(screen.getByText(outlawAdvancement.lockNote!)).toBeVisible();
+      expect(screen.queryByText('Creation steps are locked once advancement has started.')).not.toBeInTheDocument();
+      expectEveryButtonHasTooltip(document.body);
+      expect((await axe(container)).violations).toEqual([]);
+    });
+
+    it('has no Advances box; locked steps are disabled', async () => {
+      stubLocked();
+      const user = userEvent.setup();
+      renderLocked();
+
+      await user.click(await screen.findByRole('tab', { name: 'Creation' }));
+      expect(screen.queryByRole('textbox', { name: 'Advances' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+    });
+
+    it('can be renamed: Save PUTs the stored document with the new name only', async () => {
+      const calls = stubLocked();
+      const user = userEvent.setup();
+      renderLocked();
+
+      await user.type(await screen.findByDisplayValue('Grethe Vogel'), ' the Bold');
+      const save = screen.getByRole('button', { name: 'Save' });
+      await waitFor(() => expect(save).toBeEnabled());
+      await user.click(save);
+
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+      const put = calls.find((c) => c.method === 'PUT')!;
+      expect(put.headers?.['If-Match']).toBe('"1"');
+      expect(put.body).toEqual({ ...lockedDocument, name: 'Grethe Vogel the Bold' });
+    });
+
+    it('the preview toggle is in the bar', async () => {
+      stubLocked();
+      const user = userEvent.setup();
+      renderLocked();
+
+      const bar = await screen.findByRole('group', { name: 'Page actions' });
+      const toggle = within(bar).getByRole('button', { name: 'Preview' });
+      expect(screen.getByRole('region', { name: 'Preview' })).toBeInTheDocument();
+      await user.click(toggle);
+      expect(screen.queryByRole('region', { name: 'Preview' })).not.toBeInTheDocument();
+    });
   });
 
   it('reopening a bestiary NPC asks the server for its entry content, so the preview and the next save keep it', async () => {
@@ -347,7 +420,7 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     expect(precedes(back, nameBox) && precedes(nameBox, save)).toBe(true);
     expect(within(bar).queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
     // Above both panes; nothing left under the preview.
-    const preview = screen.getByRole('region', { name: 'Live preview' });
+    const preview = screen.getByRole('region', { name: 'Preview' });
     expect(precedes(bar, preview)).toBe(true);
     expect(within(preview).queryByRole('button')).toBeNull();
     fresh.unmount();
@@ -359,15 +432,6 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     expect(precedes(exportButton, within(bar).getByRole('button', { name: 'Save' }))).toBe(true);
   });
 
-  it('the Advances box stays in the steps column, outside the bar', async () => {
-    stubPickerFetch();
-    renderNew();
-    const bar = await screen.findByRole('group', { name: 'Page actions' });
-    const advances = screen.getByRole('textbox', { name: 'Advances' });
-    expect(bar).not.toContainElement(advances);
-    expect(precedes(advances, screen.getByRole('button', { name: 'Randomise Sex' }))).toBe(true);
-  });
-
   it('an untouched new NPC: Back goes to /npcs without asking', async () => {
     stubPickerFetch();
     const user = userEvent.setup();
@@ -377,25 +441,9 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     expect(await screen.findByText('The NPC list')).toBeInTheDocument();
   });
 
-  // Final review 2026-11-17: the Advances box applied (and so marked the page dirty) on every blur.
-  it('tabbing through the Advances box without changing it is not an edit', async () => {
-    stubPickerFetch();
-    const user = userEvent.setup();
-    renderNew();
-    await user.click(await screen.findByRole('textbox', { name: 'Advances' }));
-    await user.tab();
-    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByText('The NPC list')).toBeInTheDocument();
-  });
-
   it.each([
     ['a roll', async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole('button', { name: 'Randomise Sex' }))],
     ['a name change', async (user: ReturnType<typeof userEvent.setup>) => user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Grethe')],
-    ['an Advances change', async (user: ReturnType<typeof userEvent.setup>) => {
-      await user.type(await screen.findByRole('textbox', { name: 'Advances' }), '3');
-      await user.tab();
-    }],
   ])('after %s, Back asks first; Discard goes to /npcs', async (_what, change) => {
     stubPickerFetch({ ...EMPTY_NPC_DRAFT, race: 'human', sex: 'male' });
     const user = userEvent.setup();
@@ -436,7 +484,7 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     const alert = await screen.findByRole('alert');
     const bar = screen.getByRole('group', { name: 'Page actions' });
     expect(precedes(bar, alert) && precedes(alert, screen.getByRole('button', { name: 'Randomise Sex' }))).toBe(true);
-    expect(precedes(alert, screen.getByRole('region', { name: 'Live preview' }))).toBe(true);
+    expect(precedes(alert, screen.getByRole('region', { name: 'Preview' }))).toBe(true);
 
     await user.click(within(alert).getByRole('button', { name: 'Reload' }));
     await screen.findByDisplayValue('Grethe Elsewhere');

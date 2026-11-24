@@ -67,13 +67,14 @@ export function useAnnouncer() {
 }
 
 /** The at-once PUTs the tab makes (Award XP, Trappings, the name when locked): `edit` gets a copy of the saved document. */
-export function useFieldPut(id: string, saved: CharacterResponse) {
+export function useFieldPut(id: string, saved: CharacterResponse, onSaved?: () => void) {
   const queryClient = useQueryClient();
   const writeBack = useWriteBack(id);
   const mutation = useMutation({
     mutationFn: (edit: (doc: Record<string, unknown>) => Record<string, unknown>) =>
       apiPut(`/api/characters/${id}`, edit(structuredClone(saved.document)), { ifMatch: saved.version }, characterResponseSchema),
     onSuccess: (updated) => {
+      onSaved?.();
       writeBack(updated);
       void queryClient.invalidateQueries({ queryKey: advancementKey(id) });
     },
