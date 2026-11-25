@@ -15,8 +15,8 @@ const useIsLg = () => useSyncExternalStore(subscribe, () => media()?.matches ?? 
 
 /** The preview's shown/hidden choice, remembered per browser (`gom.preview`) and applied at `lg` and
  * up; below `lg` it always starts closed (the preview is a dialog there) and opening or closing it
- * leaves the remembered choice alone. Without a stored choice it
- * is shown at `lg`; blocked storage only loses the memory. */
+ * leaves the remembered choice alone. Without a stored choice it is shown at `lg`; blocked storage
+ * only loses the memory. */
 export function usePreviewShown(): [boolean, (shown: boolean) => void] {
   const [shown, setShownState] = useState(() => {
     if (media()?.matches === false) return false;

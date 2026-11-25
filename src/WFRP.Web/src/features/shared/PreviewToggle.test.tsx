@@ -17,9 +17,11 @@ beforeAll(() => {
 });
 
 function stubMatchMedia(wide: boolean) {
+  let current = wide;
   vi.stubGlobal('matchMedia', (q: string) => ({
-    matches: wide, media: q, addEventListener: () => {}, removeEventListener: () => {},
+    get matches() { return current; }, media: q, addEventListener: () => {}, removeEventListener: () => {},
   }));
+  return { set(next: boolean) { current = next; } };
 }
 
 function Harness() {
@@ -87,6 +89,41 @@ describe('PreviewToggle', () => {
 
     await user.click(toggle());
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('below lg, blocked storage never throws on a toggle', async () => {
+    stubMatchMedia(false);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const thrown: unknown[] = []; // React reports a handler's throw to window, not to the test
+    const onError = (e: ErrorEvent) => {
+      e.preventDefault();
+      thrown.push(e.error);
+    };
+    window.addEventListener('error', onError);
+    try {
+      const user = userEvent.setup();
+      render(<Harness />);
+      await user.click(toggle());
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+      expect(thrown).toEqual([]);
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  });
+
+  it('resizing to lg mid-session, then toggling, remembers the choice', async () => {
+    const media = stubMatchMedia(false);
+    const user = userEvent.setup();
+    render(<Harness />);
+    media.set(true);
+    await user.click(toggle());
+    expect(localStorage.getItem('gom.preview')).toBe('shown');
   });
 
   it('a hidden preview is removed, not just invisible', () => {
