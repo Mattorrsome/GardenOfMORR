@@ -18,6 +18,10 @@
    - Fallback: if the write boundary rejects that document, the guard is pinned through Goal 2's test instead.
      Record that in the ledger.
 2. **No `careerHistory` key.** Test only: a document without the key gets 200 from the same route.
+
+   *Outcome for Goals 1–2:* not built. The write-boundary schema refuses both documents with a 400
+   (`careerHistory` is required, and its entries must be objects), so neither the 500 nor a test is
+   reachable through the API. Only a database hand edit could produce such a document.
 3. **Refused purchase re-enables Save.** Test only, on the PC builder: hold `/advance`, Save is disabled;
    reply 400, Save is enabled.
 4. **Blocked storage below lg.** Test only: with `localStorage.setItem` throwing, toggling below `lg` does not throw.

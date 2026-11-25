@@ -697,7 +697,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
 
   /** A saved PC whose POST /advance is held until `release` or `refuse`; every other route as stubSaved. */
   const stubHeldAdvance = (document: Record<string, unknown>) => {
-    const calls = stubFetch({
+    stubFetch({
       '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
       '/api/auth/antiforgery-token': { token: 't' },
       '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
@@ -710,15 +710,13 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     let settle: (response: unknown) => void = () => {};
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       if (!url.endsWith(`/api/characters/${id}/advance`)) return others(url, init);
-      calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(init.body as string) : undefined });
       return new Promise((resolve) => {
         settle = resolve;
       });
     }));
     return {
-      calls,
       release: (reply: unknown) => settle({ ok: true, status: 200, json: async () => reply }),
-      refuse: (status: number, body: unknown) => settle({ ok: false, status, statusText: 'x', json: async () => body }),
+      refuse: (status: number, body: unknown) => settle({ ok: false, status, json: async () => body }),
     };
   };
 
@@ -773,7 +771,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
 
     refuse(400, { code: 'insufficient-xp', message: 'Not enough XP.', field: 'xp' });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
-    expect(await screen.findByText(/Not enough XP./)).toBeInTheDocument();
+    expect(await screen.findByText(/Not enough XP\./)).toBeInTheDocument();
   });
 
   it('the preview toggle is in the bar and hides the preview', async () => {
