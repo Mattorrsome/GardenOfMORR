@@ -36,7 +36,7 @@ export function BestiaryList() {
             { header: 'Name', cell: (s: StatBlockSummary) => s.name },
             { header: 'Kind', cell: (s: StatBlockSummary) => s.kind },
             { header: 'Faction', cell: (s: StatBlockSummary) => s.faction ?? '–' },
-            { header: 'Book', cell: (s: StatBlockSummary) => <BookCode code={s.book} /> },
+            { header: 'Book', wide: true, cell: (s: StatBlockSummary) => <BookCode code={s.book} /> },
           ]}
           rowHref={(s) => `/bestiary/${s.slug}`}
           rowKey={(s) => s.slug}

@@ -16,6 +16,8 @@ export interface FacetSpec<T> {
 
 export interface Column<T> {
   header: string;
+  /** Hidden below `sm`, so a phone's table never scrolls sideways. */
+  wide?: boolean;
   cell: (item: T) => ReactNode;
 }
 
@@ -35,6 +37,19 @@ export interface RulesListPageProps<T> {
   busy?: boolean;
   /** False when the host page renders the h1 itself (e.g. above tabs). */
   ownHeading?: boolean;
+}
+
+/** The always-mounted no-match line beside a Search label: reserving it means nothing jumps when it appears. */
+export function NoMatchStatus({ text }: { text: string | null }) {
+  return (
+    <p role="status" className="m-0 ml-auto italic text-blood-dark text-[length:var(--fs-small)]">
+      {text ? (
+        <>
+          <span aria-hidden="true">⚠</span> {text}
+        </>
+      ) : null}
+    </p>
+  );
 }
 
 function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -104,13 +119,8 @@ export function RulesListPage<T>({
         <div className="flex control-h items-center gap-2">
           {/* Looks like the facet titles below, but stays a label, not a heading. */}
           <label htmlFor={inputId} className="title-label text-[length:var(--fs-h3)]">{searchLabel}</label>
-          <p role="status" className="m-0 ml-auto italic text-blood-dark text-[length:var(--fs-small)]">
-            {!booksExplicitlyEmpty && filtered.length === 0 ? (
-              <>
-                <span aria-hidden="true">⚠</span> {noMatchesText}
-              </>
-            ) : null}
-          </p>
+          {booksExplicitlyEmpty ? null : <span className="text-ink-muted text-[length:var(--fs-small)]">{filtered.length} shown</span>}
+          <NoMatchStatus text={!booksExplicitlyEmpty && filtered.length === 0 ? noMatchesText : null} />
           {!single && (anySelected || search !== '') ? (
             <ClearButton
               label="Clear all filters and search"
@@ -217,10 +227,11 @@ export function RulesListPage<T>({
 
       <LocalLoader busy={busy}>
       {booksExplicitlyEmpty ? (
-        <p>no books selected</p>
+        <p>
+          No books are switched on. <Link to="/settings" className="text-terracotta underline underline-offset-[0.15em]">Choose books</Link>
+        </p>
       ) : filtered.length === 0 ? null : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[length:var(--fs-small)]">
+        <table className="w-full border-collapse text-[length:var(--fs-small)]">
             <caption className="sr-only">{heading}</caption>
             <thead>
               <tr>
@@ -228,7 +239,7 @@ export function RulesListPage<T>({
                   <th
                     key={c.header}
                     scope="col"
-                    className="border border-table-rule bg-table-header-bg px-2 py-1 text-left text-table-header-fg"
+                    className={`sticky top-0 z-10 border border-table-rule bg-table-header-bg px-2 py-1 text-left text-table-header-fg${c.wide ? ' hidden sm:table-cell' : ''}`}
                   >
                     {c.header}
                   </th>
@@ -239,7 +250,7 @@ export function RulesListPage<T>({
               {filtered.map((item) => (
                 <tr key={rowKey(item)}>
                   {columns.map((c, i) => (
-                    <td key={c.header} className="border border-table-rule px-2 py-1">
+                    <td key={c.header} className={`border border-table-rule px-2 py-1${c.wide ? ' hidden sm:table-cell' : ''}`}>
                       {i === 0 ? (
                         <Link
                           to={rowHref(item)}
@@ -256,7 +267,6 @@ export function RulesListPage<T>({
               ))}
             </tbody>
           </table>
-        </div>
       )}
       </LocalLoader>
     </section>

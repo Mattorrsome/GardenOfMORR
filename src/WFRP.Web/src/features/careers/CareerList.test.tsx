@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -129,11 +129,25 @@ describe('CareerList', () => {
     expect(await screen.findByRole('link', { name: 'Outlaw' })).toBeInTheDocument();
   });
 
+  it('Book column is hidden on a phone, headers are sticky, and the Search row counts what is shown', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<CareerList />);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Book' })).toHaveClass('hidden', 'sm:table-cell');
+    expect(table.querySelectorAll('td.hidden.sm\\:table-cell')).toHaveLength(2);
+    within(table).getAllByRole('columnheader').forEach((th) => expect(th).toHaveClass('sticky'));
+    expect(screen.getByText('2 shown')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Basic' }));
+    expect(screen.getByText('1 shown')).toBeInTheDocument();
+  });
+
   it('shows "no books selected" instead of a "no matches" message when every book is deselected', async () => {
     mockFetchOnce({ items: [], booksExplicitlyEmpty: true });
     renderWithProviders(<CareerList />);
 
-    expect(await screen.findByText('no books selected')).toBeInTheDocument();
+    expect(await screen.findByText('No books are switched on.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose books' })).toHaveAttribute('href', '/settings');
   });
 
   it('renders a named error instead of a blank screen when the response fails Zod validation', async () => {

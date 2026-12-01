@@ -124,6 +124,12 @@ describe('CareerGraphPanel', () => {
     expect(screen.queryByText(/No path/)).not.toBeInTheDocument();
   });
 
+  it('the Exit graph heading is screen-reader only (the tab already names it)', async () => {
+    mockApi();
+    renderAt('/careers');
+    expect(await screen.findByRole('heading', { name: 'Exit graph' })).toHaveClass('sr-only');
+  });
+
   it('shows "No books selected" when the graph says books are explicitly empty', async () => {
     mockApi({ graphBody: { nodes: [], edges: [], booksExplicitlyEmpty: true } });
     renderAt('/careers?career=outlaw&to=soldier');

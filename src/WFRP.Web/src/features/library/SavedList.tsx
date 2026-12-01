@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -11,14 +11,15 @@ import { ConflictBanner } from '../shared/ConflictBanner';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { DeleteIcon, EditIcon } from '../shared/icons';
 import { InlineError } from '../shared/InlineError';
+import { NoMatchStatus } from '../shared/RulesListPage';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { Tooltip } from '../shared/Tooltip';
 
 type Summary = z.infer<typeof characterSummarySchema>;
 
 const COPY = {
-  npc: { heading: 'NPCs', base: '/npcs', newLabel: 'New NPC', newTip: 'Start a new NPC', empty: 'No saved NPCs yet.' },
-  pc: { heading: 'Characters', base: '/characters', newLabel: 'New Character', newTip: 'Start a new character', empty: 'No saved characters yet.' },
+  npc: { heading: 'NPCs', base: '/npcs', newLabel: 'New NPC', newTip: 'Start a new NPC', empty: 'No saved NPCs yet.', noMatch: 'No NPCs match.' },
+  pc: { heading: 'Characters', base: '/characters', newLabel: 'New Character', newTip: 'Start a new character', empty: 'No saved characters yet.', noMatch: 'No characters match.' },
 } as const;
 
 const TH = 'border-b-2 border-table-rule bg-table-header-bg px-2 py-1 text-left font-display font-normal tracking-[0.03em] text-table-header-fg';
@@ -35,6 +36,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
   const qc = useQueryClient();
   const queryKey = ['characters', 'list', kind];
   const [search, setSearch] = useState('');
+  const searchId = useId();
 
   const query = useQuery({
     queryKey,
@@ -83,12 +85,13 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
             </>
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <label>
-                  <span className="mr-2">Search by name</span>
-                  <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} className="border border-ink bg-parchment-light px-1" />
-                </label>
-                {newLink}
+              <div className="mb-3">{newLink}</div>
+              <div className="mb-3 flex flex-col">
+                <div className="flex control-h items-center gap-2">
+                  <label htmlFor={searchId} className="title-label text-[length:var(--fs-h3)]">Search by name</label>
+                  <NoMatchStatus text={shown.length === 0 ? copy.noMatch : null} />
+                </div>
+                <input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} className="control-h border border-table-rule bg-parchment-light px-2 py-1 text-ink" />
               </div>
               <table className="w-full border-collapse">
                 <caption className="sr-only">{copy.heading}</caption>

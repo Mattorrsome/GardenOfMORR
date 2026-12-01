@@ -57,7 +57,7 @@ export function CareerList() {
             columns={[
               { header: 'Name', cell: (c: CareerSummary) => c.name },
               { header: 'Type', cell: (c: CareerSummary) => c.type },
-              { header: 'Book', cell: (c: CareerSummary) => <BookCode code={c.book} /> },
+              { header: 'Book', wide: true, cell: (c: CareerSummary) => <BookCode code={c.book} /> },
             ]}
             rowHref={(c) => `/careers/${c.slug}`}
             rowKey={(c) => c.slug}

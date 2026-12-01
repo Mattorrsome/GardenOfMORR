@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -186,11 +186,25 @@ describe('BestiaryList', () => {
     expect(within(picker).getByRole('option', { name: 'Skaven' })).toBeInTheDocument();
   });
 
+  it('Book column is hidden on a phone, headers are sticky, and the Search row counts what is shown', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<BestiaryList />);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Book' })).toHaveClass('hidden', 'sm:table-cell');
+    await waitFor(() => expect(table.querySelectorAll('td.hidden.sm\\:table-cell')).toHaveLength(2));
+    within(table).getAllByRole('columnheader').forEach((th) => expect(th).toHaveClass('sticky'));
+    expect(screen.getByText('2 shown')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Human' }));
+    expect(screen.getByText('1 shown')).toBeInTheDocument();
+  });
+
   it('shows "no books selected" instead of "No stat blocks match." when every book is deselected', async () => {
     mockFetchOnce({ items: [], booksExplicitlyEmpty: true });
     renderWithProviders(<BestiaryList />);
 
-    expect(await screen.findByText('no books selected')).toBeInTheDocument();
+    expect(await screen.findByText('No books are switched on.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose books' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByText('No stat blocks match.')).not.toBeInTheDocument();
   });
 

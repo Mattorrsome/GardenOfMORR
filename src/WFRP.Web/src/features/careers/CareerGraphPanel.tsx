@@ -103,7 +103,7 @@ export function CareerGraphPanel() {
 
   return (
     <section aria-labelledby="exit-graph-heading" className="mx-auto max-w-4xl">
-      <h2 id="exit-graph-heading">Exit graph</h2>
+      <h2 id="exit-graph-heading" className="sr-only">Exit graph</h2>
       <RulesQueryBoundary query={graphQuery} local>
         {(graph) => {
           if (graph.booksExplicitlyEmpty) {

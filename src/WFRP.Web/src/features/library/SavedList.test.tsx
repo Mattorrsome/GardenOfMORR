@@ -215,6 +215,35 @@ describe('SavedList', () => {
     expect(screen.getAllByRole('link', { name: /^New / }).every((a) => a.getAttribute('href') === href)).toBe(true);
   });
 
+  it.each([
+    ['npc', 'No NPCs match.'],
+    ['pc', 'No characters match.'],
+  ] as const)('%s: a search with no hits warns in the status line beside the Search label', async (kind, copy) => {
+    stub([row({ kind })]);
+    const user = userEvent.setup();
+    renderWithProviders(<SavedList kind={kind} />);
+    await screen.findByRole('link', { name: 'Hans' });
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    await user.type(screen.getByLabelText('Search by name'), 'zzz');
+    expect(status).toHaveTextContent(`⚠ ${copy}`);
+    expect(status.querySelector('[aria-hidden="true"]')).toHaveTextContent('⚠');
+  });
+
+  it('with nothing saved the empty line shows and no warning does', async () => {
+    stub([]);
+    renderWithProviders(<SavedList kind="npc" />);
+    expect(await screen.findByText('No saved NPCs yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('status')?.textContent ?? '').toBe('');
+  });
+
+  it('the New link comes before the search input', async () => {
+    stub([row({})]);
+    renderWithProviders(<SavedList kind="npc" />);
+    const link = await screen.findByRole('link', { name: 'New NPC' });
+    expect(link.compareDocumentPosition(screen.getByLabelText('Search by name')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('every button has a tooltip and the page is axe-clean', async () => {
     stub([row({}), row({ id: 'c2', name: 'Old', unreadable: 'newer_version' })]);
     const { container } = renderWithProviders(<SavedList kind="npc" />);
