@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BackIcon, CloseIcon, DeleteIcon, DiceIcon, EditIcon, ExportIcon, PickIcon } from './icons';
+import { BackIcon, CloseIcon, CollapseScrollIcon, DeleteIcon, DiceIcon, EditIcon, ExpandScrollIcon, ExportIcon, PickIcon } from './icons';
 
 describe('shared icons', () => {
   it.each([
@@ -16,6 +16,8 @@ describe('shared icons', () => {
 
   it.each([
     ['DiceIcon', DiceIcon],
+    ['ExpandScrollIcon', ExpandScrollIcon],
+    ['CollapseScrollIcon', CollapseScrollIcon],
     ['PickIcon', PickIcon],
   ])('%s is hidden from assistive tech (its button carries the name)', (_, Icon) => {
     const { container } = render(<Icon />);
@@ -23,7 +25,7 @@ describe('shared icons', () => {
   });
 
   it('every icon draws in currentColor so hover can recolour it', () => {
-    for (const Icon of [DiceIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, CloseIcon, PickIcon]) {
+    for (const Icon of [DiceIcon, ExpandScrollIcon, CollapseScrollIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, CloseIcon, PickIcon]) {
       const { container, unmount } = render(<Icon />);
       for (const el of container.querySelectorAll('svg, svg *')) {
         for (const attr of ['fill', 'stroke']) {
@@ -43,5 +45,25 @@ describe('shared icons', () => {
     expect(svg).toHaveAttribute('fill', 'none');
     expect(container.querySelectorAll('path, polyline, line').length).toBeGreaterThanOrEqual(5);
     expect(container).not.toHaveTextContent('⚄');
+  });
+
+  it('DiceIcon is tilted onto its side', () => {
+    const { container } = render(<DiceIcon />);
+    const m = /rotate\((-?\d+(?:\.\d+)?) 12 12\)/.exec(container.querySelector('svg > g')?.getAttribute('transform') ?? '');
+    expect(m).not.toBeNull();
+    expect(Math.abs(Number(m![1]))).toBeGreaterThanOrEqual(10);
+    expect(Math.abs(Number(m![1]))).toBeLessThanOrEqual(20);
+  });
+
+  it('scroll icons are line art and differ', () => {
+    const a = render(<ExpandScrollIcon />).container;
+    const b = render(<CollapseScrollIcon />).container;
+    for (const c of [a, b]) {
+      const svg = c.querySelector('svg');
+      expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
+      expect(svg).toHaveAttribute('fill', 'none');
+      expect(svg).toHaveAttribute('stroke', 'currentColor');
+    }
+    expect(a.innerHTML).not.toEqual(b.innerHTML);
   });
 });

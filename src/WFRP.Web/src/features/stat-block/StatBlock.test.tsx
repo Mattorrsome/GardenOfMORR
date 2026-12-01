@@ -308,17 +308,19 @@ describe('StatBlock — entries sharing a slug', () => {
 });
 
 describe('StatBlock — 2026-11-09 feedback', () => {
-  it('Expand all / Collapse all are text buttons', async () => {
+  it('Expand all / Collapse all are icon buttons in a tooltip', async () => {
     const user = userEvent.setup();
     render(<StatBlock data={bandit} />);
     const button = screen.getByRole('button', { name: 'Expand all' });
-    expect(button).toHaveClass('btn');
-    expect(button.textContent).toBe('Expand all');
-    expect(button.querySelector('svg')).toBeNull();
+    expect(button).toHaveClass('icon-button', 'print:hidden');
+    expect(button).not.toHaveClass('btn');
+    expect(button.textContent).toBe('');
+    expect(button.querySelector('svg')).not.toBeNull();
+    expect(button.closest('[data-tooltip]')).not.toBeNull();
 
     await user.click(button);
 
-    expect(screen.getByRole('button', { name: 'Collapse all' })).toHaveClass('btn');
+    expect(screen.getByRole('button', { name: 'Collapse all' })).toHaveClass('icon-button');
   });
 
   const rule = (allBonusesApplied: boolean) => ({

@@ -4,16 +4,42 @@
 export function DiceIcon() {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2L21.5 11L20 15L12 22L4 15L2.5 11Z" />
-      <path d="M12 2L16.5 12L12 15.5L7.5 12Z" />
-      <path d="M16.5 12L21.5 11" />
-      <path d="M16.5 12L20 15" />
-      <path d="M7.5 12L2.5 11" />
-      <path d="M7.5 12L4 15" />
-      <path d="M12 15.5V22" />
+      <g transform="rotate(-15 12 12)">
+        <path d="M12 2L21.5 11L20 15L12 22L4 15L2.5 11Z" />
+        <path d="M12 2L16.5 12L12 15.5L7.5 12Z" />
+        <path d="M16.5 12L21.5 11" />
+        <path d="M16.5 12L20 15" />
+        <path d="M7.5 12L2.5 11" />
+        <path d="M7.5 12L4 15" />
+        <path d="M12 15.5V22" />
+      </g>
     </svg>
   );
 }
+
+/** Scroll body shared by the Expand/Collapse all glyphs: rolled ends top and bottom, three text lines. */
+const scroll = (
+  <>
+    <rect x="2" y="3" width="14" height="3" rx="1.5" />
+    <rect x="2" y="18" width="14" height="3" rx="1.5" />
+    <path d="M3.5 6v12 M14.5 6v12 M6 9.5h6 M6 12h6 M6 14.5h6" />
+  </>
+);
+
+function ScrollIcon({ arrows }: { arrows: string }) {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      {scroll}
+      <path d={arrows} />
+    </svg>
+  );
+}
+
+/** A scroll with arrows leaving it vertically: expand all. */
+export const ExpandScrollIcon = () => <ScrollIcon arrows="M20.5 10V4 M18.5 6L20.5 4l2 2 M20.5 14v6 M18.5 18l2 2 2-2" />;
+
+/** A scroll with arrows pointing in vertically: collapse all. */
+export const CollapseScrollIcon = () => <ScrollIcon arrows="M20.5 4v6 M18.5 8l2 2 2-2 M20.5 20v-6 M18.5 16l2-2 2 2" />;
 
 /** A 16-unit line icon for the slab icon buttons (saved-list rows, the builder bar's Back). */
 function LineIcon({ d }: { d: string }) {
