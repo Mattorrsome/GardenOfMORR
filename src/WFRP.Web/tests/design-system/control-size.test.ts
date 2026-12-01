@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const srcRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
-const css = readFileSync(join(srcRoot, 'styles', 'tailwind.css'), 'utf8');
+const css = readFileSync(join(srcRoot, 'styles', 'tailwind.css'), 'utf8').replace(/\r\n/g, '\n'); // CRLF checkouts (core.autocrlf)
 
 function block(selector: string): string {
   const start = css.indexOf(`${selector} {`);
