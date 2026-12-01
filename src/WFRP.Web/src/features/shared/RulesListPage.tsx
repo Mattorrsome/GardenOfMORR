@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { LocalLoader } from './LocalLoader';
 import { Link } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
@@ -74,8 +74,12 @@ export function RulesListPage<T>({
   // A selection whose value no longer appears in the current result (a search that no longer
   // surfaces it, a book toggled off) is ignored rather than stranding the table at zero rows with
   // no chip left to clear it; it comes back if the value does.
+  // A zero-result search keeps each facet's last options so the boxes neither vanish nor jump.
+  const lastOptions = useRef<Record<string, string[]>>({});
   const groups = facets.map((facet) => {
-    const options = [...new Set(items.flatMap(facet.valueOf))].sort();
+    const fresh = [...new Set(items.flatMap(facet.valueOf))].sort();
+    if (fresh.length > 0) lastOptions.current[facet.key] = fresh;
+    const options = fresh.length > 0 ? fresh : (lastOptions.current[facet.key] ?? []);
     const selected = (active[facet.key] ?? []).filter((v) => options.includes(v));
     return { ...facet, options, selected, unselected: options.filter((v) => !selected.includes(v)) };
   });
@@ -122,7 +126,7 @@ export function RulesListPage<T>({
         />
       </div>
 
-      {groups.some((g) => g.options.length > 0) ? (
+      {facets.length > 0 ? (
         <div className="mb-4 grid items-start gap-4 sm:grid-cols-2">
           {groups.map((g) => {
             const lower = g.label.toLowerCase();

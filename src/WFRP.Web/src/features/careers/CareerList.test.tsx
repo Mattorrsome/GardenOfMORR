@@ -100,6 +100,34 @@ describe('CareerList', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
+  it('a search with no results keeps the Type box and its ✕', async () => {
+    const graph = { nodes: [], edges: [], booksExplicitlyEmpty: false };
+    const books = { items: [], booksExplicitlyEmpty: false };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.includes('/api/careers/graph') ? graph
+          : url.endsWith('/api/books') ? books
+          : { items: url.includes('q=') ? [] : items, booksExplicitlyEmpty: false },
+      })),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<CareerList />);
+    await screen.findByRole('link', { name: 'Outlaw' });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'zzz');
+    expect(await screen.findByText('No careers match.', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Basic' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Advanced' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear type and search' }));
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+    expect(await screen.findByRole('link', { name: 'Outlaw' })).toBeInTheDocument();
+  });
+
   it('shows "no books selected" instead of a "no matches" message when every book is deselected', async () => {
     mockFetchOnce({ items: [], booksExplicitlyEmpty: true });
     renderWithProviders(<CareerList />);
