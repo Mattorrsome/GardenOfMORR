@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -6,6 +6,7 @@ import { ApiError, ConflictError, apiDelete, apiGet } from '../../lib/api-client
 import { characterSummarySchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { raceLabel } from '../npc-maker/npcDraftAdapter';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { DeleteIcon, EditIcon } from '../shared/icons';
@@ -34,8 +35,6 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
   const qc = useQueryClient();
   const queryKey = ['characters', 'list', kind];
   const [search, setSearch] = useState('');
-  const [pending, setPending] = useState<Summary | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
 
   const query = useQuery({
     queryKey,
@@ -51,7 +50,6 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
     },
   });
 
-  const close = () => dialog.current?.close();
   const newLink = (
     <Tooltip text={copy.newTip}>
       <Link to={`${copy.base}/new`} className="btn btn-primary">
@@ -134,19 +132,19 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                                 <ExportDialog trigger="icon" name={r.name} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(r.id)} />
                               </>
                             )}
-                            <Tooltip text={`Delete ${r.name} for good, after you confirm`} announce={false}>
-                              <button
-                                type="button"
-                                className="icon-button btn-danger"
-                                aria-label={`Delete ${r.name}`}
-                                onClick={() => {
-                                  setPending(r);
-                                  dialog.current?.showModal();
-                                }}
-                              >
-                                <DeleteIcon />
-                              </button>
-                            </Tooltip>
+                            <ConfirmDialog
+                              title={`Delete ${r.name}? This can't be undone.`}
+                              confirmLabel="Delete"
+                              confirmTooltip="Permanently delete it"
+                              onConfirm={() => remove.mutate(r)}
+                              trigger={(open) => (
+                                <Tooltip text={`Delete ${r.name} for good, after you confirm`} announce={false}>
+                                  <button type="button" className="icon-button btn-danger" aria-label={`Delete ${r.name}`} onClick={open}>
+                                    <DeleteIcon />
+                                  </button>
+                                </Tooltip>
+                              )}
+                            />
                           </span>
                         </td>
                       </tr>
@@ -158,35 +156,6 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
           );
         }}
       </RulesQueryBoundary>
-      <dialog
-        ref={dialog}
-        aria-labelledby="delete-saved-title"
-        className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
-        onClose={() => setPending(null)}
-      >
-        <p id="delete-saved-title" className="mb-3">
-          Delete {pending?.name}? This can't be undone.
-        </p>
-        <div className="flex justify-end gap-2">
-          <Tooltip text="Keep it and close this dialog">
-            <button type="button" className="btn" onClick={close}>
-              Cancel
-            </button>
-          </Tooltip>
-          <Tooltip text="Permanently delete it">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                if (pending) remove.mutate(pending);
-                close();
-              }}
-            >
-              Delete
-            </button>
-          </Tooltip>
-        </div>
-      </dialog>
     </section>
   );
 }

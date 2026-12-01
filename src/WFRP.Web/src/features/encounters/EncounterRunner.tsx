@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { ConflictError } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { BackButton } from '../shared/BuilderBar';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { AddCombatantPanel } from './AddCombatantPanel';
@@ -48,6 +49,7 @@ export function EncounterRunner() {
 }
 
 function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.Ref<HTMLHeadingElement> }) {
+  const navigate = useNavigate();
   const writer = useEncounterWriter(encounter.id);
   const doc = encounter.document;
   const wide = useIsTablet();
@@ -164,15 +166,22 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   };
   const offerTarget = offer ? doc.combatants.find((c) => c.id === offer.combatantId) : undefined;
 
+  // An empty encounter needs combatants before anything else, so the panel leads; otherwise it trails the play areas.
+  const addPanel = (
+    <AddCombatantPanel
+      onAdd={(body) => void writer.addCombatant(body).catch((e: unknown) => announce(e instanceof Error ? e.message : 'Could not add'))}
+    />
+  );
+
   return (
     <section className="mx-auto max-w-5xl">
+      <BackButton label="Back to Encounters" onBack={() => navigate('/encounters')} />
       <h1 ref={headingRef} tabIndex={-1}>
         {doc.name}
       </h1>
       <p>
-        Round {doc.round}.{active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}{' '}
-        <Link to="/encounters">All encounters</Link>
-      </p>
+        Round {doc.round}.{active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}</p>
+      {doc.combatants.length === 0 ? addPanel : null}
       <div role="status" aria-live="polite" aria-atomic="true" data-testid="live-region" className="sr-only">
         {announcement}
       </div>
@@ -291,9 +300,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         </>
       ) : null}
 
-      <AddCombatantPanel
-        onAdd={(body) => void writer.addCombatant(body).catch((e: unknown) => announce(e instanceof Error ? e.message : 'Could not add'))}
-      />
+      {doc.combatants.length > 0 ? addPanel : null}
       <EncounterLog log={doc.log} onAdd={(text) => void writer.edit((d) => appendLog(d, text, 'manual'))} />
     </section>
   );

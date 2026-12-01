@@ -1,11 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { EncounterRunner } from './EncounterRunner';
 import type { EncounterResponse } from './schemas';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -66,7 +76,7 @@ function damageResult(criticalOffered: boolean) {
   };
 }
 
-function stubApi(options: { damage?: object } = {}) {
+function stubApi(options: { damage?: object; empty?: boolean } = {}) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
@@ -76,7 +86,14 @@ function stubApi(options: { damage?: object } = {}) {
     if (url.endsWith('/api/auth/antiforgery-token')) return ok({ token: 't' });
     if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
     if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
-    if (url.endsWith('/api/encounters/e1')) return ok(encounter());
+    if (url.endsWith('/api/encounters/e1')) {
+      const e = encounter();
+      if (options.empty) {
+        e.document.combatants = [];
+        e.resolutions = {};
+      }
+      return ok(e);
+    }
     if (url.endsWith('/api/characters')) return ok([]);
     if (url.includes('/api/statblocks')) return ok({ items: [], booksExplicitlyEmpty: false });
     if (url.endsWith('/api/roll/critical'))
@@ -301,6 +318,52 @@ describe('EncounterRunner', () => {
       const results = await axe(container);
       expect(results.violations).toEqual([]);
     });
+  });
+
+  it('an empty encounter puts Add Combatant first', async () => {
+    stubApi({ empty: true });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    const add = screen.getByRole('heading', { name: 'Add combatants' });
+    const log = screen.getByRole('heading', { name: 'Log' });
+    expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next turn' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('with combatants Add Combatant stays below the roll area', async () => {
+    stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    const add = screen.getByRole('heading', { name: 'Add combatants' });
+    expect(screen.getByRole('heading', { name: /^Roll for/ }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('back goes through the shared Back button', async () => {
+    stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    expect(screen.getByRole('button', { name: 'Back to Encounters' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'All encounters' })).not.toBeInTheDocument();
+  });
+
+  it('removing a combatant asks first and drops nothing on Cancel', async () => {
+    const user = userEvent.setup();
+    const calls = stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    await user.click(screen.getByRole('button', { name: 'Drop Bandit A' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove Bandit A?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Drop Bandit A' })).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Drop Bandit A' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
   });
 
   it.each(['light', 'dark'])('has no axe violations in the %s theme', async (theme) => {

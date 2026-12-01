@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { apiDelete, apiGet, apiPost } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { encounterListSchema, encounterResponseSchema } from './schemas';
@@ -69,11 +70,19 @@ export function EncounterList() {
               {items.map((e) => (
                 <li key={e.id} className="py-1">
                   <Link to={`/encounters/${e.id}`}>{e.name}</Link>: round {e.round}, {e.combatantCount} combatants{' '}
-                  <Tooltip text="Delete this encounter for good">
-                    <button type="button" className="btn btn-danger" onClick={() => remove.mutate({ id: e.id, version: e.version })}>
-                      Delete {e.name}
-                    </button>
-                  </Tooltip>
+                  <ConfirmDialog
+                    title={`Delete ${e.name}?`}
+                    confirmLabel="Delete"
+                    confirmTooltip="Permanently delete this encounter"
+                    onConfirm={() => remove.mutate({ id: e.id, version: e.version })}
+                    trigger={(open) => (
+                      <Tooltip text="Delete this encounter for good, after you confirm">
+                        <button type="button" className="btn btn-danger" onClick={open}>
+                          Delete {e.name}
+                        </button>
+                      </Tooltip>
+                    )}
+                  />
                 </li>
               ))}
             </ul>

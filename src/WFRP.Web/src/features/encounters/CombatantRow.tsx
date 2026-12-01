@@ -4,6 +4,7 @@ import { toStatBlockData } from '../bestiary/StatBlockAdapter';
 import { characterStatBlockToData } from '../character-builder/characterStatBlockAdapter';
 import type { Combatant, Resolution, WoundState } from './schemas';
 import { Tooltip } from '../shared/Tooltip';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 
 /** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
 export const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
@@ -197,11 +198,19 @@ export function CombatantRow(props: CombatantRowProps) {
             Move {combatant.label} down
           </button>
         </Tooltip>
-        <Tooltip text="Remove this combatant from the encounter">
-          <button type="button" className="btn btn-danger" onClick={onDrop}>
-            Drop {combatant.label}
-          </button>
-        </Tooltip>
+        <ConfirmDialog
+          title={`Remove ${combatant.label}?`}
+          confirmLabel="Remove"
+          confirmTooltip="Remove it from the encounter"
+          onConfirm={onDrop}
+          trigger={(open) => (
+            <Tooltip text="Remove this combatant from the encounter, after you confirm">
+              <button type="button" className="btn btn-danger" onClick={open}>
+                Drop {combatant.label}
+              </button>
+            </Tooltip>
+          )}
+        />
       </div>
       <div id={panelId} hidden={!open}>
         {open && statBlock ? <StatBlock data={statBlock} /> : null}
