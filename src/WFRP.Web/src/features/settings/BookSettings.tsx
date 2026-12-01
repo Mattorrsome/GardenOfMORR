@@ -46,6 +46,7 @@ export function BookSettings() {
           <h1 ref={headingRef} tabIndex={-1}>
             Settings
           </h1>
+          <p className="mb-3">Only switched-on books appear in the Bestiary, Careers and the builders. Changes save as you tick.</p>
           <fieldset className="flex flex-col gap-2">
             <legend>Active source books</legend>
             {books.map((book) => (
@@ -61,6 +62,10 @@ export function BookSettings() {
             ))}
           </fieldset>
           <InlineError error={mutation.error} action="save" />
+          {/* Always mounted so assistive tech registers the live region before the first save. */}
+          <p role="status" className="mt-2 text-[length:var(--fs-small)] text-ink-muted">
+            {mutation.isSuccess ? 'Saved' : ''}
+          </p>
         </section>
       )}
     </RulesQueryBoundary>

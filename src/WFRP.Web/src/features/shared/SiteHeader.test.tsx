@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
-import { SiteHeader } from './SiteHeader';
+import { NAV_LINKS, SiteHeader } from './SiteHeader';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
@@ -20,6 +20,12 @@ function stubMe(me: { id: string; displayName: string } | null) {
     ),
   );
 }
+
+describe('home tile blurbs', () => {
+  it('H1: the Bestiary blurb says where the stat blocks come from', () => {
+    expect(NAV_LINKS.find((l) => l.to === '/bestiary')?.blurb).toBe('Creature and NPC stat blocks from the books');
+  });
+});
 
 describe('SiteHeader', () => {
   it('the hamburger is a closed disclosure that opens the site navigation', async () => {

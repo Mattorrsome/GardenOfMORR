@@ -10,7 +10,7 @@ import { Tooltip } from './Tooltip';
 export const NAV_LINKS = [
   { to: '/npcs', label: 'NPCs', section: 'NPCs', blurb: 'Your saved NPCs, or roll a new one.' },
   { to: '/characters', label: 'Characters', section: 'Characters', blurb: 'Your saved characters, or build a new one.' },
-  { to: '/bestiary', label: 'Bestiary', section: 'Bestiary', blurb: 'Creature and NPC stat blocks.' },
+  { to: '/bestiary', label: 'Bestiary', section: 'Bestiary', blurb: 'Creature and NPC stat blocks from the books' },
   { to: '/careers', label: 'Careers', section: 'Careers', blurb: 'Careers, their schemes and exits.' },
   { to: '/encounters', label: 'Encounters', section: 'Encounters', blurb: 'Run a fight round by round.' },
   { to: '/settings', label: 'Settings', section: 'Settings', blurb: 'Choose which books are in play.' },

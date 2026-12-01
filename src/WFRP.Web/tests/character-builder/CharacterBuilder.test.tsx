@@ -353,6 +353,20 @@ describe('CharacterBuilder -- picking a step by hand', () => {
   const render = (draft: typeof EMPTY_CHARACTER_DRAFT) =>
     renderWithProviders(<CharacterBuilder initialDraft={draft} initialName="" />, { route: '/characters/new', path: '/characters/new' });
 
+  it('B2/B8: blank draft has no Career choices value and no save note; open groups show both', async () => {
+    stubPicker();
+    const { unmount } = render(EMPTY_CHARACTER_DRAFT);
+    await screen.findByText('Career choices');
+    expect(screen.queryByText('Resolved')).not.toBeInTheDocument();
+    expect(screen.queryByText(/You can save with choices still open\./)).not.toBeInTheDocument();
+    unmount();
+    const group = { kind: 'skill', groupIndex: 0, chosenSlug: null, chosenEffectiveValue: null, options: [] };
+    render({ ...EMPTY_CHARACTER_DRAFT, careerChoiceGroups: [group, group], unresolvedGroupCount: 2 });
+    expect(await screen.findByText('2 Unresolved')).toBeInTheDocument();
+    expect(screen.getByText(/You can save with choices still open\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Unresolved choices never block/)).not.toBeInTheDocument();
+  });
+
   it('Pick Sex shows pills; Female posts sex: "female"', async () => {
     const calls = stubPicker();
     const user = userEvent.setup();

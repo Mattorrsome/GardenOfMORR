@@ -20,8 +20,8 @@ const CARD = 'control-h border border-woodcut p-4 text-left';
 const CARD_TITLE = 'block font-display text-[length:var(--fs-h3)] uppercase tracking-[0.04em]';
 
 const ENTRY_CARDS: { path: EntryPath; title: string; cost: string; kind?: string }[] = [
-  { path: 'scratch', title: 'As PC from Scratch', cost: '9 Steps' },
-  { path: 'template', title: 'From a NPC Template', cost: 'Pick a Template', kind: 'NPC' },
+  { path: 'scratch', title: 'From Scratch (as a PC)', cost: '9 Steps' },
+  { path: 'template', title: 'From an NPC Template', cost: 'Pick a Template', kind: 'NPC' },
   { path: 'bestiary', title: 'From a Bestiary Entry', cost: 'Pick a Creature', kind: 'Creature' },
   { path: 'vampire', title: 'From Scratch as A Vampire', cost: "From Night's Dark Masters" },
 ];
@@ -156,7 +156,6 @@ export function NpcMakerStart() {
         NPC Maker
       </h1>
 
-      <p className="lead mb-1">Create a New Warhammer Fantasy Roleplay Second Edition NPC</p>
       <p className="lead-ask mb-3">How would you like to start?</p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

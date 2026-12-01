@@ -1221,8 +1221,27 @@ describe('NpcMakerBuilder -- step values read as names', () => {
     expect(await screen.findByText('Applied — Human')).toBeInTheDocument();
     expect(screen.getByText('2 Unresolved')).toBeInTheDocument();
     unmount();
-    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...draft, unresolvedGroupCount: 0 }} />, { route: '/npcs/new', path: '/npcs/new' });
+    const group = { kind: 'skill', groupIndex: 0, chosenSlug: 'gossip', chosenEffectiveValue: 38, options: [] };
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...draft, careerChoiceGroups: [group], unresolvedGroupCount: 0 }} />, { route: '/npcs/new', path: '/npcs/new' });
     expect(await screen.findByText('Resolved')).toBeInTheDocument();
+  });
+
+  it('B2: a blank draft shows an empty Career choices value, not Resolved', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
+    renderWithProviders(<NpcMakerBuilder initialDraft={EMPTY_NPC_DRAFT} />, { route: '/npcs/new', path: '/npcs/new' });
+    await screen.findByText('Career choices');
+    expect(screen.queryByText('Resolved')).not.toBeInTheDocument();
+  });
+
+  it('B8: the save note shows only while a choice is open', async () => {
+    stubPickerFetch(EMPTY_NPC_DRAFT, HUMAN_OPTIONS);
+    const { unmount } = renderWithProviders(<NpcMakerBuilder initialDraft={EMPTY_NPC_DRAFT} />, { route: '/npcs/new', path: '/npcs/new' });
+    await screen.findByText('Career choices');
+    expect(screen.queryByText(/You can save with choices still open\./)).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, unresolvedGroupCount: 1 }} />, { route: '/npcs/new', path: '/npcs/new' });
+    expect(await screen.findByText(/You can save with choices still open\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Unresolved choices never block/)).not.toBeInTheDocument();
   });
 
   it('racial row lists skill and talent names; talent hover shows its description; empty draft shows neither', async () => {

@@ -539,7 +539,7 @@ export function NpcMakerBuilder({
               <StepRow
                 number={8}
                 label="Career choices"
-                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : 'Resolved'}
+                value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : draft.careerChoiceGroups.length > 0 ? 'Resolved' : ''}
                 isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
                 onRoll={() => edit({ steps: ['careerChoices'] })}
                 rollDisabled={!draft.careerSlug}
@@ -577,10 +577,11 @@ export function NpcMakerBuilder({
               />
             </fieldset>
 
-            <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
-              Unresolved choices never block save, preview, print or export. An NPC with an open choice
-              is a legitimate thing to take to the table.
-            </p>
+            {draft.unresolvedGroupCount > 0 ? (
+              <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
+                You can save with choices still open. An NPC with an open choice is a legitimate thing to take to the table.
+              </p>
+            ) : null}
     </>
   );
 

@@ -249,7 +249,9 @@ export function CharacterBuilder({
 
       <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked || writing ? undefined : edit} />
 
-      <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">Unresolved choices never block save, preview, print or export.</p>
+      {draft.unresolvedGroupCount > 0 ? (
+        <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">You can save with choices still open.</p>
+      ) : null}
     </>
   );
 

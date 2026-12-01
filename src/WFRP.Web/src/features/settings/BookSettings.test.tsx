@@ -80,6 +80,16 @@ describe('BookSettings', () => {
     await waitFor(() => expect(owbCheckbox).not.toBeDisabled());
   });
 
+  it('S1: explains the page and announces Saved after a successful toggle', async () => {
+    stubSettingsApi({ WFRPCore: true, OWB: true });
+    const user = userEvent.setup();
+    renderWithProviders(<BookSettings />);
+    expect(await screen.findByText('Only switched-on books appear in the Bestiary, Careers and the builders. Changes save as you tick.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await user.click(screen.getByRole('checkbox', { name: 'OWB' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
+  });
+
   it('has zero axe violations once loaded', async () => {
     stubSettingsApi({ WFRPCore: true, OWB: false });
     const { container } = renderWithProviders(<BookSettings />);

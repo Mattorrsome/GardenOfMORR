@@ -128,7 +128,7 @@ export function PcSteps({ draft, options, careerOptionsReady, edit }: {
       <StepRow
         number={8}
         label="Career choices"
-        value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : 'Resolved'}
+        value={draft.unresolvedGroupCount > 0 ? `${draft.unresolvedGroupCount} Unresolved` : draft.careerChoiceGroups.length > 0 ? 'Resolved' : ''}
         isResolved={draft.unresolvedGroupCount === 0 && draft.careerChoiceGroups.length > 0}
         onRoll={roll('careerChoices')}
         rollDisabled={!draft.careerSlug}
