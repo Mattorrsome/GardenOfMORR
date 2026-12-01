@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { Hourglass } from './Hourglass';
+import { ChaosStarLoader } from './ChaosStarLoader';
 import { LocalLoader } from './LocalLoader';
 import { PageLoader } from './PageLoader';
 
@@ -54,17 +54,25 @@ describe('loaders', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('Hourglass is aria-hidden with a unique clipPath id per instance', () => {
+  it('ChaosStarLoader is aria-hidden: eight spinning arrows, a skull outside the spinning group', () => {
     const { container } = render(
       <>
-        <Hourglass size="page" />
-        <Hourglass size="local" />
+        <ChaosStarLoader size="page" />
+        <ChaosStarLoader size="local" />
       </>,
     );
     const svgs = container.querySelectorAll('svg');
-    expect(svgs[0]).toHaveAttribute('aria-hidden', 'true');
-    const ids = [...container.querySelectorAll('clipPath')].map((c) => c.id);
-    expect(ids).toHaveLength(2);
-    expect(ids[0]).not.toBe(ids[1]);
+    expect(svgs).toHaveLength(2);
+    svgs.forEach((svg) => {
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      const spin = svg.querySelector('g.chaos-star-spin');
+      expect(spin?.querySelectorAll('path')).toHaveLength(8);
+      const skull = svg.querySelector('g.chaos-skull');
+      expect(skull).not.toBeNull();
+      expect(spin?.contains(skull)).toBe(false);
+    });
+    expect(svgs[0]).toHaveClass('h-24');
+    expect(svgs[1]).toHaveClass('h-[22px]');
+    expect(container.innerHTML).not.toContain('hourglass');
   });
 });

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useDelayedFlag } from '../../lib/useDelayedFlag';
-import { Hourglass } from './Hourglass';
+import { ChaosStarLoader } from './ChaosStarLoader';
 
-/** Keeps its children (and their height) while busy; after 200ms dims them and shows a corner hourglass. */
+/** Keeps its children (and their height) while busy; after 200ms dims them and shows a corner Chaos star. */
 export function LocalLoader({
   busy,
   children,
@@ -18,7 +18,7 @@ export function LocalLoader({
       <div className={`motion-safe:transition-opacity duration-200 ${show ? 'opacity-40' : ''}`}>{children}</div>
       {show && (
         <div className="absolute right-2 top-2 flex items-center gap-1.5 bg-parchment-light px-2 py-1 print:hidden">
-          <Hourglass size="local" />
+          <ChaosStarLoader size="local" />
           <span role="status">{label}</span>
         </div>
       )}
