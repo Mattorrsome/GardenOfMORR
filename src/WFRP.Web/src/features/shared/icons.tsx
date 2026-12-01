@@ -2,12 +2,16 @@
 
 const ROTATIONS = [0, 45, 90, 135, 180, 225, 270, 315];
 
-/** A die face, the site's "roll" mark, sized to sit inside the square icon slab. */
+/** An isometric d10 (pentagonal trapezohedron), the site's "roll" mark, sized to sit inside the square icon slab. */
 export function DiceIcon() {
   return (
-    <span aria-hidden="true" className="text-[1.6rem] leading-none">
-      ⚄
-    </span>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2.5L21 11L12 21.5L3 11Z" />
+      <path d="M12 2.5L16.5 11L12 16.5L7.5 11Z" />
+      <path d="M3 11H7.5" />
+      <path d="M21 11H16.5" />
+      <path d="M12 16.5V21.5" />
+    </svg>
   );
 }
 

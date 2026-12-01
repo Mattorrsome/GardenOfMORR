@@ -37,6 +37,16 @@ describe('shared icons', () => {
     }
   });
 
+  it('DiceIcon is a line-art d10 in currentColor', () => {
+    const { container } = render(<DiceIcon />);
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('stroke', 'currentColor');
+    expect(svg).toHaveAttribute('fill', 'none');
+    expect(container.querySelectorAll('path, polyline, line').length).toBeGreaterThanOrEqual(5);
+    expect(container).not.toHaveTextContent('⚄');
+  });
+
   it('ExpandAllIcon and CollapseAllIcon draw eight arrows without shared ids', () => {
     for (const Icon of [ExpandAllIcon, CollapseAllIcon]) {
       const { container } = render(<Icon />);
