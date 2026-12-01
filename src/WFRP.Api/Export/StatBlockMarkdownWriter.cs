@@ -8,7 +8,7 @@ namespace WFRP.Api.Export;
 /// <summary>
 /// Bestiary entry `export.md`, over the same <see cref="StatBlockDetailDto"/> the on-screen stat block
 /// reads. Skill and talent bodies are opt-in; special rules, spells and lore spells are always full.
-/// Weapons list quality names only, plus the weapon's own <c>Special</c> rule text.
+/// The creature description is never exported. Weapons list quality names only, plus the weapon's own <c>Special</c> rule text.
 /// </summary>
 public static class StatBlockMarkdownWriter
 {
@@ -16,10 +16,6 @@ public static class StatBlockMarkdownWriter
     {
         var sb = new StringBuilder();
         sb.Append("# ").AppendLine(d.Name.ReplaceLineEndings(" ")).AppendLine();
-        if (!string.IsNullOrEmpty(d.Description))
-        {
-            sb.AppendLine(d.Description).AppendLine();
-        }
 
         var c = d.Characteristics;
         Table(sb, "Main Profile", ["WS", "BS", "S", "T", "Ag", "Int", "WP", "Fel"],

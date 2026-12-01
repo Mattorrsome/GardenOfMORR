@@ -70,6 +70,30 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ExportMd_NeverIncludesTheCreatureDescription()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var all = await client.GetFromJsonAsync<JsonElement>("/api/statblocks");
+        foreach (var s in all.GetProperty("items").EnumerateArray())
+        {
+            var slug = s.GetProperty("slug").GetString()!;
+            var d = await client.GetFromJsonAsync<JsonElement>($"/api/statblocks/{slug}");
+            var description = d.GetProperty("description").GetString();
+            if (string.IsNullOrEmpty(description))
+            {
+                continue;
+            }
+
+            var md = await BodyAsync(client, $"/api/statblocks/{slug}/export.md?skills=true&talents=true");
+            Assert.DoesNotContain(description, md);
+            Assert.StartsWith("# ", md);
+            return;
+        }
+
+        throw new InvalidOperationException("no seeded stat block has a description");
+    }
+
+    [Fact]
     public async Task ExportMd_DifferentFlags_DifferentBodies()
     {
         var client = new ApiFactory(fixture.ConnectionString).CreateClient();
