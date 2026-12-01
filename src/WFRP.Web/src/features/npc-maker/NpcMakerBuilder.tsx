@@ -586,7 +586,7 @@ export function NpcMakerBuilder({
 
   return (
     <FadeIn>
-      <section aria-label="NPC Maker">
+      <section aria-label="NPC Maker" className="lg:-mx-[4%]">
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {name || 'NPC Maker'}
         </h1>

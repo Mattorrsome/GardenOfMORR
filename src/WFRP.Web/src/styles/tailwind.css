@@ -395,6 +395,9 @@ button:disabled {
   .icon-button:not(:disabled, [aria-disabled='true']):hover {
     @apply bg-parchment-shade;
   }
+  .icon-button:not(:disabled, [aria-disabled='true']):hover {
+    @apply text-blood-dark;
+  }
 
   .btn-primary {
     @apply bg-blood-dark text-parchment;

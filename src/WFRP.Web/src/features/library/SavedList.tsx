@@ -16,8 +16,8 @@ import { Tooltip } from '../shared/Tooltip';
 type Summary = z.infer<typeof characterSummarySchema>;
 
 const COPY = {
-  npc: { heading: 'NPCs', base: '/npcs', newLabel: 'New NPC', empty: 'No saved NPCs yet.' },
-  pc: { heading: 'Characters', base: '/characters', newLabel: 'New Character', empty: 'No saved characters yet.' },
+  npc: { heading: 'NPCs', base: '/npcs', newLabel: 'New NPC', newTip: 'Start a new NPC', empty: 'No saved NPCs yet.' },
+  pc: { heading: 'Characters', base: '/characters', newLabel: 'New Character', newTip: 'Start a new character', empty: 'No saved characters yet.' },
 } as const;
 
 const TH = 'border-b-2 border-table-rule bg-table-header-bg px-2 py-1 text-left font-display font-normal tracking-[0.03em] text-table-header-fg';
@@ -53,9 +53,11 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
 
   const close = () => dialog.current?.close();
   const newLink = (
-    <Link to={`${copy.base}/new`} className="btn btn-primary">
-      {copy.newLabel}
-    </Link>
+    <Tooltip text={copy.newTip}>
+      <Link to={`${copy.base}/new`} className="btn btn-primary">
+        {copy.newLabel}
+      </Link>
+    </Tooltip>
   );
 
   return (

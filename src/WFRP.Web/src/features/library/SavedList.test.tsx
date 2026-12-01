@@ -111,6 +111,19 @@ describe('SavedList', () => {
     expect(under).toHaveClass('sm:hidden');
   });
 
+  it('the New link names what it starts on hover', async () => {
+    const user = userEvent.setup();
+    stub([row({})]);
+    const { unmount } = renderWithProviders(<SavedList kind="npc" />);
+    await user.hover(await screen.findByRole('link', { name: 'New NPC' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Start a new NPC');
+    unmount();
+    stub([row({ kind: 'pc' })]);
+    renderWithProviders(<SavedList kind="pc" />);
+    await user.hover(await screen.findByRole('link', { name: 'New Character' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Start a new character');
+  });
+
   it('characters link to /characters/:id and request kind=pc', async () => {
     const calls = stub([row({ kind: 'pc' })]);
     renderWithProviders(<SavedList kind="pc" />);

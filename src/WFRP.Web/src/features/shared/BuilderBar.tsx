@@ -64,7 +64,7 @@ export function BuilderBar({ back, children, actions }: { back: ReactNode; child
     <div
       role="group"
       aria-label="Page actions"
-      className="mb-3 flex flex-wrap items-center gap-3 border-b border-table-rule bg-parchment pb-3 lg:sticky lg:top-0 lg:z-20 lg:pt-2"
+      className="mb-3 flex flex-wrap items-center gap-3 border-b border-table-rule bg-parchment px-3 pb-3 lg:sticky lg:top-0 lg:z-20 lg:pt-2"
     >
       {back}
       {children}

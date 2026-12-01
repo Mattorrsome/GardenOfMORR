@@ -31,6 +31,7 @@ const PAIRS: [foreground: string, background: string][] = [
   ['parchment-light', 'blood'], // selected pill
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
   ['ink', 'parchment-shade'], // btn hover
+  ['blood-dark', 'parchment-shade'], // icon-button hover glyph
   ['ink-faint', 'slab-light'], // disabled
   // Saved-list table rows (shaded alternate rows).
   ['ink-muted', 'table-cell-alt'], // Edited date

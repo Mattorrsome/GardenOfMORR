@@ -23,6 +23,19 @@ describe('shared icons', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('every icon draws in currentColor so hover can recolour it', () => {
+    for (const Icon of [DiceIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, PickIcon, ExpandAllIcon, CollapseAllIcon]) {
+      const { container, unmount } = render(<Icon />);
+      for (const el of container.querySelectorAll('svg, svg *')) {
+        for (const attr of ['fill', 'stroke']) {
+          const v = el.getAttribute(attr);
+          if (v !== null) expect(['currentColor', 'none']).toContain(v);
+        }
+      }
+      unmount();
+    }
+  });
+
   it('ExpandAllIcon and CollapseAllIcon draw eight arrows without shared ids', () => {
     for (const Icon of [ExpandAllIcon, CollapseAllIcon]) {
       const { container } = render(<Icon />);

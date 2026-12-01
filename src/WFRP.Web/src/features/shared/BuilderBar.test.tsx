@@ -93,4 +93,13 @@ describe('BuilderBar', () => {
     expectEveryButtonHasTooltip(screen.getByRole('dialog'));
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it('pads both ends so Back and Save sit off the edge', () => {
+    render(
+      <BuilderBar back={<span />} actions={<span />}>
+        x
+      </BuilderBar>,
+    );
+    expect(screen.getByRole('group', { name: 'Page actions' })).toHaveClass('px-3');
+  });
 });
