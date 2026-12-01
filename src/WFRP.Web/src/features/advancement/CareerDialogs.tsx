@@ -176,7 +176,7 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
       <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
         Search careers
       </label>
-      <input id={searchId} type="search" className="mb-3 min-h-11" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <input id={searchId} type="search" className="mb-3 control-h" value={search} onChange={(e) => setSearch(e.target.value)} />
       <InlineError error={options.error} action="load the careers" />
       {(['exit', 'basic', 'creature'] as const).map((group) => {
         const inGroup = shown.filter((o) => o.group === group);

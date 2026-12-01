@@ -15,7 +15,7 @@ export function PickSelect({
 }) {
   const id = useId();
   return (
-    <div className="flex min-h-11 items-center gap-2">
+    <div className="flex control-h items-center gap-2">
       <label htmlFor={id} className="[font-variant-caps:all-small-caps]">
         {label}
       </label>

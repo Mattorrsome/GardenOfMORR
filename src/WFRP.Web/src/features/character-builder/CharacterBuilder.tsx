@@ -268,7 +268,7 @@ export function CharacterBuilder({
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
               {saved ? (
                 <>
-                  <Link to={`/characters/${id}/print`} className="inline-flex min-h-11 items-center">
+                  <Link to={`/characters/${id}/print`} className="inline-flex control-h items-center">
                     Print View
                   </Link>
                   <ExportDialog name={saved.name || 'Unnamed Character'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} />
@@ -287,7 +287,7 @@ export function CharacterBuilder({
             </>
           }
         >
-          <label className="flex min-h-11 items-center gap-2">
+          <label className="flex control-h items-center gap-2">
             <span className="[font-variant-caps:all-small-caps]">Name</span>
             <input
               value={name}

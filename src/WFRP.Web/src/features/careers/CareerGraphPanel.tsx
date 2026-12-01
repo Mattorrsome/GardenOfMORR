@@ -6,7 +6,7 @@ import { careerGraphSchema, careerPathSchema, type CareerGraphNode } from '../..
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 
 const linkClass = 'text-terracotta underline underline-offset-[0.15em]';
-const fieldClass = 'min-h-11 border border-table-rule bg-parchment-light px-2 py-1 text-ink';
+const fieldClass = 'control-h border border-table-rule bg-parchment-light px-2 py-1 text-ink';
 
 function NoBooks() {
   return (

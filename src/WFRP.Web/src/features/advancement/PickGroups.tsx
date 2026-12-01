@@ -72,7 +72,7 @@ export function PickGroups({ groups, value, onChange }: { groups: PickGroup[]; v
                   <label htmlFor={id} className="mr-2">
                     {o.label} specialisation
                   </label>
-                  <input id={id} type="text" className="min-h-11" value={texts[`${g.key}|${optionKey(o)}`] ?? ''} onChange={(e) => type(g, o, e.target.value)} />
+                  <input id={id} type="text" className="control-h" value={texts[`${g.key}|${optionKey(o)}`] ?? ''} onChange={(e) => type(g, o, e.target.value)} />
                 </div>
               );
             })}

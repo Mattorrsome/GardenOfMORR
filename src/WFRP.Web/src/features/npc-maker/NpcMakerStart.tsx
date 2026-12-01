@@ -16,7 +16,7 @@ type EntryPath = 'scratch' | 'vampire' | 'template' | 'bestiary';
 
 const listSchema = rulesListSchema(statBlockSummarySchema);
 
-const CARD = 'min-h-11 border border-woodcut p-4 text-left';
+const CARD = 'control-h border border-woodcut p-4 text-left';
 const CARD_TITLE = 'block font-display text-[length:var(--fs-h3)] uppercase tracking-[0.04em]';
 
 const ENTRY_CARDS: { path: EntryPath; title: string; cost: string; kind?: string }[] = [
@@ -72,7 +72,7 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
                       <button
                         type="button"
                         onClick={() => void load(s.slug)}
-                        className="min-h-11 text-left text-terracotta after:absolute after:inset-0"
+                        className="control-h text-left text-terracotta after:absolute after:inset-0"
                       >
                         {s.name}
                       </button>

@@ -21,7 +21,7 @@ const firstSegment = (path: string) => path.split('/')[1];
 const meSchema = z.object({ id: z.string(), displayName: z.string().nullable() });
 export const ME_QUERY_KEY = ['auth', 'me'];
 
-const menuLink = 'flex min-h-11 items-center px-4 text-ink no-underline hover:bg-parchment-mid';
+const menuLink = 'flex control-h items-center px-4 text-ink no-underline hover:bg-parchment-mid';
 
 /** Site-wide header band: a hamburger (left, every width) opening a dropdown that overlays the
  * page — navigation plus sign-in state — then the wordmark home link. A 401 from `/api/auth/me`
@@ -56,7 +56,7 @@ export function SiteHeader() {
               aria-expanded={open}
               aria-controls="site-menu"
               onClick={() => setOpen(!open)}
-              className="flex min-h-11 min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-label)]"
+              className="flex control-h min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-label)]"
             >
               <span aria-hidden="true">☰</span>
               <span className="sr-only">Menu</span>

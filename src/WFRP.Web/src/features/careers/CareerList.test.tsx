@@ -201,8 +201,8 @@ describe('CareerList', () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     renderWithProviders(<CareerList />);
     await screen.findByRole('link', { name: 'Outlaw' });
-    expect(screen.getByText('Search').parentElement).toHaveClass('min-h-11');
-    expect(screen.getByRole('heading', { name: 'Type' }).parentElement).toHaveClass('min-h-11');
+    expect(screen.getByText('Search').parentElement).toHaveClass('control-h');
+    expect(screen.getByRole('heading', { name: 'Type' }).parentElement).toHaveClass('control-h');
   });
 
   describe('tabs', () => {

@@ -72,7 +72,7 @@ function CharacteristicsPicker({
             max={max}
             defaultValue={valueOf(key) ?? ''}
             aria-describedby={`${idPrefix}-${key}-range`}
-            className="min-h-11 w-16 text-center"
+            className="control-h w-16 text-center"
           />
           <span id={`${idPrefix}-${key}-range`} className="text-ink-muted">
             {min}–{max}
@@ -613,7 +613,7 @@ export function NpcMakerBuilder({
             </>
           }
         >
-          <label className="flex min-h-11 items-center gap-2">
+          <label className="flex control-h items-center gap-2">
             <span className="[font-variant-caps:all-small-caps]">Name</span>
             <input
               value={name}

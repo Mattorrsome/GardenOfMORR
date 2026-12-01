@@ -101,7 +101,7 @@ export function RulesListPage<T>({
       {ownHeading ? <h1 ref={headingRef} tabIndex={-1}>{heading}</h1> : null}
 
       <div className="mb-4 flex flex-col">
-        <div className="flex min-h-11 items-center gap-2">
+        <div className="flex control-h items-center gap-2">
           {/* Looks like the facet titles below, but stays a label, not a heading. */}
           <label htmlFor={inputId} className="title-label text-[length:var(--fs-h3)]">{searchLabel}</label>
           <p role="status" className="m-0 ml-auto italic text-blood-dark text-[length:var(--fs-small)]">
@@ -128,7 +128,7 @@ export function RulesListPage<T>({
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="min-h-11 border border-table-rule bg-parchment-light px-2 py-1 text-ink"
+          className="control-h border border-table-rule bg-parchment-light px-2 py-1 text-ink"
         />
       </div>
 
@@ -138,7 +138,7 @@ export function RulesListPage<T>({
             const lower = g.label.toLowerCase();
             return (
               <div key={g.key} role="group" aria-labelledby={`facet-${g.key}`} className="border border-woodcut bg-parchment-light p-3">
-                <div className="flex min-h-11 items-center justify-between gap-2">
+                <div className="flex control-h items-center justify-between gap-2">
                   <h2 id={`facet-${g.key}`} className="m-0 text-[length:var(--fs-h3)]">{g.label}</h2>
                   {g.selected.length > 0 || (single && search !== '') ? (
                     <ClearButton
@@ -178,7 +178,7 @@ export function RulesListPage<T>({
                     <select
                       value=""
                       onChange={(e) => setGroup(g.key, [...g.selected, e.target.value])}
-                      className="min-h-11 border border-table-rule bg-parchment px-2 text-ink"
+                      className="control-h border border-table-rule bg-parchment px-2 text-ink"
                     >
                       <option value="" disabled>
                         Add {lower}…

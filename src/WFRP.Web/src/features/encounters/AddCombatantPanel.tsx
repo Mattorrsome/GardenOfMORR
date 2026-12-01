@@ -33,7 +33,7 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
       <h3>Saved characters</h3>
       <InlineError error={characters.error} action="load characters" />
       <LocalLoader busy={characters.isPending}>
-        <ul className="m-0 min-h-11 list-none p-0">
+        <ul className="m-0 control-h list-none p-0">
           {characters.data?.map((c) => (
             <li key={c.id}>
               {c.name}{' '}
@@ -68,7 +68,7 @@ export function AddCombatantPanel({ onAdd }: { onAdd: (body: unknown) => void })
       </label>
       <InlineError error={blocks.error} action="load stat blocks" />
       <LocalLoader busy={blocks.isFetching}>
-        <ul className="m-0 max-h-64 min-h-11 list-none overflow-y-auto p-0">
+        <ul className="m-0 max-h-64 control-h list-none overflow-y-auto p-0">
           {blocks.data?.items.slice(0, 50).map((s) => (
             <li key={s.slug}>
               {s.name}{' '}

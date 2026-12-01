@@ -49,7 +49,7 @@ export function BookSettings() {
           <fieldset className="flex flex-col gap-2">
             <legend>Active source books</legend>
             {books.map((book) => (
-              <label key={book.code} className="flex min-h-11 items-center gap-2">
+              <label key={book.code} className="flex control-h items-center gap-2">
                 <input
                   type="checkbox"
                   checked={book.enabled}

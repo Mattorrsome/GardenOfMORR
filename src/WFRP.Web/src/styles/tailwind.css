@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 @import './tokens.css';
+/* A control row height: 44px for a finger, 32px with a mouse (UX audit batch 1). */
+@utility control-h {
+  @apply min-h-11 pointer-fine:min-h-8;
+}
 
 /*
  * Tailwind's default colour palette is wiped, then re-populated exclusively
@@ -382,10 +386,10 @@ button:disabled {
   }
   .btn,
   .icon-button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-woodcut bg-parchment-mid px-3 font-body text-ink no-underline;
+    @apply inline-flex min-h-11 pointer-fine:min-h-8 cursor-pointer items-center justify-center gap-2 border border-woodcut bg-parchment-mid px-3 font-body text-ink no-underline;
   }
   .icon-button {
-    @apply min-w-11 px-0;
+    @apply min-w-11 pointer-fine:min-w-8 px-0;
   }
   .btn-sm {
     @apply min-h-8 px-2;
@@ -429,7 +433,7 @@ button:disabled {
   }
 
   .pill {
-    @apply min-h-11 cursor-pointer rounded-full border border-woodcut bg-parchment px-4 text-ink;
+    @apply min-h-11 pointer-fine:min-h-7 cursor-pointer rounded-full border border-woodcut bg-parchment px-4 text-ink;
   }
   .pill[aria-selected='true'],
   .pill[aria-checked='true'] {

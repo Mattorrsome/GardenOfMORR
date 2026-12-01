@@ -85,7 +85,7 @@ export function SpecialTraining({ purchases, known, buy }: { purchases: Advancem
           <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
             Search skills and talents
           </label>
-          <input id={searchId} type="search" className="min-h-11" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input id={searchId} type="search" className="control-h" value={query} onChange={(e) => setQuery(e.target.value)} />
           <ul className="mt-2">
             {results.map((r) => {
               const key = `${r.kind}:${r.slug}`;

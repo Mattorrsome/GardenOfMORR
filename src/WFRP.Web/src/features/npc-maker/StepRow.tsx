@@ -232,7 +232,7 @@ function ChoiceOption({
               aria-label={`About ${option.label}`}
               data-state={open ? 'open' : 'closed'}
               onClick={() => setOpen((o) => !o)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center"
+              className="ml-0.5 inline-flex min-h-6 min-w-6 items-center justify-center"
             >
               <span aria-hidden="true" className="caret" />
             </button>
@@ -290,7 +290,7 @@ export function ChoiceGroupPicker({
                       description={ruleTexts[`${group.kind}:${option.slug}`]?.description || undefined}
                       onPick={() => onPick(group.kind, group.groupIndex, entryId(option))}
                     />
-                    {i < group.options.length - 1 ? <span className="mx-1 italic text-ink-muted">or</span> : null}
+                    {i < group.options.length - 1 ? <span className="mx-2 italic text-ink-muted">or</span> : null}
                   </span>
                 ))}
                 {group.options.length > 1 ? (

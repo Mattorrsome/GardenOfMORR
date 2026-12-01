@@ -20,7 +20,7 @@ export function InlineError({ error, action }: { error: unknown; action: string 
       <InlineFrame>
         <p>You're signed out. Sign in in the new tab, then come back here and save again — nothing on this page is lost.</p>
         <div className="flex flex-wrap gap-x-4">
-          <SignInLinks newTab className="inline-flex min-h-11 items-center text-terracotta underline underline-offset-[0.15em]" />
+          <SignInLinks newTab className="inline-flex control-h items-center text-terracotta underline underline-offset-[0.15em]" />
         </div>
       </InlineFrame>
     );

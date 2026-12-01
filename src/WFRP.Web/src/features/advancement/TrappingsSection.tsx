@@ -135,12 +135,12 @@ function AddPanel({ id, onSave, pending }: { id: string; onSave: (edit: (doc: Do
         <label htmlFor={quantityId} className="[font-variant-caps:all-small-caps]">
           Quantity
         </label>
-        <input id={quantityId} type="number" min={1} step={1} className="min-h-11 w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+        <input id={quantityId} type="number" min={1} step={1} className="control-h w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       </div>
       <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
         Search items
       </label>
-      <input id={searchId} type="search" className="mb-2 min-h-11" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input id={searchId} type="search" className="mb-2 control-h" value={query} onChange={(e) => setQuery(e.target.value)} />
       {lists.map((l) => <InlineError key={l.kind} error={l.query.error} action={`load the ${l.kind}`} />)}
       {results.length > 0 ? (
         <ul className="mb-2 flex flex-wrap gap-2">
@@ -159,7 +159,7 @@ function AddPanel({ id, onSave, pending }: { id: string; onSave: (edit: (doc: Do
         <label htmlFor={textId} className="[font-variant-caps:all-small-caps]">
           Text trapping
         </label>
-        <input id={textId} type="text" className="min-h-11" value={text} onChange={(e) => setText(e.target.value)} />
+        <input id={textId} type="text" className="control-h" value={text} onChange={(e) => setText(e.target.value)} />
         <ActionButton variant="" label="Add text trapping" tooltip="Add this text as a trapping" buy={{ blocked: null, pending }}
           unusable={!text.trim() ? 'Type the trapping first' : !quantityOk ? 'Type a quantity of 1 or more first' : null}
           onRun={() => {
