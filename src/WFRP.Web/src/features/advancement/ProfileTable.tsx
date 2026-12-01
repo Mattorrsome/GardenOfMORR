@@ -9,6 +9,8 @@ const MAIN = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel'];
 const SECONDARY = ['A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP'];
 const ROWS = ['Starting', 'Advance', 'Taken', 'Current'] as const;
 
+const PHONE_HEADS = [['Char.', 'Characteristic'], ['Start', 'Starting'], ['Adv.', 'Advance'], ['Taken', 'Taken'], ['Curr.', 'Current']];
+
 const TH = 'border-b-2 border-table-rule bg-table-header-bg px-1 py-1 font-display font-normal tracking-[0.03em] text-table-header-fg';
 const TD = 'border-b border-table-rule px-1 py-1 text-center align-middle';
 
@@ -125,15 +127,12 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" className={`${TH} text-sm`}>
-              <abbr title="Characteristic" className="no-underline" aria-hidden="true">
-                Char.
-              </abbr>
-              <span className="sr-only">Characteristic</span>
-            </th>
-            {ROWS.map((field) => (
-              <th key={field} scope="col" className={`${TH} text-sm`}>
-                {field}
+            {PHONE_HEADS.map(([short, full]) => (
+              <th key={full} scope="col" className={`${TH} text-sm [overflow-wrap:anywhere]`}>
+                <abbr title={full} className="no-underline" aria-hidden="true">
+                  {short}
+                </abbr>
+                <span className="sr-only">{full}</span>
               </th>
             ))}
           </tr>

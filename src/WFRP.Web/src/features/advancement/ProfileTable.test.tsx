@@ -148,6 +148,12 @@ describe('ProfileTable', () => {
     const phone = screen.getByRole('table', { name: 'Profile' });
     expect(phone).toHaveClass('table-fixed');
     expect(within(phone).getByRole('columnheader', { name: 'Characteristic' })).toHaveTextContent('Char.Characteristic');
+    expect(within(phone).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Char.Characteristic', 'StartStarting', 'Adv.Advance', 'TakenTaken', 'Curr.Current',
+    ]);
+    for (const name of ['Starting', 'Advance', 'Taken', 'Current']) {
+      expect(within(phone).getByRole('columnheader', { name })).toBeInTheDocument();
+    }
   });
 
   it.each([375, 1280])('axe clean at %ipx', async (width) => {
