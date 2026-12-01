@@ -54,6 +54,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const doc = encounter.document;
   const wide = useIsTablet();
   const [announcement, setAnnouncement] = useState('');
+  // Decided once per visit so adding the first combatant doesn't move (and remount) the panel.
+  const [addFirst] = useState(encounter.document.combatants.length === 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offer, setOffer] = useState<DamageResult | null>(null);
   const [amount, setAmount] = useState('');
@@ -129,7 +131,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTypingTarget(e.target) || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const previous = lastKey.current;
       lastKey.current = { key: e.key, at: Date.now() };
       const focus = (selector: string) => document.querySelector<HTMLElement>(selector)?.focus();
@@ -166,7 +168,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   };
   const offerTarget = offer ? doc.combatants.find((c) => c.id === offer.combatantId) : undefined;
 
-  // An empty encounter needs combatants before anything else, so the panel leads; otherwise it trails the play areas.
+  // An encounter that starts empty needs combatants before anything else, so the panel leads; otherwise it trails the play areas.
   const addPanel = (
     <AddCombatantPanel
       onAdd={(body) => void writer.addCombatant(body).catch((e: unknown) => announce(e instanceof Error ? e.message : 'Could not add'))}
@@ -180,8 +182,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         {doc.name}
       </h1>
       <p>
-        Round {doc.round}.{active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}</p>
-      {doc.combatants.length === 0 ? addPanel : null}
+        Round {doc.round}.{active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}
+      </p>
+      {addFirst ? addPanel : null}
       <div role="status" aria-live="polite" aria-atomic="true" data-testid="live-region" className="sr-only">
         {announcement}
       </div>
@@ -300,7 +303,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         </>
       ) : null}
 
-      {doc.combatants.length > 0 ? addPanel : null}
+      {addFirst ? null : addPanel}
       <EncounterLog log={doc.log} onAdd={(text) => void writer.edit((d) => appendLog(d, text, 'manual'))} />
     </section>
   );

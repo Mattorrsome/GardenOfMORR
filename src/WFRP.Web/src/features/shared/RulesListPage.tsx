@@ -119,7 +119,7 @@ export function RulesListPage<T>({
         <div className="flex control-h items-center gap-2">
           {/* Looks like the facet titles below, but stays a label, not a heading. */}
           <label htmlFor={inputId} className="title-label text-[length:var(--fs-h3)]">{searchLabel}</label>
-          {booksExplicitlyEmpty ? null : <span className="text-ink-muted text-[length:var(--fs-small)]">{filtered.length} shown</span>}
+          {booksExplicitlyEmpty || filtered.length === 0 ? null : <span className="text-ink-muted text-[length:var(--fs-small)]">{filtered.length} shown</span>}
           <NoMatchStatus text={!booksExplicitlyEmpty && filtered.length === 0 ? noMatchesText : null} />
           {!single && (anySelected || search !== '') ? (
             <ClearButton

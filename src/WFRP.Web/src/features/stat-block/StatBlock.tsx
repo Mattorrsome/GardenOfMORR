@@ -336,7 +336,7 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
                 <button
                   type="button"
                   onClick={allOpen ? collapseAll : expandAll}
-                  className="btn print:hidden"
+                  className="btn min-w-[12ch] print:hidden"
                 >
                   {allOpen ? 'Collapse all' : 'Expand all'}
                 </button>

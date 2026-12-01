@@ -97,7 +97,7 @@ describe('SavedList', () => {
     }
   });
 
-  // Live check 2026-11-16: at 375px Name + Career + three 44px icons overflow the scroll and the
+  // Live check 2026-11-16: at 375px Name + Career + three icon buttons overflow the scroll and the
   // Delete icon was clipped. On a phone the career moves under the name; one copy shows per width.
   it('on a phone the career shows under the name instead of in its own column', async () => {
     stub([row({})]);
@@ -228,6 +228,7 @@ describe('SavedList', () => {
     await user.type(screen.getByLabelText('Search by name'), 'zzz');
     expect(status).toHaveTextContent(`⚠ ${copy}`);
     expect(status.querySelector('[aria-hidden="true"]')).toHaveTextContent('⚠');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('with nothing saved the empty line shows and no warning does', async () => {

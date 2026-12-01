@@ -93,6 +93,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                 </div>
                 <input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} className="control-h border border-table-rule bg-parchment-light px-2 py-1 text-ink" />
               </div>
+              {shown.length > 0 ? (
               <table className="w-full border-collapse">
                 <caption className="sr-only">{copy.heading}</caption>
                 <thead>
@@ -116,7 +117,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                       <tr key={r.id} className="even:bg-table-cell-alt">
                         <th scope="row" className={`${TD} text-left font-semibold [overflow-wrap:anywhere]`}>
                           {r.unreadable ? r.name : <Link to={href}>{r.name}</Link>}
-                          {/* A phone has no room for a Career column beside three 44px icons
+                          {/* A phone has no room for a Career column beside three icon buttons
                               (live check 2026-11-16); exactly one of the two copies is displayed. */}
                           <span className="block font-normal text-[length:var(--fs-small)] text-ink-muted sm:hidden">{career}</span>
                         </th>
@@ -155,6 +156,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                   })}
                 </tbody>
               </table>
+              ) : null}
             </>
           );
         }}

@@ -579,7 +579,7 @@ export function NpcMakerBuilder({
 
             {draft.unresolvedGroupCount > 0 ? (
               <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">
-                You can save with choices still open. An NPC with an open choice is a legitimate thing to take to the table.
+                You can save with choices still open.
               </p>
             ) : null}
     </>

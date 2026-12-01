@@ -76,7 +76,12 @@ function damageResult(criticalOffered: boolean) {
   };
 }
 
-function stubApi(options: { damage?: object; empty?: boolean } = {}) {
+const BANDIT_ITEM = {
+  slug: 'bandit', name: 'Bandit', kind: 'NPC', description: null, faction: null, race: null, career: null,
+  slaughterMarginPrinted: null, hitLocationTableCode: 'standard', book: 'WFRPCore',
+};
+
+function stubApi(options: { damage?: object; empty?: boolean; statblocks?: boolean } = {}) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
@@ -95,7 +100,8 @@ function stubApi(options: { damage?: object; empty?: boolean } = {}) {
       return ok(e);
     }
     if (url.endsWith('/api/characters')) return ok([]);
-    if (url.includes('/api/statblocks')) return ok({ items: [], booksExplicitlyEmpty: false });
+    if (url.endsWith('/api/encounters/e1/combatants')) return ok(encounter());
+    if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
     if (url.endsWith('/api/roll/critical'))
       return ok({ roll: 85, criticalValue: 4, effectNumber: 7, location: 'Left Leg', criticalLocation: 'Leg', effectText: 'Knocked down.', isPermanent: false, insanityPointOffered: 1 });
     throw new Error(`unexpected fetch: ${method} ${url}`);
@@ -329,6 +335,34 @@ describe('EncounterRunner', () => {
     const log = screen.getByRole('heading', { name: 'Log' });
     expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next turn' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('adding the first combatant keeps the add panel and its typed text in place', async () => {
+    const user = userEvent.setup();
+    stubApi({ empty: true, statblocks: true });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    const search = screen.getByLabelText('Search stat blocks');
+    await user.type(search, 'ban');
+    await user.click(await screen.findByRole('button', { name: 'Add Bandit' }));
+    await screen.findByRole('button', { name: 'Drop Bandit A' });
+    expect(screen.getByLabelText('Search stat blocks')).toBe(search);
+    expect(search).toHaveValue('ban');
+    const add = screen.getByRole('heading', { name: 'Add combatants' });
+    expect(screen.getByRole('button', { name: 'Next turn' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('shortcuts do nothing while a dialog is open', async () => {
+    const user = userEvent.setup();
+    const calls = stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    await user.click(screen.getByRole('button', { name: 'Drop Bandit A' }));
+    screen.getByRole('dialog', { name: 'Remove Bandit A?' });
+    await user.keyboard('n');
+    expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
   });
 
   it('with combatants Add Combatant stays below the roll area', async () => {

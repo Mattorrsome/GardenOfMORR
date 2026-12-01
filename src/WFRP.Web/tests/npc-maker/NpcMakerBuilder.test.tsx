@@ -1240,7 +1240,7 @@ describe('NpcMakerBuilder -- step values read as names', () => {
     expect(screen.queryByText(/You can save with choices still open\./)).not.toBeInTheDocument();
     unmount();
     renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, unresolvedGroupCount: 1 }} />, { route: '/npcs/new', path: '/npcs/new' });
-    expect(await screen.findByText(/You can save with choices still open\./)).toBeInTheDocument();
+    expect(await screen.findByText('You can save with choices still open.')).toBeInTheDocument();
     expect(screen.queryByText(/Unresolved choices never block/)).not.toBeInTheDocument();
   });
 
