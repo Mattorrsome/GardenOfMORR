@@ -98,7 +98,7 @@ export function SiteHeader() {
 
         {/* Never deeper than the menu: a bestiary entry still reads "The Garden of Morr → Bestiary". */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 font-display text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
-          <Link to="/" onClick={close} className="text-band-ink no-underline">
+          <Link to="/" onClick={close} className="whitespace-nowrap text-[0.8rem] text-band-ink no-underline sm:text-[length:var(--fs-label)]">
             The Garden of Morr
           </Link>
           {section ? (

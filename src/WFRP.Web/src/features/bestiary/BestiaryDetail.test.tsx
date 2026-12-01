@@ -55,7 +55,9 @@ describe('BestiaryDetail', () => {
     mockFetchOnce(detail);
     renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Bandit' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('sr-only');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Bandit' })).not.toBeInTheDocument();
     expect(screen.getAllByText('33%').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('absent')).toBeInTheDocument(); // Int is null on this creature
     expect(screen.getByText(/Head 0, Arms 1, Body 1, Legs 0/)).toBeInTheDocument();
@@ -94,7 +96,7 @@ describe('BestiaryDetail', () => {
   it('has zero axe violations once loaded', async () => {
     mockFetchOnce(detail);
     const { container } = renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
-    await screen.findByRole('heading', { level: 2, name: 'Bandit' });
+    await screen.findByRole('heading', { level: 1, name: 'Bandit' });
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);

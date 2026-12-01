@@ -3,7 +3,6 @@ import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
 import { TestExpression, TestLineText } from './TestExpression';
-import { CollapseAllIcon, ExpandAllIcon } from '../shared/icons';
 import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -337,10 +336,9 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
                 <button
                   type="button"
                   onClick={allOpen ? collapseAll : expandAll}
-                  aria-label={allOpen ? 'Collapse all' : 'Expand all'}
-                  className="icon-button print:hidden"
+                  className="btn print:hidden"
                 >
-                  {allOpen ? <CollapseAllIcon /> : <ExpandAllIcon />}
+                  {allOpen ? 'Collapse all' : 'Expand all'}
                 </button>
               </Tooltip>
             ) : null}

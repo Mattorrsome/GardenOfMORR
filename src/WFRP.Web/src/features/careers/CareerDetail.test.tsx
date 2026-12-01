@@ -71,6 +71,25 @@ describe('CareerDetail', () => {
     expect(within(entries).getByRole('link', { name: 'Peasant' })).toHaveAttribute('href', '/careers/peasant');
   });
 
+  it('CD1: links to the exit graph and lays Entries and Exits side by side', async () => {
+    mockFetchOnce(detail);
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    const link = await screen.findByRole('link', { name: 'See in exit graph' });
+    expect(link).toHaveAttribute('href', '/careers?tab=graph&career=outlaw');
+    const entries = screen.getByRole('list', { name: 'Entries' });
+    expect(entries.closest('.sm\\:grid-cols-2')).not.toBeNull();
+    expect(entries.closest('.sm\\:grid-cols-2')).toBe(screen.getByRole('list', { name: 'Exits' }).closest('.sm\\:grid-cols-2'));
+  });
+
+  it('CD2: a specialisation is part of the disclosure label', async () => {
+    const skill = detail.skills[0].options[0];
+    mockFetchOnce({ ...detail, skills: [{ groupIndex: 0, options: [{ ...skill, slug: 'academic-knowledge', name: 'Academic Knowledge', specialisation: 'History' }] }] });
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    expect(await screen.findByRole('button', { name: /Academic Knowledge \(History\)/ })).toBeInTheDocument();
+  });
+
   it('shows the advance scheme as Main and Secondary profile tables, absent stats as a dash', async () => {
     mockFetchOnce({ ...detail, advances: [{ stat: 'WS', value: 5 }, { stat: 'W', value: 2 }] });
     renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
@@ -137,7 +156,7 @@ describe('CareerDetail', () => {
     mockFetchOnce({ ...detail, skills: [{ groupIndex: 0, options: [lang('Reikspiel'), lang('Breton')] }] });
     const { container } = renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
 
-    const [first, second] = await screen.findAllByRole('button', { name: 'Speak Language' });
+    const [first, second] = await screen.findAllByRole('button', { name: /^Speak Language/ });
     await user.click(first);
     expect(first).toHaveAttribute('aria-expanded', 'true');
     expect(second).toHaveAttribute('aria-expanded', 'false');
@@ -171,13 +190,12 @@ describe('CareerDetail', () => {
       expect(screen.getByRole('button', { name: 'Concealment' })).toHaveAttribute('aria-expanded', 'false');
     });
 
-    it('keeps the (specialisation) suffix outside the disclosure', async () => {
+    it('puts the (specialisation) inside the disclosure label', async () => {
       const skill = { slug: 'academic-knowledge', name: 'Academic Knowledge', characteristic: 'Int', type: 'Advanced', isGrouped: true, specialisation: 'Law', description: 'Book learning.' };
       mockFetchOnce({ ...detail, skills: [{ groupIndex: 0, options: [skill] }] });
       renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
 
-      expect(await screen.findByRole('button', { name: 'Academic Knowledge' })).toBeInTheDocument();
-      expect(screen.getByText(/\(Law\)/)).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Academic Knowledge (Law)' })).toBeInTheDocument();
     });
 
     it('leaves a wildcard family as plain text, no disclosure button', async () => {

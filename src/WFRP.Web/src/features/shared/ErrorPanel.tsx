@@ -31,11 +31,7 @@ export function ErrorPanel({
   const copy = ERROR_COPY[kind];
   return (
     <section role="alert" className="mx-auto flex max-w-xl flex-col items-center gap-2 p-3 text-center print:hidden">
-      {copy.image ? (
-        <img src={copy.image} alt="" />
-      ) : (
-        <div aria-hidden="true" className="h-[90px] w-[120px] border-2 border-dashed border-woodcut" />
-      )}
+      {copy.image ? <img src={copy.image} alt="" /> : null}
       {headingLevel === 1 ? <PageHeading title={copy.title} /> : <h2>{copy.title}</h2>}
       <p>{text ?? copy.text}</p>
       <div className="flex flex-wrap justify-center gap-2">

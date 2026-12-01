@@ -25,18 +25,17 @@ export function BestiaryDetail() {
     queryFn: () => apiGet(`/api/statblocks/${encodeURIComponent(slug!)}`, statBlockDetailSchema),
     enabled: Boolean(slug),
   });
-  // The creature name is the visible h2; the page's h1 is screen-reader only, so every route still
-  // has one to land focus on. StatBlock's own h3 would repeat the name, so it is hidden here.
+  // The creature name is the page's one visible h1 (like CareerDetail); StatBlock's own h3 would
+  // repeat it, so it is hidden here.
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Bestiary');
 
   return (
     <RulesQueryBoundary query={query} title="Bestiary">
       {(data) => (
         <section className="mx-auto max-w-4xl">
-          <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-            Bestiary
+          <h1 ref={headingRef} tabIndex={-1}>
+            {data.name}
           </h1>
-          <h2>{data.name}</h2>
           <StatBlock data={toStatBlockData(data)} showName={false} actions={<ExportDialog name={data.name} formats={FORMATS} urlFor={(ext, o) => `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?skills=${o.skills}&talents=${o.talents}`} options={OPTIONS} />} />
         </section>
       )}

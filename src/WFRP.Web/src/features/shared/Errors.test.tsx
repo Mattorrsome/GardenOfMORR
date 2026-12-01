@@ -13,6 +13,7 @@ describe('ErrorPanel', () => {
     expect(screen.getByRole('heading', { name: 'Not found' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
+    expect(container.querySelector('.border-dashed')).toBeNull();
     expect((await axe(container)).violations).toEqual([]);
   });
 

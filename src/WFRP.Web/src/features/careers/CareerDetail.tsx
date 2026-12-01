@@ -91,7 +91,7 @@ function describeTalentOption(o: {
 function CareerLinks({ title, careers }: { title: string; careers: { slug: string; name: string }[] }) {
   const id = `career-${title.toLowerCase()}`;
   return (
-    <>
+    <div>
       <h2 id={id} className={H2}>{title}</h2>
       {careers.length === 0 ? (
         <p>None.</p>
@@ -104,7 +104,7 @@ function CareerLinks({ title, careers }: { title: string; careers: { slug: strin
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -161,16 +161,22 @@ function CareerDetailBody({ slug }: { slug: string | undefined }) {
             groups={career.skills}
             render={(o, gi) => (
               <>
-                {disclose(`skill-${gi}-${entryId(o)}`, o.name, o.description)}
-                {o.specialisation ? ` (${o.specialisation})` : ''}
+                {disclose(`skill-${gi}-${entryId(o)}`, o.specialisation ? `${o.name} (${o.specialisation})` : o.name, o.description)}
               </>
             )}
           />
           <ChoiceGroups title="Talents" groups={career.talents} render={(o, gi) => describeTalentOption(o, gi, disclose)} />
           <ChoiceGroups title="Trappings" groups={career.trappings} render={(o) => o.text} />
 
-          <CareerLinks title="Entries" careers={career.entries} />
-          <CareerLinks title="Exits" careers={career.exits} />
+          <div className="grid gap-x-6 sm:grid-cols-2">
+            <CareerLinks title="Entries" careers={career.entries} />
+            <CareerLinks title="Exits" careers={career.exits} />
+          </div>
+          <p className="mt-4">
+            <Link to={`/careers?tab=graph&career=${encodeURIComponent(career.slug)}`} className="text-terracotta underline underline-offset-[0.15em]">
+              See in exit graph
+            </Link>
+          </p>
         </section>
       )}
     </RulesQueryBoundary>
