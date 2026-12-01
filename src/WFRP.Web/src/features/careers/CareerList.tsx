@@ -72,7 +72,7 @@ export function CareerList() {
             ),
           },
           // One page loader at a time: the panel mounts once the list can work.
-          { id: 'graph', label: 'Exit graph', panel: listHeld ? null : <CareerGraphPanel /> },
+          { id: 'graph', label: 'Exit graph', panel: listHeld && tab !== 'graph' ? null : <CareerGraphPanel /> },
         ]}
       />
     </section>

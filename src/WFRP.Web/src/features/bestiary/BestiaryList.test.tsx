@@ -72,6 +72,26 @@ describe('BestiaryList', () => {
     expect(picker.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('a search whose rows lack a faction ignores the picked faction and drops the stale chips', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () => (url.endsWith('/api/books') ? books : { items: url.includes('q=') ? [items[1]] : items, booksExplicitlyEmpty: false }),
+      })),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<BestiaryList />);
+    await screen.findByRole('link', { name: 'Bandit' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Add faction' }), 'Bandits');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'wolf');
+    expect(await screen.findByRole('link', { name: 'Wolf' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove filter: Bandits' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Add faction' })).not.toBeInTheDocument();
+  });
+
   it('kind is a row of toggle buttons, not a picker', async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     const user = userEvent.setup();

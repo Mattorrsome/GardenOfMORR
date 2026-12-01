@@ -37,13 +37,6 @@ export interface RulesListPageProps<T> {
   ownHeading?: boolean;
 }
 
-/**
- * Shared table + search + facet-chip shell for the bestiary and career list screens
- * (EXPERIENCE.md IA: lists are tables, not cards). `items` is the search-filtered, book-filtered
- * result the server already returned; facet filtering happens here, client-side, so the chip bar
- * always offers every value present in that result — including ones the current facet selection
- * is currently hiding, which is what makes a chip "removable".
- */
 function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <Tooltip text={label} announce={false}>
@@ -54,6 +47,13 @@ function ClearButton({ label, onClick }: { label: string; onClick: () => void })
   );
 }
 
+/**
+ * Shared table + search + facet-chip shell for the bestiary and career list screens
+ * (EXPERIENCE.md IA: lists are tables, not cards). `items` is the search-filtered, book-filtered
+ * result the server already returned; facet filtering happens here, client-side, so the chip bar
+ * always offers every value present in that result — including ones the current facet selection
+ * is currently hiding, which is what makes a chip "removable".
+ */
 export function RulesListPage<T>({
   heading,
   items,
@@ -72,17 +72,18 @@ export function RulesListPage<T>({
   // Selected values per facet. Values within a facet match any; facets combine with all.
   const [active, setActive] = useState<Record<string, string[]>>({});
   const inputId = useId();
+  const searchRef = useRef<HTMLInputElement>(null); // the clear button unmounts with its click; focus goes here, not <body>
   const headingRef = usePageHeading<HTMLHeadingElement>(heading); // still sets the document title; only the h1 is skipped
 
   // A selection whose value no longer appears in the current result (a search that no longer
   // surfaces it, a book toggled off) is ignored rather than stranding the table at zero rows with
   // no chip left to clear it; it comes back if the value does.
-  // A zero-result search keeps each facet's last options so the boxes neither vanish nor jump.
+  // A zero-result search (no rows at all) keeps each facet's last options so the boxes neither vanish nor jump.
   const lastOptions = useRef<Record<string, string[]>>({});
   const groups = facets.map((facet) => {
     const fresh = [...new Set(items.flatMap(facet.valueOf))].sort();
     if (fresh.length > 0) lastOptions.current[facet.key] = fresh;
-    const options = fresh.length > 0 ? fresh : (lastOptions.current[facet.key] ?? []);
+    const options = fresh.length > 0 || items.length > 0 ? fresh : (lastOptions.current[facet.key] ?? []);
     const selected = (active[facet.key] ?? []).filter((v) => options.includes(v));
     return { ...facet, options, selected, unselected: options.filter((v) => !selected.includes(v)) };
   });
@@ -100,7 +101,7 @@ export function RulesListPage<T>({
       {ownHeading ? <h1 ref={headingRef} tabIndex={-1}>{heading}</h1> : null}
 
       <div className="mb-4 flex flex-col">
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2">
           {/* Looks like the facet titles below, but stays a label, not a heading. */}
           <label htmlFor={inputId} className="title-label text-[length:var(--fs-h3)]">{searchLabel}</label>
           <p role="status" className="m-0 ml-auto italic text-blood-dark text-[length:var(--fs-small)]">
@@ -116,12 +117,14 @@ export function RulesListPage<T>({
               onClick={() => {
                 setActive({});
                 onSearchChange('');
+                searchRef.current?.focus();
               }}
             />
           ) : null}
         </div>
         <input
           id={inputId}
+          ref={searchRef}
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -129,13 +132,13 @@ export function RulesListPage<T>({
         />
       </div>
 
-      {facets.length > 0 ? (
+      {facets.length > 0 && !booksExplicitlyEmpty ? (
         <div className="mb-4 grid items-start gap-4 sm:grid-cols-2">
           {groups.map((g) => {
             const lower = g.label.toLowerCase();
             return (
               <div key={g.key} role="group" aria-labelledby={`facet-${g.key}`} className="border border-woodcut bg-parchment-light p-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex min-h-11 items-center justify-between gap-2">
                   <h2 id={`facet-${g.key}`} className="m-0 text-[length:var(--fs-h3)]">{g.label}</h2>
                   {g.selected.length > 0 || (single && search !== '') ? (
                     <ClearButton
@@ -143,6 +146,7 @@ export function RulesListPage<T>({
                       onClick={() => {
                         setGroup(g.key, []);
                         if (single) onSearchChange('');
+                        searchRef.current?.focus();
                       }}
                     />
                   ) : null}

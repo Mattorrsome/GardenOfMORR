@@ -175,6 +175,36 @@ describe('CareerList', () => {
     vi.useRealTimers();
   });
 
+  it('cold ?tab=graph with the list still pending shows the graph, never a blank panel', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      url.includes('/api/careers/graph')
+        ? Promise.resolve({ ok: true, status: 200, json: async () => ({ nodes: [], edges: [], booksExplicitlyEmpty: false }) })
+        : url.endsWith('/api/books')
+          ? Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [], booksExplicitlyEmpty: false }) })
+          : new Promise(() => {})));
+    renderWithProviders(<CareerList />, { route: '/?tab=graph' });
+    expect(await screen.findByRole('heading', { name: 'Exit graph' })).toBeVisible();
+  });
+
+  it('clearing with the ✕ leaves focus in the search box', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<CareerList />);
+    await screen.findByRole('link', { name: 'Outlaw' });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'out');
+    await user.click(screen.getByRole('button', { name: 'Clear type and search' }));
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveFocus();
+  });
+
+  it('title rows reserve the ✕ height so nothing jumps when it appears', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    renderWithProviders(<CareerList />);
+    await screen.findByRole('link', { name: 'Outlaw' });
+    expect(screen.getByText('Search').parentElement).toHaveClass('min-h-11');
+    expect(screen.getByRole('heading', { name: 'Type' }).parentElement).toHaveClass('min-h-11');
+  });
+
   describe('tabs', () => {
     const graph = {
       nodes: [

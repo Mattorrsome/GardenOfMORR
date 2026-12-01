@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BackIcon, CollapseAllIcon, DeleteIcon, DiceIcon, EditIcon, ExpandAllIcon, ExportIcon, PickIcon } from './icons';
+import { BackIcon, CloseIcon, CollapseAllIcon, DeleteIcon, DiceIcon, EditIcon, ExpandAllIcon, ExportIcon, PickIcon } from './icons';
 
 describe('shared icons', () => {
   it.each([
@@ -8,6 +8,7 @@ describe('shared icons', () => {
     ['ExportIcon', ExportIcon],
     ['DeleteIcon', DeleteIcon],
     ['BackIcon', BackIcon],
+    ['CloseIcon', CloseIcon],
   ])('%s is a decorative svg', (_name, Icon) => {
     const { container } = render(<Icon />);
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -24,7 +25,7 @@ describe('shared icons', () => {
   });
 
   it('every icon draws in currentColor so hover can recolour it', () => {
-    for (const Icon of [DiceIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, PickIcon, ExpandAllIcon, CollapseAllIcon]) {
+    for (const Icon of [DiceIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, CloseIcon, PickIcon, ExpandAllIcon, CollapseAllIcon]) {
       const { container, unmount } = render(<Icon />);
       for (const el of container.querySelectorAll('svg, svg *')) {
         for (const attr of ['fill', 'stroke']) {
