@@ -29,13 +29,13 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     </ActionButton>
   );
 
-  const taken = (key: string): ReactNode => {
+  const taken = (key: string, stack: boolean): ReactNode => {
     const row = byKey.get(key);
     const c = buy?.characteristics.find((x) => x.key === key);
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
     return (
-      <span className="flex flex-col items-center">
+      <span className={stack ? 'flex flex-col items-center' : 'flex items-center justify-center gap-1'}>
         <span>
           {show(row?.taken ?? null)}
           {c.taken >= c.ceiling ? (
@@ -46,7 +46,7 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
           ) : null}
         </span>
         {c.undoIndex !== null || c.canBuy ? (
-          <span className="flex flex-col items-center gap-1">
+          <span className={`flex items-center gap-1${stack ? ' flex-col' : ''}`}>
             {c.undoIndex !== null
               ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
                   buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
@@ -62,9 +62,9 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     );
   };
 
-  const cell = (key: string, field: (typeof ROWS)[number]): ReactNode => {
+  const cell = (key: string, field: (typeof ROWS)[number], stack = true): ReactNode => {
     const row = byKey.get(key);
-    if (field === 'Taken') return taken(key);
+    if (field === 'Taken') return taken(key, stack);
     if (field === 'Starting' && row?.startingNote) {
       return (
         <Tooltip text={row.startingNote}>
@@ -134,7 +134,7 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
               </th>
               {ROWS.map((field) => (
                 <td key={field} className={TD}>
-                  {cell(k, field)}
+                  {cell(k, field, false)}
                 </td>
               ))}
             </tr>

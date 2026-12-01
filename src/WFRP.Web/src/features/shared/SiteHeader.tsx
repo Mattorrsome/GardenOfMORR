@@ -97,14 +97,14 @@ export function SiteHeader() {
         </div>
 
         {/* Never deeper than the menu: a bestiary entry still reads "The Garden of Morr → Bestiary". */}
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 font-display text-[length:var(--fs-micro)] sm:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
-          <Link to="/" onClick={close} className="whitespace-nowrap text-band-ink no-underline">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-nowrap items-center gap-x-2 font-display text-[length:var(--fs-micro)] sm:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
+          <Link to="/" onClick={close} className="min-w-0 truncate text-band-ink no-underline">
             The Garden of Morr
           </Link>
           {section ? (
             <>
-              <span aria-hidden="true">→</span>
-              <Link to={section.to} onClick={close} className="text-band-ink no-underline">
+              <span aria-hidden="true" className="shrink-0">→</span>
+              <Link to={section.to} onClick={close} className="shrink-0 whitespace-nowrap text-band-ink no-underline">
                 {section.section}
               </Link>
             </>

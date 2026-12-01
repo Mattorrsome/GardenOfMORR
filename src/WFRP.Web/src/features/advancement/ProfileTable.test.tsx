@@ -80,6 +80,13 @@ describe('ProfileTable', () => {
     expect(undo.closest('.flex-col')).toHaveClass('flex-col');
   });
 
+  it('the phone per-row table keeps Taken on one row (number and buttons side by side)', () => {
+    renderTable();
+    const phone = screen.getByRole('table', { name: 'Profile' });
+    const buy = within(phone).getAllByRole('button', { name: 'Buy BS +5%' })[0];
+    expect(buy.closest('.flex-col')).toBeNull();
+  });
+
   it('marks a characteristic at its ceiling', () => {
     renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 10, cost: 100, canBuy: false, affordable: true, undoIndex: 1, step: 5 }] });
     expect(within(main()).getByText('At the ceiling')).toBeInTheDocument();

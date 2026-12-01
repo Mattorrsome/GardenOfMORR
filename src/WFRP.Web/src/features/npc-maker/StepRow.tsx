@@ -193,29 +193,27 @@ const KIND_HEADINGS: [NpcChoiceGroup['kind'], string][] = [
   ['trapping', 'Trappings'],
 ];
 
-/** A fixed grant: exactly one option, and it needs no typed specialisation ("(any one)").
- * ponytail: the option schema has no needsSpec flag, so "any" in the specialisation/label is the marker. */
-const isFixed = (g: NpcChoiceGroup) => g.options.length === 1 && !/\bany\b/i.test(g.options[0].specialisation ?? g.options[0].label);
-const fixedOf = (groups: NpcChoiceGroup[]) => groups.filter(isFixed);
+/** A fixed grant: exactly one option. The server resolves single-option groups (ChoiceGroup.cs), "(any one)" included. */
+const isFixed = (g: NpcChoiceGroup) => g.options.length === 1;
 
 /** One option: the radio that picks it, then -- when the server sent its rule text -- a caret
  * toggling that text (the bestiary's disclosure idiom; the name itself must stay the radio). */
 function ChoiceOption({
   option,
-  checked,
+  checked = false,
   description,
   onPick,
   fixed = false,
   before,
   after,
 }: {
-  /** Leading "or" / trailing comma live inside the nowrap unit, so lines wrap only between units. */
+  /** Leading "or" / trailing comma live inside the one unit, so lines wrap between units (the pill's own text may wrap inside it). */
   before?: ReactNode;
   after?: ReactNode;
   option: NpcChoiceGroup['options'][number];
-  checked: boolean;
+  checked?: boolean;
   description: string | undefined;
-  onPick: () => void;
+  onPick?: () => void;
   /** A fixed grant: plain text, no radio -- only its rule-text disclosure remains. */
   fixed?: boolean;
 }) {
@@ -236,7 +234,7 @@ function ChoiceOption({
   );
   return (
     <>
-      <span data-unit className="inline-flex items-center whitespace-nowrap">
+      <span data-unit className="inline-flex max-w-full items-center">
         {before}
         {fixed ? radio : <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>}
         {description ? (
@@ -295,21 +293,20 @@ export function ChoiceGroupPicker({
       {KIND_HEADINGS.map(([kind, heading]) => {
         const ofKind = groups.filter((g) => g.kind === kind);
         if (ofKind.length === 0) return null;
+        const fixed = ofKind.filter(isFixed);
         return (
           <div key={kind} className="mb-2 last:mb-0">
             <h3 className="text-[length:var(--fs-ui)] [font-variant-caps:all-small-caps] text-blood">{heading}</h3>
-            {fixedOf(ofKind).length ? (
+            {fixed.length ? (
               <p className="my-1">
-                {fixedOf(ofKind).map((group, i) => (
+                {fixed.map((group, i) => (
                   <Fragment key={`${group.kind}:${group.groupIndex}`}>
                     {i > 0 ? ' ' : ''}
                     <ChoiceOption
-                      after={i < fixedOf(ofKind).length - 1 ? ',' : undefined}
+                      after={i < fixed.length - 1 ? ',' : undefined}
                       option={group.options[0]}
                       fixed
-                      checked
                       description={ruleTexts[`${group.kind}:${group.options[0].slug}`]?.description || undefined}
-                      onPick={() => undefined}
                     />
                   </Fragment>
                 ))}

@@ -550,7 +550,7 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Export' }));
     expect(screen.queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
-    expect(within(await screen.findByRole('dialog', { name: 'Export Grethe Vogel' })).getByRole('link', { name: 'Open print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+    expect(within(await screen.findByRole('dialog', { name: 'Export Grethe Vogel' })).getByRole('link', { name: /Open print view/ })).toHaveAttribute('href', `/characters/${existingId}/print`);
   });
 
   it('the top bar holds Back, Name, Randomise All and Save; Export joins once saved', async () => {

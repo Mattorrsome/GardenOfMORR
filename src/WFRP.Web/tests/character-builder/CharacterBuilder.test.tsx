@@ -243,7 +243,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     expect(screen.queryByRole('link', { name: 'Export Markdown' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Export PDF' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Open print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+    expect(within(dialog).getByRole('link', { name: /Open print view/ })).toHaveAttribute('href', `/characters/${existingId}/print`);
   });
 
   it('a blank unsaved draft hints how to begin; saved characters never do', async () => {

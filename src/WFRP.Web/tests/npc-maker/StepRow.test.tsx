@@ -244,11 +244,12 @@ describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
     expect(screen.queryByText(/— pick one/)).not.toBeInTheDocument();
   });
 
-  it('a single option that needs a typed specialisation is still a real choice', () => {
+  it('a single option is a fixed grant even when it reads "(any one)" -- the server already resolves it', () => {
     const g = grp('skill', 0, [opt('speak-language', 'Speak Language (any one)', 'any one')]);
     render(<ChoiceGroupPicker groups={[g]} ruleTexts={{}} onPick={vi.fn()} />);
 
-    expect(screen.getByRole('radio', { name: 'Speak Language (any one)' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.getByText('Speak Language (any one)')).toBeInTheDocument();
   });
 
   it('the grants line has no space before a comma', () => {
@@ -266,11 +267,12 @@ describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
     expect(about).toHaveClass('min-h-6');
   });
 
-  it('each pill and its About button share a nowrap unit', () => {
+  it('each pill and its About button share one shrinkable unit', () => {
     const g = grp('skill', 0, [opt('perception', 'Perception'), opt('swim', 'Swim')]);
     render(<ChoiceGroupPicker groups={[g]} ruleTexts={ruleTexts} onPick={vi.fn()} />);
     const unit = screen.getByRole('radio', { name: 'Perception' }).closest('[data-unit]')!;
-    expect(unit).toHaveClass('whitespace-nowrap');
+    expect(unit).toHaveClass('inline-flex', 'max-w-full');
+    expect(unit).not.toHaveClass('whitespace-nowrap');
     expect(unit).toContainElement(screen.getByRole('button', { name: 'About Perception' }));
   });
 

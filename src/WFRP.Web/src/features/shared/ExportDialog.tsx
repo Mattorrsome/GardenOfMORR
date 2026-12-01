@@ -171,8 +171,9 @@ export function ExportDialog({
         )}
         {printHref ? (
           <p className="mb-3">
-            <a href={printHref} target="_blank" rel="noopener">
-              Open print view
+            <a href={printHref} target="_blank" rel="noopener" className="inline-flex control-h items-center text-terracotta underline underline-offset-[0.15em]">
+              Open print view{' '}
+              <span className="sr-only">(opens in a new tab)</span>
             </a>
           </p>
         ) : null}

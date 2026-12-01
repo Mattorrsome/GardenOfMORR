@@ -94,9 +94,11 @@ describe('SiteHeader', () => {
 
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'The Garden of Morr' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByRole('link', { name: 'The Garden of Morr' })).toHaveClass('whitespace-nowrap');
+    expect(within(crumbs).getByRole('link', { name: 'The Garden of Morr' })).toHaveClass('truncate');
     expect(crumbs).toHaveClass('text-[length:var(--fs-micro)]', 'sm:text-[length:var(--fs-label)]');
     expect(within(crumbs).getByRole('link', { name: label })).toHaveAttribute('href', href);
+    expect(within(crumbs).getByRole('link', { name: label })).toHaveClass('whitespace-nowrap', 'shrink-0');
+    expect(crumbs).toHaveClass('flex-nowrap');
   });
 
   it('on the home page the breadcrumb is just the site name', () => {
