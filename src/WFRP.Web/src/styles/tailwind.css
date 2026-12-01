@@ -370,6 +370,16 @@ button:disabled {
  * and twists on click unless the reader asked for less motion.
  * tests/design-system/button-scheme.test.ts keeps hand-written button looks out. */
 @layer components {
+  /* Tooltip box opened by hover alone: hidden, then revealed after 500 ms (see Tooltip.tsx). */
+  .tooltip-hover-delay {
+    visibility: hidden;
+    animation: tooltip-reveal 0s 500ms forwards;
+  }
+  @keyframes tooltip-reveal {
+    to {
+      visibility: visible;
+    }
+  }
   .btn,
   .icon-button {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-woodcut bg-parchment-mid px-3 font-body text-ink no-underline;

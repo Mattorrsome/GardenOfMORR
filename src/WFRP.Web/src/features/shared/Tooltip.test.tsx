@@ -215,6 +215,24 @@ describe('Tooltip', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Strike twice.');
   });
 
+  it('a hover-opened box waits out the hover delay', async () => {
+    const user = userEvent.setup();
+    render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
+    await user.hover(screen.getByRole('button'));
+
+    expect(screen.getByRole('tooltip').parentElement).toHaveClass('tooltip-hover-delay');
+  });
+
+  it('keyboard focus shows the box at once, even while hovered', async () => {
+    const user = userEvent.setup();
+    render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);
+    await user.hover(screen.getByRole('button'));
+    await user.tab();
+
+    expect(screen.getByRole('button')).toHaveFocus();
+    expect(screen.getByRole('tooltip').parentElement).not.toHaveClass('tooltip-hover-delay');
+  });
+
   it('has zero axe violations while open', async () => {
     const user = userEvent.setup();
     const { container } = render(<Tooltip text="Strike twice."><button type="button">Ambidextrous</button></Tooltip>);

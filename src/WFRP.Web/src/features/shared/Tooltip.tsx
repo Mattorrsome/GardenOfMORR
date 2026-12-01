@@ -34,6 +34,9 @@ export function placeTooltip(
  * part in any ancestor's layout: opening one never grows a scroll area or moves content, and a
  * scrolling pane or a dialog cannot clip it. It stays a DOM child of the wrapper, so hovering it
  * keeps it open and a modal dialog's top layer still shows it.
+ *
+ * Hover waits ~500 ms before the box shows (2026-12-01 feedback), via the CSS `tooltip-hover-delay`
+ * class; focus never waits. Leaving before then unmounts the box, which cancels the reveal.
  */
 export function Tooltip({ text, children, announce = true, className = 'relative inline-block' }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }>; announce?: boolean; className?: string }) {
   const id = useId();
@@ -109,7 +112,7 @@ export function Tooltip({ text, children, announce = true, className = 'relative
       {cloneElement(children, { 'aria-describedby': describedBy })}
       {open ? (
         // The gap is padding on the trigger's side, inside the hover area: no margin to fall through.
-        <span ref={boxRef} className={`fixed z-50 block ${above ? 'pb-1' : 'pt-1'}`}>
+        <span ref={boxRef} className={`fixed z-50 block ${above ? 'pb-1' : 'pt-1'}${hovered && !focused ? ' tooltip-hover-delay' : ''}`}>
           <span
             role={announce ? "tooltip" : undefined}
             id={announce ? id : undefined}
