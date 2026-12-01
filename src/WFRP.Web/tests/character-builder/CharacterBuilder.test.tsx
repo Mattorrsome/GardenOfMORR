@@ -118,6 +118,16 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(precedes(bar, screen.getByRole('heading', { name: 'Live preview' }))).toBe(true);
   });
 
+  it('the builder has no inner scroll box (the page scrolls once)', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    const { container } = renderWithProviders(
+      <CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />,
+      { route: '/characters/new', path: '/characters/new' },
+    );
+    await screen.findByRole('heading', { name: 'Live preview' });
+    expect(container.querySelector('.lg\\:overflow-y-auto, .overflow-y-auto')).toBeNull();
+  });
+
   it('Randomise all is the dice icon button the NPC Maker uses, not a text button', async () => {
     stubFetch({ '/api/settings/books': [] });
     renderWithProviders(

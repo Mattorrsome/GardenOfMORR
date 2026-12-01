@@ -9,8 +9,8 @@ const MAIN = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel'];
 const SECONDARY = ['A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP'];
 const ROWS = ['Starting', 'Advance', 'Taken', 'Current'] as const;
 
-const TH = 'border-b-2 border-table-rule bg-table-header-bg px-2 py-1 font-display font-normal tracking-[0.03em] text-table-header-fg';
-const TD = 'border-b border-table-rule px-2 py-1 text-center align-middle';
+const TH = 'border-b-2 border-table-rule bg-table-header-bg px-1 py-1 font-display font-normal tracking-[0.03em] text-table-header-fg';
+const TD = 'border-b border-table-rule px-1 py-1 text-center align-middle';
 
 type Buy = BuyProps & { characteristics: Advancement['characteristics'] };
 
@@ -35,23 +35,27 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
     return (
-      <span className="inline-flex flex-col items-center">
-        <span>{show(row?.taken ?? null)}</span>
-        <span className="inline-flex items-center gap-1">
-          {c.undoIndex !== null
-            ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
-                buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
-            : null}
-          {c.canBuy
-            ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
-                c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
-                () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
-            : null}
+      <span className="flex flex-col items-center">
+        <span>
+          {show(row?.taken ?? null)}
+          {c.taken >= c.ceiling ? (
+            <>
+              <span aria-hidden="true"> ✓</span>
+              <span className="sr-only">At the ceiling</span>
+            </>
+          ) : null}
         </span>
-        {c.taken >= c.ceiling ? (
-          <span>
-            <span aria-hidden="true">✓</span>
-            <span className="sr-only">At the ceiling</span>
+        {c.undoIndex !== null || c.canBuy ? (
+          <span className="flex flex-col items-center gap-1">
+            {c.undoIndex !== null
+              ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
+                  buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
+              : null}
+            {c.canBuy
+              ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
+                  c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
+                  () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
+              : null}
           </span>
         ) : null}
       </span>
@@ -75,11 +79,11 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
   };
 
   const block = (caption: string, keys: string[]) => (
-    <table key={caption} className="mb-3 w-full border-collapse">
+    <table key={caption} className="mb-3 w-full table-fixed border-collapse">
       <caption className="text-left [font-variant-caps:all-small-caps]">{caption}</caption>
       <thead>
         <tr>
-          <td className={TH} />
+          <td className={`${TH} w-16`} />
           {keys.map((k) => (
             <th key={k} scope="col" className={TH}>
               {k}

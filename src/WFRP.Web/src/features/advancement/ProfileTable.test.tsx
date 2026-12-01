@@ -62,12 +62,22 @@ describe('ProfileTable', () => {
   it('Taken stacks its buttons under the number', () => {
     renderTable();
     const buy = within(main()).getByRole('button', { name: 'Buy BS +5%' });
-    const wrapper = buy.closest('.flex-col')!;
+    const wrapper = buy.closest('.flex-col')!.parentElement!;
     expect(wrapper).not.toBeNull();
     const kids = Array.from(wrapper.children);
     expect(kids[0].textContent).not.toBe('');
     expect(kids[0].contains(buy)).toBe(false);
     expect(kids[1].contains(buy)).toBe(true);
+  });
+
+  it('tables are table-fixed and Undo/Buy stack in a flex-col so the table fits its column', () => {
+    renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 5, cost: 100, canBuy: true, affordable: true, undoIndex: 0, step: 5 }] });
+    expect(main()).toHaveClass('table-fixed');
+    expect(screen.getByRole('table', { name: 'Secondary' })).toHaveClass('table-fixed');
+    const undo = within(main()).getByRole('button', { name: 'Undo WS +5%' });
+    const buy = within(main()).getByRole('button', { name: 'Buy WS +5%' });
+    expect(undo.closest('.flex-col')).toBe(buy.closest('.flex-col'));
+    expect(undo.closest('.flex-col')).toHaveClass('flex-col');
   });
 
   it('marks a characteristic at its ceiling', () => {
