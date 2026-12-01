@@ -248,7 +248,9 @@ function ChoiceOption({
               aria-label={`About ${option.label}`}
               data-state={open ? 'open' : 'closed'}
               onClick={() => setOpen((o) => !o)}
-              className="inline-flex min-h-6 min-w-6 items-center justify-start pl-0.5"
+              // Grant names are plain text: the box is just the caret wide so the comma hugs it (WCAG 2.5.8
+              // spacing exception). A pill's caret keeps its 24px box, pulled back so "or" still hugs.
+              className={`inline-flex min-h-6 items-center justify-start pl-0.5 ${fixed ? '' : '-mr-2 min-w-6'}`}
             >
               <span aria-hidden="true" className="caret" />
             </button>

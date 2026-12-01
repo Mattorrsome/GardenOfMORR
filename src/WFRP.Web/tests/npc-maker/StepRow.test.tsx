@@ -259,6 +259,13 @@ describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
     expect(line.textContent).not.toContain(' ,');
   });
 
+  it('a grant caret is only as wide as the caret, so the comma hugs it', () => {
+    render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    const about = screen.getByRole('button', { name: 'About Perception' });
+    expect(about).not.toHaveClass('min-w-6');
+    expect(about).toHaveClass('min-h-6');
+  });
+
   it('each pill and its About button share a nowrap unit', () => {
     const g = grp('skill', 0, [opt('perception', 'Perception'), opt('swim', 'Swim')]);
     render(<ChoiceGroupPicker groups={[g]} ruleTexts={ruleTexts} onPick={vi.fn()} />);
