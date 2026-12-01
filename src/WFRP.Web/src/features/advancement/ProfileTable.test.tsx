@@ -59,6 +59,17 @@ describe('ProfileTable', () => {
     expect(run.mock.lastCall![2]({ ...r, xpCost: -100 })).toBe('Undid WS +5%. 100 XP refunded.');
   });
 
+  it('Taken stacks its buttons under the number', () => {
+    renderTable();
+    const buy = within(main()).getByRole('button', { name: 'Buy BS +5%' });
+    const wrapper = buy.closest('.flex-col')!;
+    expect(wrapper).not.toBeNull();
+    const kids = Array.from(wrapper.children);
+    expect(kids[0].textContent).not.toBe('');
+    expect(kids[0].contains(buy)).toBe(false);
+    expect(kids[1].contains(buy)).toBe(true);
+  });
+
   it('marks a characteristic at its ceiling', () => {
     renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 10, cost: 100, canBuy: false, affordable: true, undoIndex: 1, step: 5 }] });
     expect(within(main()).getByText('At the ceiling')).toBeInTheDocument();

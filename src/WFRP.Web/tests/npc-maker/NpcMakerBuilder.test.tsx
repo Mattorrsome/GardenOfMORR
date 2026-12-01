@@ -81,7 +81,7 @@ describe('NpcMakerBuilder -- a failed roll is never silent', () => {
 });
 
 describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
-  it('the preview pane keeps its content clear of the pane scroll bar', async () => {
+  it('the preview pane is not its own scroll box', async () => {
     stubFetch({ '/api/settings/books': [] });
     renderWithProviders(
       <NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="Grethe" />,
@@ -89,7 +89,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     );
 
     const pane = await screen.findByRole('region', { name: 'Preview' });
-    expect(pane.firstElementChild).toHaveClass('lg:overflow-y-auto', 'lg:px-3');
+    expect(pane.querySelector('.lg\\:overflow-y-auto')).toBeNull();
   });
 
   it('saving a freshly-generated (not-yet-saved) draft POSTs to /api/characters', async () => {

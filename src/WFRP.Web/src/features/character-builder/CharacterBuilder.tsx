@@ -325,7 +325,7 @@ export function CharacterBuilder({
         <InlineError error={generate.error} action="roll" />
 
         <div className={shown ? 'grid grid-cols-1 gap-6 lg:grid-cols-2' : ''}>
-          <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:pr-3">
+          <div>
             <BuilderTabs
               label="Character"
               selected={tab}
@@ -355,7 +355,7 @@ export function CharacterBuilder({
           </div>
 
           <PreviewPane id={previewId} shown={shown} onClose={() => setShown(false)}>
-            <div className="lg:max-h-[80vh] lg:overflow-y-auto lg:px-3">
+            <div>
               <h2 className="mb-2 text-[length:var(--fs-h2)] [font-variant-caps:all-small-caps] text-blood">Live preview</h2>
               {saved && !dirty ? (
                 <>

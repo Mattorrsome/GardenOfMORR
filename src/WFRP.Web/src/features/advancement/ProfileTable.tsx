@@ -35,17 +35,19 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
     return (
-      <span className="inline-flex items-center gap-1">
-        {c.undoIndex !== null
-          ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
-              buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
-          : null}
+      <span className="inline-flex flex-col items-center">
         <span>{show(row?.taken ?? null)}</span>
-        {c.canBuy
-          ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
-              c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
-              () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
-          : null}
+        <span className="inline-flex items-center gap-1">
+          {c.undoIndex !== null
+            ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
+                buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
+            : null}
+          {c.canBuy
+            ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
+                c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
+                () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
+            : null}
+        </span>
         {c.taken >= c.ceiling ? (
           <span>
             <span aria-hidden="true">✓</span>
