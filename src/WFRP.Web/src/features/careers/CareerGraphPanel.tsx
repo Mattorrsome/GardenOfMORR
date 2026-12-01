@@ -102,7 +102,7 @@ export function CareerGraphPanel() {
   const hrefFor = (slug: string) => `/careers?${withParam('career', slug)}`;
 
   return (
-    <section aria-labelledby="exit-graph-heading" className="mx-auto mt-8 max-w-4xl">
+    <section aria-labelledby="exit-graph-heading" className="mx-auto max-w-4xl">
       <h2 id="exit-graph-heading">Exit graph</h2>
       <RulesQueryBoundary query={graphQuery} local>
         {(graph) => {

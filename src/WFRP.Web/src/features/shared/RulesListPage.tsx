@@ -33,6 +33,8 @@ export interface RulesListPageProps<T> {
   onSearchChange: (value: string) => void;
   /** Results are refetching (placeholder data): only the results dim, never the inputs. */
   busy?: boolean;
+  /** False when the host page renders the h1 itself (e.g. above tabs). */
+  ownHeading?: boolean;
 }
 
 /**
@@ -65,11 +67,12 @@ export function RulesListPage<T>({
   search,
   onSearchChange,
   busy = false,
+  ownHeading = true,
 }: RulesListPageProps<T>) {
   // Selected values per facet. Values within a facet match any; facets combine with all.
   const [active, setActive] = useState<Record<string, string[]>>({});
   const inputId = useId();
-  const headingRef = usePageHeading<HTMLHeadingElement>(heading);
+  const headingRef = usePageHeading<HTMLHeadingElement>(heading); // still sets the document title; only the h1 is skipped
 
   // A selection whose value no longer appears in the current result (a search that no longer
   // surfaces it, a book toggled off) is ignored rather than stranding the table at zero rows with
@@ -94,7 +97,7 @@ export function RulesListPage<T>({
 
   return (
     <section className="mx-auto max-w-4xl">
-      <h1 ref={headingRef} tabIndex={-1}>{heading}</h1>
+      {ownHeading ? <h1 ref={headingRef} tabIndex={-1}>{heading}</h1> : null}
 
       <div className="mb-4 flex flex-col">
         <div className="flex items-center gap-2">

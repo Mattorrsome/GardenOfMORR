@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { usePageHeading } from '../../lib/usePageHeading';
+import { BuilderTabs } from '../shared/BuilderTabs';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema, careerSummarySchema, type CareerSummary } from '../../lib/schemas';
@@ -14,6 +17,9 @@ const facets: FacetSpec<CareerSummary>[] = [{ key: 'type', label: 'Type', valueO
 
 export function CareerList() {
   const [search, setSearch] = useState('');
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'graph' ? 'graph' : 'list';
+  const headingRef = usePageHeading<HTMLHeadingElement>('Careers');
   const query = useQuery({
     queryKey: ['careers', search],
     // Keeps the page (and its search box) mounted while the next search loads.
@@ -24,11 +30,27 @@ export function CareerList() {
   const listHeld = usePageHold(query.isPending);
 
   return (
-    <>
+    <section className="mx-auto max-w-4xl">
+      <h1 ref={headingRef} tabIndex={-1}>Careers</h1>
+      <BuilderTabs
+        label="Careers views"
+        selected={tab}
+        onSelect={(id) => {
+          const next = new URLSearchParams(params);
+          if (id === 'graph') next.set('tab', 'graph');
+          else next.delete('tab');
+          setParams(next);
+        }}
+        tabs={[
+          {
+            id: 'list',
+            label: 'Careers',
+            panel: (
       <RulesQueryBoundary query={query} ownLocalLoader>
         {(data, busy) => (
           <RulesListPage
             heading="Careers"
+            ownHeading={false}
             items={data.items}
             booksExplicitlyEmpty={data.booksExplicitlyEmpty}
             facets={facets}
@@ -47,8 +69,12 @@ export function CareerList() {
           />
         )}
       </RulesQueryBoundary>
-      {/* One page loader at a time: the panel mounts once the list can work. */}
-      {listHeld ? null : <CareerGraphPanel />}
-    </>
+            ),
+          },
+          // One page loader at a time: the panel mounts once the list can work.
+          { id: 'graph', label: 'Exit graph', panel: listHeld ? null : <CareerGraphPanel /> },
+        ]}
+      />
+    </section>
   );
 }

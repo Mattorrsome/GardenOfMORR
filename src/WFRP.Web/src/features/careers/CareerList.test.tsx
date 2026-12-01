@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { useLocation } from 'react-router';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { CareerList } from './CareerList';
 
@@ -172,5 +173,70 @@ describe('CareerList', () => {
     expect(screen.getByRole('link', { name: 'Outlaw' })).toBeInTheDocument();
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
     vi.useRealTimers();
+  });
+
+  describe('tabs', () => {
+    const graph = {
+      nodes: [
+        { slug: 'outlaw', name: 'Outlaw', type: 'Basic' },
+        { slug: 'soldier', name: 'Soldier', type: 'Advanced' },
+      ],
+      edges: [{ from: 'outlaw', to: 'soldier' }],
+      booksExplicitlyEmpty: false,
+    };
+    const Probe = () => <p data-testid="loc">{useLocation().search}</p>;
+    const page = (
+      <>
+        <CareerList />
+        <Probe />
+      </>
+    );
+    function stub() {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => ({
+          ok: true,
+          status: 200,
+          json: async () => (url.includes('/api/careers/graph') ? graph : url.endsWith('/api/books') ? { items: [], booksExplicitlyEmpty: false } : { items, booksExplicitlyEmpty: false }),
+        })),
+      );
+    }
+
+    it('shows Careers and Exit graph tabs, Careers selected by default', async () => {
+      stub();
+      renderWithProviders(page);
+      await screen.findByRole('link', { name: 'Outlaw' });
+      expect(screen.getByRole('tab', { name: 'Careers' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tab', { name: 'Exit graph' })).toHaveAttribute('aria-selected', 'false');
+      expect(screen.queryByRole('heading', { name: 'Exit graph' })).not.toBeInTheDocument();
+    });
+
+    it('selecting Exit graph puts tab=graph in the URL and shows the graph', async () => {
+      stub();
+      const user = userEvent.setup();
+      renderWithProviders(page);
+      await screen.findByRole('link', { name: 'Outlaw' });
+      await user.click(screen.getByRole('tab', { name: 'Exit graph' }));
+      expect(screen.getByTestId('loc')).toHaveTextContent('?tab=graph');
+      expect(await screen.findByRole('heading', { name: 'Exit graph' })).toBeVisible();
+    });
+
+    it('/careers?tab=graph opens on the Exit graph tab', async () => {
+      stub();
+      renderWithProviders(page, { route: '/?tab=graph' });
+      expect(await screen.findByRole('heading', { name: 'Exit graph' })).toBeVisible();
+      expect(screen.getByRole('tab', { name: 'Exit graph' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getAllByRole('heading', { level: 1, name: 'Careers' })).toHaveLength(1);
+    });
+
+    it('a career picked in the graph keeps the graph tab', async () => {
+      stub();
+      const user = userEvent.setup();
+      renderWithProviders(page, { route: '/?tab=graph' });
+      await screen.findByRole('option', { name: 'Soldier' });
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Career' }), 'soldier');
+      expect(screen.getByTestId('loc').textContent).toMatch(/tab=graph/);
+      expect(screen.getByTestId('loc').textContent).toMatch(/career=soldier/);
+    });
   });
 });
