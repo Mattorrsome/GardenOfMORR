@@ -35,7 +35,7 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
     return (
-      <span className={stack ? 'flex flex-col items-center' : 'flex items-center justify-center gap-1'}>
+      <span className={stack ? 'flex flex-col items-center' : 'flex flex-wrap items-center justify-center gap-1'}>
         <span>
           {show(row?.taken ?? null)}
           {c.taken >= c.ceiling ? (
@@ -114,13 +114,25 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
         {block('Main', MAIN)}
         {block('Secondary', SECONDARY)}
       </div>
-      <table className="mb-3 w-full border-collapse sm:hidden">
+      <table className="mb-3 w-full table-fixed border-collapse sm:hidden">
         <caption className="text-left [font-variant-caps:all-small-caps]">Profile</caption>
+        <colgroup>
+          <col className="w-[14%]" />
+          <col className="w-[17%]" />
+          <col className="w-[17%]" />
+          <col className="w-[30%]" />
+          <col className="w-[22%]" />
+        </colgroup>
         <thead>
           <tr>
-            <th scope="col" className={TH}>Characteristic</th>
+            <th scope="col" className={`${TH} text-sm`}>
+              <abbr title="Characteristic" className="no-underline" aria-hidden="true">
+                Char.
+              </abbr>
+              <span className="sr-only">Characteristic</span>
+            </th>
             {ROWS.map((field) => (
-              <th key={field} scope="col" className={TH}>
+              <th key={field} scope="col" className={`${TH} text-sm`}>
                 {field}
               </th>
             ))}

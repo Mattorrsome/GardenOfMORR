@@ -143,6 +143,13 @@ describe('ProfileTable', () => {
     expect(starting).toHaveAccessibleDescription('Includes Savvy +5%');
   });
 
+  it('phone table is table-fixed and its abbreviated header keeps the full word', () => {
+    renderTable();
+    const phone = screen.getByRole('table', { name: 'Profile' });
+    expect(phone).toHaveClass('table-fixed');
+    expect(within(phone).getByRole('columnheader', { name: 'Characteristic' })).toHaveTextContent('Char.Characteristic');
+  });
+
   it.each([375, 1280])('axe clean at %ipx', async (width) => {
     const run = vi.fn();
     const { container } = render(
