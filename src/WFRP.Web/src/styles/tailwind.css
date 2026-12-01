@@ -99,8 +99,8 @@
   background: var(--terracotta);
 }
 
-/* One input look site-wide: compact parchment fields. The 44px target comes from the row or label
-   each sits in (`min-h-11`), so the field itself can stay small. */
+/* One input look site-wide: parchment fields, 44px for a finger, 32px with a mouse (same rule as
+   `control-h`; unlayered, so it must carry the sizes itself). */
 input:not([type='checkbox']):not([type='radio']),
 select,
 textarea {
@@ -111,7 +111,14 @@ textarea {
   border: 1px solid var(--woodcut);
   border-radius: 2px;
   padding: 0.25rem 0.5rem;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
+}
+@media (pointer: fine) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    min-height: 2rem;
+  }
 }
 input:not([type='checkbox']):not([type='radio']):focus-visible,
 select:focus-visible,

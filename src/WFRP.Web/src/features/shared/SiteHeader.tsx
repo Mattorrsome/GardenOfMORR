@@ -56,7 +56,7 @@ export function SiteHeader() {
               aria-expanded={open}
               aria-controls="site-menu"
               onClick={() => setOpen(!open)}
-              className="flex control-h min-w-11 items-center justify-center border border-band-ink text-[length:var(--fs-label)]"
+              className="flex control-h min-w-11 pointer-fine:min-w-8 items-center justify-center border border-band-ink text-[length:var(--fs-label)]"
             >
               <span aria-hidden="true">☰</span>
               <span className="sr-only">Menu</span>

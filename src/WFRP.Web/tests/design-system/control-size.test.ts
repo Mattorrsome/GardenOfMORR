@@ -34,6 +34,13 @@ describe('control size: 44px by default, compact with a fine pointer', () => {
     expect(b).toContain('min-h-11');
     expect(b).toContain('pointer-fine:min-h-7');
   });
+  it('base field rule: 44px by default, 32px with a fine pointer', () => {
+    expect(block("input:not([type='checkbox']):not([type='radio']),\nselect,\ntextarea")).toContain('min-height: 2.75rem');
+    expect(css).toMatch(/@media \(pointer: fine\) \{\s*input:not\(\[type='checkbox'\]\):not\(\[type='radio'\]\),\s*select,\s*textarea \{\s*min-height: 2rem;/);
+  });
+  it('site menu button follows the same rule', () => {
+    expect(readFileSync(join(srcRoot, 'features', 'shared', 'SiteHeader.tsx'), 'utf8')).toContain('min-w-11 pointer-fine:min-w-8');
+  });
   it('control-h utility', () => {
     const b = block('@utility control-h');
     expect(b).toContain('min-h-11');
