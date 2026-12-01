@@ -55,7 +55,7 @@ export function BackButton({ label, onBack, dirty = false }: { label: string; on
 /**
  * The one bar across the top of a create/edit page, the same on the character and NPC pages:
  * `back`, then the page's own controls (Name, Randomise All), then its `actions` (Export, Save)
- * pushed to the right. Each page keeps its own save/export/lock logic; only the placement is
+ * pushed to the right. Below `sm` the name field takes the first row's spare width and the actions wrap to a second row (Save last). Each page keeps its own save/export/lock logic; only the placement is
  * shared. On the two-pane (desktop) layout it sticks to the top of the window; on a phone it
  * scrolls with the page rather than taking a fixed strip of a small screen.
  */
@@ -68,8 +68,8 @@ export function BuilderBar({ back, children, actions }: { back: ReactNode; child
     >
       {back}
       {children}
-      <span className="flex-1" />
-      {actions}
+      <span className="hidden flex-1 sm:block" />
+      <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">{actions}</div>
     </div>
   );
 }

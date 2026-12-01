@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { AdvancementTab } from '../advancement/AdvancementTab';
 import { advancementKey, useAdvancement, useAdvancementWriting } from '../advancement/useAdvancement';
@@ -269,12 +269,12 @@ export function CharacterBuilder({
             <>
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
               {saved ? (
-                <>
-                  <Link to={`/characters/${id}/print`} className="inline-flex control-h items-center">
-                    Print View
-                  </Link>
-                  <ExportDialog name={saved.name || 'Unnamed Character'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} />
-                </>
+                <ExportDialog
+                  name={saved.name || 'Unnamed Character'}
+                  formats={CHARACTER_EXPORT_FORMATS}
+                  urlFor={characterExportUrl(saved.id)}
+                  printHref={`/characters/${saved.id}/print`}
+                />
               ) : null}
               <Tooltip text={locked ? 'Save the new name' : 'Save this character to your account'}>
                 <button
@@ -289,9 +289,10 @@ export function CharacterBuilder({
             </>
           }
         >
-          <label className="flex control-h items-center gap-2">
+          <label className="flex control-h min-w-0 flex-1 items-center gap-2 sm:flex-none">
             <span className="[font-variant-caps:all-small-caps]">Name</span>
             <input
+              className="min-w-0 flex-1 sm:flex-none"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -313,6 +314,7 @@ export function CharacterBuilder({
             </Tooltip>
           )}
         </BuilderBar>
+        {draftIsEmpty && !saved ? <p className="mb-3 px-3 text-ink-muted">Roll or pick Sex and Race to begin — or roll everything with the d10.</p> : null}
 
         <ConflictBanner
           error={save.error}

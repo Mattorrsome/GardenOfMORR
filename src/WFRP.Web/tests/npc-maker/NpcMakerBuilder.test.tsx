@@ -520,6 +520,39 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="" />, { route: '/npcs/new', path: '/npcs/new', ...withList });
   const renderSaved = () => renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id', ...withList });
 
+  it('a blank unsaved draft hints how to begin; a picked race or a saved NPC does not', async () => {
+    stubPickerFetch();
+    const blank = renderWithProviders(<NpcMakerBuilder initialDraft={EMPTY_NPC_DRAFT} initialName="" />, { route: '/npcs/new', path: '/npcs/new', ...withList });
+    expect(await screen.findByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).toBeInTheDocument();
+    blank.unmount();
+
+    stubPickerFetch();
+    const picked = renderNew();
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).not.toBeInTheDocument();
+    picked.unmount();
+
+    stubSaved();
+    renderSaved();
+    await screen.findByRole('button', { name: 'Export' });
+    expect(screen.queryByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).not.toBeInTheDocument();
+  });
+
+  it('a saved NPC offers the print view inside Export; the bar has no Print View link; unsaved offers none', async () => {
+    stubPickerFetch();
+    const fresh = renderNew();
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByRole('link', { name: /print view/i })).not.toBeInTheDocument();
+    fresh.unmount();
+
+    stubSaved();
+    renderSaved();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Export' }));
+    expect(screen.queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
+    expect(within(await screen.findByRole('dialog', { name: 'Export Grethe Vogel' })).getByRole('link', { name: 'Open print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+  });
+
   it('the top bar holds Back, Name, Randomise All and Save; Export joins once saved', async () => {
     stubPickerFetch();
     const fresh = renderNew();

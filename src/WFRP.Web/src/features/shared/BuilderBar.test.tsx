@@ -102,4 +102,18 @@ describe('BuilderBar', () => {
     );
     expect(screen.getByRole('group', { name: 'Page actions' })).toHaveClass('px-3');
   });
+
+  it('below sm the actions wrap to their own full-width row, Save last', () => {
+    render(
+      <BuilderBar back={<button type="button">Back</button>} actions={<><button type="button">Preview</button><button type="button">Export</button><button type="button">Save</button></>}>
+        <label>
+          Name <input />
+        </label>
+      </BuilderBar>,
+    );
+    const bar = screen.getByRole('group', { name: 'Page actions' });
+    const save = within(bar).getByRole('button', { name: 'Save' });
+    expect(save.parentElement).toHaveClass('w-full', 'justify-end', 'sm:w-auto');
+    expect(within(bar).getAllByRole('button').map((b) => b.textContent)).toEqual(['Back', 'Preview', 'Export', 'Save']);
+  });
 });

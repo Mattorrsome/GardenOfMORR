@@ -242,7 +242,30 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     expect(within(dialog).getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
     expect(screen.queryByRole('link', { name: 'Export Markdown' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Export PDF' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Print View' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+    expect(screen.queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Open print view' })).toHaveAttribute('href', `/characters/${existingId}/print`);
+  });
+
+  it('a blank unsaved draft hints how to begin; saved characters never do', async () => {
+    stubFetch({ '/api/settings/books': [] });
+    const blank = renderWithProviders(<CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+    expect(await screen.findByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).toBeInTheDocument();
+    blank.unmount();
+
+    stubFetch({
+      '/api/settings/books': [],
+      [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
+      [`/api/characters/${existingId}`]: savedCharacter(),
+    });
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${existingId}`, path: '/characters/:id' });
+    await screen.findByRole('button', { name: 'Export' });
+    expect(screen.queryByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).not.toBeInTheDocument();
+  });
+
+  it('the hint goes once a race is picked', () => {
+    stubFetch({ '/api/settings/books': [] });
+    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+    expect(screen.queryByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).not.toBeInTheDocument();
   });
 
   it('offers no Export button on an unsaved draft', async () => {
@@ -519,16 +542,15 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     });
   });
 
-  it('a saved character adds Print View and Export to the bar, before Save', async () => {
+  it('a saved character adds Export (holding the print view) to the bar, before Save', async () => {
     stubSaved(freshDocument());
     render();
 
     const bar = await screen.findByRole('group', { name: 'Page actions' });
-    const print = await within(bar).findByRole('link', { name: 'Print View' });
-    const exportButton = within(bar).getByRole('button', { name: 'Export' });
+    const exportButton = await within(bar).findByRole('button', { name: 'Export' });
     const save = within(bar).getByRole('button', { name: 'Save' });
-    expect(print).toHaveAttribute('href', `/characters/${id}/print`);
-    expect(precedes(print, exportButton) && precedes(exportButton, save)).toBe(true);
+    expect(within(bar).queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
+    expect(precedes(exportButton, save)).toBe(true);
     // Nothing is left behind above the preview.
     expect(screen.queryByRole('navigation', { name: 'Export' })).not.toBeInTheDocument();
   });

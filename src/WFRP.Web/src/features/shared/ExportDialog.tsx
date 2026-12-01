@@ -35,12 +35,15 @@ export function ExportDialog({
   urlFor,
   options = [],
   trigger: triggerKind = 'button',
+  printHref,
 }: {
   name: string;
   formats: ExportFormat[];
   urlFor: (ext: ExportFormat['ext'], opts: Record<string, boolean>) => string;
   options?: { key: string; label: string }[];
   trigger?: 'button' | 'icon';
+  /** The saved character's print page; shown as a link in the open dialog. */
+  printHref?: string;
 }) {
   const icon = triggerKind === 'icon';
   const id = useId();
@@ -166,6 +169,13 @@ export function ExportDialog({
             <p className="mb-3 text-sm">Special rules and weapon Special text are always included.</p>
           </>
         )}
+        {printHref ? (
+          <p className="mb-3">
+            <a href={printHref} target="_blank" rel="noopener">
+              Open print view
+            </a>
+          </p>
+        ) : null}
         <p role="status" className="mb-3 min-h-12 text-sm">
           {status}
         </p>

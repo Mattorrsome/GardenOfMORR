@@ -598,7 +598,14 @@ export function NpcMakerBuilder({
           actions={
             <>
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
-              {saved ? <ExportDialog name={saved.name || 'Unnamed NPC'} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(saved.id)} /> : null}
+              {saved ? (
+                <ExportDialog
+                  name={saved.name || 'Unnamed NPC'}
+                  formats={CHARACTER_EXPORT_FORMATS}
+                  urlFor={characterExportUrl(saved.id)}
+                  printHref={`/characters/${saved.id}/print`}
+                />
+              ) : null}
               {(
                 <Tooltip text={locked ? 'Save the new name' : 'Save this NPC to your account'}>
                   <button
@@ -614,9 +621,10 @@ export function NpcMakerBuilder({
             </>
           }
         >
-          <label className="flex control-h items-center gap-2">
+          <label className="flex control-h min-w-0 flex-1 items-center gap-2 sm:flex-none">
             <span className="[font-variant-caps:all-small-caps]">Name</span>
             <input
+              className="min-w-0 flex-1 sm:flex-none"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -638,6 +646,7 @@ export function NpcMakerBuilder({
             </Tooltip>
           )}
         </BuilderBar>
+        {draftIsEmpty && !saved ? <p className="mb-3 px-3 text-ink-muted">Roll or pick Sex and Race to begin — or roll everything with the d10.</p> : null}
 
         <ConflictBanner
           error={save.error}

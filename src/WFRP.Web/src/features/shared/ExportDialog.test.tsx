@@ -366,4 +366,19 @@ describe('ExportDialog', () => {
       expect((await axe(screen.getByRole('dialog').parentElement!)).violations).toEqual([]);
     });
   });
+
+  it('printHref adds an Open print view link that opens a new tab; without it there is none', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<ExportDialog name="Grethe" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} printHref="/characters/c1/print" />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    const link = within(screen.getByRole('dialog')).getByRole('link', { name: 'Open print view' });
+    expect(link).toHaveAttribute('href', '/characters/c1/print');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    unmount();
+
+    render(<ExportDialog name="Grethe" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.queryByRole('link', { name: 'Open print view' })).not.toBeInTheDocument();
+  });
 });
