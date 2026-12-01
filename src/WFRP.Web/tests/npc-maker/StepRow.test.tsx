@@ -251,6 +251,22 @@ describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
     expect(screen.getByRole('radio', { name: 'Speak Language (any one)' })).toBeInTheDocument();
   });
 
+  it('the grants line has no space before a comma', () => {
+    const two = [grp('skill', 0, [opt('concealment', 'Concealment')]), grp('skill', 1, [opt('perception', 'Perception')])];
+    render(<ChoiceGroupPicker groups={two} ruleTexts={{ 'skill:concealment': { name: 'Concealment', description: 'Hide.' }, ...ruleTexts }} onPick={vi.fn()} />);
+    const line = screen.getByText('Concealment').closest('p')!;
+    expect(line.textContent).toContain('Concealment,');
+    expect(line.textContent).not.toContain(' ,');
+  });
+
+  it('each pill and its About button share a nowrap unit', () => {
+    const g = grp('skill', 0, [opt('perception', 'Perception'), opt('swim', 'Swim')]);
+    render(<ChoiceGroupPicker groups={[g]} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    const unit = screen.getByRole('radio', { name: 'Perception' }).closest('[data-unit]')!;
+    expect(unit).toHaveClass('whitespace-nowrap');
+    expect(unit).toContainElement(screen.getByRole('button', { name: 'About Perception' }));
+  });
+
   it('is axe clean', async () => {
     const { container } = render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
     expect((await axe(container)).violations).toEqual([]);

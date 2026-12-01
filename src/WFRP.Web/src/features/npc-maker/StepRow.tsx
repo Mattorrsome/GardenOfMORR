@@ -206,7 +206,12 @@ function ChoiceOption({
   description,
   onPick,
   fixed = false,
+  before,
+  after,
 }: {
+  /** Leading "or" / trailing comma live inside the nowrap unit, so lines wrap only between units. */
+  before?: ReactNode;
+  after?: ReactNode;
   option: NpcChoiceGroup['options'][number];
   checked: boolean;
   description: string | undefined;
@@ -231,9 +236,10 @@ function ChoiceOption({
   );
   return (
     <>
-      {fixed ? radio : <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>}
-      {description ? (
-        <>
+      <span data-unit className="inline-flex items-center whitespace-nowrap">
+        {before}
+        {fixed ? radio : <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>}
+        {description ? (
           <Tooltip text={`About ${option.label}`} announce={false}>
             <button
               type="button"
@@ -242,11 +248,16 @@ function ChoiceOption({
               aria-label={`About ${option.label}`}
               data-state={open ? 'open' : 'closed'}
               onClick={() => setOpen((o) => !o)}
-              className="ml-0.5 inline-flex min-h-6 min-w-6 items-center justify-center"
+              className="inline-flex min-h-6 min-w-6 items-center justify-start pl-0.5"
             >
               <span aria-hidden="true" className="caret" />
             </button>
           </Tooltip>
+        ) : null}
+        {after}
+      </span>
+      {description ? (
+        <>
           <span
             id={panelId}
             hidden={!open}
@@ -289,8 +300,9 @@ export function ChoiceGroupPicker({
               <p className="my-1">
                 {fixedOf(ofKind).map((group, i) => (
                   <Fragment key={`${group.kind}:${group.groupIndex}`}>
-                    {i > 0 ? ', ' : ''}
+                    {i > 0 ? ' ' : ''}
                     <ChoiceOption
+                      after={i < fixedOf(ofKind).length - 1 ? ',' : undefined}
                       option={group.options[0]}
                       fixed
                       checked
@@ -310,15 +322,14 @@ export function ChoiceGroupPicker({
               >
                 <span className="mr-1 text-ink-muted">Pick one:</span>
                 {group.options.map((option, i) => (
-                  <span key={entryId(option)}>
-                    <ChoiceOption
-                      option={option}
-                      checked={group.chosenSlug === entryId(option)}
-                      description={ruleTexts[`${group.kind}:${option.slug}`]?.description || undefined}
-                      onPick={() => onPick(group.kind, group.groupIndex, entryId(option))}
-                    />
-                    {i < group.options.length - 1 ? <span className="mx-2 italic text-ink-muted">or</span> : null}
-                  </span>
+                  <ChoiceOption
+                    key={entryId(option)}
+                    before={i > 0 ? <span className="mx-2 italic text-ink-muted">or</span> : undefined}
+                    option={option}
+                    checked={group.chosenSlug === entryId(option)}
+                    description={ruleTexts[`${group.kind}:${option.slug}`]?.description || undefined}
+                    onPick={() => onPick(group.kind, group.groupIndex, entryId(option))}
+                  />
                 ))}
               </div>
             ))}
