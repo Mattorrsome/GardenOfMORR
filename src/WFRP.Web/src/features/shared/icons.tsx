@@ -29,6 +29,9 @@ export const ExportIcon = () => <LineIcon d="M8 2v8 M4.5 7L8 10.5 11.5 7 M3 13h1
 /** A bin: delete. */
 export const DeleteIcon = () => <LineIcon d="M3 4h10 M6 4V2.5h4V4 M4.5 4l.7 9.5h5.6L11.5 4 M6.8 6.5v5 M9.2 6.5v5" />;
 
+/** A cross: clear. */
+export const CloseIcon = () => <LineIcon d="M4 4l8 8 M12 4l-8 8" />;
+
 /** A left arrow: back. */
 export const BackIcon = () => <LineIcon d="M13 8H3 M7 4L3 8l4 4" />;
 

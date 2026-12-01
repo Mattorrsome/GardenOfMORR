@@ -116,23 +116,29 @@ describe('BestiaryList', () => {
     expect(screen.queryByRole('link', { name: 'Wolf' })).not.toBeInTheDocument();
   });
 
-  it('clears one group, or every group at once', async () => {
+  it('each facet ✕ clears only its facet; the Search ✕ clears everything', async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     const user = userEvent.setup();
     renderWithProviders(<BestiaryList />);
     await screen.findByRole('link', { name: 'Bandit' });
-    expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all filters and search' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Animal' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Add faction' }), 'Bandits');
-    expect(screen.getByText('No stat blocks match.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No stat blocks match.');
 
     await user.click(screen.getByRole('button', { name: 'Clear faction' }));
     expect(screen.getByRole('link', { name: 'Wolf' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Animal' })).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
-    expect(screen.getByRole('link', { name: 'Bandit' })).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox'), 'w');
+    await user.click(screen.getByRole('button', { name: 'Clear kind' }));
+    expect(screen.getByRole('button', { name: 'Animal' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('searchbox')).toHaveValue('w');
+
+    await user.click(screen.getByRole('button', { name: 'Animal' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all filters and search' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Animal' })).toHaveAttribute('aria-pressed', 'false');
   });
 

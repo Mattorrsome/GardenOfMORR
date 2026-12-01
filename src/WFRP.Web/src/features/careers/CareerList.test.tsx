@@ -65,6 +65,41 @@ describe('CareerList', () => {
     expect((await screen.findAllByTitle('WFRP Core book'))[0]).toHaveTextContent('WFRPCore');
   });
 
+  it('one ✕ in the Type box clears the type filter and the search', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<CareerList />);
+    await screen.findByRole('link', { name: 'Outlaw' });
+
+    await user.click(screen.getByRole('button', { name: 'Basic' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'out');
+    await user.click(screen.getByRole('button', { name: 'Clear type and search' }));
+
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Basic' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
+  });
+
+  it('the Type ✕ appears for a search alone', async () => {
+    mockFetchOnce({ items, booksExplicitlyEmpty: false });
+    const user = userEvent.setup();
+    renderWithProviders(<CareerList />);
+    await screen.findByRole('link', { name: 'Outlaw' });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'o');
+    expect(screen.getByRole('button', { name: 'Clear type and search' })).toBeInTheDocument();
+  });
+
+  it('no matches warns beside the Search title, not in the results', async () => {
+    mockFetchOnce({ items: [], booksExplicitlyEmpty: false });
+    renderWithProviders(<CareerList />);
+
+    const status = await screen.findByText('No careers match.', { exact: false });
+    expect(screen.getByRole('status')).toBe(status);
+    expect(screen.getByText('Search').parentElement).toContainElement(status);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('shows "no books selected" instead of a "no matches" message when every book is deselected', async () => {
     mockFetchOnce({ items: [], booksExplicitlyEmpty: true });
     renderWithProviders(<CareerList />);

@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { LocalLoader } from './LocalLoader';
 import { Link } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { Tooltip } from './Tooltip';
+import { CloseIcon } from './icons';
 
 export interface FacetSpec<T> {
   key: string;
@@ -41,6 +42,16 @@ export interface RulesListPageProps<T> {
  * always offers every value present in that result — including ones the current facet selection
  * is currently hiding, which is what makes a chip "removable".
  */
+function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Tooltip text={label} announce={false}>
+      <button type="button" className="icon-button" aria-label={label} onClick={onClick}>
+        <CloseIcon />
+      </button>
+    </Tooltip>
+  );
+}
+
 export function RulesListPage<T>({
   heading,
   items,
@@ -57,6 +68,7 @@ export function RulesListPage<T>({
 }: RulesListPageProps<T>) {
   // Selected values per facet. Values within a facet match any; facets combine with all.
   const [active, setActive] = useState<Record<string, string[]>>({});
+  const inputId = useId();
   const headingRef = usePageHeading<HTMLHeadingElement>(heading);
 
   // A selection whose value no longer appears in the current result (a search that no longer
@@ -74,21 +86,41 @@ export function RulesListPage<T>({
 
   const setGroup = (key: string, values: string[]) => setActive((prev) => ({ ...prev, [key]: values }));
   const anySelected = groups.some((g) => g.selected.length > 0);
+  const single = facets.length === 1;
 
   return (
     <section className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>{heading}</h1>
 
-      <label className="mb-4 flex flex-col">
-        {/* Looks like the facet titles below, but stays a label, not a heading. */}
-        <span className="title-label text-[length:var(--fs-h3)]">{searchLabel}</span>
+      <div className="mb-4 flex flex-col">
+        <div className="flex items-center gap-2">
+          {/* Looks like the facet titles below, but stays a label, not a heading. */}
+          <label htmlFor={inputId} className="title-label text-[length:var(--fs-h3)]">{searchLabel}</label>
+          <p role="status" className="m-0 ml-auto italic text-blood-dark text-[length:var(--fs-small)]">
+            {!booksExplicitlyEmpty && filtered.length === 0 ? (
+              <>
+                <span aria-hidden="true">⚠</span> {noMatchesText}
+              </>
+            ) : null}
+          </p>
+          {!single && (anySelected || search !== '') ? (
+            <ClearButton
+              label="Clear all filters and search"
+              onClick={() => {
+                setActive({});
+                onSearchChange('');
+              }}
+            />
+          ) : null}
+        </div>
         <input
+          id={inputId}
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           className="min-h-11 border border-table-rule bg-parchment-light px-2 py-1 text-ink"
         />
-      </label>
+      </div>
 
       {groups.some((g) => g.options.length > 0) ? (
         <div className="mb-4 grid items-start gap-4 sm:grid-cols-2">
@@ -98,12 +130,14 @@ export function RulesListPage<T>({
               <div key={g.key} role="group" aria-labelledby={`facet-${g.key}`} className="border border-woodcut bg-parchment-light p-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 id={`facet-${g.key}`} className="m-0 text-[length:var(--fs-h3)]">{g.label}</h2>
-                  {g.selected.length > 0 ? (
-                    <Tooltip text={`Remove every ${lower} filter`}>
-                      <button type="button" onClick={() => setGroup(g.key, [])} className="btn btn-sm">
-                        Clear {lower}
-                      </button>
-                    </Tooltip>
+                  {g.selected.length > 0 || (single && search !== '') ? (
+                    <ClearButton
+                      label={single ? `Clear ${lower} and search` : `Clear ${lower}`}
+                      onClick={() => {
+                        setGroup(g.key, []);
+                        if (single) onSearchChange('');
+                      }}
+                    />
                   ) : null}
                 </div>
                 {g.buttons ? (
@@ -167,26 +201,13 @@ export function RulesListPage<T>({
               </div>
             );
           })}
-          {anySelected ? (
-            <Tooltip text="Remove every filter and show the whole list" className="relative inline-block justify-self-start sm:col-span-2">
-              <button
-                type="button"
-                onClick={() => setActive({})}
-                className="btn"
-              >
-                Clear all filters
-              </button>
-            </Tooltip>
-          ) : null}
         </div>
       ) : null}
 
       <LocalLoader busy={busy}>
       {booksExplicitlyEmpty ? (
         <p>no books selected</p>
-      ) : filtered.length === 0 ? (
-        <p>{noMatchesText}</p>
-      ) : (
+      ) : filtered.length === 0 ? null : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[length:var(--fs-small)]">
             <caption className="sr-only">{heading}</caption>
