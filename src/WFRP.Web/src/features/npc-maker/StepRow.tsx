@@ -104,12 +104,12 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
 
   return (
     <div className="border-b border-parchment-shade px-2 py-2 odd:bg-parchment even:bg-parchment-mid">
-      <div className="grid grid-cols-[20px_1fr_auto_auto_56px] items-center gap-2 text-[length:var(--fs-ui)]">
+      <div className="grid grid-cols-[20px_1fr_auto_auto] items-center sm:grid-cols-[20px_1fr_auto_auto_56px] gap-2 text-[length:var(--fs-ui)]">
         <span className="text-[length:var(--fs-micro)] text-ink-faint" aria-hidden="true">
           {number}
         </span>
         <span className="[font-variant-caps:all-small-caps]">{label}</span>
-        <span className={isResolved ? 'text-ink' : 'text-blood'}>{value}</span>
+        <span className={`order-last col-span-full sm:order-none sm:col-auto ${isResolved ? "text-ink" : "text-blood"}`}>{value}</span>
         {picker ? (
           <Tooltip text={`Pick ${label}`} announce={false}>
             <button
@@ -193,6 +193,11 @@ const KIND_HEADINGS: [NpcChoiceGroup['kind'], string][] = [
   ['trapping', 'Trappings'],
 ];
 
+/** A fixed grant: exactly one option, and it needs no typed specialisation ("(any one)").
+ * ponytail: the option schema has no needsSpec flag, so "any" in the specialisation/label is the marker. */
+const isFixed = (g: NpcChoiceGroup) => g.options.length === 1 && !/\bany\b/i.test(g.options[0].specialisation ?? g.options[0].label);
+const fixedOf = (groups: NpcChoiceGroup[]) => groups.filter(isFixed);
+
 /** One option: the radio that picks it, then -- when the server sent its rule text -- a caret
  * toggling that text (the bestiary's disclosure idiom; the name itself must stay the radio). */
 function ChoiceOption({
@@ -200,15 +205,20 @@ function ChoiceOption({
   checked,
   description,
   onPick,
+  fixed = false,
 }: {
   option: NpcChoiceGroup['options'][number];
   checked: boolean;
   description: string | undefined;
   onPick: () => void;
+  /** A fixed grant: plain text, no radio -- only its rule-text disclosure remains. */
+  fixed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const radio = (
+  const radio = fixed ? (
+    <span>{option.label}</span>
+  ) : (
     <button
       type="button"
       role="radio"
@@ -221,7 +231,7 @@ function ChoiceOption({
   );
   return (
     <>
-      <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>
+      {fixed ? radio : <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>}
       {description ? (
         <>
           <Tooltip text={`About ${option.label}`} announce={false}>
@@ -275,13 +285,30 @@ export function ChoiceGroupPicker({
         return (
           <div key={kind} className="mb-2 last:mb-0">
             <h3 className="text-[length:var(--fs-ui)] [font-variant-caps:all-small-caps] text-blood">{heading}</h3>
-            {ofKind.map((group) => (
+            {fixedOf(ofKind).length ? (
+              <p className="my-1">
+                {fixedOf(ofKind).map((group, i) => (
+                  <Fragment key={`${group.kind}:${group.groupIndex}`}>
+                    {i > 0 ? ', ' : ''}
+                    <ChoiceOption
+                      option={group.options[0]}
+                      fixed
+                      checked
+                      description={ruleTexts[`${group.kind}:${group.options[0].slug}`]?.description || undefined}
+                      onPick={() => undefined}
+                    />
+                  </Fragment>
+                ))}
+              </p>
+            ) : null}
+            {ofKind.filter((g) => !isFixed(g)).map((group) => (
               <div
                 key={`${group.kind}:${group.groupIndex}`}
                 role="radiogroup"
                 aria-label={`${group.kind} choice group ${group.groupIndex + 1}`}
                 className="my-1"
               >
+                <span className="mr-1 text-ink-muted">Pick one:</span>
                 {group.options.map((option, i) => (
                   <span key={entryId(option)}>
                     <ChoiceOption
@@ -293,9 +320,6 @@ export function ChoiceGroupPicker({
                     {i < group.options.length - 1 ? <span className="mx-2 italic text-ink-muted">or</span> : null}
                   </span>
                 ))}
-                {group.options.length > 1 ? (
-                  <em className="ml-1 text-[length:var(--fs-micro)] text-ink-muted">— pick one</em>
-                ) : null}
               </div>
             ))}
           </div>

@@ -174,10 +174,10 @@ describe('ChoiceGroupPicker', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('"— pick one" uses the micro size', () => {
+  it('has no trailing "— pick one"', () => {
     render(<ChoiceGroupPicker groups={groups} ruleTexts={{}} onPick={vi.fn()} />);
 
-    expect(screen.getAllByText('— pick one')[0].className).toContain('text-[length:var(--fs-micro)]');
+    expect(screen.queryByText('— pick one')).not.toBeInTheDocument();
   });
 });
 
@@ -210,5 +210,58 @@ describe('ChoiceGroupPicker — tap targets', () => {
     render(<ChoiceGroupPicker groups={[group]} ruleTexts={{ 'talent:savvy': { name: 'Savvy', description: 'Clever.' } }} onPick={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'About Savvy' })).not.toHaveClass('min-w-11');
     expect(screen.getByText('or')).toHaveClass('mx-2');
+  });
+});
+
+describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
+  const opt = (slug: string, label: string, specialisation: string | null = null) => ({ slug, label, characteristic: null, specialisation });
+  const grp = (kind: NpcChoiceGroup['kind'], groupIndex: number, options: ReturnType<typeof opt>[]): NpcChoiceGroup => ({
+    kind, groupIndex, options, chosenSlug: null, chosenEffectiveValue: null, chosenBonus: 0,
+  });
+  const ruleTexts = { 'skill:perception': { name: 'Perception', description: 'Notice things.' } };
+  const woodsman = [
+    grp('skill', 0, [opt('perception', 'Perception')]),
+    grp('skill', 1, [opt('follow-trail', 'Follow Trail'), opt('set-trap', 'Set Trap')]),
+  ];
+
+  it('a single fixed option is plain text with its disclosure, not a radio', async () => {
+    const user = userEvent.setup();
+    render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+
+    expect(screen.getByText('Perception')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Perception' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'About Perception' }));
+    expect(screen.getByText('Notice things.')).toBeVisible();
+  });
+
+  it('real choices keep a radiogroup under "Pick one:"', () => {
+    render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+    expect(screen.getByText('Pick one:')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Follow Trail' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Set Trap' })).toBeInTheDocument();
+    expect(screen.queryByText(/— pick one/)).not.toBeInTheDocument();
+  });
+
+  it('a single option that needs a typed specialisation is still a real choice', () => {
+    const g = grp('skill', 0, [opt('speak-language', 'Speak Language (any one)', 'any one')]);
+    render(<ChoiceGroupPicker groups={[g]} ruleTexts={{}} onPick={vi.fn()} />);
+
+    expect(screen.getByRole('radio', { name: 'Speak Language (any one)' })).toBeInTheDocument();
+  });
+
+  it('is axe clean', async () => {
+    const { container } = render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+});
+
+describe('StepRow — phone layout', () => {
+  it('the value takes its own full row below sm', () => {
+    render(<StepRow number={1} label="Sex" value="Male" isResolved onRoll={vi.fn()} />);
+    const value = screen.getByText('Male');
+    expect(value).toHaveClass('col-span-full');
+    expect(value).toHaveClass('sm:col-auto');
   });
 });
