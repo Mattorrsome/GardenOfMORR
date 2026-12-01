@@ -1,7 +1,9 @@
 const ROTATIONS = [0, 45, 90, 135, 180, 225, 270, 315];
 
-/** One arrow pointing up from the hub; rotated into place (no `<use>`: its id would repeat per instance). */
-const ARROW = 'M0 -19.5 L4 -8 L0 -10.5 L-4 -8 Z';
+/** Shaft plus open arrowhead pointing up; the cardinal arrows run a little longer than the diagonals.
+ * Rotated into place (no `<use>`: its id would repeat per instance). */
+const LONG = 'M0 -10.5 V-18 M-3.6 -14.4 L0 -19 L3.6 -14.4';
+const SHORT = 'M0 -10.5 V-16 M-3.4 -12.4 L0 -17 L3.4 -12.4';
 
 /** Decorative spinner art: a Chaos star that turns (CSS in tailwind.css) round a skull that stays still. */
 export function ChaosStarLoader({ size }: { size: 'page' | 'local' }) {
@@ -13,7 +15,16 @@ export function ChaosStarLoader({ size }: { size: 'page' | 'local' }) {
     >
       <g className="chaos-star-spin">
         {ROTATIONS.map((rot) => (
-          <path key={rot} d={ARROW} transform={`rotate(${rot})`} className="fill-blood stroke-blood-dark" strokeWidth="1" strokeLinejoin="round" />
+          <path
+            key={rot}
+            d={rot % 90 === 0 ? LONG : SHORT}
+            transform={`rotate(${rot})`}
+            className="stroke-blood"
+            fill="none"
+            strokeWidth={size === 'page' ? 2 : 3.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         ))}
       </g>
       <g className="chaos-skull">
