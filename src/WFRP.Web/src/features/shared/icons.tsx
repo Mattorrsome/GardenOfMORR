@@ -6,11 +6,13 @@ const ROTATIONS = [0, 45, 90, 135, 180, 225, 270, 315];
 export function DiceIcon() {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2.5L21 11L12 21.5L3 11Z" />
-      <path d="M12 2.5L16.5 11L12 16.5L7.5 11Z" />
-      <path d="M3 11H7.5" />
-      <path d="M21 11H16.5" />
-      <path d="M12 16.5V21.5" />
+      <path d="M12 2L21.5 11L20 15L12 22L4 15L2.5 11Z" />
+      <path d="M12 2L16.5 12L12 15.5L7.5 12Z" />
+      <path d="M16.5 12L21.5 11" />
+      <path d="M16.5 12L20 15" />
+      <path d="M7.5 12L2.5 11" />
+      <path d="M7.5 12L4 15" />
+      <path d="M12 15.5V22" />
     </svg>
   );
 }
