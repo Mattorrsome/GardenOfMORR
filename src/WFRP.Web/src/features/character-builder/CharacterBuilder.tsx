@@ -205,7 +205,7 @@ export function CharacterBuilder({
   // Leaving loses edits since load/save, or a never-saved draft with content.
   const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !(draft.race === null && draft.sex === null && draft.careerSlug === null)));
 
-  if (usePageHold(isExistingId && loadQuery.isPending) || wrongKind) return <PageLoader />;
+  if (usePageHold(isExistingId && loadQuery.isPending) || wrongKind) return <>{dialog}<PageLoader /></>;
 
   if (isExistingId && loadQuery.isError) {
     const notFound = isNotFound(loadQuery.error);

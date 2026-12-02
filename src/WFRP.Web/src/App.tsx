@@ -75,7 +75,7 @@ export function GoShortcuts() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target) || document.querySelector('dialog[open]')) return;
       if (e.key === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         armed.current = true;
         // A "g" with no follow-up letter must not stay armed forever -- an unrelated "n" typed

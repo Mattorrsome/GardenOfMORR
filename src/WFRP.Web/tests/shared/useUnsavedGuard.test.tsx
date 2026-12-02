@@ -1,6 +1,6 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, useNavigate } from 'react-router';
+import { createMemoryRouter, Link, RouterProvider, useNavigate } from 'react-router';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useUnsavedGuard } from '../../src/features/shared/useUnsavedGuard';
@@ -123,6 +123,24 @@ describe('useUnsavedGuard', () => {
     expect(fire()).toBe(true);
     guarded.unmount();
     expect(fire()).toBe(false);
+  });
+
+  it('swipe-back (POP) asks first, stays, and Discard lands on the previous entry', async () => {
+    const router = createMemoryRouter(
+      [
+        { path: '/prev', element: <p>Prev page</p> },
+        { path: '/', element: <Page guarded /> },
+      ],
+      { initialEntries: ['/prev', '/'], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    act(() => void router.navigate(-1));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.getByText('Home page')).toBeInTheDocument();
+
+    await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByText('Prev page')).toBeInTheDocument();
   });
 
   it('dialog is axe-clean', async () => {

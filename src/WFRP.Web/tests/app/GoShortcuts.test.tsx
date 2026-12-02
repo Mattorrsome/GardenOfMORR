@@ -52,4 +52,14 @@ describe('GoShortcuts', () => {
     expect(screen.getByText('home')).toBeInTheDocument();
     expect(screen.queryByText('npc-maker')).not.toBeInTheDocument();
   });
+
+  it('does nothing while a dialog is open', async () => {
+    const user = userEvent.setup();
+    renderShortcuts(<dialog open>pending</dialog>);
+
+    await user.keyboard('gn');
+
+    expect(screen.getByText('home')).toBeInTheDocument();
+    expect(screen.queryByText('npc-maker')).not.toBeInTheDocument();
+  });
 });

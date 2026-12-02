@@ -19,7 +19,10 @@ export function useUnsavedGuard(guarded: boolean): { dialog: ReactElement; skipG
 
   useEffect(() => {
     if (!guarded) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ''; // legacy engines
+    };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [guarded]);

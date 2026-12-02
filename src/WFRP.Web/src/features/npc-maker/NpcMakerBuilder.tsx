@@ -333,7 +333,7 @@ export function NpcMakerBuilder({
     );
   }
 
-  if (holdLoader || wrongKind) return <PageLoader />;
+  if (holdLoader || wrongKind) return <>{dialog}<PageLoader /></>;
 
   const saved = isExistingId ? loadQuery.data : undefined;
   // Save rebuilds the document from its creation steps, which the server refuses once advancement has started.
