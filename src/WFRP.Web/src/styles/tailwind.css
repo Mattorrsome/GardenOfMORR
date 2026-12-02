@@ -413,10 +413,7 @@ button:disabled {
   }
   .pill[aria-selected='true'],
   .pill[aria-checked='true'] {
-    @apply bg-blood text-parchment-light;
-    /* Emboldened by a stroke, not font-weight: bolder glyphs widen the pill and nudge its
-       neighbours on every pick. Second cue beside the fill (WCAG 1.4.1). */
-    -webkit-text-stroke: 0.04em currentColor;
+    @apply bg-blood-dark text-parchment-light;
   }
   /* Forced colours drop both fills and leave only the hairline stroke: use the system highlight. */
   @media (forced-colors: active) {
