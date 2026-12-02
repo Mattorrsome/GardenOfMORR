@@ -271,6 +271,54 @@ describe('NpcMakerStart — entry paths', () => {
   });
 });
 
+describe('NpcMakerStart — started from a bestiary page', () => {
+  const state = { fromStatBlock: { slug: 'giant-rat', kind: 'Creature' } };
+  const renderSeeded = () =>
+    renderWithProviders(<NpcMakerStart />, {
+      route: { pathname: '/npcs/new', state },
+      path: '/npcs/new',
+      extraRoutes: [{ path: '/npcs', element: <p>The NPC list</p> }],
+    });
+
+  it('enters the builder seeded from the stat block, skipping the entry cards', async () => {
+    stubFetchRoutes({
+      '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
+      '/api/statblocks/giant-rat': GIANT_RAT_DETAIL,
+      '/api/settings/books': [],
+    });
+    renderSeeded();
+    expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+    expect(screen.queryByText('How would you like to start?')).not.toBeInTheDocument();
+  });
+
+  it('a stat block that no longer exists leaves the picker with the error', async () => {
+    stubFetchRoutes({
+      '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
+      '/api/statblocks/giant-rat': 404,
+    });
+    renderSeeded();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i);
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+  });
+
+  it('the seeded draft is unsaved work: Back asks first', async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    stubFetchRoutes({
+      '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
+      '/api/statblocks/giant-rat': GIANT_RAT_DETAIL,
+      '/api/settings/books': [],
+    });
+    const user = userEvent.setup();
+    renderSeeded();
+    await screen.findByRole('button', { name: 'Randomise all' });
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+    expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument();
+  });
+});
+
 describe('NpcMakerStart — picker search', () => {
   const named = (slug: string, name: string, kind = 'Creature') => ({ ...GIANT_RAT_SUMMARY, slug, name, kind });
   const stubList = (kind: string) =>

@@ -317,7 +317,7 @@ export function NpcMakerBuilder({
   });
 
   // Leaving loses edits since load/save, or a never-saved draft with content.
-  const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !(draft.race === null && draft.sex === null && draft.careerSlug === null)));
+  const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !(draft.race === null && draft.sex === null && draft.careerSlug === null && !draft.statBlockSlug)));
 
   const holdLoader = usePageHold((isExistingId && loadQuery.isPending) || !optionsSettled);
 

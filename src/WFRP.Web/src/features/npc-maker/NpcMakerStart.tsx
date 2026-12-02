@@ -1,6 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { apiGet, apiPost } from '../../lib/api-client';
 import { npcDraftSchema, rulesListSchema, statBlockDetailSchema, statBlockSummarySchema, type StatBlockSummary } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
@@ -12,6 +12,9 @@ import { BackButton } from '../shared/BuilderBar';
 import { InlineError } from '../shared/InlineError';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
+
+/** Router state from a bestiary page's "Make NPC from this": seeds the Maker from that stat block. */
+export type NpcStartState = { fromStatBlock: { slug: string; kind: 'Creature' | 'NPC' } };
 
 type EntryPath = 'scratch' | 'vampire' | 'template' | 'bestiary';
 
@@ -29,7 +32,7 @@ const ENTRY_CARDS: { path: EntryPath; title: string; cost: string; kind?: string
 
 /** A stat block picker for the two stat-block entry paths -- same list shape as the bestiary
  * browser, narrowed by `kind`. */
-function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDraft) => void }) {
+function StatBlockPicker({ kind, onPick, initialSlug }: { kind: string; onPick: (draft: NpcDraft) => void; initialSlug?: string }) {
   const query = useQuery({
     queryKey: ['statblocks', 'npc-maker-picker', kind],
     queryFn: () => apiGet(`/api/statblocks?kind=${encodeURIComponent(kind)}`, listSchema),
@@ -57,6 +60,15 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
       setPickError(err);
     }
   };
+
+  // Once on mount (the ref keeps StrictMode's second effect run from fetching twice).
+  const loadedInitial = useRef(false);
+  useEffect(() => {
+    if (initialSlug && !loadedInitial.current) {
+      loadedInitial.current = true;
+      void load(initialSlug);
+    }
+  });
 
   return (
     <RulesQueryBoundary query={query}>
@@ -118,7 +130,8 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
 export function NpcMakerStart() {
   const headingRef = usePageHeading<HTMLHeadingElement>('NPC Maker');
   const navigate = useNavigate();
-  const [entryPath, setEntryPath] = useState<EntryPath | null>(null);
+  const from = (useLocation().state as NpcStartState | null)?.fromStatBlock;
+  const [entryPath, setEntryPath] = useState<EntryPath | null>(from ? (from.kind === 'Creature' ? 'bestiary' : 'template') : null);
   const [vampireError, setVampireError] = useState<unknown>(null);
   const [seed, setSeed] = useState<NpcDraft | null>(null);
 
@@ -162,7 +175,7 @@ export function NpcMakerStart() {
         <h1 ref={headingRef} tabIndex={-1}>
           NPC Maker
         </h1>
-        <StatBlockPicker kind={card.kind!} onPick={setSeed} />
+        <StatBlockPicker kind={card.kind!} onPick={setSeed} initialSlug={from?.slug} />
       </section>
     );
   }

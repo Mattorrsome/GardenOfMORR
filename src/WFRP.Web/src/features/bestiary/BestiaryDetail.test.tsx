@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { BestiaryDetail } from './BestiaryDetail';
+import { NpcMakerStart } from '../npc-maker/NpcMakerStart';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 
 afterEach(() => {
@@ -101,5 +102,40 @@ describe('BestiaryDetail', () => {
     const results = await axe(container);
     expect(results.violations).toEqual([]);
     expectEveryButtonHasTooltip(container);
+  });
+
+  describe('Make NPC from this', () => {
+    const button = () => screen.queryByRole('button', { name: 'Make NPC from this' });
+
+    it.each(['Creature', 'NPC'])('is offered on a %s page', async (kind) => {
+      mockFetchOnce({ ...detail, kind });
+      renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
+      await screen.findByRole('heading', { level: 1, name: 'Bandit' });
+      expect(button()).toBeInTheDocument();
+    });
+
+    it.each(['Animal', 'Mount'])('is absent on a %s page', async (kind) => {
+      mockFetchOnce({ ...detail, kind });
+      renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
+      await screen.findByRole('heading', { level: 1, name: 'Bandit' });
+      expect(button()).toBeNull();
+    });
+
+    it('opens the NPC Maker already seeded from that creature', async () => {
+      const creature = { ...detail, kind: 'Creature' };
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        const body = url.includes('/api/statblocks/bandit') ? creature : url.includes('/api/statblocks?') ? { items: [], booksExplicitlyEmpty: false } : [];
+        return { ok: true, status: 200, json: async () => body };
+      }));
+      renderWithProviders(<BestiaryDetail />, {
+        route: '/bestiary/bandit',
+        path: '/bestiary/:slug',
+        extraRoutes: [{ path: '/npcs/new', element: <NpcMakerStart /> }],
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Make NPC from this' }));
+
+      expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+      expect(screen.getByText((_, el) => Boolean(el?.textContent?.startsWith('WS 33, BS 33, S 31, T 32, Ag 33')) && el?.tagName === 'SPAN')).toBeInTheDocument();
+    });
   });
 });
