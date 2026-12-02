@@ -112,9 +112,9 @@ export function SiteHeader() {
         </nav>
 
         {/* From lg the sections sit in the band; the menu button stays for phones and sign-in. */}
-        <div className="hidden min-w-0 lg:ml-auto lg:flex">
+        <div className="hidden shrink-0 lg:ml-auto lg:flex">
           <nav aria-label="Sections">
-            <ul className="m-0 flex list-none flex-nowrap items-center gap-x-1 p-0 font-display text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
+            <ul className="m-0 flex list-none flex-nowrap items-center gap-x-1 p-0 font-display text-[length:var(--fs-small)] xl:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
               {NAV_LINKS.map((link) => {
                 const current = firstSegment(link.to) === firstSegment(pathname);
                 return (
