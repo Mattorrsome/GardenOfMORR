@@ -342,6 +342,70 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_CharacterCombatant_HasHitLocations()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("hl-char", Character("Hero", wounds: 12));
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
+
+        var res = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal(["Head", "Right Arm", "Left Arm", "Body", "Right Leg", "Left Leg"],
+            res.GetProperty("hitLocations").EnumerateArray().Select(e => e.GetString()).ToArray());
+    }
+
+    [Fact]
+    public async Task Get_StatBlockCombatant_HasItsOwnHitLocations()
+    {
+        var client = await SignInAsync("hl-sb");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "centigor" } }); // OWB:AP-5
+
+        var res = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal(["Head", "Right Arm", "Left Arm", "Body", "Right Front Leg", "Left Front Leg", "Right Rear Leg", "Left Rear Leg"],
+            res.GetProperty("hitLocations").EnumerateArray().Select(e => e.GetString()).ToArray());
+    }
+
+    [Fact]
+    public async Task Damage_UnknownLocation_Is400()
+    {
+        var client = await SignInAsync("dmg-badloc");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/damage",
+            new { combatantId = "c1", amount = 5, location = "bdy" }, HttpStatusCode.BadRequest);
+
+        Assert.Equal("unknown_location", error.GetProperty("code").GetString());
+        Assert.Equal("location", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Damage_LocationIsCaseAndSpaceInsensitive()
+    {
+        var client = await SignInAsync("dmg-looseloc");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+
+        var body = await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/damage",
+            new { combatantId = "c1", amount = 5, location = " body " });
+
+        Assert.Equal("Body", body.GetProperty("location").GetString());
+    }
+
+    [Fact]
+    public async Task Damage_IgnoreArmour_IgnoresBogusLocation()
+    {
+        var client = await SignInAsync("dmg-ignoreloc");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+
+        await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/damage",
+            new { combatantId = "c1", amount = 5, location = "bdy", ignoreArmour = true });
+    }
+
+    [Fact]
     public async Task Damage_MissingLocation_Is400()
     {
         var client = await SignInAsync("dmg-noloc");

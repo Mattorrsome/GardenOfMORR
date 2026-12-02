@@ -40,7 +40,8 @@ public sealed record CharacterStateDto(int Fortune, int Fate, int Insanity);
 public sealed record CombatantResolutionDto(
     string Status, string? Kind, string? Name, RollRef? RollRef,
     CharacterStatBlockDto? Character, StatBlockDetailDto? StatBlock, string? DisabledBookCode,
-    CharacterStateDto? CharacterState, string WoundState, string? MissingId);
+    CharacterStateDto? CharacterState, string WoundState, string? MissingId,
+    IReadOnlyList<string>? HitLocations = null);
 
 public sealed record EncounterResponseDto(
     Guid Id, int SchemaVersion, string Name, JsonNode? Document,
@@ -403,6 +404,19 @@ public static partial class EncounterEndpoints
         }
 
         var location = request.IgnoreArmour ? null : request.Location!.Trim();
+        if (location is not null)
+        {
+            var results = await HitLocationsAsync(rulesDb, profile.HitLocationTableCode, ct);
+            var match = results.FirstOrDefault(r => string.Equals(r, location, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope(
+                    "unknown_location", $"'{location}' is not a hit location of {profile.Ref.Name}: {string.Join(", ", results)}.", "location"));
+            }
+
+            location = match;
+        }
+
         var armour = location is null ? 0 : AttackDamage.EffectiveArmourPoints(HitLocation.ArmourAt(location, profile.Armour), request.Unarmed);
         var wounds = slot["wounds"]!.AsObject();
         var result = DamageApplication.Apply(amount, toughnessBonus, armour, wounds["current"]!.GetValue<int>());
@@ -460,6 +474,7 @@ public static partial class EncounterEndpoints
         var log = logs.CreateLogger(nameof(EncounterEndpoints));
         var resolutions = new Dictionary<string, CombatantResolutionDto>();
         var details = new Dictionary<string, StatBlockDetailDto?>();
+        var tables = new Dictionary<string, IReadOnlyList<string>>();
 
         foreach (var slot in document["combatants"]!.AsArray().OfType<JsonObject>())
         {
@@ -485,15 +500,23 @@ public static partial class EncounterEndpoints
                 }
             }
 
+            if (!tables.TryGetValue(profile.HitLocationTableCode, out var hitLocations))
+            {
+                hitLocations = tables[profile.HitLocationTableCode] = await HitLocationsAsync(rulesDb, profile.HitLocationTableCode, ct);
+            }
+
             resolutions[slot["id"]!.GetValue<string>()] = new CombatantResolutionDto(
                 "resolved", profile.Ref.Kind, profile.Ref.Name, rollRef, profile.Sheet, detail,
                 detail is not null && !books.IsUnrestricted && !books.BookCodes.Contains(detail.Book) ? detail.Book : null,
                 profile.State is { } s ? new CharacterStateDto(s.Fortune, s.Fate, s.Insanity) : null,
-                woundState, null);
+                woundState, null, hitLocations);
         }
 
         return new EncounterResponseDto(row.Id, row.SchemaVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc, row.Version);
     }
+
+    private static async Task<IReadOnlyList<string>> HitLocationsAsync(RulesDbContext db, string tableCode, CancellationToken ct) =>
+        (await MechanicsTables.EntriesAsync(db, tableCode, null, ct)).Select(e => e.Result).Distinct().ToList();
 
     // ---- helpers --------------------------------------------------------------------------------
 
