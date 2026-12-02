@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { apiGet, apiPost } from '../../lib/api-client';
@@ -10,6 +10,7 @@ import { NpcMakerBuilder } from './NpcMakerBuilder';
 import type { NpcDraft } from '../../lib/schemas';
 import { BackButton } from '../shared/BuilderBar';
 import { InlineError } from '../shared/InlineError';
+import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
 
 type EntryPath = 'scratch' | 'vampire' | 'template' | 'bestiary';
@@ -41,6 +42,8 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
   // Two picks clicked in quick succession race their fetches -- without this, whichever response
   // lands second wins even if it was the FIRST click, silently seeding the wrong creature.
   const latestRequestId = useRef(0);
+  const [search, setSearch] = useState('');
+  const searchId = useId();
 
   const load = async (slug: string) => {
     const requestId = ++latestRequestId.current;
@@ -57,14 +60,29 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
 
   return (
     <RulesQueryBoundary query={query}>
-      {(data) =>
-        data.items.length === 0 ? (
+      {(data) => {
+        const needle = search.trim().toLowerCase();
+        const filtered = data.items.filter((s: StatBlockSummary) => s.name.toLowerCase().includes(needle));
+        return data.items.length === 0 ? (
           <p>No stat blocks match.</p>
         ) : (
           <>
+            <div className="mb-4 flex flex-col">
+              <div className="flex control-h items-center gap-2">
+                <label htmlFor={searchId} className="title-label text-[length:var(--fs-h3)]">Search</label>
+                <NoMatchStatus text={filtered.length === 0 ? 'No stat blocks match.' : null} />
+              </div>
+              <input
+                id={searchId}
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="control-h border border-table-rule bg-parchment-light px-2 py-1 text-ink"
+              />
+            </div>
             {/* A heading can't sit inside a button, so the name's button stretches over the whole card. */}
             <ul className="grid gap-3">
-              {data.items.map((s: StatBlockSummary) => (
+              {filtered.map((s: StatBlockSummary) => (
                 <li key={s.slug} className={`${CARD} relative hover:bg-parchment-mid`}>
                   <h2 className={CARD_TITLE}>
                     {/* No `relative` on the wrapper: the button's ::after must stretch over the whole card. */}
@@ -84,8 +102,8 @@ function StatBlockPicker({ kind, onPick }: { kind: string; onPick: (draft: NpcDr
             </ul>
             <InlineError error={pickError} action="start this NPC" />
           </>
-        )
-      }
+        );
+      }}
     </RulesQueryBoundary>
   );
 }

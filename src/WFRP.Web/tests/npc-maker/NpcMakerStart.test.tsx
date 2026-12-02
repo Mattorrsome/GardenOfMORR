@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerStart } from '../../src/features/npc-maker/NpcMakerStart';
@@ -267,5 +268,60 @@ describe('NpcMakerStart — entry paths', () => {
     expect(screen.getByText('Patrols the roads.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Road Warden' }));
     expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+  });
+});
+
+describe('NpcMakerStart — picker search', () => {
+  const named = (slug: string, name: string, kind = 'Creature') => ({ ...GIANT_RAT_SUMMARY, slug, name, kind });
+  const stubList = (kind: string) =>
+    stubFetchRoutes({
+      [`/api/statblocks?kind=${kind}`]: {
+        items: [named('clanrat', 'Clanrat', kind), named('giant-rat', 'Giant Rat', kind), named('bandit', 'Bandit', kind)],
+        booksExplicitlyEmpty: false,
+      },
+    });
+  const open = async (card: RegExp) => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<NpcMakerStart />);
+    await user.click(screen.getByRole('button', { name: card }));
+    await screen.findByRole('button', { name: 'Bandit' });
+    return { user, container };
+  };
+
+  it('filters by name, ignoring case and surrounding spaces', async () => {
+    stubList('Creature');
+    const { user } = await open(/From a Bestiary Entry/);
+    await user.type(screen.getByLabelText('Search'), 'rat');
+    expect(screen.getByRole('button', { name: 'Clanrat' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Giant Rat' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bandit' })).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search'));
+    await user.type(screen.getByLabelText('Search'), '  RAT ');
+    expect(screen.getByRole('button', { name: 'Clanrat' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bandit' })).not.toBeInTheDocument();
+  });
+
+  it('says so when nothing matches, and clearing restores the list', async () => {
+    stubList('Creature');
+    const { user } = await open(/From a Bestiary Entry/);
+    await user.type(screen.getByLabelText('Search'), 'zzz');
+    expect(screen.queryByRole('button', { name: 'Bandit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No stat blocks match.');
+    await user.clear(screen.getByLabelText('Search'));
+    expect(screen.getAllByRole('button', { name: /Clanrat|Giant Rat|Bandit/ })).toHaveLength(3);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('the template picker has the search too', async () => {
+    stubList('NPC');
+    await open(/From an NPC Template/);
+    expect(screen.getByLabelText('Search')).toBeInTheDocument();
+  });
+
+  it('is axe clean with a query typed', async () => {
+    stubList('Creature');
+    const { user, container } = await open(/From a Bestiary Entry/);
+    await user.type(screen.getByLabelText('Search'), 'rat');
+    expect((await axe(container)).violations).toEqual([]);
   });
 });
