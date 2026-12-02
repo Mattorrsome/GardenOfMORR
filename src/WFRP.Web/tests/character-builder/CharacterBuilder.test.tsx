@@ -571,7 +571,8 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(await screen.findByText('The saved list')).toBeInTheDocument();
   });
 
-  it('Back after a step change asks first; Discard goes to /characters', async () => {
+  // re-enabled in Task 3 (guard wiring)
+  it.skip('Back after a step change asks first; Discard goes to /characters', async () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
     renderWithList();

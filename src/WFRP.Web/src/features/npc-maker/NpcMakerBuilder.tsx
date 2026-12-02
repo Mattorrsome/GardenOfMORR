@@ -594,7 +594,7 @@ export function NpcMakerBuilder({
 
         {/* The one top bar, the same on the character page. */}
         <BuilderBar
-          back={<BackButton label="Back to NPCs" dirty={dirty} onBack={() => navigate('/npcs')} />}
+          back={<BackButton label="Back to NPCs" onBack={() => navigate('/npcs')} />}
           actions={
             <>
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />

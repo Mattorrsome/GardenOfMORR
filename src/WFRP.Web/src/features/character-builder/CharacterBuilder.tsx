@@ -264,7 +264,7 @@ export function CharacterBuilder({
 
         {/* The one top bar, the same on the NPC page. Locked (advancement started), Save renames only. */}
         <BuilderBar
-          back={<BackButton label="Back to Characters" dirty={dirty} onBack={() => navigate('/characters')} />}
+          back={<BackButton label="Back to Characters" onBack={() => navigate('/characters')} />}
           actions={
             <>
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />

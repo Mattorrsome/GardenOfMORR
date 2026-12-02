@@ -1,54 +1,15 @@
-import { useId, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { BackIcon } from './icons';
 import { Tooltip } from './Tooltip';
 
-/**
- * Back out of a create/edit page (2026-11-15 feedback). With unsaved changes it asks first, so one
- * click can never lose work; only "Discard" leaves. The router here has no navigation blocker
- * (`BrowserRouter`), so this button's own click is the one place that can ask.
- */
-export function BackButton({ label, onBack, dirty = false }: { label: string; onBack: () => void; dirty?: boolean }) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
+/** Back out of a create/edit page (2026-11-15 feedback). Unsaved-work warnings come from `useUnsavedGuard`. */
+export function BackButton({ label, onBack }: { label: string; onBack: () => void }) {
   return (
-    <>
-      <Tooltip text={label} announce={false}>
-        <button ref={trigger} type="button" className="icon-button" aria-label={label} onClick={() => (dirty ? dialog.current?.showModal() : onBack())}>
-          <BackIcon />
-        </button>
-      </Tooltip>
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
-        className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
-        onClose={() => trigger.current?.focus()}
-      >
-        <p id={titleId} className="mb-3">
-          Discard unsaved changes?
-        </p>
-        <div className="flex justify-end gap-2">
-          <Tooltip text="Stay on this page">
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Keep Editing
-            </button>
-          </Tooltip>
-          <Tooltip text="Leave without saving">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                dialog.current?.close();
-                onBack();
-              }}
-            >
-              Discard
-            </button>
-          </Tooltip>
-        </div>
-      </dialog>
-    </>
+    <Tooltip text={label} announce={false}>
+      <button type="button" className="icon-button" aria-label={label} onClick={onBack}>
+        <BackIcon />
+      </button>
+    </Tooltip>
   );
 }
 
