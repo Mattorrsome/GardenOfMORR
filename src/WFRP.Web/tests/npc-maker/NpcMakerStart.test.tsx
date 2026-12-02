@@ -291,6 +291,30 @@ describe('NpcMakerStart — started from a bestiary page', () => {
     expect(screen.queryByText('How would you like to start?')).not.toBeInTheDocument();
   });
 
+  it('clears the router state once consumed, so a reload does not re-seed', async () => {
+    stubFetchRoutes({
+      '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
+      '/api/statblocks/giant-rat': GIANT_RAT_DETAIL,
+      '/api/settings/books': [],
+    });
+    const { router } = renderSeeded();
+    await screen.findByRole('button', { name: 'Randomise all' });
+    expect(router.state.location.state).toBeNull();
+    expect(router.state.location.pathname).toBe('/npcs/new');
+  });
+
+  it('shows no picker list while the seed loads', async () => {
+    stubFetchRoutes({
+      '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
+      '/api/statblocks/giant-rat': GIANT_RAT_DETAIL,
+      '/api/settings/books': [],
+    });
+    renderSeeded();
+    expect(screen.getByRole('heading', { name: 'NPC Maker' })).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox', { name: 'Search' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
+  });
+
   it('a stat block that no longer exists leaves the picker with the error', async () => {
     stubFetchRoutes({
       '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },

@@ -29,8 +29,9 @@ from a bestiary page.
    (chosen — data already loaded; no URL/API change).
 2. Server search (`?q=`) per keystroke as on the Bestiary page — rejected: extra requests for a list
    already in memory.
-3. `/npcs/new?from=<slug>` query param — viable, but a reload would re-seed after a Discard; router
-   state is enough. Builder's call if state proves awkward.
+3. `/npcs/new?from=<slug>` query param — rejected: router state also survives reload/history, so
+   either way the seed must be cleared after use; we clear it (`replace`, same pathname) instead
+   of adding a query param.
 
 ## Constraints
 

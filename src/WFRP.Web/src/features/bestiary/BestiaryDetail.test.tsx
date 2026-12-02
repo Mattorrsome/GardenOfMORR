@@ -114,7 +114,7 @@ describe('BestiaryDetail', () => {
       expect(button()).toBeInTheDocument();
     });
 
-    it.each(['Animal', 'Mount'])('is absent on a %s page', async (kind) => {
+    it.each(['Animal', 'Mount', 'Benchmark'])('is absent on a %s page', async (kind) => {
       mockFetchOnce({ ...detail, kind });
       renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
       await screen.findByRole('heading', { level: 1, name: 'Bandit' });

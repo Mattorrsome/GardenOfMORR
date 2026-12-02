@@ -9,6 +9,7 @@ import { EMPTY_NPC_DRAFT, fromStatBlockDetail } from './npcDraftAdapter';
 import { NpcMakerBuilder } from './NpcMakerBuilder';
 import type { NpcDraft } from '../../lib/schemas';
 import { BackButton } from '../shared/BuilderBar';
+import { LocalLoader } from '../shared/LocalLoader';
 import { InlineError } from '../shared/InlineError';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
@@ -63,12 +64,22 @@ function StatBlockPicker({ kind, onPick, initialSlug }: { kind: string; onPick: 
 
   // Once on mount (the ref keeps StrictMode's second effect run from fetching twice).
   const loadedInitial = useRef(false);
+  // While the seed loads, the full list must not flash before the builder replaces it.
+  const [seeding, setSeeding] = useState(!!initialSlug);
   useEffect(() => {
     if (initialSlug && !loadedInitial.current) {
       loadedInitial.current = true;
-      void load(initialSlug);
+      void load(initialSlug).finally(() => setSeeding(false));
     }
   }, []);
+
+  if (seeding) {
+    return (
+      <LocalLoader busy label="Loading…">
+        <div className="min-h-24" />
+      </LocalLoader>
+    );
+  }
 
   return (
     <RulesQueryBoundary query={query}>
@@ -134,6 +145,15 @@ export function NpcMakerStart() {
   // Held in state so Back to Start Options can forget it: a later picker must not auto-load it again.
   const [initialSlug, setInitialSlug] = useState(from?.slug);
   const [entryPath, setEntryPath] = useState<EntryPath | null>(from ? (from.kind === 'Creature' ? 'bestiary' : 'template') : null);
+  // history.state outlives reload/Back/Forward and would re-seed: clear it once consumed (same
+  // pathname, so the unsaved-work blocker stays quiet). The ref makes it one-shot under StrictMode.
+  const clearedState = useRef(false);
+  useEffect(() => {
+    if (from && !clearedState.current) {
+      clearedState.current = true;
+      navigate('/npcs/new', { replace: true, state: null });
+    }
+  }, []);
   const [vampireError, setVampireError] = useState<unknown>(null);
   const [seed, setSeed] = useState<NpcDraft | null>(null);
 
