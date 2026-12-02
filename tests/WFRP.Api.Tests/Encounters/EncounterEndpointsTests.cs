@@ -372,13 +372,14 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var client = await SignInAsync("dmg-badloc");
         var id = await CreateEncounter(client);
-        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" }, count = 2 });
 
         var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/damage",
             new { combatantId = "c1", amount = 5, location = "bdy" }, HttpStatusCode.BadRequest);
 
         Assert.Equal("unknown_location", error.GetProperty("code").GetString());
         Assert.Equal("location", error.GetProperty("field").GetString());
+        Assert.Contains("for Bandit A:", error.GetProperty("message").GetString());
     }
 
     [Fact]

@@ -128,7 +128,10 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
         </label>
         <label>
           <span className="mr-1">Target</span>
-          <select value={targetId} onChange={(e) => setTargetId(e.target.value)} className="border border-ink bg-parchment-light">
+          <select value={targetId} onChange={(e) => {
+              setTargetId(e.target.value);
+              setAttack(null);
+            }} className="border border-ink bg-parchment-light">
             <option value="">No target</option>
             {others.map((o) => (
               <option key={o.combatant.id} value={o.combatant.id}>

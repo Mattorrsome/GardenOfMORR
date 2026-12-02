@@ -403,6 +403,7 @@ public static partial class EncounterEndpoints
                 "absent-characteristic", $"{profile.Ref.Name} has no Toughness Bonus.", "combatantId"));
         }
 
+        var label = slot["label"]!.GetValue<string>();
         var location = request.IgnoreArmour ? null : request.Location!.Trim();
         if (location is not null)
         {
@@ -411,7 +412,7 @@ public static partial class EncounterEndpoints
             if (match is null)
             {
                 return TypedResults.BadRequest(new ErrorEnvelope(
-                    "unknown_location", $"'{location}' is not a hit location of {profile.Ref.Name}: {string.Join(", ", results)}.", "location"));
+                    "unknown_location", $"'{location}' is not a hit location for {label}: {string.Join(", ", results)}.", "location"));
             }
 
             location = match;
@@ -427,7 +428,6 @@ public static partial class EncounterEndpoints
             slot["criticalValue"] = result.CriticalValue;
         }
 
-        var label = slot["label"]!.GetValue<string>();
         var working =
             $"{label} takes {amount} damage{(location is null ? ", armour ignored" : $" at {location}")}: " +
             $"{result.Reduced} after TB {toughnessBonus} + AP {armour}; wounds {result.WoundsBefore} to {result.WoundsAfter}" +

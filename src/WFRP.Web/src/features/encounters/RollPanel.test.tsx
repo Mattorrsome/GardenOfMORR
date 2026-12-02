@@ -54,3 +54,45 @@ it('a failing roll shows "Couldn\'t roll: …" inside an alert', async () => {
   await userEvent.setup().click(screen.getByRole('button', { name: 'Roll attack' }));
   expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't roll: No such weapon.");
 });
+
+it('changing the target clears the rolled attack so a stale hit cannot be applied', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.includes('/api/roll/attack')) {
+        const body = {
+          attacker: { name: 'X' }, defender: { name: 'A' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
+          success: true, degrees: 3, autoHit: false, hit: true,
+          hitResult: {
+            locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
+            furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
+            effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null,
+          },
+        };
+        return { ok: true, status: 200, json: async () => body };
+      }
+      return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
+    }),
+  );
+  const ok = (slug: string) => ({ status: 'resolved', rollRef: { kind: 'statBlock', slug }, statBlock: { weapons: [] } });
+  render(
+    <RollPanel
+      subject={{ id: 'c1', label: 'X' } as never}
+      resolution={ok('x') as never}
+      others={[
+        { combatant: { id: 'c2', label: 'A', wounds: { current: 10 } } as never, resolution: ok('a') as never },
+        { combatant: { id: 'c3', label: 'B', wounds: { current: 10 } } as never, resolution: ok('b') as never },
+      ]}
+      announce={vi.fn()}
+      onApplyDamage={vi.fn()}
+      onSpendFortune={vi.fn()}
+      onRestoreFortune={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c2');
+  await user.click(screen.getByRole('button', { name: 'Roll attack' }));
+  expect(await screen.findByRole('button', { name: 'Apply damage to A' })).toBeInTheDocument();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c3');
+  expect(screen.queryByRole('button', { name: /Apply damage/ })).not.toBeInTheDocument();
+});

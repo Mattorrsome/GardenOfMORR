@@ -339,7 +339,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 Apply damage
               </button>
             </Tooltip>
-            <NoMatchStatus text={locationWarning} />
+            <div className="ml-auto min-h-[1lh]">
+              <NoMatchStatus text={locationWarning} />
+            </div>
           </form>
         </>
       ) : null}
