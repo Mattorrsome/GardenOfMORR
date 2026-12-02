@@ -68,7 +68,7 @@ function StatBlockPicker({ kind, onPick, initialSlug }: { kind: string; onPick: 
       loadedInitial.current = true;
       void load(initialSlug);
     }
-  });
+  }, []);
 
   return (
     <RulesQueryBoundary query={query}>
@@ -131,11 +131,14 @@ export function NpcMakerStart() {
   const headingRef = usePageHeading<HTMLHeadingElement>('NPC Maker');
   const navigate = useNavigate();
   const from = (useLocation().state as NpcStartState | null)?.fromStatBlock;
+  // Held in state so Back to Start Options can forget it: a later picker must not auto-load it again.
+  const [initialSlug, setInitialSlug] = useState(from?.slug);
   const [entryPath, setEntryPath] = useState<EntryPath | null>(from ? (from.kind === 'Creature' ? 'bestiary' : 'template') : null);
   const [vampireError, setVampireError] = useState<unknown>(null);
   const [seed, setSeed] = useState<NpcDraft | null>(null);
 
   const startOver = () => {
+    setInitialSlug(undefined);
     setEntryPath(null);
     setSeed(null);
     setVampireError(null);
@@ -175,7 +178,7 @@ export function NpcMakerStart() {
         <h1 ref={headingRef} tabIndex={-1}>
           NPC Maker
         </h1>
-        <StatBlockPicker kind={card.kind!} onPick={setSeed} initialSlug={from?.slug} />
+        <StatBlockPicker kind={card.kind!} onPick={setSeed} initialSlug={initialSlug} />
       </section>
     );
   }
