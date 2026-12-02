@@ -341,6 +341,44 @@ describe('CharacterBuilder -- loading and failures', () => {
   });
 });
 
+describe('CharacterBuilder -- unsaved-work guard on create', () => {
+  it('Save on a new character lands on /characters/:id without asking', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
+        if (url === '/api/characters' && init?.method === 'POST') {
+          return ok({ id: 'new1', schemaVersion: 2, name: 'Grethe', document: validCharacterDocument(), createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 });
+        }
+        return ok(url.includes('/api/auth/antiforgery-token') ? { token: 't' } : []);
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" />, {
+      route: '/characters/new',
+      path: '/characters/new',
+      extraRoutes: [{ path: '/characters/:id', element: <p>The saved page</p> }],
+    });
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    await user.click(saveButton);
+    expect(await screen.findByText('The saved page')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a seeded draft asks before Back', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => [] })));
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="" />, {
+      route: '/characters/new',
+      path: '/characters/new',
+      extraRoutes: [{ path: '/characters', element: <p>The saved list</p> }],
+    });
+    await user.click(await screen.findByRole('button', { name: 'Back to Characters' }));
+    expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument();
+  });
+});
+
 describe('CharacterBuilder -- signed-out save keeps the work', () => {
   it('a 401 on save shows the signed-out notice with new-tab sign-in links and keeps the typed name', async () => {
     vi.stubGlobal(
@@ -571,8 +609,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(await screen.findByText('The saved list')).toBeInTheDocument();
   });
 
-  // re-enabled in Task 3 (guard wiring)
-  it.skip('Back after a step change asks first; Discard goes to /characters', async () => {
+  it('Back after a step change asks first; Discard goes to /characters', async () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
     renderWithList();

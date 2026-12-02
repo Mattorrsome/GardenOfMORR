@@ -580,14 +580,13 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
   it('an untouched new NPC: Back goes to /npcs without asking', async () => {
     stubPickerFetch();
     const user = userEvent.setup();
-    renderNew();
+    renderWithProviders(<NpcMakerBuilder initialDraft={EMPTY_NPC_DRAFT} initialName="" />, { route: '/npcs/new', path: '/npcs/new', ...withList });
     await user.click(await screen.findByRole('button', { name: 'Back to NPCs' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(await screen.findByText('The NPC list')).toBeInTheDocument();
   });
 
-  // re-enabled in Task 3 (guard wiring)
-  it.skip.each([
+  it.each([
     ['a roll', async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole('button', { name: 'Randomise Sex' }))],
     ['a name change', async (user: ReturnType<typeof userEvent.setup>) => user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Grethe')],
   ])('after %s, Back asks first; Discard goes to /npcs', async (_what, change) => {
@@ -1126,6 +1125,7 @@ describe('NpcMakerBuilder -- Save keeps the NPC; reopening restores picks', () =
     await waitFor(() => expect(saveButton).not.toBeDisabled());
     await user.click(saveButton);
     await waitFor(() => expect(calls.some((c) => c.method === 'GET' && c.url === '/api/characters/abc')).toBe(true));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
 
     expect(screen.getAllByText(/Savvy/).length).toBeGreaterThan(0);

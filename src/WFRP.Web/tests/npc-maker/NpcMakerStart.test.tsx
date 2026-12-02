@@ -178,6 +178,27 @@ describe('NpcMakerStart — entry paths', () => {
     expect(screen.queryByText(PATH_LABELS)).not.toBeInTheDocument();
   });
 
+  it('a seeded draft is unsaved work: Back asks first', async () => {
+    // jsdom has no <dialog>.showModal.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    stubFetchRoutes({
+      '/api/auth/antiforgery-token': { token: 'test-token' },
+      '/api/npcs/generate': VAMPIRE_DRAFT,
+      '/api/settings/books': [],
+    });
+    const user = userEvent.setup();
+    renderStart();
+
+    await user.click(screen.getByRole('button', { name: /From Scratch as A Vampire/ }));
+    await screen.findByRole('button', { name: 'Randomise all' });
+    await user.click(screen.getByRole('button', { name: 'Back to NPCs' }));
+
+    expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument();
+    expect(screen.queryByText('The NPC list')).not.toBeInTheDocument();
+  });
+
   it('a failed vampire generate call surfaces an error and stays on the entry-card screen', async () => {
     stubFetchRoutes({
       '/api/auth/antiforgery-token': { token: 'test-token' },

@@ -31,6 +31,7 @@ import { careerPicksFromDocument, characteristicLabel, raceLabel, selectionsForP
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
+import { useUnsavedGuard } from '../shared/useUnsavedGuard';
 
 
 /**
@@ -188,7 +189,10 @@ export function CharacterBuilder({
       return { created: await apiPost('/api/characters', built, characterResponseSchema) };
     },
     onSuccess: ({ created, updated }) => {
-      if (created) return navigate(`/characters/${created.id}`);
+      if (created) {
+        skipGuard();
+        return navigate(`/characters/${created.id}`);
+      }
       // The PUT returns the row at its new version: the next save's base, no refetch to wait on.
       setBase(updated);
       queryClient.setQueryData(['character', id], updated);
@@ -197,6 +201,9 @@ export function CharacterBuilder({
       void queryClient.invalidateQueries({ queryKey: advancementKey(id) });
     },
   });
+
+  // Leaving loses edits since load/save, or a never-saved draft with content.
+  const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !(draft.race === null && draft.sex === null && draft.careerSlug === null)));
 
   if (usePageHold(isExistingId && loadQuery.isPending) || wrongKind) return <PageLoader />;
 
@@ -258,6 +265,7 @@ export function CharacterBuilder({
   return (
     <FadeIn>
       <section aria-label="Character Builder">
+        {dialog}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {name || 'New Character'}
         </h1>

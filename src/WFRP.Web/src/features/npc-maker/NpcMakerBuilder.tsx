@@ -21,6 +21,7 @@ import { DiceIcon } from '../shared/icons';
 import { PickPills, PickSelect } from '../shared/pickers';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
+import { useUnsavedGuard } from '../shared/useUnsavedGuard';
 import { AdvancementTab } from '../advancement/AdvancementTab';
 import { advancementKey, useAdvancement, useAdvancementWriting } from '../advancement/useAdvancement';
 import { BuilderTabs } from '../shared/BuilderTabs';
@@ -310,9 +311,13 @@ export function NpcMakerBuilder({
       setBaseVersion(saved.version);
       setDirty(false);
       void queryClient.invalidateQueries({ queryKey: advancementKey(saved.id) });
+      skipGuard();
       navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
     },
   });
+
+  // Leaving loses edits since load/save, or a never-saved draft with content.
+  const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !(draft.race === null && draft.sex === null && draft.careerSlug === null)));
 
   const holdLoader = usePageHold((isExistingId && loadQuery.isPending) || !optionsSettled);
 
@@ -588,6 +593,7 @@ export function NpcMakerBuilder({
   return (
     <FadeIn>
       <section aria-label="NPC Maker" className="lg:-mx-[4%]">
+        {dialog}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {name || 'NPC Maker'}
         </h1>

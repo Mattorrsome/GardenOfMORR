@@ -7,6 +7,7 @@ import { Tooltip } from './Tooltip';
  * `skipGuard()` lets the very next navigation through (the page's own Save navigate).
  */
 export function useUnsavedGuard(guarded: boolean): { dialog: ReactElement; skipGuard: () => void } {
+  // ponytail: a skipGuard() not followed by a navigation leaves the next one unguarded; callers always pair it with navigate.
   const skip = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     if (skip.current) {

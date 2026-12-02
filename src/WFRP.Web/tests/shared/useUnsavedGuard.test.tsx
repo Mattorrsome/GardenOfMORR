@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useUnsavedGuard } from '../../src/features/shared/useUnsavedGuard';
+import { expectEveryButtonHasTooltip } from '../../src/test/expectButtonTooltips';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 
 beforeAll(() => {
@@ -64,6 +65,34 @@ describe('useUnsavedGuard', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Keep Editing' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Home page')).toBeInTheDocument();
+  });
+
+  it('closing the dialog (Escape) stays put, and the link asks again', async () => {
+    setup(true);
+    const user = userEvent.setup();
+    const link = screen.getByRole('link', { name: 'Go other' });
+    await user.click(link);
+    act(() => (screen.getByRole('dialog') as HTMLDialogElement).close());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Home page')).toBeInTheDocument();
+    await user.click(link);
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument();
+  });
+
+  it('returns focus to the link that opened the dialog', async () => {
+    setup(true);
+    const user = userEvent.setup();
+    const link = screen.getByRole('link', { name: 'Go other' });
+    await user.click(link);
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep Editing' }));
+    expect(link).toHaveFocus();
+  });
+
+  it('every dialog button has a tooltip', async () => {
+    setup(true);
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Go other' }));
+    await screen.findByRole('dialog');
+    expectEveryButtonHasTooltip(screen.getByRole('dialog'));
   });
 
   it('Discard leaves', async () => {
