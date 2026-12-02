@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { EncounterList } from './EncounterList';
 
@@ -16,12 +18,12 @@ beforeAll(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function stub() {
-  const calls: { method: string; url: string }[] = [];
+  const calls: { method: string; url: string; headers?: HeadersInit }[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
-      calls.push({ method, url });
+      calls.push({ method, url, headers: init?.headers });
       if (url.includes('antiforgery-token')) return new Response(JSON.stringify({ token: 't' }), { status: 200 });
       if (method === 'DELETE') return new Response(null, { status: 204 });
       return new Response(JSON.stringify([{ id: 'e1', name: 'Ambush', round: 1, combatantCount: 3, version: 2, updatedUtc: 'x' }]), { status: 200 });
@@ -30,13 +32,15 @@ function stub() {
   return calls;
 }
 
+const TITLE = "Delete Ambush? This can't be undone.";
+
 describe('EncounterList', () => {
   it('Delete asks first', async () => {
     const user = userEvent.setup();
     const calls = stub();
     renderWithProviders(<EncounterList />, { route: '/encounters', path: '/encounters' });
     await user.click(await screen.findByRole('button', { name: 'Delete Ambush' }));
-    const dialog = screen.getByRole('dialog', { name: 'Delete Ambush?' });
+    const dialog = screen.getByRole('dialog', { name: TITLE });
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -45,5 +49,35 @@ describe('EncounterList', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Ambush' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(1));
+    expect(JSON.stringify(calls.find((c) => c.method === 'DELETE')?.headers)).toMatch(/if-match/i);
+  });
+
+  it('blank name warns, does not POST, focuses the input; typing clears it', async () => {
+    const user = userEvent.setup();
+    const calls = stub();
+    renderWithProviders(<EncounterList />, { route: '/encounters', path: '/encounters' });
+    await screen.findByRole('link', { name: 'Ambush' });
+    const input = screen.getByLabelText('Encounter name');
+    await user.click(screen.getByRole('button', { name: 'New encounter' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Name the encounter first.');
+    expect(input).toHaveFocus();
+    await user.type(input, '   ');
+    await user.click(screen.getByRole('button', { name: 'New encounter' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Name the encounter first.');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await user.type(input, 'x');
+    expect(screen.getByRole('status')).not.toHaveTextContent('Name the encounter first.');
+  });
+
+  it('renders a table with edit and delete per row; tooltips and axe', async () => {
+    stub();
+    const { container } = renderWithProviders(<EncounterList />, { route: '/encounters', path: '/encounters' });
+    await screen.findByRole('link', { name: 'Ambush' });
+    for (const n of ['Name', 'Round', 'Combatants']) expect(screen.getByRole('columnheader', { name: n })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Combatants' })).toHaveClass('hidden', 'sm:table-cell');
+    expect(screen.getByRole('link', { name: 'Ambush' })).toHaveAttribute('href', '/encounters/e1');
+    expect(screen.getByRole('link', { name: 'Edit Ambush' })).toHaveAttribute('href', '/encounters/e1');
+    expectEveryButtonHasTooltip(document.body);
+    expect((await axe(container)).violations).toEqual([]);
   });
 });
