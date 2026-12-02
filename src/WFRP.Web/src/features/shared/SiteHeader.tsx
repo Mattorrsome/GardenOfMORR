@@ -103,13 +103,35 @@ export function SiteHeader() {
           </Link>
           {section ? (
             <>
-              <span aria-hidden="true" className="shrink-0">→</span>
-              <Link to={section.to} onClick={close} className="shrink-0 whitespace-nowrap text-band-ink no-underline">
+              <span aria-hidden="true" className="shrink-0 lg:hidden">→</span>
+              <Link to={section.to} onClick={close} className="shrink-0 whitespace-nowrap text-band-ink no-underline lg:hidden">
                 {section.section}
               </Link>
             </>
           ) : null}
         </nav>
+
+        {/* From lg the sections sit in the band; the menu button stays for phones and sign-in. */}
+        <div className="hidden min-w-0 lg:ml-auto lg:flex">
+          <nav aria-label="Sections">
+            <ul className="m-0 flex list-none flex-nowrap items-center gap-x-1 p-0 font-display text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
+              {NAV_LINKS.map((link) => {
+                const current = firstSegment(link.to) === firstSegment(pathname);
+                return (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      aria-current={current ? 'page' : undefined}
+                      className={`flex control-h items-center whitespace-nowrap px-2 text-band-ink no-underline hover:underline hover:underline-offset-4${current ? ' underline underline-offset-4' : ''}`}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
       </div>
     </header>
   );

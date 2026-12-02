@@ -35,11 +35,11 @@ describe('SiteHeader', () => {
 
     const menu = screen.getByRole('button', { name: 'Menu' });
     expect(menu).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: 'Bestiary' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Site' })).not.toBeInTheDocument();
 
     await user.click(menu);
     expect(menu).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Bestiary' })).toHaveAttribute('href', '/bestiary');
+    expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Bestiary' })).toHaveAttribute('href', '/bestiary');
     expectEveryButtonHasTooltip(document.body);
   });
 
@@ -68,8 +68,8 @@ describe('SiteHeader', () => {
     const user = userEvent.setup();
     renderWithProviders(<SiteHeader />);
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    expect(screen.getByRole('link', { name: 'NPCs' })).toHaveAttribute('href', '/npcs');
-    expect(screen.getByRole('link', { name: 'Characters' })).toHaveAttribute('href', '/characters');
+    expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'NPCs' })).toHaveAttribute('href', '/npcs');
+    expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Characters' })).toHaveAttribute('href', '/characters');
   });
 
   it('closes the menu when a link is followed', async () => {
@@ -78,7 +78,7 @@ describe('SiteHeader', () => {
     // `*` keeps the header mounted after the link navigates, as it is in App.
     renderWithProviders(<SiteHeader />, { path: '*' });
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    await user.click(screen.getByRole('link', { name: 'Careers' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Careers' }));
 
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });
@@ -106,6 +106,31 @@ describe('SiteHeader', () => {
     renderWithProviders(<SiteHeader />, { route: '/', path: '*' });
 
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('shows the six section links inline from lg, marking the current one', () => {
+    stubMe(null);
+    renderWithProviders(<SiteHeader />, { route: '/bestiary/x', path: '*' });
+
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(nav.parentElement).toHaveClass('hidden', 'lg:flex');
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual(NAV_LINKS.map((l) => [l.label, l.to]));
+    links.forEach((l) => {
+      const current = l.textContent === 'Bestiary';
+      if (current) expect(l).toHaveAttribute('aria-current', 'page');
+      else expect(l).not.toHaveAttribute('aria-current');
+      expect(l.classList.contains('underline')).toBe(current);
+    });
+  });
+
+  it('keeps the menu button, which still opens the links and sign-in', async () => {
+    stubMe(null);
+    const user = userEvent.setup();
+    renderWithProviders(<SiteHeader />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(within(screen.getByRole('navigation', { name: 'Site' })).getAllByRole('link').slice(0, 6).map((l) => l.getAttribute('href'))).toEqual(NAV_LINKS.map((l) => l.to));
+    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument();
   });
 
   it('has zero axe violations with the menu open', async () => {
