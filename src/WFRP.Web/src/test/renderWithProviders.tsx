@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
 /** Every routed screen needs a router + query client; this is the one place that wires both up.
  * `extraRoutes` registers further routes a test navigates into (each its own element, so a
@@ -23,16 +23,13 @@ export function renderWithProviders(
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
 
+  const router = createMemoryRouter(
+    [{ path, element: ui }, ...extraRoutes.map((r) => ({ path: r.path, element: r.element }))],
+    { initialEntries: [route] },
+  );
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          <Route path={path} element={ui} />
-          {extraRoutes.map((r) => (
-            <Route key={r.path} path={r.path} element={r.element} />
-          ))}
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   return { ...result, queryClient };

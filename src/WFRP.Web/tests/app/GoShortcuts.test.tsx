@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { GoShortcuts } from '../../src/App';
 
@@ -10,16 +10,25 @@ function Marker({ text }: { text: string }) {
 }
 
 function renderShortcuts(extra?: ReactNode) {
-  return render(
-    <MemoryRouter initialEntries={['/']}>
-      <GoShortcuts />
-      {extra}
-      <Routes>
-        <Route path="/" element={<Marker text="home" />} />
-        <Route path="/npcs/new" element={<Marker text="npc-maker" />} />
-      </Routes>
-    </MemoryRouter>,
+  const router = createMemoryRouter(
+    [
+      {
+        element: (
+          <>
+            <GoShortcuts />
+            {extra}
+            <Outlet />
+          </>
+        ),
+        children: [
+          { path: '/', element: <Marker text="home" /> },
+          { path: '/npcs/new', element: <Marker text="npc-maker" /> },
+        ],
+      },
+    ],
+    { initialEntries: ['/'] },
   );
+  return render(<RouterProvider router={router} />);
 }
 
 describe('GoShortcuts', () => {

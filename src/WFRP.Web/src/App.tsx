@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router';
+import { createBrowserRouter, Link, Outlet, RouterProvider, useNavigate } from 'react-router';
 import { BestiaryDetail } from './features/bestiary/BestiaryDetail';
 import { BestiaryList } from './features/bestiary/BestiaryList';
 import { BestiaryPrint } from './features/bestiary/BestiaryPrint';
@@ -104,43 +104,57 @@ export function GoShortcuts() {
 /** Never a blank screen (this story's own principle) for an unmatched route either. */
 const NotFound = () => <ErrorPanel kind="not-found" />;
 
+function Layout() {
+  return (
+    <>
+      <GoShortcuts />
+      <SiteHeader />
+      <div className="px-2 py-6 sm:px-6 print:p-0">
+        <main className="page-scroll mx-auto min-h-[80vh] max-w-[1500px] px-[7%] pb-[4%] pt-[4%] print:min-h-0 print:p-0">
+          <Outlet />
+        </main>
+      </div>
+      <footer className="bg-band px-4 py-3 text-center text-[length:var(--fs-micro)] text-band-ink print:hidden">
+        Unofficial fan site. Parchment texture by Esther Sanz (CC BY 3.0); scroll style after Sibling
+        Dex&apos;s Dragonbane Template.
+      </footer>
+    </>
+  );
+}
+
+// A data router (not <BrowserRouter>) so useBlocker can guard unsaved work.
+export const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/npcs', element: <SavedList kind="npc" /> },
+      { path: '/npcs/new', element: <NpcMakerStart /> },
+      { path: '/npcs/:id', element: <NpcMakerBuilder /> },
+      { path: '/characters', element: <SavedList kind="pc" /> },
+      { path: '/characters/new', element: <CharacterBuilderStart /> },
+      { path: '/characters/:id', element: <CharacterBuilder /> },
+      { path: '/characters/:id/print', element: <CharacterPrint /> },
+      { path: '/bestiary', element: <BestiaryList /> },
+      { path: '/bestiary/:slug', element: <BestiaryDetail /> },
+      { path: '/bestiary/:slug/print', element: <BestiaryPrint /> },
+      { path: '/careers', element: <CareerList /> },
+      { path: '/careers/:slug', element: <CareerDetail /> },
+      { path: '/encounters', element: <EncounterList /> },
+      { path: '/encounters/:id', element: <EncounterRunner /> },
+      { path: '/settings', element: <BookSettings /> },
+      { path: '/auth/complete-profile', element: <CompleteProfile /> },
+      { path: '/auth/not-authorized', element: <ErrorPanel kind="not-authorized" /> },
+      { path: '/auth/sign-in-failed', element: <ErrorPanel kind="sign-in-failed" /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]);
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <GoShortcuts />
-        <SiteHeader />
-        <div className="px-2 py-6 sm:px-6 print:p-0">
-          <main className="page-scroll mx-auto min-h-[80vh] max-w-[1500px] px-[7%] pb-[4%] pt-[4%] print:min-h-0 print:p-0">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/npcs" element={<SavedList kind="npc" />} />
-            <Route path="/npcs/new" element={<NpcMakerStart />} />
-            <Route path="/npcs/:id" element={<NpcMakerBuilder />} />
-            <Route path="/characters" element={<SavedList kind="pc" />} />
-            <Route path="/characters/new" element={<CharacterBuilderStart />} />
-            <Route path="/characters/:id" element={<CharacterBuilder />} />
-            <Route path="/characters/:id/print" element={<CharacterPrint />} />
-            <Route path="/bestiary" element={<BestiaryList />} />
-            <Route path="/bestiary/:slug" element={<BestiaryDetail />} />
-            <Route path="/bestiary/:slug/print" element={<BestiaryPrint />} />
-            <Route path="/careers" element={<CareerList />} />
-            <Route path="/careers/:slug" element={<CareerDetail />} />
-            <Route path="/encounters" element={<EncounterList />} />
-            <Route path="/encounters/:id" element={<EncounterRunner />} />
-            <Route path="/settings" element={<BookSettings />} />
-            <Route path="/auth/complete-profile" element={<CompleteProfile />} />
-            <Route path="/auth/not-authorized" element={<ErrorPanel kind="not-authorized" />} />
-            <Route path="/auth/sign-in-failed" element={<ErrorPanel kind="sign-in-failed" />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </main>
-        </div>
-        <footer className="bg-band px-4 py-3 text-center text-[length:var(--fs-micro)] text-band-ink print:hidden">
-          Unofficial fan site. Parchment texture by Esther Sanz (CC BY 3.0); scroll style after Sibling
-          Dex&apos;s Dragonbane Template.
-        </footer>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   );
 }
