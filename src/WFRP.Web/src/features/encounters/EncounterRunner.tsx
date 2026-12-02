@@ -15,6 +15,7 @@ import type { Combatant, DamageResult, EncounterResponse } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
+import { NoMatchStatus } from '../shared/RulesListPage';
 
 const TABLET = '(min-width: 48rem)';
 
@@ -61,10 +62,20 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const [amount, setAmount] = useState('');
   const [location, setLocation] = useState('');
   const [ignoreArmour, setIgnoreArmour] = useState(false);
+  const [locationWarning, setLocationWarning] = useState<string | null>(null);
+  const locationRef = useRef<HTMLSelectElement>(null);
 
   const active = doc.combatants[doc.activeIndex];
   const selected = doc.combatants.find((c) => c.id === selectedId) ?? active ?? null;
   const resolutionOf = (c: Combatant) => encounter.resolutions[c.id];
+
+  // Locations belong to the selected combatant, so a new selection starts from "Pick a location…".
+  const [locationFor, setLocationFor] = useState(selected?.id);
+  if (locationFor !== selected?.id) {
+    setLocationFor(selected?.id);
+    setLocation('');
+    setLocationWarning(null);
+  }
 
   const announce = (text: string) => setAnnouncement(text);
 
@@ -272,10 +283,15 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
               e.preventDefault();
               const raw = Number(amount);
               if (!Number.isInteger(raw) || raw < 0) return;
+              if (!ignoreArmour && !location) {
+                setLocationWarning('Pick a hit location, or tick Ignore armour.');
+                locationRef.current?.focus();
+                return;
+              }
               void applyDamage({
                 combatantId: selected.id,
                 amount: raw,
-                location: ignoreArmour ? null : location.trim() || null,
+                location: ignoreArmour ? null : location,
                 unarmed: false,
                 ignoreArmour,
               });
@@ -289,16 +305,41 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             </label>
             <label className="mr-3">
               <span className="mr-1">Hit location</span>
-              <input value={location} onChange={(e) => setLocation(e.target.value)} className="w-32 border border-ink bg-parchment-light px-1" />
+              <select
+                ref={locationRef}
+                value={location}
+                disabled={ignoreArmour}
+                onChange={(e) => {
+                  setLocation(e.target.value);
+                  setLocationWarning(null);
+                }}
+                className="border border-ink bg-parchment-light"
+              >
+                <option value="">Pick a location…</option>
+                {(resolutionOf(selected)?.hitLocations ?? []).map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="mr-3">
-              <input type="checkbox" checked={ignoreArmour} onChange={(e) => setIgnoreArmour(e.target.checked)} /> Ignore armour
+              <input
+                type="checkbox"
+                checked={ignoreArmour}
+                onChange={(e) => {
+                  setIgnoreArmour(e.target.checked);
+                  setLocationWarning(null);
+                }}
+              />{' '}
+              Ignore armour
             </label>
             <Tooltip text="Subtract this damage from the selected combatant's wounds">
               <button type="submit" className="btn">
                 Apply damage
               </button>
             </Tooltip>
+            <NoMatchStatus text={locationWarning} />
           </form>
         </>
       ) : null}

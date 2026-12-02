@@ -59,6 +59,7 @@ export const resolutionSchema = z.object({
   characterState: z.object({ fortune: z.number(), fate: z.number(), insanity: z.number() }).nullable(),
   woundState: woundStateSchema,
   missingId: z.string().nullable(),
+  hitLocations: z.array(z.string()).nullable(),
 });
 export type Resolution = z.infer<typeof resolutionSchema>;
 

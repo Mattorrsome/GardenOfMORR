@@ -39,13 +39,14 @@ function combatant(id: string, label: string, current: number, max = 12, ref: ob
 function resolved(woundState: string, extra: object = {}) {
   return {
     status: 'resolved', kind: 'statBlock', name: 'Bandit', rollRef: { kind: 'statBlock', id: null, slug: 'bandit' },
-    character: null, statBlock: banditBlock, disabledBookCode: null, characterState: null, woundState, missingId: null, ...extra,
+    character: null, statBlock: banditBlock, disabledBookCode: null, characterState: null, woundState, missingId: null,
+    hitLocations: ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'], ...extra,
   };
 }
 
 const unresolved = {
   status: 'unresolved', kind: null, name: null, rollRef: null, character: null, statBlock: null,
-  disabledBookCode: null, characterState: null, woundState: 'HeavilyWounded', missingId: 'gone-id',
+  disabledBookCode: null, characterState: null, woundState: 'HeavilyWounded', missingId: 'gone-id', hitLocations: null,
 };
 
 function encounter(): EncounterResponse {
@@ -146,7 +147,7 @@ describe('EncounterRunner', () => {
     expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Raw damage'), '11');
-    await user.type(screen.getByLabelText('Hit location'), 'Left Leg');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
     await user.click(screen.getByRole('button', { name: 'Apply damage' }));
 
     expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
@@ -163,11 +164,74 @@ describe('EncounterRunner', () => {
     await screen.findByRole('heading', { name: 'Ambush' });
 
     await user.type(screen.getByLabelText('Raw damage'), '11');
-    await user.type(screen.getByLabelText('Hit location'), 'Left Leg');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
     await user.click(screen.getByRole('button', { name: 'Apply damage' }));
 
     await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('wounds 12 to 4'));
     expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+  });
+
+  describe('hit location select', () => {
+    const setup = async () => {
+      const user = userEvent.setup();
+      const calls = stubApi();
+      stubMatchMedia(true);
+      const view = renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      return { user, calls, view };
+    };
+    const damageCalls = (calls: { url: string; body?: unknown }[]) => calls.filter((c) => c.url.endsWith('/damage'));
+
+    it("lists a placeholder then the combatant's own locations", async () => {
+      await setup();
+      const select = screen.getByLabelText('Hit location');
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+        'Pick a location…', 'Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg',
+      ]);
+    });
+
+    it('warns and focuses the select instead of submitting with no location', async () => {
+      const { user, calls } = await setup();
+      await user.type(screen.getByLabelText('Raw damage'), '7');
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      expect(damageCalls(calls)).toHaveLength(0);
+      expect(screen.getByText('Pick a hit location, or tick Ignore armour.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Hit location')).toHaveFocus();
+    });
+
+    it('posts the chosen location', async () => {
+      const { user, calls } = await setup();
+      await user.type(screen.getByLabelText('Raw damage'), '7');
+      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      await waitFor(() => expect(damageCalls(calls)).toHaveLength(1));
+      expect(damageCalls(calls)[0]!.body).toMatchObject({ amount: 7, location: 'Body' });
+    });
+
+    it('Ignore armour disables the select and sends no location', async () => {
+      const { user, calls } = await setup();
+      await user.type(screen.getByLabelText('Raw damage'), '7');
+      await user.click(screen.getByLabelText('Ignore armour'));
+      expect(screen.getByLabelText('Hit location')).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      await waitFor(() => expect(damageCalls(calls)).toHaveLength(1));
+      expect(damageCalls(calls)[0]!.body).toMatchObject({ location: null, ignoreArmour: true });
+    });
+
+    it('resets to the placeholder and relists when another combatant is selected', async () => {
+      const { user } = await setup();
+      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+      const ghost = screen.getByRole('heading', { name: 'Ghost' }).closest('li')!;
+      await user.click(within(ghost).getByRole('button', { name: 'Roll for this one' }));
+      const select = screen.getByLabelText('Hit location') as HTMLSelectElement;
+      expect(select.value).toBe('');
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Pick a location…']);
+    });
+
+    it('is axe clean', async () => {
+      const { view } = await setup();
+      expect((await axe(view.container)).violations).toEqual([]);
+    });
   });
 
   it('disables rolls for an unresolved combatant, says why, and keeps wounds editable', async () => {
