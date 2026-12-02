@@ -302,6 +302,26 @@ describe('NpcMakerStart — started from a bestiary page', () => {
     expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
   });
 
+  it('Back to Start Options forgets the seed: a later picker does not auto-load it', async () => {
+    stubFetchRoutes({
+      '/api/statblocks?kind=Creature': { items: [GIANT_RAT_SUMMARY], booksExplicitlyEmpty: false },
+      '/api/statblocks/giant-rat': 404,
+    });
+    const user = userEvent.setup();
+    renderSeeded();
+    await screen.findByRole('alert');
+    const detailCalls = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('/api/statblocks/giant-rat')).length;
+    expect(detailCalls()).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: 'Back to Start Options' }));
+    await user.click(screen.getByRole('button', { name: /From a Bestiary Entry/ }));
+
+    expect(await screen.findByRole('button', { name: 'Giant Rat' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Randomise all' })).not.toBeInTheDocument();
+    expect(detailCalls()).toBe(1);
+  });
+
   it('the seeded draft is unsaved work: Back asks first', async () => {
     HTMLDialogElement.prototype.showModal = function () {
       this.setAttribute('open', '');
