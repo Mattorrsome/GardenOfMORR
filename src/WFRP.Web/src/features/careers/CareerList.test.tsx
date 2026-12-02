@@ -58,12 +58,12 @@ describe('CareerList', () => {
     expect(screen.getByRole('link', { name: 'Soldier' })).toBeInTheDocument();
   });
 
-  it('the book code names its book on hover', async () => {
+  it("the Book column shows the book's name", async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     renderWithProviders(<CareerList />);
     await screen.findByRole('link', { name: 'Outlaw' });
 
-    expect((await screen.findAllByTitle('WFRP Core book'))[0]).toHaveTextContent('WFRPCore');
+    expect((await screen.findAllByText('WFRP Core book'))[0]).toBeInTheDocument();
   });
 
   it('one ✕ in the Type box clears the type filter and the search', async () => {

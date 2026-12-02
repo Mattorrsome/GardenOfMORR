@@ -112,12 +112,12 @@ describe('BestiaryList', () => {
     expect(screen.getByRole('link', { name: 'Bandit' })).toBeInTheDocument();
   });
 
-  it('the book code names its book on hover', async () => {
+  it("the Book column shows the book's name", async () => {
     mockFetchOnce({ items, booksExplicitlyEmpty: false });
     renderWithProviders(<BestiaryList />);
     await screen.findByRole('link', { name: 'Bandit' });
 
-    expect((await screen.findAllByTitle('WFRP Core book'))[0]).toHaveTextContent('WFRPCore');
+    expect((await screen.findAllByText('WFRP Core book'))[0]).toBeInTheDocument();
   });
 
   it('values within a group match any; groups combine with all', async () => {
