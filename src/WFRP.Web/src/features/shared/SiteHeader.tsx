@@ -24,7 +24,7 @@ export const ME_QUERY_KEY = ['auth', 'me'];
 const menuLink = 'flex control-h items-center px-4 text-ink no-underline hover:bg-parchment-mid';
 
 /** Site-wide header band: a hamburger (left, every width) opening a dropdown that overlays the
- * page — navigation plus sign-in state — then the wordmark home link. A 401 from `/api/auth/me`
+ * page — navigation plus sign-in state — then the wordmark home link; from lg the sections also sit inline in the band. A 401 from `/api/auth/me`
  * simply means signed out. The menu closes on Escape, on a followed link, and when focus leaves it. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -96,7 +96,7 @@ export function SiteHeader() {
           ) : null}
         </div>
 
-        {/* Never deeper than the menu: a bestiary entry still reads "The Garden of Morr → Bestiary". */}
+        {/* Below lg: never deeper than the menu, so a bestiary entry reads "The Garden of Morr → Bestiary". From lg the inline section links replace the section crumb. */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 flex-nowrap items-center gap-x-2 font-display text-[length:var(--fs-micro)] sm:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
           <Link to="/" onClick={close} className="min-w-0 truncate text-band-ink no-underline">
             The Garden of Morr
@@ -114,7 +114,7 @@ export function SiteHeader() {
         {/* From lg the sections sit in the band; the menu button stays for phones and sign-in. */}
         <div className="hidden shrink-0 lg:ml-auto lg:flex">
           <nav aria-label="Sections">
-            <ul className="m-0 flex list-none flex-nowrap items-center gap-x-1 p-0 font-display text-[length:var(--fs-small)] xl:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
+            <ul className="m-0 flex list-none flex-nowrap items-center gap-x-0 xl:gap-x-1 p-0 font-display text-[length:var(--fs-small)] xl:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
               {NAV_LINKS.map((link) => {
                 const current = firstSegment(link.to) === firstSegment(pathname);
                 return (
@@ -122,7 +122,7 @@ export function SiteHeader() {
                     <Link
                       to={link.to}
                       aria-current={current ? 'page' : undefined}
-                      className={`flex control-h items-center whitespace-nowrap px-2 text-band-ink no-underline hover:underline hover:underline-offset-4${current ? ' underline underline-offset-4' : ''}`}
+                      className={`flex control-h items-center whitespace-nowrap px-1 xl:px-2 text-band-ink no-underline hover:underline hover:underline-offset-4${current ? ' underline underline-offset-4' : ''}`}
                     >
                       {link.label}
                     </Link>

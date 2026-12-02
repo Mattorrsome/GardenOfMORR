@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { BookCode } from './BookCode';
@@ -20,14 +20,20 @@ describe('BookCode', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderWithProviders(<BookCode code="OWB" />);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    // retry is off in the test client: one macrotask lets the failed query settle
+    await act(() => new Promise((r) => setTimeout(r, 0)));
     expect(screen.getByText('OWB')).toBeInTheDocument();
   });
 
   it('keeps the code for an unknown book', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => books }));
-    vi.stubGlobal('fetch', fetchMock);
-    renderWithProviders(<BookCode code="XYZ" />);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => books })));
+    renderWithProviders(
+      <ul>
+        <li><BookCode code="OWB" /></li>
+        <li><BookCode code="XYZ" /></li>
+      </ul>,
+    );
+    expect(await screen.findByText('Old World Bestiary')).toBeInTheDocument();
     expect(screen.getByText('XYZ')).toBeInTheDocument();
   });
 });

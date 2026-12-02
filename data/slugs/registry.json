@@ -5656,13 +5656,6 @@
       "issued": "2026-09-05"
     },
     {
-      "slug": "destrier",
-      "family": "stat_block",
-      "name": "Destrier",
-      "book": "WFRPCore",
-      "issued": "2026-09-05"
-    },
-    {
       "slug": "dog",
       "family": "stat_block",
       "name": "Dog",
@@ -7143,6 +7136,11 @@
       "slug": "goblin-and-night-goblin",
       "family": "stat_block",
       "retired": "2026-11-05"
+    },
+    {
+      "slug": "destrier",
+      "family": "stat_block",
+      "retired": "2026-12-02"
     }
   ]
 }

@@ -43,8 +43,8 @@
         "retired": 0
       },
       "stat_block": {
-        "live": 20,
-        "retired": 0
+        "live": 19,
+        "retired": 1
       },
       "special_rule": {
         "live": 0,
