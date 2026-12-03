@@ -88,7 +88,7 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
     spell_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "spell"}
     assert len(spell_slugs) == 204  # story 6
     stat_block_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "stat_block"}
-    assert len(stat_block_slugs) == 105  # story 7: 73 Bestiary (Were excluded) + 11 NPCs + 13 Animals + 8 Mounts
+    assert len(stat_block_slugs) == 104  # story 7: 73 Bestiary (Were excluded) + 11 NPCs + 12 Animals (core Destrier dropped, batch 6) + 8 Mounts
     special_rule_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "special_rule"}
     assert len(special_rule_slugs) == 110  # story 7: deduplicated across all four source files
     permanent_injury_slugs = {a["slug"] for a in registry["assignments"] if a["family"] == "permanent_injury"}
@@ -100,7 +100,7 @@ def test_a_real_run_writes_the_expected_seed_json(tmp_path):
         + len(creature_career_slugs) + len(skill_slugs) + len(talent_slugs) + len(weapon_quality_slugs)
         + len(weapon_slugs) + len(armour_slugs) + len(trapping_slugs) + len(lore_slugs) + len(spell_slugs)
         + len(stat_block_slugs) + len(special_rule_slugs) + len(permanent_injury_slugs)
-    ) == 1013
+    ) == 1012  # was 1013: core-book Destrier stat_block dropped (batch 6)
 
 
 def test_rerun_is_idempotent_and_adds_no_new_registry_rows(tmp_path):

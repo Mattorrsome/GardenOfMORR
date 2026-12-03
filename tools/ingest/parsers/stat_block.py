@@ -42,6 +42,10 @@ this):
    table, never a real absolute profile) and the section is skipped --
    logged as deferred work, not forced into a row that would misrepresent
    it.
+3. ``Common Animals.md``'s core-book ``Destrier`` is dropped (batch 6): the
+   Old World Bestiary's ``destriers`` Mount is the one kept. Listed in
+   ``EXCLUDED_BLOCKS`` (source file + name), skipped before any row or
+   special rule is built.
 
 **Real corpus recount.** ``Common Animals.md`` has 14 headings but 13 real
 anchors (not 12, as the spec's own summary states) -- ``## Small Raptors``
@@ -51,7 +55,8 @@ credits; the spec's count simply missed one. Verified directly against the
 file's own anchor lines (`ingestion.md`'s posture: read the corpus, not the
 spec's summary of it). Combined with the ``Were`` exclusion above, the real
 total is 73 (Bestiary, Were excluded, Johann Schmidt included) + 11 (Common
-NPCs) + 13 (Common Animals) + 8 (Mounts) = 105, not the spec's stated 104.
+NPCs) + 12 (Common Animals, 13 minus the dropped core-book Destrier) + 8
+(Mounts) = 104.
 
 **Special rule dedup, the harder shape.** A cross-reference (``*Silent as
 the Beasts of the Woods:* See Bestigors for rules.``) resolves against the
@@ -101,6 +106,8 @@ SPECIAL_RULE_FAMILY = "special_rule"
 BESTIARY_SOURCE_FILE = "Bestiary Creature Descriptions.md"
 COMMON_NPCS_SOURCE_FILE = "Common NPCs.md"
 COMMON_ANIMALS_SOURCE_FILE = "Common Animals.md"
+# (source file, derived name) pairs deliberately dropped -- see module docstring.
+EXCLUDED_BLOCKS = {(COMMON_ANIMALS_SOURCE_FILE, "Destrier")}
 MOUNTS_SOURCE_FILE = "Mounts.md"
 
 # The one profile whose slaughter-margin simulator loads it as the fixed
@@ -690,6 +697,8 @@ def _extract_raw(lines: list[str], source_file: str, corpus_books) -> list[dict]
         if anchor_idx is None:
             continue
         name = _derive_name(heading_text, anchor_name)
+        if (source_file, name) in EXCLUDED_BLOCKS:
+            continue  # core-book Destrier: the Old World Bestiary `destriers` Mount replaces it
         ctx = f"{source_file}:{name}"
 
         chars_result = _read_characteristics(lines, anchor_idx, end, ctx)

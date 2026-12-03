@@ -88,7 +88,6 @@
     "wrecker": { "code": "OWB:AP-1", "_why": "Human NPC, biped" },
 
     "bear": { "code": "OWB:AP-3", "_why": "quadruped" },
-    "destrier": { "code": "OWB:AP-3", "_why": "horse, quadruped" },
     "dog": { "code": "OWB:AP-3", "_why": "quadruped" },
     "light-warhorse": { "code": "OWB:AP-3", "_why": "horse, quadruped" },
     "pony": { "code": "OWB:AP-3", "_why": "horse, quadruped" },

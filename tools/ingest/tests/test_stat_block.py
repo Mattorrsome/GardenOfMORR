@@ -33,7 +33,7 @@ def _fresh_registry() -> SlugRegistry:
     return SlugRegistry(doc)
 
 
-def _build():
+def _build(hit_locations=None):
     src = REPO_ROOT / "Sources"
     registry = _fresh_registry()
     today = "2026-01-01"
@@ -48,7 +48,8 @@ def _build():
     race_name_to_slug = {r["name"]: r["slug"] for r in race_rows}
     career_name_to_slug = {r["name"].lower(): r["slug"] for r in career_rows}
     cc_name_to_slug = {r["name"].lower(): r["slug"] for r in creature_career_rows}
-    hit_locations = stat_block.load_hit_locations(REPO_ROOT / "data" / "mappings" / "hit_locations.json")
+    if hit_locations is None:
+        hit_locations = stat_block.load_hit_locations(REPO_ROOT / "data" / "mappings" / "hit_locations.json")
 
     lore_rows, spell_rows, _ = magic.build(
         magic.read_lines(src / magic.SOURCE_FILE), magic.read_lines(src / magic.VAMPIRE_RULES_SOURCE_FILE), registry, today
@@ -68,9 +69,9 @@ def _build():
 # --- golden-file: schema validation, real counts ----------------------------
 
 
-def test_the_real_corpus_yields_105_stat_blocks_and_110_special_rules_validating_clean():
+def test_the_real_corpus_yields_104_stat_blocks_and_110_special_rules_validating_clean():
     rows, special_rule_rows = _build()
-    assert len(rows) == 105
+    assert len(rows) == 104  # batch 6: core-book Destrier dropped (was 105)
     assert len(special_rule_rows) == 110
     validate_seed({"family": "stat_block", "rows": rows}, SCHEMA_DIR / "stat_block.seed.schema.json", SCHEMA_DIR)
     validate_seed(
@@ -80,19 +81,32 @@ def test_the_real_corpus_yields_105_stat_blocks_and_110_special_rules_validating
 
 def test_per_file_counts_match_the_real_corpus_not_the_specs_own_summary():
     """73 Bestiary (``Were``'s modifier-shaped grid excluded, Johann Schmidt
-    included) + 11 Common NPCs + 13 Common Animals (not the spec's stated
-    12 -- ``Small Raptors``/``Snakes`` are real anchors it missed) + 8
-    Mounts = 105, not the spec's stated 104."""
+    included) + 11 Common NPCs + 12 Common Animals (13 real anchors minus
+    the core-book Destrier, dropped in batch 6) + 8 Mounts = 104."""
     rows, _ = _build()
     from collections import Counter
 
     by_file_kind = Counter(r["kind"] for r in rows)
     assert by_file_kind["NPC"] == 11
-    assert by_file_kind["Animal"] == 13
+    assert by_file_kind["Animal"] == 12
     assert by_file_kind["Mount"] == 8
     # Bestiary rows are Creature + exactly one Benchmark.
     assert by_file_kind["Benchmark"] == 1
     assert by_file_kind["Creature"] == 73 - 1
+
+
+def test_core_book_destrier_is_excluded_old_world_bestiary_destriers_stays():
+    rows, _ = _build()
+    assert not [r for r in rows if r["slug"] == "destrier"]
+    mounts = [r for r in rows if r["slug"] == "destriers"]
+    assert len(mounts) == 1 and mounts[0]["kind"] == "Mount"
+
+
+def test_a_missing_hit_location_entry_still_raises():
+    real = stat_block.load_hit_locations(REPO_ROOT / "data" / "mappings" / "hit_locations.json")
+    assert "bear" in real
+    with pytest.raises(IngestError, match="no hit_locations.json entry"):
+        _build(hit_locations={k: v for k, v in real.items() if k != "bear"})
 
 
 def test_were_is_excluded_a_modifier_shaped_grid_has_no_absolute_profile():
