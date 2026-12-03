@@ -36,22 +36,39 @@ export function BestiaryDetail() {
     <RulesQueryBoundary query={query} title="Bestiary">
       {(data) => {
         const kind = data.kind === 'Creature' || data.kind === 'NPC' ? data.kind : null;
+        const actions = (
+          <>
+            <ExportDialog
+              name={data.name}
+              formats={FORMATS}
+              urlFor={(ext, o) =>
+                `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?skills=${o.skills}&talents=${o.talents}`
+              }
+              options={OPTIONS}
+            />
+            {kind && (
+              <Tooltip text={`Start an NPC from ${data.name}`}>
+                <button
+                  type="button"
+                  className="btn print:hidden"
+                  onClick={() =>
+                    navigate('/npcs/new', {
+                      state: { fromStatBlock: { slug: data.slug, kind } } satisfies NpcStartState,
+                    })
+                  }
+                >
+                  Make NPC from this
+                </button>
+              </Tooltip>
+            )}
+          </>
+        );
         return (
         <section className="mx-auto max-w-4xl">
           <h1 ref={headingRef} tabIndex={-1}>
             {data.name}
           </h1>
-          <StatBlock data={toStatBlockData(data)} showName={false} actions={<><ExportDialog name={data.name} formats={FORMATS} urlFor={(ext, o) => `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?skills=${o.skills}&talents=${o.talents}`} options={OPTIONS} />{kind && (
-            <Tooltip text={`Start an NPC from ${data.name}`}>
-              <button
-                type="button"
-                className="btn print:hidden"
-                onClick={() => navigate('/npcs/new', { state: { fromStatBlock: { slug: data.slug, kind } } satisfies NpcStartState })}
-              >
-                Make NPC from this
-              </button>
-            </Tooltip>
-          )}</>} />
+          <StatBlock data={toStatBlockData(data)} showName={false} actions={actions} />
         </section>
         );
       }}
