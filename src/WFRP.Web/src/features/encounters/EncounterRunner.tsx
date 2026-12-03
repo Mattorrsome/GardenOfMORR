@@ -62,8 +62,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const [amount, setAmount] = useState('');
   const [location, setLocation] = useState('');
   const [ignoreArmour, setIgnoreArmour] = useState(false);
-  const [locationWarning, setLocationWarning] = useState<string | null>(null);
+  const [formWarning, setFormWarning] = useState<string | null>(null);
   const locationRef = useRef<HTMLSelectElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
 
   const active = doc.combatants[doc.activeIndex];
   const selected = doc.combatants.find((c) => c.id === selectedId) ?? active ?? null;
@@ -74,7 +75,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   if (locationFor !== selected?.id) {
     setLocationFor(selected?.id);
     setLocation('');
-    setLocationWarning(null);
+    setFormWarning(null);
   }
 
   const announce = (text: string) => setAnnouncement(text);
@@ -91,7 +92,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       announce(result.working);
       setOffer(result.criticalOffered ? result : null);
     } catch (e) {
-      announce(e instanceof Error ? e.message : 'Damage could not be applied');
+      const message = e instanceof Error ? e.message : 'Damage could not be applied';
+      announce(message);
+      setFormWarning(message);
     }
   };
 
@@ -281,10 +284,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             aria-label={`Apply damage to ${selected.label}`}
             onSubmit={(e) => {
               e.preventDefault();
+              if (!/^\d+$/.test(amount.trim())) {
+                setFormWarning('Enter raw damage as a whole number, 0 or more.');
+                amountRef.current?.focus();
+                return;
+              }
               const raw = Number(amount);
-              if (!Number.isInteger(raw) || raw < 0) return;
               if (!ignoreArmour && !location) {
-                setLocationWarning('Pick a hit location, or tick Ignore armour.');
+                setFormWarning('Pick a hit location, or tick Ignore armour.');
                 locationRef.current?.focus();
                 return;
               }
@@ -301,7 +308,15 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             <h2>Apply damage to {selected.label}</h2>
             <label className="mr-3">
               <span className="mr-1">Raw damage</span>
-              <input data-damage-amount value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" className="w-16 border border-ink bg-parchment-light px-1" />
+              <input
+                data-damage-amount
+                ref={amountRef}
+                value={amount}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  setFormWarning(null);
+                }}
+                inputMode="numeric" className="w-16 border border-ink bg-parchment-light px-1" />
             </label>
             <label className="mr-3">
               <span className="mr-1">Hit location</span>
@@ -311,7 +326,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 disabled={ignoreArmour}
                 onChange={(e) => {
                   setLocation(e.target.value);
-                  setLocationWarning(null);
+                  setFormWarning(null);
                 }}
                 className="border border-ink bg-parchment-light"
               >
@@ -329,7 +344,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 checked={ignoreArmour}
                 onChange={(e) => {
                   setIgnoreArmour(e.target.checked);
-                  setLocationWarning(null);
+                  setFormWarning(null);
                 }}
               />{' '}
               Ignore armour
@@ -340,7 +355,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
               </button>
             </Tooltip>
             <div className="ml-auto min-h-[1lh]">
-              <NoMatchStatus text={locationWarning} />
+              <NoMatchStatus text={formWarning} />
             </div>
           </form>
         </>

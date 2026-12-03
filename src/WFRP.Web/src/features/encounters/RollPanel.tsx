@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { apiPost } from '../../lib/api-client';
 import { FortuneControl } from './FortuneControl';
 import {
@@ -68,6 +68,9 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
   // A stat block's `unarmed` row is the panel's own "Unarmed" option (the server never carries it).
   const weapons = (resolution?.character?.weapons ?? resolution?.statBlock?.weapons ?? []).filter((w) => w.slug !== 'unarmed');
   const target = others.find((o) => o.combatant.id === targetId);
+  // A roll answered after the target changed belongs to the old target: drop it.
+  const currentTarget = useRef(targetId);
+  currentTarget.current = targetId;
 
   const run = async (fn: () => Promise<void>) => {
     setLast(() => fn);
@@ -81,6 +84,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
 
   const doAttack = () =>
     run(async () => {
+      const rolledFor = targetId;
       const result = await apiPost(
         '/api/roll/attack',
         {
@@ -91,6 +95,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
         },
         attackRollSchema,
       );
+      if (rolledFor !== currentTarget.current) return;
       setAttack(result);
       announce(describeAttack(result));
     });

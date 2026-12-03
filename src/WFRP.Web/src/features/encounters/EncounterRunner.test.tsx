@@ -82,7 +82,7 @@ const BANDIT_ITEM = {
   slaughterMarginPrinted: null, hitLocationTableCode: 'standard', book: 'WFRPCore',
 };
 
-function stubApi(options: { damage?: object; empty?: boolean; statblocks?: boolean } = {}) {
+function stubApi(options: { damage?: object; damageError?: object; empty?: boolean; statblocks?: boolean } = {}) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
@@ -90,6 +90,8 @@ function stubApi(options: { damage?: object; empty?: boolean; statblocks?: boole
     calls.push({ method, url, body });
     const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
     if (url.endsWith('/api/auth/antiforgery-token')) return ok({ token: 't' });
+    if (url.endsWith('/api/encounters/e1/damage') && options.damageError)
+      return { ok: false, status: 400, statusText: 'Bad Request', json: async () => options.damageError };
     if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
     if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
     if (url.endsWith('/api/encounters/e1')) {
@@ -169,6 +171,51 @@ describe('EncounterRunner', () => {
 
     await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('wounds 12 to 4'));
     expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+  });
+
+  describe('damage form says why nothing was applied', () => {
+    const damageCalls = (calls: { url: string }[]) => calls.filter((c) => c.url.endsWith('/damage'));
+
+    it.each(['', '-1', '2.5', 'abc'])('amount %j warns, focuses the amount and sends nothing', async (amount) => {
+      const user = userEvent.setup();
+      const calls = stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      if (amount) await user.type(screen.getByLabelText('Raw damage'), amount);
+      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      expect(damageCalls(calls)).toHaveLength(0);
+      expect(screen.getByText('Enter raw damage as a whole number, 0 or more.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Raw damage')).toHaveFocus();
+    });
+
+    it('amount 0 is valid and is sent', async () => {
+      const user = userEvent.setup();
+      const calls = stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.type(screen.getByLabelText('Raw damage'), '0');
+      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      await waitFor(() => expect(damageCalls(calls)).toHaveLength(1));
+    });
+
+    it('a refused damage request shows the server message on the form', async () => {
+      const user = userEvent.setup();
+      const message = "'Body' is not a hit location for Bandit A: Head, Wings.";
+      stubApi({ damageError: { code: 'unknown_location', message, field: 'location' } });
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.type(screen.getByLabelText('Raw damage'), '7');
+      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      const form = screen.getByRole('form', { name: /Apply damage to/ });
+      await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(message));
+      expect(screen.getByTestId('live-region')).toHaveTextContent(message);
+    });
   });
 
   describe('hit location select', () => {

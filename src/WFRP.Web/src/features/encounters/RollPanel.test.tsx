@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RollPanel } from './RollPanel';
@@ -95,4 +95,59 @@ it('changing the target clears the rolled attack so a stale hit cannot be applie
   expect(await screen.findByRole('button', { name: 'Apply damage to A' })).toBeInTheDocument();
   await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c3');
   expect(screen.queryByRole('button', { name: /Apply damage/ })).not.toBeInTheDocument();
+});
+
+it('a roll answered after the target changed is ignored; a roll for the new target still works', async () => {
+  const hitBody = (defender: string) => ({
+    attacker: { name: 'X' }, defender: { name: defender }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
+    success: true, degrees: 3, autoHit: false, hit: true,
+    hitResult: {
+      locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
+      furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
+      effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null,
+    },
+  });
+  let release: (() => void) | null = null;
+  let call = 0;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.includes('/api/roll/attack')) {
+        call += 1;
+        const mine = call;
+        if (mine === 1) await new Promise<void>((r) => (release = r)); // the roll against A answers late
+        const body = hitBody(mine === 1 ? 'A' : 'B');
+        return { ok: true, status: 200, json: async () => body };
+      }
+      return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
+    }),
+  );
+  const ok = (slug: string) => ({ status: 'resolved', rollRef: { kind: 'statBlock', slug }, statBlock: { weapons: [] } });
+  render(
+    <RollPanel
+      subject={{ id: 'c1', label: 'X' } as never}
+      resolution={ok('x') as never}
+      others={[
+        { combatant: { id: 'c2', label: 'A', wounds: { current: 10 } } as never, resolution: ok('a') as never },
+        { combatant: { id: 'c3', label: 'B', wounds: { current: 10 } } as never, resolution: ok('b') as never },
+      ]}
+      announce={vi.fn()}
+      onApplyDamage={vi.fn()}
+      onSpendFortune={vi.fn()}
+      onRestoreFortune={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c2');
+  await user.click(screen.getByRole('button', { name: 'Roll attack' }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c3');
+  await vi.waitFor(() => expect(release).not.toBeNull());
+  await act(async () => {
+    release!();
+    await new Promise((r) => setTimeout(r, 0));
+  });
+  expect(screen.queryByRole('button', { name: /Apply damage/ })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Roll attack' }));
+  expect(await screen.findByRole('button', { name: 'Apply damage to B' })).toBeInTheDocument();
 });
