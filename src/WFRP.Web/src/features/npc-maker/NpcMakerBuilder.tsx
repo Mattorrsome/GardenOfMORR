@@ -129,6 +129,11 @@ function RandomTalentsPicker({
   );
 }
 
+/** Nothing worth saving yet: no race, sex or career picked, and not seeded from a stat block (a Giant
+ * Rat seed has none of the first three but is a whole NPC). Guards Save, the hint and the unsaved guard. */
+const draftIsBlank = (draft: NpcDraft) =>
+  draft.race === null && draft.sex === null && draft.careerSlug === null && !draft.statBlockSlug;
+
 function optionsUrl(draft: NpcDraft): string {
   const params = new URLSearchParams();
   if (draft.race) params.set('race', draft.race);
@@ -317,7 +322,7 @@ export function NpcMakerBuilder({
   });
 
   // Leaving loses edits since load/save, or a never-saved draft with content.
-  const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !(draft.race === null && draft.sex === null && draft.careerSlug === null && !draft.statBlockSlug)));
+  const { dialog, skipGuard } = useUnsavedGuard(dirty || (!isExistingId && !draftIsBlank(draft)));
 
   const holdLoader = usePageHold((isExistingId && loadQuery.isPending) || !optionsSettled);
 
@@ -340,7 +345,7 @@ export function NpcMakerBuilder({
   const locked = saved !== undefined && isCreationLocked(saved.document);
   const previewData = toStatBlockData(draft, name || 'Unnamed NPC');
   // Nothing worth saving yet -- guards the Save button, not a validation rule the API enforces.
-  const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
+  const draftIsEmpty = draftIsBlank(draft);
   const careerName = (slug: string) =>
     [...(options?.startingCareers ?? []), ...(options?.otherCareers ?? []), ...(options?.creatureCareers ?? [])].find((c) => c.slug === slug)?.name ?? slug;
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;

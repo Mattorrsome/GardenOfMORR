@@ -538,6 +538,23 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     expect(screen.queryByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).not.toBeInTheDocument();
   });
 
+  it('a draft seeded from a stat block with no race, sex or career is not blank: no hint, Save enabled', async () => {
+    stubPickerFetch();
+    renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, statBlockSlug: 'giant-rat' }} initialName="" />, {
+      route: '/npcs/new',
+      path: '/npcs/new',
+      ...withList,
+    });
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.queryByText('Roll or pick Sex and Race to begin — or roll everything with the d10.')).not.toBeInTheDocument();
+  });
+
+  it('a truly blank draft keeps Save disabled', async () => {
+    stubPickerFetch();
+    renderWithProviders(<NpcMakerBuilder initialDraft={EMPTY_NPC_DRAFT} initialName="" />, { route: '/npcs/new', path: '/npcs/new', ...withList });
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
   it('a saved NPC offers the print view inside Export; the bar has no Print View link; unsaved offers none', async () => {
     stubPickerFetch();
     const fresh = renderNew();
