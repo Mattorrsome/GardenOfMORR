@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { BookCode } from './BookCode';
@@ -18,10 +18,9 @@ describe('BookCode', () => {
   it('keeps the code when the request fails', async () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     vi.stubGlobal('fetch', fetchMock);
-    renderWithProviders(<BookCode code="OWB" />);
+    const { queryClient } = renderWithProviders(<BookCode code="OWB" />);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    // retry is off in the test client: one macrotask lets the failed query settle
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await vi.waitFor(() => expect(queryClient.getQueryState(['books'])?.status).toBe('error'));
     expect(screen.getByText('OWB')).toBeInTheDocument();
   });
 
