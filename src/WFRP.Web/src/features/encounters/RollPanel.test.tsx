@@ -97,6 +97,44 @@ it('changing the target clears the rolled attack so a stale hit cannot be applie
   expect(screen.queryByRole('button', { name: /Apply damage/ })).not.toBeInTheDocument();
 });
 
+it('changing the target disables the Fortune reroll of the old roll', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.includes('/api/roll/attack')) {
+        const body = {
+          attacker: { name: 'X' }, defender: { name: 'A' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 90, target: 40,
+          success: false, degrees: -5, autoHit: false, hit: false, hitResult: null,
+        };
+        return { ok: true, status: 200, json: async () => body };
+      }
+      return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
+    }),
+  );
+  const ok = (slug: string) => ({ status: 'resolved', rollRef: { kind: 'statBlock', slug }, statBlock: { weapons: [] } });
+  render(
+    <RollPanel
+      subject={{ id: 'c1', label: 'X' } as never}
+      resolution={{ ...ok('x'), characterState: { fortune: 2, fate: 2, insanity: 0 } } as never}
+      others={[
+        { combatant: { id: 'c2', label: 'A', wounds: { current: 10 } } as never, resolution: ok('a') as never },
+        { combatant: { id: 'c3', label: 'B', wounds: { current: 10 } } as never, resolution: ok('b') as never },
+      ]}
+      announce={vi.fn()}
+      onApplyDamage={vi.fn()}
+      onSpendFortune={vi.fn()}
+      onRestoreFortune={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  const reroll = () => screen.getByRole('button', { name: 'Spend Fortune: Re-roll a failed test' });
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c2');
+  await user.click(screen.getByRole('button', { name: 'Roll attack' }));
+  await vi.waitFor(() => expect(reroll()).toBeEnabled());
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c3');
+  expect(reroll()).toBeDisabled();
+});
+
 it('a roll answered after the target changed is ignored; a roll for the new target still works', async () => {
   const hitBody = (defender: string) => ({
     attacker: { name: 'X' }, defender: { name: defender }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,

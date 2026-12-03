@@ -298,6 +298,22 @@ describe('SavedList', () => {
       await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'NPCs' })).toHaveFocus());
     });
 
+    it('a 404 (already gone) drops the row and moves focus like a delete', async () => {
+      let rows = ['Anna', 'Bert', 'Carl'].map((n, i) => row({ id: 'c' + i, name: n }));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.startsWith('/api/auth/antiforgery-token')) return new Response(JSON.stringify({ token: 't' }), { status: 200 });
+          if (init?.method === 'DELETE') return new Response(JSON.stringify({ code: 'not_found', message: 'gone' }), { status: 404 });
+          return new Response(JSON.stringify(rows), { status: 200 });
+        }),
+      );
+      renderWithProviders(<SavedList kind="npc" />);
+      rows = rows.filter((r) => r.name !== 'Bert');
+      await deleteRow('Bert');
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Carl' })).toHaveFocus());
+    });
+
     it('a failed delete does not move focus to a row or the heading', async () => {
       stubRows(['Anna', 'Bert'], 409);
       renderWithProviders(<SavedList kind="npc" />);

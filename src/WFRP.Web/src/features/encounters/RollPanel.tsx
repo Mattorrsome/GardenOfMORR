@@ -136,6 +136,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           <select value={targetId} onChange={(e) => {
               setTargetId(e.target.value);
               setAttack(null);
+              setLast(null); // a Fortune reroll of the old roll would target the old combatant
             }} className="border border-ink bg-parchment-light">
             <option value="">No target</option>
             {others.map((o) => (

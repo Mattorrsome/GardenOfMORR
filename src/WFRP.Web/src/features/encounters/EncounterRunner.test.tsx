@@ -82,7 +82,7 @@ const BANDIT_ITEM = {
   slaughterMarginPrinted: null, hitLocationTableCode: 'standard', book: 'WFRPCore',
 };
 
-function stubApi(options: { damage?: object; damageError?: object; empty?: boolean; statblocks?: boolean } = {}) {
+function stubApi(options: { damage?: object; damageError?: object; damageErrorOnce?: boolean; empty?: boolean; statblocks?: boolean } = {}) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
@@ -90,8 +90,11 @@ function stubApi(options: { damage?: object; damageError?: object; empty?: boole
     calls.push({ method, url, body });
     const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
     if (url.endsWith('/api/auth/antiforgery-token')) return ok({ token: 't' });
-    if (url.endsWith('/api/encounters/e1/damage') && options.damageError)
-      return { ok: false, status: 400, statusText: 'Bad Request', json: async () => options.damageError };
+    if (url.endsWith('/api/encounters/e1/damage') && options.damageError) {
+      const error = options.damageError;
+      if (options.damageErrorOnce) delete options.damageError;
+      return { ok: false, status: 400, statusText: 'Bad Request', json: async () => error };
+    }
     if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
     if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
     if (url.endsWith('/api/encounters/e1')) {
@@ -105,6 +108,16 @@ function stubApi(options: { damage?: object; damageError?: object; empty?: boole
     if (url.endsWith('/api/characters')) return ok([]);
     if (url.endsWith('/api/encounters/e1/combatants')) return ok(encounter());
     if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
+    if (url.endsWith('/api/roll/attack'))
+      return ok({
+        attacker: { name: 'Bandit A' }, defender: { name: 'Bandit B' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
+        success: true, degrees: 3, autoHit: false, hit: true,
+        hitResult: {
+          locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
+          furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
+          effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null,
+        },
+      });
     if (url.endsWith('/api/roll/critical'))
       return ok({ roll: 85, criticalValue: 4, effectNumber: 7, location: 'Left Leg', criticalLocation: 'Leg', effectText: 'Knocked down.', isPermanent: false, insanityPointOffered: 1 });
     throw new Error(`unexpected fetch: ${method} ${url}`);
@@ -215,6 +228,25 @@ describe('EncounterRunner', () => {
       const form = screen.getByRole('form', { name: /Apply damage to/ });
       await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(message));
       expect(screen.getByTestId('live-region')).toHaveTextContent(message);
+    });
+
+    it('a later successful apply clears the old refusal from the warning line', async () => {
+      const user = userEvent.setup();
+      const message = "'Body' is not a hit location for Bandit A: Head, Wings.";
+      stubApi({ damageError: { code: 'unknown_location', message, field: 'location' }, damageErrorOnce: true });
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      const form = screen.getByRole('form', { name: /Apply damage to/ });
+      await user.type(screen.getByLabelText('Raw damage'), '7');
+      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+      await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(message));
+      // A successful apply that does not go through the form's own inputs: the roll panel's button.
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c2');
+      await user.click(screen.getByRole('button', { name: 'Roll attack' }));
+      await user.click(await screen.findByRole('button', { name: 'Apply damage to Bandit B' }));
+      await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(/^$/));
     });
   });
 

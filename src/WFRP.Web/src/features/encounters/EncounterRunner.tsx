@@ -90,6 +90,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         unarmed: req.unarmed,
       });
       announce(result.working);
+      setFormWarning(null);
       setOffer(result.criticalOffered ? result : null);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Damage could not be applied';

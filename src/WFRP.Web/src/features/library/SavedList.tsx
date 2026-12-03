@@ -142,7 +142,15 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                               title={`Delete ${r.name}? This can't be undone.`}
                               confirmLabel="Delete"
                               confirmTooltip="Permanently delete it"
-                              onConfirm={() => remove.mutate(r, { onSuccess: () => focusAfterDelete(i) })}
+                              onConfirm={() =>
+                                remove.mutate(r, {
+                                  onSuccess: () => focusAfterDelete(i),
+                                  // Already gone: the row was dropped too, so focus moves the same way.
+                                  onError: (e) => {
+                                    if (e instanceof ApiError && e.status === 404) focusAfterDelete(i);
+                                  },
+                                })
+                              }
                               trigger={(open) => (
                                 <Tooltip text={`Delete ${r.name} for good, after you confirm`} announce={false}>
                                   <button type="button" className="icon-button btn-danger" aria-label={`Delete ${r.name}`} onClick={open} data-row-focus={r.unreadable ? true : undefined}>
