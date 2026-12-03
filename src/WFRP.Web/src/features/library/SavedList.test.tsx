@@ -252,4 +252,59 @@ describe('SavedList', () => {
     expectEveryButtonHasTooltip(document.body);
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  describe('focus after a confirmed delete', () => {
+    /** List GET returns the live rows; DELETE removes that id (or answers 409). */
+    function stubRows(names: string[], deleteStatus = 204) {
+      let rows = names.map((n, i) => row({ id: 'c' + i, name: n }));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.startsWith('/api/auth/antiforgery-token')) return new Response(JSON.stringify({ token: 't' }), { status: 200 });
+          if (init?.method === 'DELETE') {
+            if (deleteStatus !== 204) return new Response(JSON.stringify({ code: 'edit_conflict', message: 'changed' }), { status: deleteStatus });
+            rows = rows.filter((r) => !url.endsWith('/' + r.id));
+            return new Response(null, { status: 204 });
+          }
+          return new Response(JSON.stringify(rows), { status: 200 });
+        }),
+      );
+    }
+    async function deleteRow(name: string) {
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Delete ' + name }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    }
+
+    it('moves to the next row', async () => {
+      stubRows(['Anna', 'Bert', 'Carl']);
+      renderWithProviders(<SavedList kind="npc" />);
+      await deleteRow('Bert');
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Carl' })).toHaveFocus());
+    });
+
+    it('moves to the previous row when the last row was deleted', async () => {
+      stubRows(['Anna', 'Bert']);
+      renderWithProviders(<SavedList kind="npc" />);
+      await deleteRow('Bert');
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Anna' })).toHaveFocus());
+    });
+
+    it('moves to the heading when the list is now empty', async () => {
+      stubRows(['Anna']);
+      renderWithProviders(<SavedList kind="npc" />);
+      await deleteRow('Anna');
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'NPCs' })).toHaveFocus());
+    });
+
+    it('a failed delete does not move focus to a row or the heading', async () => {
+      stubRows(['Anna', 'Bert'], 409);
+      renderWithProviders(<SavedList kind="npc" />);
+      await deleteRow('Anna');
+      await screen.findByText(/changed somewhere else/);
+      expect(screen.getByRole('link', { name: 'Bert' })).not.toHaveFocus();
+      expect(screen.getByRole('heading', { level: 1, name: 'NPCs' })).not.toHaveFocus();
+    });
+  });
 });

@@ -80,4 +80,40 @@ describe('EncounterList', () => {
     expectEveryButtonHasTooltip(document.body);
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  describe('focus after a confirmed delete', () => {
+    function stubRows(names: string[]) {
+      let rows = names.map((n, i) => ({ id: 'e' + i, name: n, round: 1, combatantCount: 2, version: 1, updatedUtc: 'x' }));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.includes('antiforgery-token')) return new Response(JSON.stringify({ token: 't' }), { status: 200 });
+          if (init?.method === 'DELETE') {
+            rows = rows.filter((r) => !url.endsWith('/' + r.id));
+            return new Response(null, { status: 204 });
+          }
+          return new Response(JSON.stringify(rows), { status: 200 });
+        }),
+      );
+    }
+    async function deleteRow(name: string) {
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Delete ' + name }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    }
+
+    it('moves to the next row', async () => {
+      stubRows(['Ambush', 'Bridge', 'Cellar']);
+      renderWithProviders(<EncounterList />, { route: '/encounters', path: '/encounters' });
+      await deleteRow('Bridge');
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Cellar' })).toHaveFocus());
+    });
+
+    it('moves to the heading when the list is now empty', async () => {
+      stubRows(['Ambush']);
+      renderWithProviders(<EncounterList />, { route: '/encounters', path: '/encounters' });
+      await deleteRow('Ambush');
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Encounters' })).toHaveFocus());
+    });
+  });
 });

@@ -14,6 +14,7 @@ import { InlineError } from '../shared/InlineError';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { Tooltip } from '../shared/Tooltip';
+import { useFocusAfterDelete } from '../shared/useFocusAfterDelete';
 
 type Summary = z.infer<typeof characterSummarySchema>;
 
@@ -37,6 +38,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
   const queryKey = ['characters', 'list', kind];
   const [search, setSearch] = useState('');
   const searchId = useId();
+  const { listRef, focusAfterDelete } = useFocusAfterDelete();
 
   const query = useQuery({
     queryKey,
@@ -61,7 +63,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
   );
 
   return (
-    <section className="mx-auto max-w-4xl">
+    <section ref={listRef} className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>
         {copy.heading}
       </h1>
@@ -106,7 +108,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((r) => {
+                  {shown.map((r, i) => {
                     const href = `${copy.base}/${r.id}`;
                     const career = r.unreadable
                       ? r.unreadable === 'newer_version'
@@ -116,7 +118,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                     return (
                       <tr key={r.id} className="even:bg-table-cell-alt">
                         <th scope="row" className={`${TD} text-left font-semibold [overflow-wrap:anywhere]`}>
-                          {r.unreadable ? r.name : <Link to={href}>{r.name}</Link>}
+                          {r.unreadable ? r.name : <Link to={href} data-row-focus>{r.name}</Link>}
                           {/* A phone has no room for a Career column beside three icon buttons
                               (live check 2026-11-16); exactly one of the two copies is displayed. */}
                           <span className="block font-normal text-[length:var(--fs-small)] text-ink-muted sm:hidden">{career}</span>
@@ -140,10 +142,10 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                               title={`Delete ${r.name}? This can't be undone.`}
                               confirmLabel="Delete"
                               confirmTooltip="Permanently delete it"
-                              onConfirm={() => remove.mutate(r)}
+                              onConfirm={() => remove.mutate(r, { onSuccess: () => focusAfterDelete(i) })}
                               trigger={(open) => (
                                 <Tooltip text={`Delete ${r.name} for good, after you confirm`} announce={false}>
-                                  <button type="button" className="icon-button btn-danger" aria-label={`Delete ${r.name}`} onClick={open}>
+                                  <button type="button" className="icon-button btn-danger" aria-label={`Delete ${r.name}`} onClick={open} data-row-focus={r.unreadable ? true : undefined}>
                                     <DeleteIcon />
                                   </button>
                                 </Tooltip>

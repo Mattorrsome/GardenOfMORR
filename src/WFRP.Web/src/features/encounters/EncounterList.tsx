@@ -11,6 +11,7 @@ import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { encounterListSchema, encounterResponseSchema } from './schemas';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
+import { useFocusAfterDelete } from '../shared/useFocusAfterDelete';
 
 const TH = 'border-b-2 border-table-rule bg-table-header-bg px-2 py-1 text-left font-display font-normal tracking-[0.03em] text-table-header-fg';
 const TD = 'border-b border-table-rule px-2 py-1 align-middle';
@@ -25,6 +26,7 @@ export function EncounterList() {
   const [blank, setBlank] = useState(false);
   const nameId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const { listRef, focusAfterDelete } = useFocusAfterDelete();
   const query = useQuery({
     queryKey: ['encounters'],
     queryFn: () => apiGet('/api/encounters', encounterListSchema),
@@ -43,7 +45,7 @@ export function EncounterList() {
   });
 
   return (
-    <section className="mx-auto max-w-4xl">
+    <section ref={listRef} className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>
         Encounters
       </h1>
@@ -105,10 +107,10 @@ export function EncounterList() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((e) => (
+                {items.map((e, i) => (
                   <tr key={e.id} className="even:bg-table-cell-alt">
                     <th scope="row" className={`${TD} text-left font-semibold [overflow-wrap:anywhere]`}>
-                      <Link to={`/encounters/${e.id}`}>{e.name}</Link>
+                      <Link to={`/encounters/${e.id}`} data-row-focus>{e.name}</Link>
                     </th>
                     <td className={TD}>{e.round}</td>
                     <td className={`${TD} ${WIDE}`}>{e.combatantCount}</td>
@@ -123,7 +125,7 @@ export function EncounterList() {
                           title={`Delete ${e.name}? This can't be undone.`}
                           confirmLabel="Delete"
                           confirmTooltip="Permanently delete this encounter"
-                          onConfirm={() => remove.mutate({ id: e.id, version: e.version })}
+                          onConfirm={() => remove.mutate({ id: e.id, version: e.version }, { onSuccess: () => focusAfterDelete(i) })}
                           trigger={(open) => (
                             <Tooltip text={`Delete ${e.name} for good, after you confirm`} announce={false}>
                               <button type="button" className="icon-button btn-danger" aria-label={`Delete ${e.name}`} onClick={open}>
