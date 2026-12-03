@@ -108,12 +108,19 @@ describe('SiteHeader', () => {
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link')).toHaveLength(1);
   });
 
-  it('shows the six section links inline from lg, marking the current one', () => {
+  it('shows the six section links inline from xl (1280px), marking the current one', () => {
     stubMe(null);
     renderWithProviders(<SiteHeader />, { route: '/bestiary/x', path: '*' });
 
     const nav = screen.getByRole('navigation', { name: 'Sections' });
-    expect(nav.parentElement).toHaveClass('hidden', 'lg:flex');
+    expect(nav.parentElement).toHaveClass('hidden', 'xl:flex');
+    expect(nav.parentElement!.className).not.toMatch(/\blg:/);
+    // Links only exist at xl, so they carry plain sizes, no lg/xl tightening.
+    expect(nav.innerHTML).not.toMatch(/\b(lg|xl):(px|gap|text)-/);
+    // Below xl the breadcrumb still names the section.
+    const crumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Bestiary');
+    expect(crumb).toHaveClass('xl:hidden');
+    expect(crumb.className).not.toMatch(/\blg:hidden/);
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual(NAV_LINKS.map((l) => [l.label, l.to]));
     links.forEach((l) => {
