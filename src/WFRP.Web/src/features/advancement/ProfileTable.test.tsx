@@ -156,6 +156,16 @@ describe('ProfileTable', () => {
     }
   });
 
+  it('phone headers never break mid-word: smaller font, no overflow-wrap anywhere', () => {
+    renderTable();
+    const phone = screen.getByRole('table', { name: 'Profile' });
+    for (const th of within(phone).getAllByRole('columnheader')) {
+      expect(th.className).not.toMatch(/overflow-wrap:anywhere/);
+      expect(th).toHaveClass('text-[length:var(--fs-micro)]', 'whitespace-nowrap');
+      expect(th).not.toHaveClass('text-sm');
+    }
+  });
+
   it.each([375, 1280])('axe clean at %ipx', async (width) => {
     const run = vi.fn();
     const { container } = render(

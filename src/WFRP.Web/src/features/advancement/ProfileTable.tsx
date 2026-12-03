@@ -119,16 +119,16 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
       <table className="mb-3 w-full table-fixed border-collapse sm:hidden">
         <caption className="text-left [font-variant-caps:all-small-caps]">Profile</caption>
         <colgroup>
-          <col className="w-[14%]" />
+          <col className="w-[18%]" />
           <col className="w-[17%]" />
           <col className="w-[17%]" />
-          <col className="w-[30%]" />
+          <col className="w-[26%]" />
           <col className="w-[22%]" />
         </colgroup>
         <thead>
           <tr>
             {PHONE_HEADS.map(([short, full]) => (
-              <th key={full} scope="col" className={`${TH} text-sm [overflow-wrap:anywhere]`}>
+              <th key={full} scope="col" className={`${TH} whitespace-nowrap text-[length:var(--fs-micro)]`}>
                 <abbr title={full} className="no-underline" aria-hidden="true">
                   {short}
                 </abbr>

@@ -230,6 +230,16 @@ describe('EncounterRunner', () => {
       expect(screen.getByTestId('live-region')).toHaveTextContent(message);
     });
 
+    it('damage form controls use the shared control height', async () => {
+      stubApi({});
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      expect(screen.getByLabelText('Raw damage')).toHaveClass('control-h');
+      expect(screen.getByLabelText('Hit location')).toHaveClass('control-h');
+      expect(screen.getByRole('checkbox', { name: 'Ignore armour' }).closest('label')).toHaveClass('control-h');
+    });
+
     it('a later successful apply clears the old refusal from the warning line', async () => {
       const user = userEvent.setup();
       const message = "'Body' is not a hit location for Bandit A: Head, Wings.";

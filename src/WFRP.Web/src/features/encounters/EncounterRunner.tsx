@@ -317,7 +317,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                   setAmount(e.target.value);
                   setFormWarning(null);
                 }}
-                inputMode="numeric" className="w-16 border border-ink bg-parchment-light px-1" />
+                inputMode="numeric" className="control-h w-16 border border-ink bg-parchment-light px-1" />
             </label>
             <label className="mr-3">
               <span className="mr-1">Hit location</span>
@@ -329,7 +329,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                   setLocation(e.target.value);
                   setFormWarning(null);
                 }}
-                className="border border-ink bg-parchment-light"
+                className="control-h border border-ink bg-parchment-light"
               >
                 <option value="">Pick a location…</option>
                 {(resolutionOf(selected)?.hitLocations ?? []).map((l) => (
@@ -339,7 +339,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 ))}
               </select>
             </label>
-            <label className="mr-3">
+            <label className="mr-3 inline-flex control-h items-center gap-1">
               <input
                 type="checkbox"
                 checked={ignoreArmour}
