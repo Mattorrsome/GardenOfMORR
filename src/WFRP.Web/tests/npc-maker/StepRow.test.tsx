@@ -105,6 +105,15 @@ describe('StepRow — unresolved value styling', () => {
   });
 });
 
+describe('StepRow — phone layout', () => {
+  it('on phones the value row starts under the label, not the step number; sm layout unchanged', () => {
+    render(<StepRow number={3} label="Career" value="Woodsman" isResolved onRoll={vi.fn()} />);
+    const value = screen.getByText('Woodsman');
+    expect(value).toHaveClass('order-last', 'col-[2/-1]', 'sm:order-none', 'sm:col-auto');
+    expect(value).not.toHaveClass('col-span-full');
+  });
+});
+
 describe('StepRow — icon controls', () => {
   it('Pick button is an icon with aria-label "Pick {label}"', () => {
     render(<StepRow number={1} label="Sex" value="" isResolved={false} onRoll={vi.fn()} picker={<p>the picker</p>} />);
@@ -224,6 +233,15 @@ describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
     grp('skill', 1, [opt('follow-trail', 'Follow Trail'), opt('set-trap', 'Set Trap')]),
   ];
 
+  it('a fixed grant ▶ gets a 44px invisible hit area on touch only, with no visible width added', () => {
+    render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    const caret = screen.getByRole('button', { name: 'About Perception' });
+    expect(caret).toHaveClass('relative', 'pointer-coarse:after:absolute', 'pointer-coarse:after:size-11');
+    // Only the pseudo-element grows: no visible width, margin or non-coarse after: box.
+    expect(caret.className).not.toMatch(/(^|\s)(min-w-|w-|-?m[lrx]-)/);
+    expect(caret.className).not.toMatch(/(^|\s)after:/);
+  });
+
   it('a single fixed option is plain text with its disclosure, not a radio', async () => {
     const user = userEvent.setup();
     render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
@@ -279,14 +297,5 @@ describe('ChoiceGroupPicker — fixed grants vs real choices', () => {
   it('is axe clean', async () => {
     const { container } = render(<ChoiceGroupPicker groups={woodsman} ruleTexts={ruleTexts} onPick={vi.fn()} />);
     expect((await axe(container)).violations).toEqual([]);
-  });
-});
-
-describe('StepRow — phone layout', () => {
-  it('the value takes its own full row below sm', () => {
-    render(<StepRow number={1} label="Sex" value="Male" isResolved onRoll={vi.fn()} />);
-    const value = screen.getByText('Male');
-    expect(value).toHaveClass('col-span-full');
-    expect(value).toHaveClass('sm:col-auto');
   });
 });

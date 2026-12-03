@@ -109,7 +109,7 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
           {number}
         </span>
         <span className="[font-variant-caps:all-small-caps]">{label}</span>
-        <span className={`order-last col-span-full sm:order-none sm:col-auto ${isResolved ? "text-ink" : "text-blood"}`}>{value}</span>
+        <span className={`order-last col-[2/-1] sm:order-none sm:col-auto ${isResolved ? "text-ink" : "text-blood"}`}>{value}</span>
         {picker ? (
           <Tooltip text={`Pick ${label}`} announce={false}>
             <button
@@ -196,6 +196,9 @@ const KIND_HEADINGS: [NpcChoiceGroup['kind'], string][] = [
 /** A fixed grant: exactly one option. The server resolves single-option groups (ChoiceGroup.cs), "(any one)" included. */
 const isFixed = (g: NpcChoiceGroup) => g.options.length === 1;
 
+const GRANT_CARET_TOUCH =
+  'relative pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2';
+
 /** One option: the radio that picks it, then -- when the server sent its rule text -- a caret
  * toggling that text (the bestiary's disclosure idiom; the name itself must stay the radio). */
 function ChoiceOption({
@@ -247,8 +250,9 @@ function ChoiceOption({
               data-state={open ? 'open' : 'closed'}
               onClick={() => setOpen((o) => !o)}
               // Grant names are plain text: the box is just the caret wide so the comma hugs it (WCAG 2.5.8
-              // spacing exception). A pill's caret keeps its 24px box, pulled back so "or" still hugs.
-              className={`inline-flex min-h-6 items-center justify-start pl-0.5 ${fixed ? '' : '-mr-2 min-w-6'}`}
+              // spacing exception); on touch an invisible 44px pseudo-element widens the tap without moving
+              // anything. A pill's caret keeps its 24px box, pulled back so "or" still hugs.
+              className={`inline-flex min-h-6 items-center justify-start pl-0.5 ${fixed ? GRANT_CARET_TOUCH : '-mr-2 min-w-6'}`}
             >
               <span aria-hidden="true" className="caret" />
             </button>
