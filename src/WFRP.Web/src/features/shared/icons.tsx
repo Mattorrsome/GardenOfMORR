@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /** Icon glyphs for `.icon-button`s. Each is `aria-hidden`: the button's own `aria-label` names it. */
 
 /** An isometric d10 (pentagonal trapezohedron), the site's "roll" mark, sized to sit inside the square icon slab. */
@@ -17,8 +19,8 @@ export function DiceIcon() {
   );
 }
 
-/** Scroll body shared by the Expand/Collapse all glyphs: rolled ends top and bottom, three text lines. */
-const scroll = (
+/** Open scroll: rolled ends far apart, three text lines. */
+const openScroll = (
   <>
     <rect x="2" y="3" width="14" height="3" rx="1.5" />
     <rect x="2" y="18" width="14" height="3" rx="1.5" />
@@ -26,7 +28,16 @@ const scroll = (
   </>
 );
 
-function ScrollIcon({ arrows }: { arrows: string }) {
+/** Furled scroll: rollers nearly together with rod ends, a strip of parchment between. */
+const furledScroll = (
+  <>
+    <rect x="3" y="6.5" width="11" height="3" rx="1.5" />
+    <rect x="3" y="14.5" width="11" height="3" rx="1.5" />
+    <path d="M1 8h2 M14 8h2 M1 16h2 M14 16h2 M4.5 9.5v5 M12.5 9.5v5 M6.5 12h4" />
+  </>
+);
+
+function ScrollIcon({ scroll, arrows }: { scroll: ReactNode; arrows: string }) {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       {scroll}
@@ -35,11 +46,11 @@ function ScrollIcon({ arrows }: { arrows: string }) {
   );
 }
 
-/** A scroll with arrows leaving it vertically: expand all. */
-export const ExpandScrollIcon = () => <ScrollIcon arrows="M20.5 10V4 M18.5 6L20.5 4l2 2 M20.5 14v6 M18.5 18l2 2 2-2" />;
+/** A furled scroll with arrows pointing out vertically: expand all. */
+export const ExpandScrollIcon = () => <ScrollIcon scroll={furledScroll} arrows="M20.5 10V4 M18.5 6L20.5 4l2 2 M20.5 14v6 M18.5 18l2 2 2-2" />;
 
-/** A scroll with arrows pointing in vertically: collapse all. */
-export const CollapseScrollIcon = () => <ScrollIcon arrows="M20.5 4v6 M18.5 8l2 2 2-2 M20.5 20v-6 M18.5 16l2-2 2 2" />;
+/** An open scroll with arrows pointing in vertically: collapse all. */
+export const CollapseScrollIcon = () => <ScrollIcon scroll={openScroll} arrows="M20.5 4v6 M18.5 8l2 2 2-2 M20.5 20v-6 M18.5 16l2-2 2 2" />;
 
 /** A 16-unit line icon for the slab icon buttons (saved-list rows, the builder bar's Back). */
 function LineIcon({ d }: { d: string }) {

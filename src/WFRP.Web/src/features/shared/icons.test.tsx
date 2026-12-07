@@ -66,4 +66,11 @@ describe('shared icons', () => {
     }
     expect(a.innerHTML).not.toEqual(b.innerHTML);
   });
+
+  it('expand all is a furled scroll (rollers close together) with out-pointing arrows on the right', () => {
+    const rects = [...render(<ExpandScrollIcon />).container.querySelectorAll('rect')];
+    expect(rects).toHaveLength(2);
+    const [top, bottom] = rects.map((r) => Number(r.getAttribute('y')));
+    expect(bottom - top).toBeLessThanOrEqual(8);
+  });
 });

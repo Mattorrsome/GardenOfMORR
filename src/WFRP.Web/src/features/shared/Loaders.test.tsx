@@ -75,4 +75,11 @@ describe('loaders', () => {
     expect(svgs[1]).toHaveClass('h-[22px]');
     expect(container.innerHTML).not.toContain('hourglass');
   });
+
+  it('ChaosStarLoader is all dark blood red, no gold', () => {
+    const { container } = render(<ChaosStarLoader size="page" />);
+    expect(container.innerHTML).not.toMatch(/gold/);
+    expect(container.innerHTML).not.toMatch(/(stroke|fill)-blood(?!-dark)/);
+    expect(container.innerHTML).toMatch(/blood-dark/);
+  });
 });
