@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { careerDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
+import { BackButton } from '../shared/BuilderBar';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { titleCase } from '../npc-maker/npcDraftAdapter';
 import { Disclosure } from '../stat-block/Disclosure';
@@ -133,14 +134,22 @@ function CareerDetailBody({ slug }: { slug: string | undefined }) {
     </Disclosure>
   );
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Career');
+  const navigate = useNavigate();
 
   return (
     <RulesQueryBoundary query={query} title="Career">
       {(career) => (
         <section className="mx-auto max-w-4xl">
-          <h1 ref={headingRef} tabIndex={-1}>
-            {career.name}
-          </h1>
+          {/* Back sits on the h1's left, centred on its text (above the h1's padding + rule); the
+              h1's matching side padding keeps the centred name clear of it. */}
+          <div className="relative">
+            <div className="absolute top-0 bottom-[calc(0.4rem+3px)] left-0 flex items-center">
+              <BackButton label="Back to Careers" onBack={() => navigate('/careers')} />
+            </div>
+            <h1 ref={headingRef} tabIndex={-1} className="px-12">
+              {career.name}
+            </h1>
+          </div>
           <p>{career.description}</p>
           {career.note ? <p>{career.note}</p> : null}
           <p>

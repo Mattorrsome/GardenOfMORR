@@ -71,6 +71,16 @@ describe('CareerDetail', () => {
     expect(within(entries).getByRole('link', { name: 'Peasant' })).toHaveAttribute('href', '/careers/peasant');
   });
 
+  it('offers a Back button on the h1 row that returns to the careers list', async () => {
+    mockFetchOnce(detail);
+    const { router } = renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    const back = await screen.findByRole('button', { name: 'Back to Careers' });
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toContainElement(back);
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/careers');
+  });
+
   it('CD1: links to the exit graph and lays Entries and Exits side by side', async () => {
     mockFetchOnce(detail);
     renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
