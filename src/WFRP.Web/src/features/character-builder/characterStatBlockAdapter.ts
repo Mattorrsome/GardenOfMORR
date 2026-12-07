@@ -36,7 +36,6 @@ export function equipmentToData(
       qualities: w.qualities.map((q) => ({ name: q.name, description: q.description })),
       reload: w.reload ?? undefined,
       range: w.range ?? undefined,
-      description: w.qualities.filter((q) => !(w.specialRule && q.name === 'Special')).map((q) => `${q.name}: ${q.description}`).join(' ') || undefined,
       ...flag(w.disabledBookCode),
     })),
     trappings: dto.trappings.map((t) => ({ slug: uid(t.slug), name: t.name, quantity: t.quantity, ...flag(t.disabledBookCode) })),
