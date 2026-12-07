@@ -83,53 +83,19 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it.each([
-    ['/bestiary/goblin', 'Bestiary', '/bestiary'],
-    ['/npcs/abc123', 'NPCs', '/npcs'],
-    ['/characters/new', 'Characters', '/characters'],
-    ['/careers/soldier', 'Careers', '/careers'],
-  ])('on %s the breadcrumb names the menu section %s, linking to its root', (route, label, href) => {
-    stubMe(null);
-    renderWithProviders(<SiteHeader />, { route, path: '*' });
+  it.each(['/', '/bestiary/goblin', '/npcs/abc123', '/characters/new', '/careers/soldier'])(
+    'on %s the band links only home; sections live in the menu',
+    (route) => {
+      stubMe(null);
+      renderWithProviders(<SiteHeader />, { route, path: '*' });
 
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(crumbs).getByRole('link', { name: 'The Garden of Morr' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByRole('link', { name: 'The Garden of Morr' })).toHaveClass('truncate');
-    expect(crumbs).toHaveClass('text-[length:var(--fs-micro)]', 'sm:text-[length:var(--fs-label)]');
-    expect(within(crumbs).getByRole('link', { name: label })).toHaveAttribute('href', href);
-    expect(within(crumbs).getByRole('link', { name: label })).toHaveClass('whitespace-nowrap', 'shrink-0');
-    expect(crumbs).toHaveClass('flex-nowrap');
-  });
-
-  it('on the home page the breadcrumb is just the site name', () => {
-    stubMe(null);
-    renderWithProviders(<SiteHeader />, { route: '/', path: '*' });
-
-    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link')).toHaveLength(1);
-  });
-
-  it('shows the six section links inline from xl (1280px), marking the current one', () => {
-    stubMe(null);
-    renderWithProviders(<SiteHeader />, { route: '/bestiary/x', path: '*' });
-
-    const nav = screen.getByRole('navigation', { name: 'Sections' });
-    expect(nav.parentElement).toHaveClass('hidden', 'xl:flex');
-    expect(nav.parentElement!.className).not.toMatch(/\blg:/);
-    // Links only exist at xl, so they carry plain sizes, no lg/xl tightening.
-    expect(nav.innerHTML).not.toMatch(/\b(lg|xl):(px|gap|text)-/);
-    // Below xl the breadcrumb still names the section.
-    const crumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Bestiary');
-    expect(crumb).toHaveClass('xl:hidden');
-    expect(crumb.className).not.toMatch(/\blg:hidden/);
-    const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual(NAV_LINKS.map((l) => [l.label, l.to]));
-    links.forEach((l) => {
-      const current = l.textContent === 'Bestiary';
-      if (current) expect(l).toHaveAttribute('aria-current', 'page');
-      else expect(l).not.toHaveAttribute('aria-current');
-      expect(l.classList.contains('underline')).toBe(current);
-    });
-  });
+      const home = screen.getByRole('link', { name: 'The Garden of Morr' });
+      expect(home).toHaveAttribute('href', '/');
+      expect(home).toHaveClass('truncate');
+      expect(screen.getAllByRole('link')).toEqual([home]);
+      expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument();
+    },
+  );
 
   it('keeps the menu button, which still opens the links and sign-in', async () => {
     stubMe(null);

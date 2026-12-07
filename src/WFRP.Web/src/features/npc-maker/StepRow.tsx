@@ -149,29 +149,12 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
         <p className="mt-1 text-[length:var(--fs-small)] text-blood">
           {stale.reason}{' '}
           {stale.onRestore ? (
-            <Tooltip text={stale.restoreLabel ? 'Bring back the roll this step had before' : 'Roll this step again'}>
+            <Tooltip text="Bring back the roll this step had before">
               <button type="button" onClick={stale.onRestore} className="btn btn-sm">
-                {stale.restoreLabel ?? 'Re-roll'}
+                {stale.restoreLabel ?? 'Restore roll'}
               </button>
             </Tooltip>
-          ) : (
-            <>
-              {onRoll ? (
-                <Tooltip text="Roll this step again">
-                  <button type="button" onClick={onRoll} disabled={rollDisabled} className="btn btn-sm">
-                    Re-roll
-                  </button>
-                </Tooltip>
-              ) : null}{' '}
-              {picker ? (
-                <Tooltip text="Choose this step by hand">
-                  <button type="button" onClick={() => setPicking(true)} className="btn btn-sm">
-                    Pick
-                  </button>
-                </Tooltip>
-              ) : null}
-            </>
-          )}
+          ) : null}
         </p>
       ) : null}
 

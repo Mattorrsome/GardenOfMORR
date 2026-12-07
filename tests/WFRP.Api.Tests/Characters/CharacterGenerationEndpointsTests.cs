@@ -324,7 +324,7 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
 
         var reasons = updated.GetProperty("staleReasons").EnumerateObject().ToList();
         Assert.NotEmpty(reasons);
-        Assert.All(reasons, r => Assert.Equal("Choice Invalid due to Changes", r.Value.GetString()));
+        Assert.All(reasons, r => Assert.Equal("Choice Invalid due to Changes Re-roll or Reselect", r.Value.GetString()));
     }
 
     [Fact]
@@ -471,7 +471,7 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
         var response = await client.PostAsJsonAsync("/api/characters/generate", new { draft, race = "dwarf" });
         response.EnsureSuccessStatusCode();
         var next = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("Choice Invalid due to Changes", next.GetProperty("staleReasons").GetProperty("career").GetString());
+        Assert.Equal("Choice Invalid due to Changes Re-roll or Reselect", next.GetProperty("staleReasons").GetProperty("career").GetString());
         Assert.Contains("career", next.GetProperty("staleSteps").EnumerateArray().Select(s => s.GetString()));
         Assert.NotEqual(JsonValueKind.Null, draft.GetProperty("rolledCareerSlug").ValueKind);
         Assert.Equal(JsonValueKind.Null, next.GetProperty("rolledCareerSlug").ValueKind);

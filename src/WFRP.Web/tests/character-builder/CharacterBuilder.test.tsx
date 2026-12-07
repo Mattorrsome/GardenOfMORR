@@ -487,8 +487,8 @@ describe('CharacterBuilder -- picking a step by hand', () => {
 
   it('a stale career shows the stale message, never the override notice', async () => {
     stubPicker();
-    render({ ...EMPTY_CHARACTER_DRAFT, race: 'dwarf', careerSlug: 'outlaw', careerName: 'Outlaw', rolledCareerSlug: 'rat-catcher', staleSteps: ['career'], staleReasons: { career: 'Choice Invalid due to Changes' } });
-    expect(await screen.findByText('Choice Invalid due to Changes')).toBeInTheDocument();
+    render({ ...EMPTY_CHARACTER_DRAFT, race: 'dwarf', careerSlug: 'outlaw', careerName: 'Outlaw', rolledCareerSlug: 'rat-catcher', staleSteps: ['career'], staleReasons: { career: 'Choice Invalid due to Changes Re-roll or Reselect' } });
+    expect(await screen.findByText('Choice Invalid due to Changes Re-roll or Reselect')).toBeInTheDocument();
     expect(screen.queryByText(/Overridden/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Restore roll' })).not.toBeInTheDocument();
   });

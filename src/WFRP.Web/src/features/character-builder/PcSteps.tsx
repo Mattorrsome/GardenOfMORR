@@ -20,7 +20,7 @@ export function PcSteps({ draft, options, careerOptionsReady, edit }: {
 }) {
   const roll = (step: string) => (edit ? () => edit({ steps: [step] }) : undefined);
   const stale = (step: string) =>
-    edit && draft.staleSteps.includes(step) ? { reason: draft.staleReasons[step] ?? 'Choice Invalid due to Changes' } : undefined;
+    edit && draft.staleSteps.includes(step) ? { reason: draft.staleReasons[step] ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined;
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
   const rolledCareerName = draft.rolledCareerSlug
     ? options?.startingCareers.find((c) => c.slug === draft.rolledCareerSlug)?.name ?? titleCase(draft.rolledCareerSlug)

@@ -429,7 +429,7 @@ export function NpcMakerBuilder({
                 isResolved={Boolean(draft.characteristics.ws)}
                 onRoll={() => edit({ steps: ['characteristics'] })}
                 rollDisabled={!draft.race}
-                stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Choice Invalid due to Changes' } : undefined}
+                stale={draft.staleSteps.includes('characteristics') ? { reason: draft.staleReasons.characteristics ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined}
                 picker={
                   options?.characteristics ? (
                     <CharacteristicsPicker
@@ -447,7 +447,7 @@ export function NpcMakerBuilder({
                 isResolved={draft.characteristics.w !== null}
                 onRoll={() => edit({ steps: ['woundsFate'] })}
                 rollDisabled={!draft.race}
-                stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Choice Invalid due to Changes' } : undefined}
+                stale={draft.staleSteps.includes('woundsFate') ? { reason: draft.staleReasons.woundsFate ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined}
                 picker={
                   options?.wounds && options.fate ? (
                     <div className="flex flex-wrap gap-4">
@@ -476,7 +476,7 @@ export function NpcMakerBuilder({
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => edit({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
-                stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes' } : undefined}
+                stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined}
                 picker={
                   options && options.randomTalentCount > 0 ? (
                     <RandomTalentsPicker
@@ -505,7 +505,7 @@ export function NpcMakerBuilder({
                 rollDisabled={!draft.race}
                 stale={
                   draft.staleSteps.includes('career')
-                    ? { reason: draft.staleReasons.career ?? 'Choice Invalid due to Changes' }
+                    ? { reason: draft.staleReasons.career ?? 'Choice Invalid due to Changes Re-roll or Reselect' }
                     : careerOverridden
                       ? {
                           reason: `Overridden — rolled ${careerName(draft.rolledCareerSlug!)} on Table 2-5: Starting Career.`,

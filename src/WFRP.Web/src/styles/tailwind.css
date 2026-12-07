@@ -413,7 +413,7 @@ button:disabled {
   }
   .pill[aria-selected='true'],
   .pill[aria-checked='true'] {
-    @apply bg-blood-dark text-parchment-light;
+    @apply bg-ink-muted text-parchment-light;
   }
   /* Forced colours drop both fills and leave only the hairline stroke: use the system highlight. */
   @media (forced-colors: active) {

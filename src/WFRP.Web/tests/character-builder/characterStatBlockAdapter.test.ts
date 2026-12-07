@@ -38,8 +38,10 @@ describe('characterStatBlockToData', () => {
     const data = characterStatBlockToData(casterStatBlock());
 
     expect(data.weapons[0]).toMatchObject({
-      name: 'Buckler (Best)', damage: -1, damageFormula: 'SB-4', description: 'Defensive: Parries well.',
+      name: 'Buckler (Best)', damage: -1, damageFormula: 'SB-4',
     });
+    // Qualities are listed by the renderer, not also folded into the description (shown twice otherwise).
+    expect(data.weapons[0].description).toBeUndefined();
     expect(data.weapons[0].qualities).toEqual([{ name: 'Defensive', description: 'Parries well.' }]);
     expect(data.armour[0].description).toBe('Light. Covers Body, Arms. Armour Points 1');
   });
