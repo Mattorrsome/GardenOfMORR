@@ -64,6 +64,16 @@ describe('BestiaryDetail', () => {
     expect(screen.getByText(/Head 0, Arms 1, Body 1, Legs 0/)).toBeInTheDocument();
   });
 
+  it('offers a Back button on the h1 row that returns to the bestiary list', async () => {
+    mockFetchOnce(detail);
+    const { router } = renderWithProviders(<BestiaryDetail />, { route: '/bestiary/bandit', path: '/bestiary/:slug' });
+
+    const back = await screen.findByRole('button', { name: 'Back to Bestiary' });
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toContainElement(back);
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/bestiary');
+  });
+
   it('renders a caster\'s lore spells then single spells as disclosable Spells rows, lore name leading the facts', async () => {
     const spell = (slug: string, name: string, lore: string) => ({
       slug, name, lore, castingNumber: 7, castingTime: 'Full action', range: null, target: null,

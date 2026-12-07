@@ -4,6 +4,7 @@ import { apiGet } from '../../lib/api-client';
 import { statBlockDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { StatBlock } from '../stat-block/StatBlock';
+import { BackButton } from '../shared/BuilderBar';
 import { ExportDialog, type ExportFormat } from '../shared/ExportDialog';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { Tooltip } from '../shared/Tooltip';
@@ -65,9 +66,16 @@ export function BestiaryDetail() {
         );
         return (
         <section className="mx-auto max-w-4xl">
-          <h1 ref={headingRef} tabIndex={-1}>
-            {data.name}
-          </h1>
+          {/* Back sits on the h1's left, centred on its text (above the h1's padding + rule); the
+              h1's matching side padding keeps the centred name clear of it. */}
+          <div className="relative">
+            <div className="absolute top-0 bottom-[calc(0.4rem+3px)] left-0 flex items-center">
+              <BackButton label="Back to Bestiary" onBack={() => navigate('/bestiary')} />
+            </div>
+            <h1 ref={headingRef} tabIndex={-1} className="px-12">
+              {data.name}
+            </h1>
+          </div>
           <StatBlock data={toStatBlockData(data)} showName={false} actions={actions} />
         </section>
         );
