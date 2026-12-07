@@ -149,7 +149,7 @@ public static class CharacterGenerationEndpoints
             if (draft.Race is not null && previousRace is not null && previousRace != draft.Race)
             {
                 draft = MarkStale(draft, ["characteristics", "woundsFate", "randomTalents", "career"],
-                    "Choice Invalid due to Changes");
+                    "Choice Invalid due to Changes Re-roll or Reselect");
                 draft = draft with { RolledCareerSlug = null };
             }
 

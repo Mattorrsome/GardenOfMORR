@@ -271,7 +271,7 @@ public static class NpcGenerationEndpoints
             if (draft.Race is not null && previousRace is not null && previousRace != draft.Race)
             {
                 draft = MarkStale(draft, ["characteristics", "woundsFate", "randomTalents", "career"],
-                    "Choice Invalid due to Changes");
+                    "Choice Invalid due to Changes Re-roll or Reselect");
             }
 
             Race? raceEnum = draft.Race is not null && TryParseRace(draft.Race, out var parsedRace) ? parsedRace : null;
@@ -328,7 +328,7 @@ public static class NpcGenerationEndpoints
                 // Same shape as the race block just above: an upstream reroll/override marks its
                 // known downstream steps stale rather than leaving them silently out of sync.
                 draft = MarkStale(draft, ["characteristics", "woundsFate", "vampireBloodGifts"],
-                    "Choice Invalid due to Changes");
+                    "Choice Invalid due to Changes Re-roll or Reselect");
             }
 
             // Hand picks are validated against exactly what the dice could have produced -- one

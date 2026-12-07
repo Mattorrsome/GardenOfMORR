@@ -57,23 +57,14 @@ describe('StepRow — stale banner', () => {
 });
 
 describe('StepRow — stale actions', () => {
-  it('a stale row with dice and a picker offers Re-roll and Pick', async () => {
-    const user = userEvent.setup();
-    const onRoll = vi.fn();
-    render(<StepRow number={1} label="Sex" value="Male" isResolved onRoll={onRoll} picker={<p>the picker</p>} stale={{ reason: 'Choice Invalid due to Changes' }} />);
+  it('a stale row shows only the reason; the row\'s own dice and pick buttons re-roll or reselect', () => {
+    render(<StepRow number={1} label="Sex" value="Male" isResolved onRoll={vi.fn()} picker={<p>the picker</p>} stale={{ reason: 'Choice Invalid due to Changes Re-roll or Reselect' }} />);
 
-    expect(screen.getByText(/Choice Invalid due to Changes/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Re-roll' }));
-    expect(onRoll).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Pick' }));
-    expect(screen.getByRole('button', { name: 'Pick Sex' })).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('a stale row without a picker offers only Re-roll', () => {
-    render(<StepRow number={1} label="Sex" value="Male" isResolved onRoll={vi.fn()} stale={{ reason: 'Choice Invalid due to Changes' }} />);
-
-    expect(screen.getByRole('button', { name: 'Re-roll' })).toBeInTheDocument();
+    expect(screen.getByText('Choice Invalid due to Changes Re-roll or Reselect')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Re-roll' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pick' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pick Sex' })).toBeInTheDocument();
   });
 
   it('onRestore replaces the default actions', async () => {
