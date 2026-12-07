@@ -4,9 +4,9 @@ import { Link, useSearchParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { careerGraphSchema, careerPathSchema, type CareerGraphNode } from '../../lib/schemas';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
+import { CareerPicker } from './CareerPicker';
 
 const linkClass = 'text-terracotta underline underline-offset-[0.15em]';
-const fieldClass = 'control-h border border-table-rule bg-parchment-light px-2 py-1 text-ink';
 
 function NoBooks() {
   return (
@@ -119,29 +119,24 @@ export function CareerGraphPanel() {
           return (
             <>
               <div className="mb-4 flex flex-wrap gap-4">
-                <label className="flex flex-col text-[length:var(--fs-small)]">
-                  Career
-                  <select
-                    value={selected?.slug ?? ''}
-                    onChange={(e) => setParams(withParam('career', e.target.value))}
-                    className={fieldClass}
-                  >
-                    <option value="">Pick a career</option>
-                    {graph.nodes.map((n) => <option key={n.slug} value={n.slug}>{n.name}</option>)}
-                  </select>
-                </label>
+                <CareerPicker
+                  label="Career"
+                  heading="Choose a career"
+                  placeholder="Pick a career"
+                  careers={graph.nodes}
+                  value={selected?.slug ?? null}
+                  onPick={(slug) => setParams(withParam('career', slug))}
+                />
                 {selected ? (
-                  <label className="flex flex-col text-[length:var(--fs-small)]">
-                    Path to
-                    <select
-                      value={destination?.slug ?? ''}
-                      onChange={(e) => setParams(withParam('to', e.target.value))}
-                      className={fieldClass}
-                    >
-                      <option value="">Choose a destination</option>
-                      {graph.nodes.map((n) => <option key={n.slug} value={n.slug}>{n.name}</option>)}
-                    </select>
-                  </label>
+                  <CareerPicker
+                    label="Path to"
+                    heading={`Path from ${selected.name} to…`}
+                    placeholder="Choose a destination"
+                    careers={graph.nodes}
+                    value={destination?.slug ?? null}
+                    onPick={(slug) => setParams(withParam('to', slug))}
+                    tag={(c) => (exitSlugs.has(c.slug) ? 'direct exit' : null)}
+                  />
                 ) : null}
               </div>
 
@@ -169,7 +164,8 @@ export function CareerGraphPanel() {
                       hrefFor={hrefFor}
                     />
                   </div>
-                  <div className="mt-4">
+                  {/* Always rendered at one result line's height, so picking a destination never shifts the page. */}
+                  <div data-testid="path-slot" className="mt-4 min-h-10">
                     {destination ? <PathResult from={selected.slug} to={destination.slug} /> : null}
                   </div>
                 </>

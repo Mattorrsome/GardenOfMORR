@@ -45,7 +45,8 @@ public record CareerDetailDto(
 
 public record CareerLinkDto(string Slug, string Name);
 
-public record CareerGraphNodeDto(string Slug, string Name, string Type);
+/// <summary><c>Description</c> feeds the exit graph's career picker (2026-12-07).</summary>
+public record CareerGraphNodeDto(string Slug, string Name, string Type, string Description);
 
 /// <summary>
 /// <c>Path</c> is null when no route exists. Under an explicitly-empty book selection nothing is

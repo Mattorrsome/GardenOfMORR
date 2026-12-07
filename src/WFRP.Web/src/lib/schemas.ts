@@ -234,7 +234,7 @@ export type CareerDetail = z.infer<typeof careerDetailSchema>;
 // ---- Career viewer exit graph (story 25) ------------------------------------------------------
 // The client only looks edges up for highlighting; shortest path is served (AD-13).
 
-const careerGraphNodeSchema = z.object({ slug: z.string(), name: z.string(), type: z.string() });
+const careerGraphNodeSchema = z.object({ slug: z.string(), name: z.string(), type: z.string(), description: z.string() });
 export type CareerGraphNode = z.infer<typeof careerGraphNodeSchema>;
 
 export const careerGraphSchema = z.object({

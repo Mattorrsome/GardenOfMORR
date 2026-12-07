@@ -1,15 +1,25 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { CareerGraphPanel } from './CareerGraphPanel';
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const node = (slug: string, name: string, type = 'Basic') => ({ slug, name, type });
+const node = (slug: string, name: string, type = 'Basic') => ({ slug, name, type, description: `${name} description.` });
 const nodes = [
   node('daemon-slayer', 'Daemon Slayer', 'Advanced'),
   node('outlaw', 'Outlaw'),
@@ -93,6 +103,58 @@ describe('CareerGraphPanel', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/careers/path?from=peasant&to=soldier', expect.anything());
   });
 
+  it('reserves the path result space before a destination is picked, so the page never jumps', async () => {
+    mockApi();
+    renderAt('/careers?career=outlaw');
+
+    const slot = await screen.findByTestId('path-slot');
+    expect(slot).toBeEmptyDOMElement();
+    expect(slot).toHaveClass('min-h-10');
+  });
+
+  it('Path to opens a picker dialog: Basic then Advanced groups, direct exits tagged, description beside', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw');
+
+    await user.click(await screen.findByRole('button', { name: 'Path to: Choose a destination' }));
+    const dialog = screen.getByRole('dialog', { name: 'Path from Outlaw to…' });
+    const groups = within(dialog).getAllByRole('group');
+    expect(groups.map((g) => g.textContent?.split(/(?<=careers)/)[0])).toEqual(['Basic careers', 'Advanced careers']);
+    expect(within(groups[0]).getAllByRole('option').map((o) => o.firstChild?.textContent)).toEqual(['Outlaw', 'Peasant', 'Soldier', 'Thief']);
+    expect(within(groups[1]).getAllByRole('option').map((o) => o.textContent)).toEqual(['Daemon Slayer']);
+    expect(within(dialog).getByRole('option', { name: /Soldier/ })).toHaveTextContent('direct exit');
+
+    // The filter keeps focus; the active option's description shows beside the list.
+    const filter = within(dialog).getByRole('combobox', { name: 'Filter' });
+    expect(filter).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(within(dialog).getByRole('option', { name: /Peasant/ })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByText('Peasant description.')).toBeInTheDocument();
+
+    await user.type(filter, 'thi');
+    expect(within(dialog).getAllByRole('option').map((o) => o.firstChild?.textContent)).toEqual(['Thief']);
+    await user.keyboard('{Enter}');
+
+    expect(dialog).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Path to: Thief' })).toHaveFocus();
+  });
+
+  it('Cancel closes the picker without changing the pick', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw');
+
+    await user.click(await screen.findByRole('button', { name: 'Career: Outlaw' }));
+    const dialog = screen.getByRole('dialog', { name: 'Choose a career' });
+    expect(within(dialog).getByRole('option', { name: /Outlaw/ })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('option', { name: /Outlaw/ })).toHaveTextContent('current');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(dialog).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Career: Outlaw' })).toHaveFocus();
+  });
+
   it('reports "No path from X to Y." as an ordinary status, never an alert', async () => {
     mockApi({
       pathBody: {
@@ -159,13 +221,14 @@ describe('CareerGraphPanel', () => {
     const user = userEvent.setup();
     renderAt('/careers');
 
-    const careerSelect = await screen.findByRole('combobox', { name: 'Career' });
+    const careerButton = await screen.findByRole('button', { name: 'Career: Pick a career' });
     await user.tab();
-    expect(careerSelect).toHaveFocus();
-    await user.selectOptions(careerSelect, 'outlaw');
+    expect(careerButton).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('outlaw{Enter}');
     expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Outlaw');
 
-    await user.tab(); // the "Path to" select
+    await user.tab(); // the "Path to" button
     await user.tab(); // first entry link
     expect(screen.getByRole('link', { name: 'Peasant' })).toHaveFocus();
     await user.keyboard('{Enter}');

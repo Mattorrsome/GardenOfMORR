@@ -222,8 +222,8 @@ describe('CareerList', () => {
   describe('tabs', () => {
     const graph = {
       nodes: [
-        { slug: 'outlaw', name: 'Outlaw', type: 'Basic' },
-        { slug: 'soldier', name: 'Soldier', type: 'Advanced' },
+        { slug: 'outlaw', name: 'Outlaw', type: 'Basic', description: 'Preys on travellers.' },
+        { slug: 'soldier', name: 'Soldier', type: 'Advanced', description: 'Fights for coin.' },
       ],
       edges: [{ from: 'outlaw', to: 'soldier' }],
       booksExplicitlyEmpty: false,
@@ -277,8 +277,15 @@ describe('CareerList', () => {
       stub();
       const user = userEvent.setup();
       renderWithProviders(page, { route: '/?tab=graph' });
-      await screen.findByRole('option', { name: 'Soldier' });
-      await user.selectOptions(screen.getByRole('combobox', { name: 'Career' }), 'soldier');
+      HTMLDialogElement.prototype.showModal = function () {
+        this.setAttribute('open', '');
+      };
+      HTMLDialogElement.prototype.close = function () {
+        this.removeAttribute('open');
+        this.dispatchEvent(new Event('close'));
+      };
+      await user.click(await screen.findByRole('button', { name: 'Career: Pick a career' }));
+      await user.click(screen.getByRole('option', { name: /Soldier/ }));
       expect(screen.getByTestId('loc').textContent).toMatch(/tab=graph/);
       expect(screen.getByTestId('loc').textContent).toMatch(/career=soldier/);
     });
