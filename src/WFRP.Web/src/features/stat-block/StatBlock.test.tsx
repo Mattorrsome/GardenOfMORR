@@ -33,7 +33,7 @@ describe('StatBlock — Bandit', () => {
     await user.click(screen.getByRole('button', { name: /Concealment/ }));
 
     expect(screen.getByRole('button', { name: /Concealment/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Perception' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Perception 30%' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('button', { name: 'Rover' })).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -73,7 +73,7 @@ describe('StatBlock — Bandit', () => {
     const skill = { ...bandit.skills[0], slug: 'skill:common-knowledge', name: 'Common Knowledge', specialisation: 'the Empire' };
     render(<StatBlock data={{ ...bandit, skills: [skill] }} />);
 
-    expect(screen.getByRole('button', { name: 'Common Knowledge: The Empire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Common Knowledge: The Empire 43%' })).toBeInTheDocument();
   });
 });
 
@@ -218,18 +218,41 @@ describe('StatBlock — accessibility', () => {
     }
   });
 
-  it('shows a skill as Char + bonus = total, the total in <strong>', async () => {
+  it('a skill trigger reads "Name total%", the total in bold', () => {
     const data = {
       ...bandit,
       skills: [{ slug: 'skill:intimidate', name: 'Intimidate', characteristic: 'S', bonus: 20, effectiveValue: 61, description: 'Scare people.' }],
     };
     render(<StatBlock data={data} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Intimidate' }));
+    const trigger = screen.getByRole('button', { name: 'Intimidate 61%' });
+    expect(within(trigger).getByText('61%').tagName).toBe('STRONG');
+  });
 
-    const strong = screen.getByText('61%');
-    expect(strong.tagName).toBe('STRONG');
-    expect(strong.parentElement?.textContent).toBe('S + 20% = 61%');
+  it('a skill panel leads with its characteristic, then the rule text, then base + bonus = total', async () => {
+    const data = {
+      ...bandit,
+      skills: [{ slug: 'skill:intimidate', name: 'Intimidate', characteristic: 'S', bonus: 20, effectiveValue: 61, description: 'Scare people.' }],
+    };
+    const { container } = render(<StatBlock data={data} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Intimidate 61%' }));
+
+    const panel = container.querySelector('#disclosure-panel-skill\\:intimidate')!;
+    expect(panel).toHaveClass('text-[0.6rem]');
+    expect(panel.textContent).toBe('S. Scare people.41 + 20 = 61%');
+    const formula = within(panel as HTMLElement).getByText('41 + 20 = 61%');
+    expect(formula.className).not.toMatch(/\bmt-1\b/);
+  });
+
+  it('a skill with no bonus has no formula in its panel', async () => {
+    const data = {
+      ...bandit,
+      skills: [{ slug: 'skill:dodge', name: 'Dodge Blow', characteristic: 'Ag', bonus: 0, effectiveValue: 37, description: 'Avoid blows.' }],
+    };
+    const { container } = render(<StatBlock data={data} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Dodge Blow 37%' }));
+
+    expect(container.querySelector('#disclosure-panel-skill\\:dodge')!.textContent).toBe('Ag. Avoid blows.');
   });
 
   it("lists a talent's result lines in its entry, even without a description", async () => {
@@ -355,7 +378,7 @@ describe('StatBlock rule-text tooltips', () => {
 
   it('hovering a name shows its rule text; the trigger gets no aria-describedby', async () => {
     const { container } = render(<StatBlock data={data} />);
-    const trigger = screen.getByRole('button', { name: 'Intimidate' });
+    const trigger = screen.getByRole('button', { name: 'Intimidate 61%' });
     const wrapper = trigger.closest('[data-tooltip]') as HTMLElement;
     expect(within(wrapper).queryByText('Scare people.')).toBeNull();
 
@@ -368,7 +391,7 @@ describe('StatBlock rule-text tooltips', () => {
 
   it('click still toggles aria-expanded while the tooltip is up', async () => {
     render(<StatBlock data={data} />);
-    const trigger = screen.getByRole('button', { name: 'Intimidate' });
+    const trigger = screen.getByRole('button', { name: 'Intimidate 61%' });
     await userEvent.hover(trigger);
     await userEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');

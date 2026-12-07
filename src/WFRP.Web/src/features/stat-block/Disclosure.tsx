@@ -4,7 +4,7 @@ import { Tooltip } from '../shared/Tooltip';
 export interface DisclosureProps {
   /** Unique within the enclosing stat block — the key in its Set<string> of open ids. */
   id: string;
-  name: string;
+  name: ReactNode;
   open: boolean;
   onToggle: (id: string) => void;
   children: ReactNode;
@@ -60,7 +60,7 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
       <div
         id={panelId}
         data-state={open ? 'open' : 'closed'}
-        className="mb-1 hidden border-l-2 border-parchment-shade bg-parchment-mid px-2 py-1 text-[0.75rem] leading-[var(--lh-body)] text-ink data-[state=open]:block print:block print:border-black print:bg-white print:text-black"
+        className="mb-1 hidden border-l-2 border-parchment-shade bg-parchment-mid px-2 py-1 text-[0.6rem] leading-[var(--lh-body)] text-ink data-[state=open]:block print:block print:border-black print:bg-white print:text-black"
       >
         {children}
       </div>

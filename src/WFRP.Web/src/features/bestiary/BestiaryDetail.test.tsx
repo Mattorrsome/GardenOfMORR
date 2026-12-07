@@ -104,8 +104,8 @@ describe('BestiaryDetail', () => {
     expectEveryButtonHasTooltip(container);
   });
 
-  describe('Make NPC from this', () => {
-    const button = () => screen.queryByRole('button', { name: 'Make NPC from this' });
+  describe('Create NPC', () => {
+    const button = () => screen.queryByRole('button', { name: 'Create NPC' });
 
     it.each(['Creature', 'NPC'])('is offered on a %s page', async (kind) => {
       mockFetchOnce({ ...detail, kind });
@@ -132,7 +132,7 @@ describe('BestiaryDetail', () => {
         path: '/bestiary/:slug',
         extraRoutes: [{ path: '/npcs/new', element: <NpcMakerStart /> }],
       });
-      await userEvent.click(await screen.findByRole('button', { name: 'Make NPC from this' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Create NPC' }));
 
       expect(await screen.findByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
       expect(screen.getByText((_, el) => Boolean(el?.textContent?.startsWith('WS 33, BS 33, S 31, T 32, Ag 33')) && el?.tagName === 'SPAN')).toBeInTheDocument();

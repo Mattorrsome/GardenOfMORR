@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
-import { TestExpression, TestLineText } from './TestExpression';
+import { TestLineText } from './TestExpression';
 import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 import { Tooltip } from '../shared/Tooltip';
 import { CollapseScrollIcon, ExpandScrollIcon } from '../shared/icons';
@@ -108,6 +108,8 @@ function LabelRow({
   openIds,
   onToggle,
   meta,
+  lead,
+  trailing,
   italicNames,
   inline,
 }: {
@@ -116,6 +118,10 @@ function LabelRow({
   openIds: Set<string>;
   onToggle: (id: string) => void;
   meta?: (entry: DisclosableEntry) => ReactNode;
+  /** Opens the panel, before the rule text (a skill's characteristic). */
+  lead?: (entry: DisclosableEntry) => ReactNode;
+  /** Follows the name, inside the trigger (a skill's total). */
+  trailing?: (entry: DisclosableEntry) => ReactNode;
   italicNames?: boolean;
   /** Entries follow the label on its line instead of starting below it. */
   inline?: boolean;
@@ -126,6 +132,8 @@ function LabelRow({
       {inline ? <><b>{label}:</b> </> : <b className="block">{label}:</b>}
       {entries.map((entry, i) => {
         const metaContent = meta ? meta(entry) : null;
+        const trailingContent = trailing ? trailing(entry) : null;
+        const name = trailingContent ? <>{entryDisplayName(entry)} {trailingContent}</> : entryDisplayName(entry);
         const lines = entry.lines ?? [];
         const id = entryId(entry);
         const disclosable = Boolean(entry.description) || lines.length > 0;
@@ -134,17 +142,18 @@ function LabelRow({
             {disclosable ? (
               <Disclosure
                 id={id}
-                name={entryDisplayName(entry)}
+                name={name}
                 open={openIds.has(id)}
                 onToggle={onToggle}
                 disabledBookCode={entry.disabledBookCode}
                 italic={italicNames}
                 tooltip={entry.description || undefined}
               >
+                {lead ? lead(entry) : null}
                 {entry.description}
-                {metaContent ? <div className="mt-1 text-ink-muted">{metaContent}</div> : null}
+                {metaContent ? <div className="text-ink-muted">{metaContent}</div> : null}
                 {lines.length > 0 ? (
-                  <ul className={`m-0 list-none p-0${entry.description ? ' mt-1' : ''}`}>
+                  <ul className="m-0 list-none p-0">
                     {lines.map((line, j) => (
                       <li key={j}>
                         <TestLineText line={line} />
@@ -155,7 +164,7 @@ function LabelRow({
               </Disclosure>
             ) : (
               <span>
-                {entryDisplayName(entry)}
+                {name}
                 {/* No rule text to disclose (a draft-sourced entry, story 17) -- the target number
                     still surfaces, plainly, rather than being lost until Save. */}
                 {metaContent ? <> <span className="text-ink-muted">({metaContent})</span></> : null}
@@ -301,6 +310,7 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
     });
   };
 
+  const skillOf = (entry: DisclosableEntry) => data.skills.find((s) => entryId(s) === entryId(entry));
   const ids = disclosableIds(data);
   const allOpen = ids.length > 0 && ids.every((id) => openIds.has(id));
 
@@ -352,14 +362,21 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
           entries={data.skills}
           openIds={openIds}
           onToggle={toggle}
+          trailing={(entry) => {
+            const total = skillOf(entry)?.effectiveValue;
+            return total !== undefined ? <strong>{total}%</strong> : null;
+          }}
+          lead={(entry) => {
+            const skill = skillOf(entry);
+            return skill ? <><span>{skill.characteristic}.</span> </> : null;
+          }}
           meta={(entry) => {
-            const skill = data.skills.find((s) => entryId(s) === entryId(entry));
-            if (!skill) return null;
-            return skill.effectiveValue !== undefined ? (
-              <TestExpression characteristic={skill.characteristic} bonus={skill.bonus ?? 0} total={skill.effectiveValue} />
-            ) : (
-              skill.characteristic
-            );
+            // Only a skill whose total differs from its characteristic shows the working.
+            const skill = skillOf(entry);
+            const bonus = skill?.bonus ?? 0;
+            if (skill?.effectiveValue === undefined || bonus === 0) return null;
+            const base = skill.effectiveValue - bonus;
+            return `${base} ${bonus > 0 ? '+' : '−'} ${Math.abs(bonus)} = ${skill.effectiveValue}%`;
           }}
         />
         <LabelRow label="Talents" entries={data.talents} openIds={openIds} onToggle={toggle} />

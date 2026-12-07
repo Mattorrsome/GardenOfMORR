@@ -14,7 +14,7 @@ import { InlineError } from '../shared/InlineError';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
 
-/** Router state from a bestiary page's "Make NPC from this": seeds the Maker from that stat block. */
+/** Router state from a bestiary page's "Create NPC": seeds the Maker from that stat block. */
 export type NpcStartState = { fromStatBlock: { slug: string; kind: 'Creature' | 'NPC' } };
 
 type EntryPath = 'scratch' | 'vampire' | 'template' | 'bestiary';

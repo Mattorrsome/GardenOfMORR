@@ -57,7 +57,7 @@ export function BestiaryDetail() {
                     })
                   }
                 >
-                  Make NPC from this
+                  Create NPC
                 </button>
               </Tooltip>
             )}
