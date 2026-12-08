@@ -136,7 +136,7 @@ function LabelRow({
       {entries.map((entry, i) => {
         const metaContent = meta ? meta(entry) : null;
         const afterContent = after ? after(entry) : null;
-        const trailingContent =trailing ? trailing(entry) : null;
+        const trailingContent = trailing ? trailing(entry) : null;
         const name = trailingContent ? <>{entryDisplayName(entry)} {trailingContent}</> : entryDisplayName(entry);
         const lines = entry.lines ?? [];
         const id = entryId(entry);
@@ -291,6 +291,8 @@ export interface StatBlockProps {
   actions?: ReactNode;
   /** Disclosure ids open on first render (print/export). */
   initialOpenIds?: string[];
+  /** When it changes, the open disclosures reset (a new subject, same instance). */
+  resetKey?: string;
   /** Makes each skill's total a roll button (run layout). Absent in print/export: renders as before. */
   onSkillClick?: (skill: EnrichedSkill) => void;
   /** Makes each weapon's attack fragment a roll button. */
@@ -316,8 +318,13 @@ export function disclosableIds(data: StatBlockData): string[] {
  * same component against enriched fixture/API data. Print is the same
  * markup, CSS-forced open — never a second implementation.
  */
-export function StatBlock({ data, showName = true, actions, initialOpenIds, onSkillClick, onWeaponClick }: StatBlockProps) {
+export function StatBlock({ data, showName = true, actions, initialOpenIds, resetKey, onSkillClick, onWeaponClick }: StatBlockProps) {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(initialOpenIds));
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
+    setOpenIds(new Set(initialOpenIds));
+  }
 
   const toggle = (id: string) => {
     setOpenIds((prev) => {

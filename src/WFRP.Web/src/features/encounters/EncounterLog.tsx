@@ -21,7 +21,7 @@ export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: str
   const panelId = useId();
   const latest = log[log.length - 1];
   return (
-    <section aria-labelledby="log-heading" className="sticky bottom-0 z-10 border-t border-woodcut bg-parchment-light px-2 py-1">
+    <section aria-labelledby="log-heading" className="encounter-log-bar sticky bottom-0 z-10 border-t border-woodcut bg-parchment-light px-2 py-1">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 id="log-heading" className="m-0">
           Log
@@ -35,7 +35,7 @@ export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: str
         </Tooltip>
       </div>
       <div id={panelId} hidden={!open}>
-        <div tabIndex={0} aria-label="Log history" className="max-h-[40vh] overflow-y-auto">
+        <div tabIndex={0} role="region" aria-label="Log history" className="max-h-[40vh] overflow-y-auto">
           <ol className="m-0 list-none p-0">
             {/* ponytail: display-only reversal (AD-13 whitelist); keys use the original index */}
             {log

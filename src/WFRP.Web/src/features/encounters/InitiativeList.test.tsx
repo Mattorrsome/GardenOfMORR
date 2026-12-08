@@ -32,6 +32,21 @@ const base = (over: Partial<InitiativeListProps> = {}): InitiativeListProps => (
 const rows = () => within(screen.getByRole('list', { name: 'Turn order' })).getAllByRole('listitem');
 
 describe('InitiativeList', () => {
+  it('compact rows keep the input name but do not print the label text', () => {
+    render(<InitiativeList {...base({ combatants: [mk('a', 'Goblin', 5)] })} />);
+    const input = screen.getByLabelText('Initiative for Goblin');
+    expect(input).toHaveValue(5);
+    expect(screen.getByText('Initiative for Goblin')).toHaveClass('sr-only');
+  });
+
+  it('compact Edit rows show the number or a dash, with the words kept for screen readers', () => {
+    render(<InitiativeList {...base({ mode: 'edit', combatants: [mk('a', 'Goblin', 5), mk('b', 'Orc', null)] })} />);
+    const r = rows();
+    expect(within(r[0]).getByText('5')).toBeVisible();
+    expect(within(r[1]).getByText('–')).toBeVisible();
+    expect(within(r[1]).getByText('Initiative not set')).toHaveClass('sr-only');
+  });
+
   it('renders rows in the given order with their initiative', () => {
     render(<InitiativeList {...base({ combatants: [mk('a', 'Slow', 5), mk('b', 'Fast', 20)] })} />);
     const r = rows();

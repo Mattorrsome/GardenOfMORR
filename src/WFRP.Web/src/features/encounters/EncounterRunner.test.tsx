@@ -835,6 +835,21 @@ describe('EncounterRunner', () => {
       await waitFor(() => expect(posts(calls, '/start')).toHaveLength(1));
     });
 
+    it('Start round 1 shows the active combatant, not the one selected in setup', async () => {
+      const { user } = await load({ doc: setupDoc() });
+      await user.click(screen.getByRole('button', { name: /^Bandit B/ }));
+      expect(screen.getByRole('heading', { level: 2, name: /Bandit B/ })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Start round 1' }));
+      await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: /Bandit A/ })).toBeInTheDocument());
+    });
+
+    it('a half-typed condition does not follow the selection to the next combatant', async () => {
+      const { user } = await load({ doc: setupDoc() });
+      await user.type(screen.getByLabelText('Add condition to Bandit A'), 'Stun');
+      await user.click(screen.getByRole('button', { name: /^Bandit B/ }));
+      expect(screen.getByLabelText('Add condition to Bandit B')).toHaveValue('');
+    });
+
     it('initiative_required on entering Run opens the dialog and retries with the values', async () => {
       const { user, calls } = await load({
         doc: { mode: 'edit', combatants: [combatant('c1', 'Bandit A', 12, 12, undefined, null), combatant('c2', 'Bandit B', 5)] },

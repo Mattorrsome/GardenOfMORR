@@ -467,3 +467,8 @@ button:disabled {
     margin-inline: 0.5em;
   }
 }
+
+/* WCAG 2.2 SC 2.4.11: keep a focused control clear of the sticky encounter log bar. */
+html:has(.encounter-log-bar) {
+  scroll-padding-bottom: 8rem;
+}

@@ -39,6 +39,51 @@ function WoundsReadout({ combatant, state }: { combatant: Combatant; state: Woun
   );
 }
 
+/** Own state (the typed draft), keyed by combatant so it never follows the selection. */
+function Conditions({ combatant, onChange }: { combatant: Combatant; onChange: (patch: Partial<Combatant>) => void }) {
+  const [condition, setCondition] = useState('');
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span>Conditions:</span>
+      {combatant.conditions.length === 0 ? <span className="text-ink-muted">none</span> : null}
+      {combatant.conditions.map((c) => (
+        <span key={c} className="border border-ink px-1">
+          {c}{' '}
+          <Tooltip text={`Remove condition ${c} from ${combatant.label}`} announce={false}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-label={`Remove condition ${c} from ${combatant.label}`}
+              onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
+            >
+              ×
+            </button>
+          </Tooltip>
+        </span>
+      ))}
+      <input
+        aria-label={`Add condition to ${combatant.label}`}
+        value={condition}
+        onChange={(e) => setCondition(e.target.value)}
+        className="w-32 border border-ink bg-parchment-light px-1"
+      />
+      <Tooltip text="Add the condition you typed to this combatant">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            const next = condition.trim();
+            if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
+            setCondition('');
+          }}
+        >
+          Add condition
+        </button>
+      </Tooltip>
+    </div>
+  );
+}
+
 export interface CombatantPanelProps {
   combatant: Combatant;
   resolution: Resolution | undefined;
@@ -58,7 +103,6 @@ export interface CombatantPanelProps {
 
 export function CombatantPanel(props: CombatantPanelProps) {
   const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onDrop, onSkillClick, onWeaponClick, children } = props;
-  const [condition, setCondition] = useState('');
   const headingId = useId();
   const manual = combatant.ref.type === 'manual';
   const unresolved = resolution?.status === 'unresolved';
@@ -145,7 +189,7 @@ export function CombatantPanel(props: CombatantPanelProps) {
             </p>
           ) : null}
 
-          {statBlock ? <StatBlock data={statBlock} showName={false} onSkillClick={onSkillClick} onWeaponClick={onWeaponClick} /> : null}
+          {statBlock ? <StatBlock data={statBlock} resetKey={combatant.id} showName={false} onSkillClick={onSkillClick} onWeaponClick={onWeaponClick} /> : null}
 
           <label className="inline-flex items-center gap-1">
             <span>Wounds for {combatant.label}</span>
@@ -168,44 +212,7 @@ export function CombatantPanel(props: CombatantPanelProps) {
             />
           </label>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span>Conditions:</span>
-            {combatant.conditions.length === 0 ? <span className="text-ink-muted">none</span> : null}
-            {combatant.conditions.map((c) => (
-              <span key={c} className="border border-ink px-1">
-                {c}{' '}
-                <Tooltip text={`Remove condition ${c} from ${combatant.label}`} announce={false}>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    aria-label={`Remove condition ${c} from ${combatant.label}`}
-                    onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
-                  >
-                    ×
-                  </button>
-                </Tooltip>
-              </span>
-            ))}
-            <input
-              aria-label={`Add condition to ${combatant.label}`}
-              value={condition}
-              onChange={(e) => setCondition(e.target.value)}
-              className="w-32 border border-ink bg-parchment-light px-1"
-            />
-            <Tooltip text="Add the condition you typed to this combatant">
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  const next = condition.trim();
-                  if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
-                  setCondition('');
-                }}
-              >
-                Add condition
-              </button>
-            </Tooltip>
-          </div>
+          <Conditions key={combatant.id} combatant={combatant} onChange={onChange} />
 
           {notes}
         </>

@@ -261,7 +261,10 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                   className="btn btn-primary"
                   disabled={startBlocker !== null}
                   aria-describedby={startBlocker ? startHelpId : undefined}
-                  onClick={() => void attempt(writer.start())}
+                  onClick={() => {
+                    setSelectedId(null);
+                    void attempt(writer.start());
+                  }}
                 >
                   Start round 1
                 </button>

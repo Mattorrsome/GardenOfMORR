@@ -23,15 +23,27 @@ export function InitiativeField({
   combatant,
   mode,
   onInitiative,
+  compact = false,
 }: {
   combatant: Combatant;
   mode: 'edit' | 'run';
+  /** Narrow list column: the label stays as the accessible name only. */
+  compact?: boolean;
   onInitiative: (value: number) => Promise<boolean>;
 }) {
-  if (mode === 'edit') return <span>Initiative {combatant.initiative ?? 'not set'}</span>;
+  if (mode === 'edit') {
+    return compact ? (
+      <span className="tabular-nums">
+        <span className="sr-only">Initiative {combatant.initiative ?? 'not set'}</span>
+        <span aria-hidden="true">{combatant.initiative ?? '–'}</span>
+      </span>
+    ) : (
+      <span>Initiative {combatant.initiative ?? 'not set'}</span>
+    );
+  }
   return (
     <label className="inline-flex items-center gap-1">
-      <span>Initiative for {combatant.label}</span>
+      <span className={compact ? 'sr-only' : undefined}>Initiative for {combatant.label}</span>
       <input
         type="number"
         min={0}
@@ -131,7 +143,7 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
               data-selected={selected}
               className={`${rowClass} ${manual ? 'bg-parchment-mid italic' : ''} flex items-center gap-2`}
             >
-              <InitiativeField combatant={c} mode={mode} onInitiative={(v) => onInitiative(c.id, v)} />
+              <InitiativeField compact combatant={c} mode={mode} onInitiative={(v) => onInitiative(c.id, v)} />
               <Tooltip text={`View ${c.label}`}>
                 <button
                   type="button"
