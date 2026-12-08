@@ -220,6 +220,84 @@ public class SettingsEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task InitiativeSetting_DefaultsToFalse()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "init-default", "InitDefault");
+
+        Assert.False(await GetInitiativeAsync(client));
+    }
+
+    [Fact]
+    public async Task InitiativeSetting_PutThenGet_RoundTrips()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "init-rt", "InitRt");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+
+        var response = await PutInitiativeAsync(client, token, true);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.True(await GetInitiativeAsync(client));
+    }
+
+    [Fact]
+    public async Task InitiativeSetting_IsPerUser()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var clientA = factory.CreateAuthClient();
+        var clientB = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(clientA, db, "Google", "init-a", "InitA");
+        await TestAuth.CompleteFirstLoginAsync(clientB, db, "Google", "init-b", "InitB");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(clientA);
+
+        (await PutInitiativeAsync(clientA, token, true)).EnsureSuccessStatusCode();
+
+        Assert.True(await GetInitiativeAsync(clientA));
+        Assert.False(await GetInitiativeAsync(clientB));
+    }
+
+    [Fact]
+    public async Task InitiativeSetting_PutWithoutAntiforgery_IsRefused()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "init-csrf", "InitCsrf");
+
+        var response = await client.PutAsJsonAsync("/api/settings/initiative", new { playersRollInitiative = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(await GetInitiativeAsync(client));
+    }
+
+    private static async Task<bool> GetInitiativeAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/settings/initiative");
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("playersRollInitiative").GetBoolean();
+    }
+
+    private static async Task<HttpResponseMessage> PutInitiativeAsync(HttpClient client, string token, bool value)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/settings/initiative")
+        {
+            Content = JsonContent.Create(new { playersRollInitiative = value })
+        };
+        request.Headers.Add("X-XSRF-TOKEN", token);
+        return await client.SendAsync(request);
+    }
+
     private static async Task<List<BookSettingRow>> GetBooksAsync(HttpClient client)
     {
         var response = await client.GetAsync("/api/settings/books");

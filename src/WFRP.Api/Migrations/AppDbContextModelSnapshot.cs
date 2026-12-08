@@ -82,6 +82,11 @@ namespace WFRP.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("PlayersRollInitiative")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasColumnType("text");

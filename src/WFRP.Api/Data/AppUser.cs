@@ -12,4 +12,5 @@ public class AppUser
     public required string ProviderSubjectId { get; set; }
     public required string DisplayName { get; set; }
     public DateTime CreatedUtc { get; set; }
+    public bool PlayersRollInitiative { get; set; }
 }

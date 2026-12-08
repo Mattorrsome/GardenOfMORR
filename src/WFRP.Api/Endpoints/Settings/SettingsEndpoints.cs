@@ -10,6 +10,8 @@ namespace WFRP.Api.Endpoints.Settings;
 
 public record BookSettingDto(string Code, string Title, string? Description, bool Enabled);
 
+public record InitiativeSettingDto(bool PlayersRollInitiative);
+
 public record BookPreferenceInput(string? Code, bool Enabled);
 
 public record UpdateBookSettingsRequest(IReadOnlyList<BookPreferenceInput>? Books);
@@ -99,6 +101,31 @@ public static class SettingsEndpoints
 
             await appDb.SaveChangesAsync(ct);
             return Results.NoContent();
+        }).AddEndpointFilter<AntiforgeryEndpointFilter>();
+
+        group.MapGet("/initiative", async (HttpContext ctx, AppDbContext appDb, CancellationToken ct) =>
+        {
+            if (!TryGetUserId(ctx, out var userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var value = await appDb.AppUsers.Where(u => u.Id == userId)
+                .Select(u => u.PlayersRollInitiative).SingleOrDefaultAsync(ct);
+            return Results.Ok(new InitiativeSettingDto(value));
+        });
+
+        group.MapPut("/initiative", async (InitiativeSettingDto req, HttpContext ctx,
+            AppDbContext appDb, CancellationToken ct) =>
+        {
+            if (!TryGetUserId(ctx, out var userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var updated = await appDb.AppUsers.Where(u => u.Id == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.PlayersRollInitiative, req.PlayersRollInitiative), ct);
+            return updated == 0 ? Results.Unauthorized() : Results.NoContent();
         }).AddEndpointFilter<AntiforgeryEndpointFilter>();
     }
 

@@ -29,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasIndex(x => new { x.Provider, x.ProviderSubjectId }).IsUnique();
             e.HasIndex(x => x.DisplayName).IsUnique();
+            e.Property(x => x.PlayersRollInitiative).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<UserBookPreference>(e =>
