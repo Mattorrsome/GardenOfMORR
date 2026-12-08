@@ -68,7 +68,7 @@ export function HealthBar({ current, max }: { current: number; max: number }) {
 }
 
 const rowClass =
-  'border-b border-parchment-shade px-2 py-1 data-[active=true]:border-l-4 data-[active=true]:border-l-ink data-[active=true]:bg-slab-light ' +
+  'border-b border-l-4 border-parchment-shade border-l-transparent px-2 py-1 data-[active=true]:border-l-ink not-data-[selected=true]:data-[active=true]:bg-slab-light ' +
   'data-[selected=true]:bg-gold data-[selected=true]:text-ink data-[selected=true]:outline-2 data-[selected=true]:outline-ink data-[selected=true]:-outline-offset-2';
 
 export function InitiativeList({ combatants, mode, activeId, selectedId, narrow, onSelect, onInitiative, onAddManual }: InitiativeListProps) {

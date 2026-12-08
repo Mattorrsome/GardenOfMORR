@@ -56,6 +56,12 @@ describe('InitiativeList', () => {
     expect(manualRow).toHaveAttribute('data-active', 'true');
     expect(manualRow).toHaveAttribute('data-selected', 'true');
     expect(manualRow.className).toContain('bg-gold');
+    // The active fill only applies when the row is not selected, so gold never ties with it.
+    const classes = manualRow.className.split(/\s+/);
+    expect(classes).not.toContain('data-[active=true]:bg-slab-light');
+    expect(classes).toContain('not-data-[selected=true]:data-[active=true]:bg-slab-light');
+    expect(classes).toContain('border-l-transparent');
+    expect(classes).toContain('data-[active=true]:border-l-ink');
     expect(manualRow.className).toContain('outline-ink');
     expect(manualRow.className).toContain('italic');
     expect(within(manualRow).getByText('manual')).toBeInTheDocument();
