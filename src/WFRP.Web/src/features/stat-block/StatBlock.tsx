@@ -135,7 +135,8 @@ function LabelRow({
       {inline ? <><b>{label}:</b> </> : <b className="block">{label}:</b>}
       {entries.map((entry, i) => {
         const metaContent = meta ? meta(entry) : null;
-        const trailingContent = trailing ? trailing(entry) : null;
+        const afterContent = after ? after(entry) : null;
+        const trailingContent =trailing ? trailing(entry) : null;
         const name = trailingContent ? <>{entryDisplayName(entry)} {trailingContent}</> : entryDisplayName(entry);
         const lines = entry.lines ?? [];
         const id = entryId(entry);
@@ -151,6 +152,7 @@ function LabelRow({
                 disabledBookCode={entry.disabledBookCode}
                 italic={italicNames}
                 tooltip={entry.description || undefined}
+                suffix={afterContent ? <> {afterContent}</> : undefined}
               >
                 {lead ? lead(entry) : null}
                 {entry.description}
@@ -174,7 +176,7 @@ function LabelRow({
                 {entry.disabledBookCode ? <DisabledBookFlag code={entry.disabledBookCode} /> : null}
               </span>
             )}
-            {after ? <> {after(entry)}</> : null}
+            {!disclosable && afterContent ? <> {afterContent}</> : null}
             {/* An open entry's panel ends the line, so a comma would start the next one. */}
             {i < entries.length - 1 && !(disclosable && openIds.has(id)) ? ', ' : ''}
           </span>
@@ -216,7 +218,7 @@ function WeaponRows({
       <b className="block">Weapons:</b>
       {weapons.map((w) => {
         const attack = w.class === 'Melee' ? (['WS', profile.ws] as const) : w.class === 'Missile' ? (['BS', profile.bs] as const) : null;
-        const attackText = attack ? `${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}` : '';
+        const attackText = attack ? `${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}` : 'Attack';
         const meta = [
           // An unresolved weapon has no formula: no "Dmg 1d10+" fragment.
           w.damageFormula ? `Dmg ${damageText(w.damage, w.damageFormula)}` : null,
@@ -228,7 +230,7 @@ function WeaponRows({
           .join(' · ');
         const suffix = (
           <>
-            {attack ? (
+            {attack || onWeaponClick ? (
               <>
                 {' '}
                 {onWeaponClick ? (

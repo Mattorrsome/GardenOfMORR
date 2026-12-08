@@ -455,6 +455,21 @@ describe('roll hooks', () => {
     expect(triggers.length).toBeGreaterThan(0);
     triggers.forEach((t) => expect(t.querySelector('button')).toBeNull());
     expect(screen.getAllByRole('button', { name: /^Test / }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Attack with Sword' })).toBeInTheDocument();
+  });
+
+  it('a weapon with no class gets a plain Attack button', () => {
+    render(<StatBlock data={weaponData({ class: undefined })} onWeaponClick={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Attack with Sword' })).toHaveTextContent(/^Attack$/);
+  });
+
+  it('an open skill keeps its Test button before the panel', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StatBlock data={bandit} onSkillClick={() => {}} />);
+    await user.click(screen.getByRole('button', { name: /^Perception/ }));
+    const test = screen.getByRole('button', { name: 'Test Perception' });
+    const panel = container.querySelector('#disclosure-panel-skill\\:perception') as HTMLElement;
+    expect(test.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('is axe clean with callbacks, every button in a tooltip', async () => {
