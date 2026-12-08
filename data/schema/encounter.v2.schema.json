@@ -226,7 +226,7 @@
           },
           "source": {
             "description": "Whether the app rolled this line or the GM typed it. The runner renders the distinction (the `manual` marker in the encounter-runner mockup) and it cannot be recovered from the text, so it is a field: the app never claims to have rolled what the GM supplied, and never claims a GM's note as its own result.",
-            "$comment": "Lower-kebab per the casing rule; the book prints neither word, so this vocabulary is the app's own and is closed at two. Pinned by set equality in tools/contracts/test_encounter_document.py, because widening an enum leaves every existing document valid and is therefore invisible to any accept/reject case. Two values and no third: `system` or `imported` would be a distinction nothing in the app makes, and the point of the field is exactly the one the runner draws.",
+            "$comment": "Lower-kebab per the casing rule; the book prints neither word, so this vocabulary is the app's own and is closed at two. Pinned by set equality in tools/contracts/test_encounter_document_v2.py, because widening an enum leaves every existing document valid and is therefore invisible to any accept/reject case. Two values and no third: `system` or `imported` would be a distinction nothing in the app makes, and the point of the field is exactly the one the runner draws.",
             "type": "string",
             "enum": [
               "rolled",

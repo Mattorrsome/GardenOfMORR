@@ -103,3 +103,37 @@ def test_manual_ref_with_id_rejected():
 def test_v1_file_untouched():
     raw = (SCHEMA_SRC / "encounter.v1.schema.json").read_bytes()
     assert hashlib.sha256(raw).hexdigest() == V1_SHA256
+
+
+def _schema() -> dict:
+    return json.loads((SCHEMA_SRC / DOC_NAME).read_text("utf-8"))
+
+
+def test_enum_vocabularies_pinned_by_set_equality():
+    props = _schema()["properties"]
+    assert set(props["mode"]["enum"]) == {"edit", "run"}
+    assert set(props["phase"]["enum"]) == {"setup", "combat"}
+    source = props["log"]["items"]["properties"]["source"]
+    assert set(source["enum"]) == {"rolled", "manual"}
+
+
+def test_mixed_ref_rejected():
+    assert not accepts(with_combatant(ref={"type": "character", "slug": "x"}))
+
+
+# The writer's invariants, accepted on purpose (the root $comment records them
+# and says this module pins that acceptance).
+def test_activeindex_out_of_range_accepted():
+    assert accepts(doc(combatants=[COMBATANT], activeIndex=7))
+
+
+def test_duplicate_combatant_ids_accepted():
+    assert accepts(doc(combatants=[COMBATANT, {**COMBATANT, "label": "Bandit B"}]))
+
+
+def test_wounds_current_over_max_accepted():
+    assert accepts(with_combatant(wounds={"current": 20, "max": 12}))
+
+
+def test_derived_wound_condition_accepted():
+    assert accepts(with_combatant(conditions=["Heavily Wounded"]))
