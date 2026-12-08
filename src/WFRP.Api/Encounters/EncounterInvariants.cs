@@ -6,7 +6,7 @@ using WFRP.Api.Endpoints;
 namespace WFRP.Api.Encounters;
 
 /// <summary>
-/// The five write-time invariants <c>encounter.v1.schema.json</c> cannot express (data-model.md §2.4),
+/// The write-time invariants <c>encounter.v2.schema.json</c> cannot express (data-model.md §2.4, plus initiative order),
 /// all the writer's. Runs AFTER the schema, so the shape is known; each check is still defensive.
 /// </summary>
 public static partial class EncounterInvariants
@@ -39,11 +39,40 @@ public static partial class EncounterInvariants
                 $"activeIndex {index} must be below the number of combatants ({count}).", "activeIndex"));
         }
 
+        // Run mode in combat is where every initiative must be set; Edit mode may hold nulls mid-fight.
+        var running = root.TryGetProperty("mode", out var mode) && mode.ValueKind == JsonValueKind.String && mode.GetString() == "run"
+            && root.TryGetProperty("phase", out var phase) && phase.ValueKind == JsonValueKind.String && phase.GetString() == "combat";
+        int? previous = null;
+        var seenNull = false;
+
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var i = 0;
         foreach (var combatant in combatants.ValueKind == JsonValueKind.Array ? combatants.EnumerateArray() : [])
         {
             var at = $"combatants[{i}]";
+
+            // (f) order IS initiative order: non-null initiatives non-increasing, every null after every non-null.
+            int? initiative = combatant.TryGetProperty("initiative", out var init)
+                && init.ValueKind == JsonValueKind.Number && init.TryGetInt32(out var n) ? n : null;
+            if (initiative is { } value && (seenNull || value > previous))
+            {
+                errors.Add(new ErrorEnvelope("initiative_order",
+                    $"Combatants are kept in initiative order, highest first and unset last; {at} ({value}) is out of place.",
+                    $"{at}.initiative"));
+            }
+
+            // (g) a manual entry always carries its initiative; everyone does once Run mode is in combat.
+            var manual = combatant.TryGetProperty("ref", out var reference) && reference.ValueKind == JsonValueKind.Object
+                && reference.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "manual";
+            if (initiative is null && (running || manual))
+            {
+                errors.Add(new ErrorEnvelope("initiative_missing",
+                    manual ? $"{at} is a manual entry and needs an initiative." : $"{at} needs an initiative before combat runs.",
+                    $"{at}.initiative"));
+            }
+
+            seenNull |= initiative is null;
+            previous = initiative ?? previous;
 
             // (c) ids unique within the document.
             if (combatant.TryGetProperty("id", out var idElement) && idElement.GetString() is { } id && !ids.Add(id))

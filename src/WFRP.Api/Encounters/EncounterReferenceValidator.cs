@@ -47,7 +47,8 @@ public static class EncounterReferenceValidator
         return null;
     }
 
-    /// <summary>Stable identity of a ref, for the "already in the stored document" comparison.</summary>
+    /// <summary>Stable identity of a ref, for the "already in the stored document" comparison. A <c>manual</c>
+    /// ref has no key: it references nothing, so there is nothing to resolve.</summary>
     public static string? Key(JsonElement reference)
     {
         if (reference.ValueKind != JsonValueKind.Object || !reference.TryGetProperty("type", out var type))

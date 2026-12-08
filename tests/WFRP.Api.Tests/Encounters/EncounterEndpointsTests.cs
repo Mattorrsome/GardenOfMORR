@@ -33,15 +33,18 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     // ---- create / list ---------------------------------------------------------------------------
 
     [Fact]
-    public async Task Create_BuildsAnEmptyV1Document()
+    public async Task Create_BuildsAnEmptyV2Document()
     {
         var client = await SignInAsync("create");
 
         var body = await SendOk(client, HttpMethod.Post, "/api/encounters", new { name = "Ambush" }, HttpStatusCode.Created);
 
-        Assert.Equal(1, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
         var doc = body.GetProperty("document");
+        Assert.Equal(2, doc.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("Ambush", doc.GetProperty("name").GetString());
+        Assert.Equal("edit", doc.GetProperty("mode").GetString());
+        Assert.Equal("setup", doc.GetProperty("phase").GetString());
         Assert.Equal(1, doc.GetProperty("round").GetInt32());
         Assert.Equal(0, doc.GetProperty("activeIndex").GetInt32());
         Assert.Equal(0, doc.GetProperty("combatants").GetArrayLength());
@@ -103,6 +106,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
             Assert.Equal(12, s.GetProperty("wounds").GetProperty("current").GetInt32());
             Assert.Equal(0, s.GetProperty("criticalValue").GetInt32());
             Assert.Equal("", s.GetProperty("notes").GetString());
+            Assert.Equal(JsonValueKind.Null, s.GetProperty("initiative").ValueKind);
         });
 
         var resolution = body.GetProperty("resolutions").GetProperty("c1");
@@ -241,6 +245,158 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var resolution = body.GetProperty("resolutions").GetProperty("c1");
         Assert.Equal("resolved", resolution.GetProperty("status").GetString());
         Assert.Equal("WFRPCore", resolution.GetProperty("disabledBookCode").GetString());
+    }
+
+    // ---- manual entries ---------------------------------------------------------------------------
+
+    [Fact]
+    public async Task AddManual_InsertsByInitiative_KeepsActiveTurn()
+    {
+        var (client, id, doc) = await EncounterWithBandits("manual-insert", count: 3);
+        doc["combatants"]![0]!["initiative"] = 50;
+        doc["combatants"]![1]!["initiative"] = 40;
+        doc["combatants"]![2]!["initiative"] = 30;
+        doc["activeIndex"] = 1; // c2's turn
+        await Put(client, id, doc);
+
+        // Equal initiative: the existing combatant stays ahead of the manual entry. Count is ignored.
+        var body = await AddCombatant(client, id, new { @ref = new { type = "manual" }, label = "  Ogre  ", initiative = 40, count = 5 });
+
+        var document = body.GetProperty("document");
+        var slots = document.GetProperty("combatants").EnumerateArray().ToArray();
+        Assert.Equal(["c1", "c2", "c4", "c3"], slots.Select(s => s.GetProperty("id").GetString()!).ToArray());
+        Assert.Equal(1, document.GetProperty("activeIndex").GetInt32());
+        var manual = slots[2];
+        Assert.Equal("Ogre", manual.GetProperty("label").GetString());
+        Assert.Equal(40, manual.GetProperty("initiative").GetInt32());
+        Assert.Equal("manual", manual.GetProperty("ref").GetProperty("type").GetString());
+        Assert.Single(manual.GetProperty("ref").EnumerateObject());
+        Assert.Equal(0, manual.GetProperty("wounds").GetProperty("current").GetInt32());
+        Assert.Equal(0, manual.GetProperty("wounds").GetProperty("max").GetInt32());
+        Assert.Equal(0, manual.GetProperty("conditions").GetArrayLength());
+        Assert.Equal(0, manual.GetProperty("criticalValue").GetInt32());
+        Assert.Equal("", manual.GetProperty("notes").GetString());
+
+        // Inserted ahead of the active slot: activeIndex follows the same combatant.
+        var first = await AddCombatant(client, id, new { @ref = new { type = "manual" }, label = "Dragon", initiative = 99 });
+        Assert.Equal("c5", first.GetProperty("document").GetProperty("combatants")[0].GetProperty("id").GetString());
+        Assert.Equal(2, first.GetProperty("document").GetProperty("activeIndex").GetInt32());
+    }
+
+    [Fact]
+    public async Task AddManual_NoLabel_Is400()
+    {
+        var client = await SignInAsync("manual-nolabel");
+        var id = await CreateEncounter(client);
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants",
+            new { @ref = new { type = "manual" }, label = "  ", initiative = 10 }, HttpStatusCode.BadRequest);
+
+        Assert.Equal("manual_label_required", error.GetProperty("code").GetString());
+        Assert.Equal("label", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task AddManual_NoInitiative_Is400()
+    {
+        var client = await SignInAsync("manual-noinit");
+        var id = await CreateEncounter(client);
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants",
+            new { @ref = new { type = "manual" }, label = "Ogre" }, HttpStatusCode.BadRequest);
+
+        Assert.Equal("manual_initiative_required", error.GetProperty("code").GetString());
+        Assert.Equal("initiative", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Get_ManualSlot_ResolvesAsManual()
+    {
+        var client = await SignInAsync("manual-get");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "manual" }, label = "Ogre", initiative = 12 });
+
+        var r = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal("manual", r.GetProperty("status").GetString());
+        Assert.Equal("Unhurt", r.GetProperty("woundState").GetString());
+        foreach (var field in new[] { "kind", "name", "rollRef", "character", "statBlock", "disabledBookCode", "characterState", "missingId", "hitLocations" })
+        {
+            Assert.Equal(JsonValueKind.Null, r.GetProperty(field).ValueKind);
+        }
+    }
+
+    [Fact]
+    public async Task Put_InitiativeOutOfOrder_Is400()
+    {
+        var (client, id, doc) = await EncounterWithBandits("put-init-order", count: 2);
+        doc["combatants"]![0]!["initiative"] = 10;
+        doc["combatants"]![1]!["initiative"] = 20;
+
+        var error = await PutError(client, id, doc);
+
+        Assert.Equal("initiative_order", error.GetProperty("code").GetString());
+        Assert.Equal("combatants[1].initiative", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Put_NonNullInitiativeAfterNull_Is400()
+    {
+        var (client, id, doc) = await EncounterWithBandits("put-init-null-first", count: 2);
+        doc["combatants"]![1]!["initiative"] = 20;
+
+        Assert.Equal("initiative_order", (await PutError(client, id, doc)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Put_NullInitiativeInCombat_Is400()
+    {
+        var (client, id, doc) = await EncounterWithBandits("put-init-missing", count: 2);
+        doc["mode"] = "run";
+        doc["phase"] = "combat";
+        doc["combatants"]![0]!["initiative"] = 20;
+
+        var error = await PutError(client, id, doc);
+
+        Assert.Equal("initiative_missing", error.GetProperty("code").GetString());
+        Assert.Equal("combatants[1].initiative", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Put_NullInitiativeInEditModeCombat_IsAccepted()
+    {
+        var (client, id, doc) = await EncounterWithBandits("put-init-edit", count: 2);
+        doc["phase"] = "combat";
+
+        await Put(client, id, doc);
+    }
+
+    [Fact]
+    public async Task Put_ManualWithNullInitiative_Is400()
+    {
+        var client = await SignInAsync("put-manual-null");
+        var id = await CreateEncounter(client);
+        var body = await AddCombatant(client, id, new { @ref = new { type = "manual" }, label = "Ogre", initiative = 12 });
+        var doc = JsonNode.Parse(body.GetProperty("document").GetRawText())!.AsObject();
+        doc["combatants"]![0]!["initiative"] = null;
+
+        var error = await PutError(client, id, doc);
+
+        Assert.Equal("initiative_missing", error.GetProperty("code").GetString());
+        Assert.Equal("combatants[0].initiative", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Damage_ManualSlot_Is400()
+    {
+        var client = await SignInAsync("manual-dmg");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "manual" }, label = "Ogre", initiative = 12 });
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/damage",
+            new { combatantId = "c1", amount = 5, ignoreArmour = true }, HttpStatusCode.BadRequest);
+
+        Assert.Equal("manual_combatant", error.GetProperty("code").GetString());
     }
 
     // ---- apply damage ----------------------------------------------------------------------------
@@ -601,10 +757,10 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Put_SchemaVersionTwo_IsRefusedBySchema()
+    public async Task Put_SchemaVersionThree_IsRefusedBySchema()
     {
-        var (client, id, doc) = await EncounterWithBandits("put-v2");
-        doc["schemaVersion"] = 2;
+        var (client, id, doc) = await EncounterWithBandits("put-v3");
+        doc["schemaVersion"] = 3;
 
         Assert.Equal("schema_validation_failed", (await PutError(client, id, doc)).GetProperty("code").GetString());
     }
@@ -617,9 +773,9 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var stored = await StoredDocument(id);
 
-        Assert.Equal(["activeIndex", "combatants", "log", "name", "round", "schemaVersion"],
+        Assert.Equal(["activeIndex", "combatants", "log", "mode", "name", "phase", "round", "schemaVersion"],
             stored.AsObject().Select(p => p.Key).Order().ToArray());
-        Assert.Equal(["conditions", "criticalValue", "id", "label", "notes", "ref", "wounds"],
+        Assert.Equal(["conditions", "criticalValue", "id", "initiative", "label", "notes", "ref", "wounds"],
             stored["combatants"]![0]!.AsObject().Select(p => p.Key).Order().ToArray());
     }
 
@@ -689,26 +845,66 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var client = await SignInAsync("migrate-ok");
         var id = await CreateEncounter(client);
-        EncounterMigrations.Register(0, node =>
+        // Synthetic step, unregistered after: no real v1 -> v2 migration exists (v1 rows are deleted out of band).
+        EncounterMigrations.Register(1, node =>
         {
             var o = node.AsObject();
-            o["schemaVersion"] = 1;
+            o["schemaVersion"] = 2;
+            o["mode"] = "edit";
+            o["phase"] = "setup";
             return o;
         });
-        await RewriteRow(id, row =>
+        try
         {
-            row.SchemaVersion = 0;
-            var doc = JsonNode.Parse(row.Document)!.AsObject();
-            doc["schemaVersion"] = 0;
-            row.Document = doc.ToJsonString();
-        });
+            await RewriteRow(id, row =>
+            {
+                row.SchemaVersion = 1;
+                row.Document = V1Body("Old");
+            });
 
-        var body = await Get(client, $"/api/encounters/{id}");
-        Assert.Equal(1, body.GetProperty("document").GetProperty("schemaVersion").GetInt32());
+            var body = await Get(client, $"/api/encounters/{id}");
+            Assert.Equal(2, body.GetProperty("document").GetProperty("schemaVersion").GetInt32());
 
-        var saved = await Put(client, id, JsonNode.Parse(body.GetProperty("document").GetRawText())!.AsObject());
-        Assert.Equal(1, saved.GetProperty("schemaVersion").GetInt32());
+            var saved = await Put(client, id, JsonNode.Parse(body.GetProperty("document").GetRawText())!.AsObject());
+            Assert.Equal(2, saved.GetProperty("schemaVersion").GetInt32());
+        }
+        finally
+        {
+            EncounterMigrations.Unregister(1);
+        }
     }
+
+    [Fact]
+    public async Task Get_V1Row_IsMigrationFailed()
+    {
+        var client = await SignInAsync("migrate-v1");
+        var existing = await CreateEncounter(client);
+        Guid id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var now = DateTime.UtcNow;
+            var row = new EncounterDocument
+            {
+                Id = Guid.NewGuid(), OwnerId = (await db.Encounters.FindAsync(existing))!.OwnerId, SchemaVersion = 1,
+                Name = "Legacy", Document = V1Body("Legacy"), CreatedUtc = now, UpdatedUtc = now,
+            };
+            db.Encounters.Add(row);
+            await db.SaveChangesAsync();
+            id = row.Id;
+        }
+
+        var error = await SendError(client, HttpMethod.Get, $"/api/encounters/{id}", null, HttpStatusCode.BadRequest);
+
+        Assert.Equal("encounter_migration_failed", error.GetProperty("code").GetString());
+        Assert.Contains("schemaVersion 1", error.GetProperty("message").GetString());
+    }
+
+    /// <summary>A valid encounter.v1 body: no mode, phase or initiative.</summary>
+    private static string V1Body(string name) => new JsonObject
+    {
+        ["schemaVersion"] = 1, ["name"] = name, ["combatants"] = new JsonArray(), ["round"] = 1, ["activeIndex"] = 0, ["log"] = new JsonArray(),
+    }.ToJsonString();
 
     [Fact]
     public async Task StaleRow_WithNoStep_IsMigrationFailed_NeverDropped()

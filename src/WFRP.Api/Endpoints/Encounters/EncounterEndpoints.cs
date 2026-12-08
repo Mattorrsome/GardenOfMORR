@@ -16,6 +16,7 @@ using WFRP.Api.Endpoints.Rules;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
 using WFRP.Rules.Combat;
+using WFRP.Rules.Dice;
 using WFRP.Rules.Insanity;
 
 namespace WFRP.Api.Endpoints.Encounters;
@@ -24,7 +25,7 @@ public sealed record EncounterRefRequest(string? Type, string? Id, string? Slug)
 
 public sealed record CreateEncounterRequest(string? Name);
 
-public sealed record AddCombatantRequest(EncounterRefRequest? Ref, string? Label, int? Count);
+public sealed record AddCombatantRequest(EncounterRefRequest? Ref, string? Label, int? Count, int? Initiative = null);
 
 public sealed record DamageRequest(string? CombatantId, int? Amount, string? Location, bool IgnoreArmour = false, bool Unarmed = false);
 
@@ -34,7 +35,8 @@ public sealed record CharacterStateDto(int Fortune, int Fate, int Insanity);
 
 /// <summary>
 /// One combatant resolved at the read boundary (AD-12): the enriched stat block through the existing
-/// projections, or a typed unresolved reference. <c>WoundState</c> is derived from the encounter's own
+/// projections, a typed unresolved reference, or <c>manual</c> (a GM-typed entry with nothing to resolve;
+/// every referent field null). <c>WoundState</c> is derived from the encounter's own
 /// wounds, so it is present either way. <c>RollRef</c> is the ready roll-endpoint reference.
 /// </summary>
 public sealed record CombatantResolutionDto(
@@ -93,6 +95,8 @@ public static partial class EncounterEndpoints
         {
             ["schemaVersion"] = EncounterSchemaValidator.CurrentVersion,
             ["name"] = request.Name,
+            ["mode"] = "edit",
+            ["phase"] = "setup",
             ["combatants"] = new JsonArray(),
             ["round"] = 1,
             ["activeIndex"] = 0,
@@ -249,7 +253,7 @@ public static partial class EncounterEndpoints
 
     private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
         AddCombatantAsync(Guid id, AddCombatantRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb,
-            IBookFilter books, ILoggerFactory logs, CancellationToken ct)
+            IBookFilter books, IDieSource dice, ILoggerFactory logs, CancellationToken ct)
     {
         if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
         {
@@ -267,6 +271,59 @@ public static partial class EncounterEndpoints
             return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
         }
 
+        var combatants = document!["combatants"]!.AsArray();
+        var used = combatants.OfType<JsonObject>()
+            .Select(c => SlotId().Match(c["id"]?.GetValue<string>() ?? ""))
+            .Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
+
+        int NextSlot()
+        {
+            var slot = 1;
+            while (!used.Add(slot))
+            {
+                slot++;
+            }
+
+            return slot;
+        }
+
+        if (request.Ref?.Type == "manual")
+        {
+            // A GM-typed entry: nothing to resolve, count ignored, inserted at its initiative.
+            if (string.IsNullOrWhiteSpace(request.Label))
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope("manual_label_required", "A manual entry needs a label.", "label"));
+            }
+
+            if (request.Initiative is not { } initiative)
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope("manual_initiative_required", "A manual entry needs an initiative.", "initiative"));
+            }
+
+            var ordered = combatants.OfType<JsonObject>().TakeWhile(c => c["initiative"] is not null)
+                .Select(c => new InitiativeEntry(c["initiative"]!.GetValue<int>(), null)).ToList();
+            var at = Initiative.InsertionIndex(ordered, new InitiativeEntry(initiative, null), dice);
+            var active = document["activeIndex"]!.GetValue<int>();
+            if (combatants.Count > 0 && at <= active)
+            {
+                document["activeIndex"] = active + 1; // the active turn stays on the same combatant
+            }
+
+            combatants.Insert(at, new JsonObject
+            {
+                ["id"] = $"c{NextSlot()}",
+                ["label"] = request.Label.Trim(),
+                ["ref"] = new JsonObject { ["type"] = "manual" },
+                ["wounds"] = new JsonObject { ["current"] = 0, ["max"] = 0 },
+                ["conditions"] = new JsonArray(),
+                ["criticalValue"] = 0,
+                ["notes"] = "",
+                ["initiative"] = initiative,
+            });
+
+            return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);
+        }
+
         var count = request.Count ?? 1;
         if (count is < 1 or > MaxCount)
         {
@@ -277,7 +334,7 @@ public static partial class EncounterEndpoints
         if (rollRef is null)
         {
             return TypedResults.BadRequest(new ErrorEnvelope(
-                "invalid_reference", "ref is { type: \"character\", id } or { type: \"statblock\", slug }.", "ref"));
+                "invalid_reference", "ref is { type: \"character\", id }, { type: \"statblock\", slug } or { type: \"manual\" }.", "ref"));
         }
 
         var (profile, resolveError) = await CombatantResolver.ResolveAsync(
@@ -298,33 +355,31 @@ public static partial class EncounterEndpoints
                 "absent-characteristic", $"{profile.Ref.Name} has no Wounds characteristic, so there is no maximum to track.", "ref"));
         }
 
-        var combatants = document!["combatants"]!.AsArray();
-        var used = combatants.OfType<JsonObject>()
-            .Select(c => SlotId().Match(c["id"]?.GetValue<string>() ?? ""))
-            .Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
         var baseLabel = string.IsNullOrWhiteSpace(request.Label) ? profile.Ref.Name : request.Label.Trim();
 
         for (var n = 0; n < count; n++)
         {
-            var slot = 1;
-            while (used.Contains(slot))
-            {
-                slot++;
-            }
-
-            used.Add(slot);
+            // Unset initiative sorts last, so a real combatant is appended; entering Run fills it in.
             combatants.Add(new JsonObject
             {
-                ["id"] = $"c{slot}",
+                ["id"] = $"c{NextSlot()}",
                 ["label"] = count > 1 ? $"{baseLabel} {(char)('A' + n)}" : baseLabel,
                 ["ref"] = ToStoredRef(request.Ref!),
                 ["wounds"] = new JsonObject { ["current"] = profile.State?.Wounds ?? max, ["max"] = max },
                 ["conditions"] = new JsonArray(),
                 ["criticalValue"] = 0,
                 ["notes"] = "",
+                ["initiative"] = null,
             });
         }
 
+        return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);
+    }
+
+    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+        SaveAddedAsync(EncounterDocument row, JsonObject document, Guid userId, AppDbContext appDb, RulesDbContext rulesDb,
+            IBookFilter books, ILoggerFactory logs, CancellationToken ct)
+    {
         if (Check(document) is { } error)
         {
             return TypedResults.BadRequest(error);
@@ -386,8 +441,15 @@ public static partial class EncounterEndpoints
                 "combatant_not_found", $"This encounter has no combatant '{request.CombatantId}'.", "combatantId"));
         }
 
+        if (RollRefOf(slot["ref"]!.AsObject()) is not { } slotRef)
+        {
+            return TypedResults.BadRequest(new ErrorEnvelope(
+                "manual_combatant", $"{slot["label"]!.GetValue<string>()} is a manual entry with no Toughness Bonus or armour. Edit its wounds directly instead.",
+                "combatantId"));
+        }
+
         var (profile, _) = await CombatantResolver.ResolveAsync(
-            RollRefOf(slot["ref"]!.AsObject()), "ref", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
+            slotRef, "ref", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
         if (profile is null)
         {
             var missing = MissingIdOf(slot["ref"]!.AsObject());
@@ -481,7 +543,12 @@ public static partial class EncounterEndpoints
             var wounds = slot["wounds"]!.AsObject();
             var woundState = WoundState.Classify(wounds["current"]!.GetValue<int>(), wounds["max"]!.GetValue<int>()).ToString();
             var reference = slot["ref"]!.AsObject();
-            var rollRef = RollRefOf(reference);
+            if (RollRefOf(reference) is not { } rollRef)
+            {
+                resolutions[slot["id"]!.GetValue<string>()] = new CombatantResolutionDto(
+                    "manual", null, null, null, null, null, null, null, woundState, null);
+                continue;
+            }
 
             var (profile, _) = await CombatantResolver.ResolveAsync(rollRef, "ref", userId, appDb, rulesDb, books, log, ct);
             if (profile is null)
@@ -559,14 +626,21 @@ public static partial class EncounterEndpoints
     }
 
     /// <summary>Stored <c>{ type, id|slug }</c> -> roll wire <c>{ kind, id|slug }</c>. A non-GUID character id
-    /// maps to an empty Guid, which resolves to nothing (unresolved), never an exception.</summary>
-    private static RollRef RollRefOf(JsonObject reference) =>
-        reference["type"]!.GetValue<string>() == "character"
-            ? new RollRef("character", Guid.TryParse(reference["id"]!.GetValue<string>(), out var id) ? id : Guid.Empty, null)
-            : new RollRef("statBlock", null, reference["slug"]!.GetValue<string>());
+    /// maps to an empty Guid, which resolves to nothing (unresolved), never an exception. A manual ref has
+    /// nothing to roll against: null.</summary>
+    private static RollRef? RollRefOf(JsonObject reference) => reference["type"]!.GetValue<string>() switch
+    {
+        "character" => new RollRef("character", Guid.TryParse(reference["id"]!.GetValue<string>(), out var id) ? id : Guid.Empty, null),
+        "statblock" => new RollRef("statBlock", null, reference["slug"]!.GetValue<string>()),
+        _ => null,
+    };
 
-    private static string MissingIdOf(JsonObject reference) =>
-        reference["type"]!.GetValue<string>() == "character" ? reference["id"]!.GetValue<string>() : reference["slug"]!.GetValue<string>();
+    private static string? MissingIdOf(JsonObject reference) => reference["type"]!.GetValue<string>() switch
+    {
+        "character" => reference["id"]!.GetValue<string>(),
+        "statblock" => reference["slug"]!.GetValue<string>(),
+        _ => null,
+    };
 
     private static RollRef? ToRollRef(EncounterRefRequest? reference) => reference switch
     {

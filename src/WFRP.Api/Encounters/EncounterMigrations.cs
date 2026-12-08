@@ -5,7 +5,8 @@ namespace WFRP.Api.Encounters;
 
 /// <summary>
 /// The encounter migration chain (§2.3, AD-6): a pure `v(n) -> v(n+1)` applied on read, rewritten on next
-/// save. `encounter.v1.schema.json` IS the v1 shape and has no predecessor, so nothing is registered.
+/// save. Nothing is registered: v1 rows are deleted out of band rather than migrated to v2, so one reads as
+/// <c>encounter_migration_failed</c>.
 /// There is no discard path: a missing step throws and the read path surfaces <c>encounter_migration_failed</c>.
 /// </summary>
 public static class EncounterMigrations
