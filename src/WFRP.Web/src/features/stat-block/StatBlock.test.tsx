@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { entryId, StatBlock } from './StatBlock';
 import { bandit } from './__fixtures__/bandit';
@@ -401,5 +401,65 @@ describe('StatBlock rule-text tooltips', () => {
     const { container } = render(<StatBlock data={data} />);
     expect(container.querySelectorAll('[data-tooltip] [aria-hidden="true"].block')).toHaveLength(0);
     expect(screen.getAllByText('Scare people.')).toHaveLength(1);
+  });
+});
+
+describe('roll hooks', () => {
+  const weaponData = (w: object) => ({ ...bandit, weapons: [{ slug: 'w:x', name: 'Sword', class: 'Melee', damage: 3, damageFormula: 'SB', ...w }] });
+  const twoLanguages = {
+    ...bandit,
+    skills: [
+      { slug: 'speak-language', name: 'Speak Language', specialisation: 'Reikspiel', characteristic: 'Int', effectiveValue: 40, description: 'Speak a tongue.' },
+      { slug: 'speak-language', name: 'Speak Language', specialisation: 'Breton', characteristic: 'Int', effectiveValue: 40, description: 'Speak a tongue.' },
+    ],
+  };
+
+  it('without callbacks there are no roll buttons', () => {
+    render(<StatBlock data={weaponData({})} />);
+    expect(screen.queryByRole('button', { name: /^Test / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Attack with / })).toBeNull();
+  });
+
+  it('a skill total calls onSkillClick with that skill', async () => {
+    const user = userEvent.setup();
+    const onSkillClick = vi.fn();
+    render(<StatBlock data={bandit} onSkillClick={onSkillClick} />);
+    await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+    expect(onSkillClick).toHaveBeenCalledTimes(1);
+    expect(onSkillClick).toHaveBeenCalledWith(expect.objectContaining({ slug: 'skill:perception' }));
+  });
+
+  it('two specialisations of one skill are separate buttons', async () => {
+    const user = userEvent.setup();
+    const onSkillClick = vi.fn();
+    render(<StatBlock data={twoLanguages} onSkillClick={onSkillClick} />);
+    await user.click(screen.getByRole('button', { name: 'Test Speak Language: Reikspiel' }));
+    await user.click(screen.getByRole('button', { name: 'Test Speak Language: Breton' }));
+    expect(onSkillClick).toHaveBeenNthCalledWith(1, expect.objectContaining({ specialisation: 'Reikspiel' }));
+    expect(onSkillClick).toHaveBeenNthCalledWith(2, expect.objectContaining({ specialisation: 'Breton' }));
+  });
+
+  it('a weapon attack calls onWeaponClick with that weapon', async () => {
+    const user = userEvent.setup();
+    const onWeaponClick = vi.fn();
+    render(<StatBlock data={weaponData({})} onWeaponClick={onWeaponClick} />);
+    const button = screen.getByRole('button', { name: 'Attack with Sword' });
+    expect(button).toHaveTextContent(`WS ${bandit.mainProfile.ws}%`);
+    await user.click(button);
+    expect(onWeaponClick).toHaveBeenCalledWith(expect.objectContaining({ slug: 'w:x' }));
+  });
+
+  it('roll buttons are never inside a disclosure trigger', () => {
+    const { container } = render(<StatBlock data={weaponData({ description: 'Sharp.' })} onSkillClick={() => {}} onWeaponClick={() => {}} />);
+    const triggers = container.querySelectorAll('[id^="disclosure-trigger-"]');
+    expect(triggers.length).toBeGreaterThan(0);
+    triggers.forEach((t) => expect(t.querySelector('button')).toBeNull());
+    expect(screen.getAllByRole('button', { name: /^Test / }).length).toBeGreaterThan(0);
+  });
+
+  it('is axe clean with callbacks, every button in a tooltip', async () => {
+    const { container } = render(<StatBlock data={weaponData({ description: 'Sharp.' })} onSkillClick={() => {}} onWeaponClick={() => {}} />);
+    expect((await axe(container)).violations).toEqual([]);
+    expectEveryButtonHasTooltip(document.body);
   });
 });

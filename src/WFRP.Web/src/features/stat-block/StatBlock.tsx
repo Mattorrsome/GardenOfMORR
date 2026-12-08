@@ -3,7 +3,7 @@ import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
 import { TestLineText } from './TestExpression';
-import type { Characteristic, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
+import type { Characteristic, EnrichedSkill, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 import { Tooltip } from '../shared/Tooltip';
 import { CollapseScrollIcon, ExpandScrollIcon } from '../shared/icons';
 
@@ -110,6 +110,7 @@ function LabelRow({
   meta,
   lead,
   trailing,
+  after,
   italicNames,
   inline,
 }: {
@@ -122,6 +123,8 @@ function LabelRow({
   lead?: (entry: DisclosableEntry) => ReactNode;
   /** Follows the name, inside the trigger (a skill's total). */
   trailing?: (entry: DisclosableEntry) => ReactNode;
+  /** Follows the name, outside the trigger (a roll button -- never nested in the disclosure button). */
+  after?: (entry: DisclosableEntry) => ReactNode;
   italicNames?: boolean;
   /** Entries follow the label on its line instead of starting below it. */
   inline?: boolean;
@@ -171,6 +174,7 @@ function LabelRow({
                 {entry.disabledBookCode ? <DisabledBookFlag code={entry.disabledBookCode} /> : null}
               </span>
             )}
+            {after ? <> {after(entry)}</> : null}
             {/* An open entry's panel ends the line, so a comma would start the next one. */}
             {i < entries.length - 1 && !(disclosable && openIds.has(id)) ? ', ' : ''}
           </span>
@@ -198,11 +202,13 @@ function WeaponRows({
   profile,
   openIds,
   onToggle,
+  onWeaponClick,
 }: {
   weapons: EnrichedWeapon[];
   profile: MainProfile;
   openIds: Set<string>;
   onToggle: (id: string) => void;
+  onWeaponClick?: (weapon: EnrichedWeapon) => void;
 }) {
   if (weapons.length === 0) return null;
   return (
@@ -210,6 +216,7 @@ function WeaponRows({
       <b className="block">Weapons:</b>
       {weapons.map((w) => {
         const attack = w.class === 'Melee' ? (['WS', profile.ws] as const) : w.class === 'Missile' ? (['BS', profile.bs] as const) : null;
+        const attackText = attack ? `${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}` : '';
         const meta = [
           // An unresolved weapon has no formula: no "Dmg 1d10+" fragment.
           w.damageFormula ? `Dmg ${damageText(w.damage, w.damageFormula)}` : null,
@@ -224,7 +231,15 @@ function WeaponRows({
             {attack ? (
               <>
                 {' '}
-                <span className="font-bold text-blood-dark">{`${attack[0]} ${attack[1] === null ? '–' : `${attack[1]}%`}`}</span>
+                {onWeaponClick ? (
+                  <Tooltip text={`Roll an attack with ${w.name}`} announce={false}>
+                    <button type="button" className="btn btn-sm" aria-label={`Attack with ${w.name}`} onClick={() => onWeaponClick(w)}>
+                      {attackText}
+                    </button>
+                  </Tooltip>
+                ) : (
+                  <span className="font-bold text-blood-dark">{attackText}</span>
+                )}
               </>
             ) : null}
             {meta ? (
@@ -274,6 +289,10 @@ export interface StatBlockProps {
   actions?: ReactNode;
   /** Disclosure ids open on first render (print/export). */
   initialOpenIds?: string[];
+  /** Makes each skill's total a roll button (run layout). Absent in print/export: renders as before. */
+  onSkillClick?: (skill: EnrichedSkill) => void;
+  /** Makes each weapon's attack fragment a roll button. */
+  onWeaponClick?: (weapon: EnrichedWeapon) => void;
 }
 
 export function disclosableIds(data: StatBlockData): string[] {
@@ -295,7 +314,7 @@ export function disclosableIds(data: StatBlockData): string[] {
  * same component against enriched fixture/API data. Print is the same
  * markup, CSS-forced open — never a second implementation.
  */
-export function StatBlock({ data, showName = true, actions, initialOpenIds }: StatBlockProps) {
+export function StatBlock({ data, showName = true, actions, initialOpenIds, onSkillClick, onWeaponClick }: StatBlockProps) {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(initialOpenIds));
 
   const toggle = (id: string) => {
@@ -362,10 +381,30 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
           entries={data.skills}
           openIds={openIds}
           onToggle={toggle}
-          trailing={(entry) => {
-            const total = skillOf(entry)?.effectiveValue;
-            return total !== undefined ? <strong>{total}%</strong> : null;
-          }}
+          trailing={
+            onSkillClick
+              ? undefined
+              : (entry) => {
+                  const total = skillOf(entry)?.effectiveValue;
+                  return total !== undefined ? <strong>{total}%</strong> : null;
+                }
+          }
+          after={
+            onSkillClick
+              ? (entry) => {
+                  const skill = skillOf(entry);
+                  if (!skill) return null;
+                  const display = entryDisplayName(skill);
+                  return (
+                    <Tooltip text={`Roll a ${display} test`} announce={false}>
+                      <button type="button" className="btn btn-sm" aria-label={`Test ${display}`} onClick={() => onSkillClick(skill)}>
+                        {skill.effectiveValue !== undefined ? `${skill.effectiveValue}%` : 'Test'}
+                      </button>
+                    </Tooltip>
+                  );
+                }
+              : undefined
+          }
           lead={(entry) => {
             const skill = skillOf(entry);
             return skill ? <><span>{skill.characteristic}.</span> </> : null;
@@ -398,7 +437,7 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds }: St
             <b>Armour Points:</b> {data.armourPoints}
           </div>
         ) : null}
-        <WeaponRows weapons={data.weapons} profile={data.mainProfile} openIds={openIds} onToggle={toggle} />
+        <WeaponRows weapons={data.weapons} profile={data.mainProfile} openIds={openIds} onToggle={toggle} onWeaponClick={onWeaponClick} />
         <LabelRow
           label="Spells"
           entries={data.spells ?? []}
