@@ -41,7 +41,7 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
             dialog.current?.showModal();
           }}
         >
-          <span className={current ? '' : 'italic text-ink-muted'}>{current?.name ?? placeholder}</span>
+          <span className={current ? '' : 'italic'}>{current?.name ?? placeholder}</span>
           <span aria-hidden="true">▾</span>
         </button>
       </Tooltip>

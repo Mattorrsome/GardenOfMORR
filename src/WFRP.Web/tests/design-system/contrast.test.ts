@@ -28,7 +28,7 @@ const PAIRS: [foreground: string, background: string][] = [
   // The button scheme (2026-11-15 look and feel).
   ['parchment', 'blood-dark'], // btn-primary; btn-danger hover
   ['parchment', 'blood'], // btn-primary hover
-  ['parchment-light', 'blood'], // selected pill
+  ['parchment-light', 'ink-muted'], // selected pill
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
   ['parchment-light', 'button'], // btn and icon-button (2026-12-08 blue)
   ['parchment-light', 'button-hover'], // btn and icon-button hover

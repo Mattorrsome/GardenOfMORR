@@ -303,6 +303,10 @@ input[type='radio']:disabled {
   background-color: var(--blood);
   mask: var(--triangle-down) center / contain no-repeat;
 }
+/* Blood is invisible on a blue button: the triangle takes the button's text colour. */
+.btn .caret {
+  background-color: currentColor;
+}
 [data-state='closed'] > .caret {
   rotate: -90deg;
 }
