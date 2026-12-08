@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropCombatant, moveCombatant, nextTurn } from './encounterOps';
+import { dropCombatant, nextTurn } from './encounterOps';
 import type { Combatant, EncounterDocument } from './schemas';
 
 const slot = (id: string): Combatant => ({
@@ -10,11 +10,14 @@ const slot = (id: string): Combatant => ({
   conditions: [],
   criticalValue: 0,
   notes: '',
+  initiative: 10,
 });
 
 const doc = (ids: string[], activeIndex = 0, round = 1): EncounterDocument => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   name: 'Ambush',
+  mode: 'run',
+  phase: 'combat',
   combatants: ids.map(slot),
   round,
   activeIndex,
@@ -33,6 +36,11 @@ describe('nextTurn', () => {
     expect(next.log[0]).toMatchObject({ text: 'Round 4 begins', source: 'rolled' });
   });
 
+  it('does nothing in setup', () => {
+    const setup = { ...doc(['c1', 'c2'], 0), phase: 'setup' as const };
+    expect(nextTurn(setup)).toBe(setup);
+  });
+
   it('does nothing with nobody in the encounter', () => {
     expect(nextTurn(doc([]))).toEqual(doc([]));
   });
@@ -49,17 +57,5 @@ describe('dropCombatant', () => {
 
   it('leaves index 0 on an emptied list', () => {
     expect(dropCombatant(doc(['c1'], 0), 'c1')).toMatchObject({ combatants: [], activeIndex: 0 });
-  });
-});
-
-describe('moveCombatant', () => {
-  it('swaps and keeps the turn on the same combatant', () => {
-    const moved = moveCombatant(doc(['c1', 'c2', 'c3'], 1), 'c2', -1);
-    expect(moved.combatants.map((c) => c.id)).toEqual(['c2', 'c1', 'c3']);
-    expect(moved.activeIndex).toBe(0);
-  });
-
-  it('ignores a move off either end', () => {
-    expect(moveCombatant(doc(['c1', 'c2']), 'c1', -1).combatants.map((c) => c.id)).toEqual(['c1', 'c2']);
   });
 });

@@ -59,6 +59,21 @@ export function useEncounterWriter(id: string) {
   const addCombatant = (body: unknown) =>
     mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/combatants`, body, encounterResponseSchema));
 
+  const post = (path: string, body: unknown) =>
+    mutation.mutateAsync((current) =>
+      apiPost(`/api/encounters/${id}${path}`, body, encounterResponseSchema, { ifMatch: current.version }),
+    ) as Promise<EncounterResponse>;
+
+  /** Rejects with an ApiError coded `initiative_required` (field: the PC ids) when combat needs values. */
+  const setMode = (mode: 'edit' | 'run', initiatives?: Record<string, number>) => post('/mode', { mode, initiatives });
+  const start = () => post('/start', undefined);
+  const setInitiative = (combatantId: string, initiative: number) =>
+    mutation.mutateAsync((current) =>
+      apiPut(`/api/encounters/${id}/combatants/${combatantId}/initiative`, { initiative }, { ifMatch: current.version }, encounterResponseSchema),
+    ) as Promise<EncounterResponse>;
+  const fortuneInitiative = (combatantId: string) => post(`/combatants/${combatantId}/initiative/fortune`, undefined);
+  const addManual = (label: string, initiative: number) => post('/combatants', { ref: { type: 'manual' }, label, initiative });
+
   const applyDamage = (body: unknown) =>
     mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/damage`, body, damageResultSchema)) as Promise<DamageResult>;
 
@@ -79,5 +94,5 @@ export function useEncounterWriter(id: string) {
     return qc.refetchQueries({ queryKey: key });
   };
 
-  return { edit, addCombatant, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
+  return { edit, addCombatant, setMode, start, setInitiative, fortuneInitiative, addManual, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
 }

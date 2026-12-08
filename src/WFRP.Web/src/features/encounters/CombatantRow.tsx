@@ -18,10 +18,7 @@ export interface CombatantRowProps {
   combatant: Combatant;
   resolution: Resolution | undefined;
   isActive: boolean;
-  index: number;
-  count: number;
   onChange: (patch: Partial<Combatant>) => void;
-  onMove: (delta: -1 | 1) => void;
   onDrop: () => void;
   onSelect: () => void;
   selected: boolean;
@@ -59,7 +56,7 @@ export function WoundsReadout({ combatant, state }: { combatant: Combatant; stat
 }
 
 export function CombatantRow(props: CombatantRowProps) {
-  const { combatant, resolution, isActive, index, count, onChange, onMove, onDrop, onSelect, selected } = props;
+  const { combatant, resolution, isActive, onChange, onDrop, onSelect, selected } = props;
   const [open, setOpen] = useState(false);
   const [condition, setCondition] = useState('');
   const unresolved = resolution?.status === 'unresolved';
@@ -186,16 +183,6 @@ export function CombatantRow(props: CombatantRowProps) {
           >
             <span aria-hidden="true" className="caret" />
             Stat block for {combatant.label}
-          </button>
-        </Tooltip>
-        <Tooltip text="Move this combatant earlier in the turn order">
-          <button type="button" className="btn" disabled={index === 0} onClick={() => onMove(-1)}>
-            Move {combatant.label} up
-          </button>
-        </Tooltip>
-        <Tooltip text="Move this combatant later in the turn order">
-          <button type="button" className="btn" disabled={index === count - 1} onClick={() => onMove(1)}>
-            Move {combatant.label} down
           </button>
         </Tooltip>
         <ConfirmDialog

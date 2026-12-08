@@ -33,7 +33,7 @@ const banditBlock = {
 };
 
 function combatant(id: string, label: string, current: number, max = 12, ref: object = { type: 'statblock', slug: 'bandit' }) {
-  return { id, label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '' };
+  return { id, label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '', initiative: 10 };
 }
 
 function resolved(woundState: string, extra: object = {}) {
@@ -51,9 +51,9 @@ const unresolved = {
 
 function encounter(): EncounterResponse {
   return {
-    id: 'e1', schemaVersion: 1, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
+    id: 'e1', schemaVersion: 2, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
     document: {
-      schemaVersion: 1, name: 'Ambush', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
+      schemaVersion: 2, name: 'Ambush', mode: 'run', phase: 'combat', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
       combatants: [
         combatant('c1', 'Bandit A', 12),
         combatant('c2', 'Bandit B', 5),

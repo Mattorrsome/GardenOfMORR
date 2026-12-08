@@ -9,7 +9,7 @@ import { AddCombatantPanel } from './AddCombatantPanel';
 import { CombatantRow } from './CombatantRow';
 import { CriticalOffer } from './CriticalOffer';
 import { EncounterLog } from './EncounterLog';
-import { appendLog, dropCombatant, moveCombatant, nextTurn, patchCombatant } from './encounterOps';
+import { appendLog, dropCombatant, nextTurn, patchCombatant } from './encounterOps';
 import { RollPanel, type ApplyDamageRequest } from './RollPanel';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
@@ -245,12 +245,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             combatant={c}
             resolution={resolutionOf(c)}
             isActive={active?.id === c.id}
-            index={doc.combatants.indexOf(c)}
-            count={doc.combatants.length}
             selected={selected?.id === c.id}
             onSelect={() => setSelectedId(c.id)}
             onChange={(patch) => void writer.edit((d) => patchCombatant(d, c.id, patch))}
-            onMove={(delta) => void writer.edit((d) => moveCombatant(d, c.id, delta))}
             onDrop={() => void writer.edit((d) => dropCombatant(d, c.id))}
           />
         ))}

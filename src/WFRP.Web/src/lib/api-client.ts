@@ -123,11 +123,11 @@ export async function apiDelete(path: string, options?: WriteOptions): Promise<v
 /** POSTs `body` to `path` with a freshly-fetched anti-forgery token attached, and validates the
  * response against `schema` -- same shape as `apiPut`, the story-17 note's own words ("mirrors
  * apiPut's antiforgery-token-fetch-then-request shape"), plus the Zod boundary `apiGet` has. */
-export async function apiPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+export async function apiPost<T>(path: string, body: unknown, schema: z.ZodType<T>, options?: WriteOptions): Promise<T> {
   const token = await fetchAntiforgeryToken();
   const json = await request(path, {
     method: 'POST',
-    headers: { 'X-XSRF-TOKEN': token },
+    headers: writeHeaders(token, options),
     body: JSON.stringify(body),
   });
   const result = schema.safeParse(json);

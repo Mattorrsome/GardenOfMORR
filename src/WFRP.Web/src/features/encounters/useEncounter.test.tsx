@@ -1,0 +1,88 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { encounterDocumentSchema, encounterResponseSchema } from './schemas';
+import { encounterKey, useEncounter, useEncounterWriter } from './useEncounter';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const combatant = (id: string, ref: object, initiative: number | null) => ({
+  id, label: id, ref, wounds: { current: 0, max: 0 }, conditions: [], criticalValue: 0, notes: '', initiative,
+});
+
+const response = () => ({
+  id: 'e1', schemaVersion: 2, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
+  document: {
+    schemaVersion: 2, name: 'Ambush', mode: 'edit', phase: 'setup', round: 1, activeIndex: 0, log: [],
+    combatants: [combatant('c1', { type: 'statblock', slug: 'bandit' }, null), combatant('c2', { type: 'manual' }, 12)],
+  },
+  resolutions: {
+    c1: { status: 'unresolved', kind: null, name: null, rollRef: null, character: null, statBlock: null, disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: 'bandit', hitLocations: null },
+    c2: { status: 'manual', kind: null, name: null, rollRef: null, character: null, statBlock: null, disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: null, hitLocations: null },
+  },
+});
+
+describe('encounter v2 schemas', () => {
+  it('parses a v2 response with a manual slot', () => {
+    expect(encounterResponseSchema.safeParse(response()).success).toBe(true);
+  });
+
+  it('rejects schemaVersion 1', () => {
+    expect(encounterDocumentSchema.safeParse({ ...response().document, schemaVersion: 1 }).success).toBe(false);
+  });
+});
+
+function stub(failMode?: object) {
+  const calls: { method: string; url: string; body?: unknown; headers?: Record<string, string> }[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    calls.push({ method, url, body: init?.body ? JSON.parse(init.body as string) : undefined, headers: init?.headers as Record<string, string> });
+    if (url.endsWith('/antiforgery-token')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
+    if (failMode && url.endsWith('/mode')) return { ok: false, status: 400, statusText: 'Bad Request', json: async () => failMode };
+    return { ok: true, status: 200, json: async () => response() };
+  }));
+  return calls;
+}
+
+async function setup() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  const hook = renderHook(() => ({ query: useEncounter('e1'), writer: useEncounterWriter('e1') }), { wrapper });
+  await waitFor(() => expect(qc.getQueryData(encounterKey('e1'))).toBeDefined());
+  return hook;
+}
+
+describe('useEncounterWriter v2 calls', () => {
+  it('setMode posts mode and initiatives with If-Match', async () => {
+    const calls = stub();
+    const { result } = await setup();
+    await act(() => result.current.writer.setMode('run', { c3: 14 }));
+    const call = calls.find((c) => c.url.endsWith('/api/encounters/e1/mode'))!;
+    expect(call.method).toBe('POST');
+    expect(call.body).toEqual({ mode: 'run', initiatives: { c3: 14 } });
+    expect(call.headers?.['If-Match']).toBe('"7"');
+  });
+
+  it('setMode rejects with the initiative_required code and field', async () => {
+    stub({ code: 'initiative_required', message: 'x', field: 'c3,c5' });
+    const { result } = await setup();
+    await expect(act(() => result.current.writer.setMode('run'))).rejects.toMatchObject({ code: 'initiative_required', field: 'c3,c5' });
+  });
+
+  it('start, fortune and addManual hit their routes; setInitiative PUTs', async () => {
+    const calls = stub();
+    const { result } = await setup();
+    await act(() => result.current.writer.start());
+    await act(() => result.current.writer.fortuneInitiative('c1'));
+    await act(() => result.current.writer.addManual('Rat', 9));
+    await act(() => result.current.writer.setInitiative('c1', 15));
+    const seen = (m: string, suffix: string) => calls.find((c) => c.method === m && c.url.endsWith(suffix));
+    expect(seen('POST', '/api/encounters/e1/start')).toBeDefined();
+    expect(seen('POST', '/combatants/c1/initiative/fortune')).toBeDefined();
+    expect(seen('POST', '/api/encounters/e1/combatants')?.body).toEqual({ ref: { type: 'manual' }, label: 'Rat', initiative: 9 });
+    const put = seen('PUT', '/combatants/c1/initiative')!;
+    expect(put.body).toEqual({ initiative: 15 });
+    expect(put.headers?.['If-Match']).toBe('"7"');
+  });
+});

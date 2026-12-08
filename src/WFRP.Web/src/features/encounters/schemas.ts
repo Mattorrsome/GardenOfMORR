@@ -6,12 +6,14 @@ import { characterStatBlockSchema, statBlockDetailSchema } from '../../lib/schem
 export const combatantRefSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('character'), id: z.string() }),
   z.object({ type: z.literal('statblock'), slug: z.string() }),
+  z.object({ type: z.literal('manual') }),
 ]);
 
 export const combatantSchema = z.object({
   id: z.string(),
   label: z.string(),
   ref: combatantRefSchema,
+  initiative: z.number().int().nullable(),
   wounds: z.object({ current: z.number(), max: z.number() }),
   conditions: z.array(z.string()),
   criticalValue: z.number(),
@@ -27,8 +29,10 @@ export const logLineSchema = z.object({
 export type LogLine = z.infer<typeof logLineSchema>;
 
 export const encounterDocumentSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   name: z.string(),
+  mode: z.enum(['edit', 'run']),
+  phase: z.enum(['setup', 'combat']),
   combatants: z.array(combatantSchema),
   round: z.number(),
   activeIndex: z.number(),
@@ -49,7 +53,7 @@ export const woundStateSchema = z.enum(['Unhurt', 'LightlyWounded', 'HeavilyWoun
 export type WoundState = z.infer<typeof woundStateSchema>;
 
 export const resolutionSchema = z.object({
-  status: z.enum(['resolved', 'unresolved']),
+  status: z.enum(['resolved', 'unresolved', 'manual']),
   kind: z.string().nullable(),
   name: z.string().nullable(),
   rollRef: rollRefSchema.nullable(),
