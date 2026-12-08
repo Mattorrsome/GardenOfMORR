@@ -18,7 +18,9 @@ export interface CombatantRowProps {
   combatant: Combatant;
   resolution: Resolution | undefined;
   isActive: boolean;
+  mode: 'edit' | 'run';
   onChange: (patch: Partial<Combatant>) => void;
+  onInitiative: (value: number) => void;
   onDrop: () => void;
   onSelect: () => void;
   selected: boolean;
@@ -55,10 +57,37 @@ export function WoundsReadout({ combatant, state }: { combatant: Combatant; stat
   );
 }
 
+/** Editable in Run (commit on blur or Enter; the server re-sorts); plain text in Edit. */
+function InitiativeField({ combatant, mode, onInitiative }: Pick<CombatantRowProps, 'combatant' | 'mode' | 'onInitiative'>) {
+  if (mode === 'edit') return <span>Initiative {combatant.initiative ?? 'not set'}</span>;
+  return (
+    <label className="inline-flex items-center gap-1">
+      <span>Initiative for {combatant.label}</span>
+      <input
+        type="number"
+        min={0}
+        step={1}
+        defaultValue={combatant.initiative ?? ''}
+        key={`${combatant.id}-init-${combatant.initiative}`}
+        className="w-16 border border-ink bg-parchment-light px-1"
+        onBlur={(e) => {
+          const raw = e.currentTarget.value;
+          const value = Number(raw);
+          if (raw !== '' && Number.isInteger(value) && value >= 0 && value !== combatant.initiative) onInitiative(value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+}
+
 export function CombatantRow(props: CombatantRowProps) {
-  const { combatant, resolution, isActive, onChange, onDrop, onSelect, selected } = props;
+  const { combatant, resolution, isActive, mode, onChange, onInitiative, onDrop, onSelect, selected } = props;
   const [open, setOpen] = useState(false);
   const [condition, setCondition] = useState('');
+  const manual = combatant.ref.type === 'manual';
   const unresolved = resolution?.status === 'unresolved';
   const state = resolution?.woundState ?? 'Unhurt';
   const panelId = `combatant-detail-${combatant.id}`;
@@ -69,17 +98,66 @@ export function CombatantRow(props: CombatantRowProps) {
       ? toStatBlockData(resolution.statBlock)
       : null;
 
+  const heading = (
+    <h3 className="m-0 text-[length:var(--fs-h3)]">
+      {isActive ? <span className="text-[length:var(--fs-small)]">Active turn: </span> : null}
+      {combatant.label}
+      {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
+    </h3>
+  );
+  const initiative = <InitiativeField combatant={combatant} mode={mode} onInitiative={onInitiative} />;
+  const notes = (
+    <label className="block">
+      <span className="text-[length:var(--fs-small)]">Notes for {combatant.label}</span>
+      <textarea
+        defaultValue={combatant.notes}
+        key={`${combatant.id}-notes-${combatant.notes}`}
+        rows={1}
+        className="block w-full border border-ink bg-parchment-light px-1"
+        onBlur={(e) => e.currentTarget.value !== combatant.notes && onChange({ notes: e.currentTarget.value })}
+      />
+    </label>
+  );
+  // Removing is set-up work (Edit); a manual entry can always go, since Run is where it is added.
+  const drop =
+    mode === 'edit' || manual ? (
+      <ConfirmDialog
+        title={`Remove ${combatant.label}?`}
+        confirmLabel="Remove"
+        confirmTooltip="Remove it from the encounter"
+        onConfirm={onDrop}
+        trigger={(open) => (
+          <Tooltip text="Remove this combatant from the encounter, after you confirm">
+            <button type="button" className="btn btn-danger" onClick={open}>
+              Drop {combatant.label}
+            </button>
+          </Tooltip>
+        )}
+      />
+    ) : null;
+  const rowClass =
+    'border-b border-parchment-shade py-2 data-[active=true]:border-l-4 data-[active=true]:border-l-ink data-[active=true]:pl-2';
+
+  // A manual entry is only a slot in the order: no wounds, rolls or stat block. Italic, shaded and
+  // tagged "manual", so the shading is never the only cue.
+  if (manual) {
+    return (
+      <li aria-current={isActive ? 'true' : undefined} data-active={isActive} className={`${rowClass} bg-parchment-mid px-2 italic`}>
+        <div className="flex flex-wrap items-center gap-3">
+          {heading}
+          {initiative}
+        </div>
+        {notes}
+        {drop}
+      </li>
+    );
+  }
+
   return (
-    <li
-      aria-current={isActive ? 'true' : undefined}
-      data-active={isActive}
-      className="border-b border-parchment-shade py-2 data-[active=true]:border-l-4 data-[active=true]:border-l-ink data-[active=true]:pl-2"
-    >
+    <li aria-current={isActive ? 'true' : undefined} data-active={isActive} className={rowClass}>
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="m-0 text-[length:var(--fs-h3)]">
-          {isActive ? <span className="text-[length:var(--fs-small)]">Active turn: </span> : null}
-          {combatant.label}
-        </h3>
+        {heading}
+        {initiative}
         <WoundsReadout combatant={combatant} state={state} />
         <label className="inline-flex items-center gap-1">
           <span>Wounds for {combatant.label}</span>
@@ -101,11 +179,13 @@ export function CombatantRow(props: CombatantRowProps) {
             }}
           />
         </label>
-        <Tooltip text="Make this combatant the one the roll panel acts for">
-          <button type="button" aria-pressed={selected} onClick={onSelect} className="btn">
-            {selected ? 'Rolling for this one' : 'Roll for this one'}
-          </button>
-        </Tooltip>
+        {mode === 'run' ? (
+          <Tooltip text="Make this combatant the one the roll panel acts for">
+            <button type="button" aria-pressed={selected} onClick={onSelect} className="btn">
+              {selected ? 'Rolling for this one' : 'Roll for this one'}
+            </button>
+          </Tooltip>
+        ) : null}
       </div>
 
       {unresolved ? (
@@ -159,16 +239,7 @@ export function CombatantRow(props: CombatantRowProps) {
         </Tooltip>
       </div>
 
-      <label className="block">
-        <span className="text-[length:var(--fs-small)]">Notes for {combatant.label}</span>
-        <textarea
-          defaultValue={combatant.notes}
-          key={`${combatant.id}-notes-${combatant.notes}`}
-          rows={1}
-          className="block w-full border border-ink bg-parchment-light px-1"
-          onBlur={(e) => e.currentTarget.value !== combatant.notes && onChange({ notes: e.currentTarget.value })}
-        />
-      </label>
+      {notes}
 
       <div className="flex flex-wrap gap-2">
         <Tooltip text="Show or hide this combatant's stat block">
@@ -185,19 +256,7 @@ export function CombatantRow(props: CombatantRowProps) {
             Stat block for {combatant.label}
           </button>
         </Tooltip>
-        <ConfirmDialog
-          title={`Remove ${combatant.label}?`}
-          confirmLabel="Remove"
-          confirmTooltip="Remove it from the encounter"
-          onConfirm={onDrop}
-          trigger={(open) => (
-            <Tooltip text="Remove this combatant from the encounter, after you confirm">
-              <button type="button" className="btn btn-danger" onClick={open}>
-                Drop {combatant.label}
-              </button>
-            </Tooltip>
-          )}
-        />
+        {drop}
       </div>
       <div id={panelId} hidden={!open}>
         {open && statBlock ? <StatBlock data={statBlock} /> : null}

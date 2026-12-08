@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { characterStatBlockSchema, statBlockDetailSchema } from '../../lib/schemas';
 
-// ---- the stored document (encounter.v1.schema.json) -----------------------------------------
+// ---- the stored document (encounter.v2.schema.json) -----------------------------------------
 
 export const combatantRefSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('character'), id: z.string() }),

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ConflictError } from '../../lib/api-client';
+import { ApiError, ConflictError } from '../../lib/api-client';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { BackButton } from '../shared/BuilderBar';
 import { ConflictBanner } from '../shared/ConflictBanner';
@@ -9,6 +9,8 @@ import { AddCombatantPanel } from './AddCombatantPanel';
 import { CombatantRow } from './CombatantRow';
 import { CriticalOffer } from './CriticalOffer';
 import { EncounterLog } from './EncounterLog';
+import { InitiativeDialog } from './InitiativeDialog';
+import { ManualEntryForm } from './ManualEntryForm';
 import { appendLog, dropCombatant, nextTurn, patchCombatant } from './encounterOps';
 import { RollPanel, type ApplyDamageRequest } from './RollPanel';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
@@ -80,6 +82,32 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
   const announce = (text: string) => setAnnouncement(text);
 
+  const editing = doc.mode === 'edit';
+  const setup = doc.mode === 'run' && doc.phase === 'setup';
+  const running = doc.mode === 'run' && doc.phase === 'combat';
+  // Combatant ids the server named when entering Run was refused for want of a typed initiative.
+  const [needInitiative, setNeedInitiative] = useState<string[] | null>(null);
+  const startHelpId = useId();
+  const unset = doc.combatants.filter((c) => c.ref.type !== 'manual' && c.initiative === null);
+
+  /** A writer call whose refusal is announced; resolves whether it landed. */
+  const attempt = (p: Promise<unknown>) =>
+    p.then(
+      () => true,
+      (e: unknown) => {
+        announce(e instanceof Error ? e.message : 'That change could not be saved');
+        return false;
+      },
+    );
+
+  const switchMode = (mode: 'edit' | 'run') => {
+    if (mode === doc.mode) return;
+    void writer.setMode(mode).catch((e: unknown) => {
+      if (e instanceof ApiError && e.code === 'initiative_required') setNeedInitiative(e.field?.split(',') ?? []);
+      else announce(e instanceof Error ? e.message : 'That change could not be saved');
+    });
+  };
+
   const applyDamage = async (req: ApplyDamageRequest & { ignoreArmour?: boolean }) => {
     try {
       const result = await writer.applyDamage({
@@ -140,7 +168,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const lastKey = useRef<{ key: string; at: number }>({ key: '', at: 0 });
   const handlers = useRef({ next: () => {}, activeId: '' });
   handlers.current = {
-    next: () => void writer.edit(nextTurn),
+    next: running ? () => void writer.edit(nextTurn) : () => {},
     activeId: active?.id ?? '',
   };
 
@@ -193,13 +221,44 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   return (
     <section className="mx-auto max-w-5xl">
       <BackButton label="Back to Encounters" onBack={() => navigate('/encounters')} />
-      <h1 ref={headingRef} tabIndex={-1}>
-        {doc.name}
-      </h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {doc.name}
+        </h1>
+        <Tooltip text="Set the encounter up: rename it, add and remove combatants">
+          <button type="button" className="btn" aria-pressed={editing} onClick={() => switchMode('edit')}>
+            Edit
+          </button>
+        </Tooltip>
+        <Tooltip text="Run the fight: initiative, turns, rolls and damage">
+          <button type="button" className="btn" aria-pressed={!editing} onClick={() => switchMode('run')}>
+            Run
+          </button>
+        </Tooltip>
+      </div>
+      {editing ? (
+        <label className="inline-flex items-center gap-1">
+          <span>Encounter name</span>
+          <input
+            defaultValue={doc.name}
+            key={doc.name}
+            className="control-h w-64 border border-ink bg-parchment-light px-1"
+            onBlur={(e) => {
+              const name = e.currentTarget.value.trim();
+              if (name && name !== doc.name) void writer.edit((d) => ({ ...d, name }));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+          />
+        </label>
+      ) : null}
       <p>
-        Round {doc.round}.{active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}
+        {setup
+          ? 'Setting initiative before round 1.'
+          : `Round ${doc.round}.${active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}`}
       </p>
-      {addFirst ? addPanel : null}
+      {editing && addFirst ? addPanel : null}
       <div role="status" aria-live="polite" aria-atomic="true" data-testid="live-region" className="sr-only">
         {announcement}
       </div>
@@ -210,14 +269,41 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         </p>
       ) : null}
       <ConflictBanner error={writer.error} onReload={() => void writer.reload()} />
-      {writer.error && !(writer.error instanceof ConflictError) ? <InlineError error={writer.error} action="save that change" /> : null}
+      {/* initiative_required is answered by the dialog, not shown as a failure. */}
+      {writer.error &&
+      !(writer.error instanceof ConflictError) &&
+      !(writer.error instanceof ApiError && writer.error.code === 'initiative_required') ? (
+        <InlineError error={writer.error} action="save that change" />
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Tooltip text="Move to the next combatant in the turn order">
-          <button type="button" className="btn" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
-            Next turn
-          </button>
-        </Tooltip>
+        {running ? (
+          <Tooltip text="Move to the next combatant in the turn order">
+            <button type="button" className="btn" disabled={doc.combatants.length === 0} onClick={() => void writer.edit(nextTurn)}>
+              Next turn
+            </button>
+          </Tooltip>
+        ) : null}
+        {setup ? (
+          <>
+            <Tooltip text="Lock in the order and begin round 1">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={unset.length > 0}
+                aria-describedby={unset.length > 0 ? startHelpId : undefined}
+                onClick={() => void attempt(writer.start())}
+              >
+                Start round 1
+              </button>
+            </Tooltip>
+            {unset.length > 0 ? (
+              <p id={startHelpId} className="m-0 self-center">
+                Initiative still needed for {unset.map((c) => c.label).join(', ')}.
+              </p>
+            ) : null}
+          </>
+        ) : null}
         {!wide && doc.combatants.length > 1 ? (
           <>
             <Tooltip text="Look at the previous combatant, without changing the turn">
@@ -234,7 +320,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         ) : null}
       </div>
       <p className="text-[length:var(--fs-small)]">
-        Keys: n next turn, r roll, d damage, w edit wounds, / log entry.
+        {running ? 'Keys: n next turn, r roll, d damage, w edit wounds, / log entry.' : 'Keys: w edit wounds, / log entry.'}
       </p>
 
       <h2 className="sr-only">Combatants</h2>
@@ -245,13 +331,16 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             combatant={c}
             resolution={resolutionOf(c)}
             isActive={active?.id === c.id}
+            mode={doc.mode}
             selected={selected?.id === c.id}
             onSelect={() => setSelectedId(c.id)}
             onChange={(patch) => void writer.edit((d) => patchCombatant(d, c.id, patch))}
+            onInitiative={(value) => void attempt(writer.setInitiative(c.id, value))}
             onDrop={() => void writer.edit((d) => dropCombatant(d, c.id))}
           />
         ))}
       </ol>
+      {doc.mode === 'run' ? <ManualEntryForm onAdd={(label, initiative) => attempt(writer.addManual(label, initiative))} /> : null}
 
       {offer && offerTarget ? (
         <CriticalOffer
@@ -267,16 +356,19 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         />
       ) : null}
 
-      {selected ? (
+      {running && selected && selected.ref.type !== 'manual' ? (
         <>
           <RollPanel
             subject={selected}
             resolution={resolutionOf(selected)}
-            others={doc.combatants.filter((c) => c.id !== selected.id).map((c) => ({ combatant: c, resolution: resolutionOf(c) }))}
+            others={doc.combatants
+              .filter((c) => c.id !== selected.id && c.ref.type !== 'manual')
+              .map((c) => ({ combatant: c, resolution: resolutionOf(c) }))}
             announce={announce}
             onApplyDamage={(r) => void applyDamage(r)}
             onSpendFortune={(reason) => spendFortune(selected, reason)}
             onRestoreFortune={() => restoreFortune(selected)}
+            onFortuneInitiative={() => void attempt(writer.fortuneInitiative(selected.id))}
           />
           <form
             aria-label={`Apply damage to ${selected.label}`}
@@ -359,8 +451,15 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         </>
       ) : null}
 
-      {addFirst ? null : addPanel}
+      {editing && !addFirst ? addPanel : null}
       <EncounterLog log={doc.log} onAdd={(text) => void writer.edit((d) => appendLog(d, text, 'manual'))} />
+      {needInitiative ? (
+        <InitiativeDialog
+          combatants={doc.combatants.filter((c) => needInitiative.includes(c.id))}
+          onSubmit={(values) => void attempt(writer.setMode('run', values))}
+          onClose={() => setNeedInitiative(null)}
+        />
+      ) : null}
     </section>
   );
 }

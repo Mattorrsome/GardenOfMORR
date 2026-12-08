@@ -18,6 +18,7 @@ it('offers Unarmed once for a stat block whose only weapon is the unarmed row', 
       onApplyDamage={vi.fn()}
       onSpendFortune={vi.fn()}
       onRestoreFortune={vi.fn()}
+      onFortuneInitiative={vi.fn()}
     />,
   );
 
@@ -49,6 +50,7 @@ it('a failing roll shows "Couldn\'t roll: …" inside an alert', async () => {
       onApplyDamage={vi.fn()}
       onSpendFortune={vi.fn()}
       onRestoreFortune={vi.fn()}
+      onFortuneInitiative={vi.fn()}
     />,
   );
   await userEvent.setup().click(screen.getByRole('button', { name: 'Roll attack' }));
@@ -87,6 +89,7 @@ it('changing the target clears the rolled attack so a stale hit cannot be applie
       onApplyDamage={vi.fn()}
       onSpendFortune={vi.fn()}
       onRestoreFortune={vi.fn()}
+      onFortuneInitiative={vi.fn()}
     />,
   );
   const user = userEvent.setup();
@@ -124,6 +127,7 @@ it('changing the target disables the Fortune reroll of the old roll', async () =
       onApplyDamage={vi.fn()}
       onSpendFortune={vi.fn()}
       onRestoreFortune={vi.fn()}
+      onFortuneInitiative={vi.fn()}
     />,
   );
   const user = userEvent.setup();
@@ -173,6 +177,7 @@ it('a roll answered after the target changed is ignored; a roll for the new targ
       onApplyDamage={vi.fn()}
       onSpendFortune={vi.fn()}
       onRestoreFortune={vi.fn()}
+      onFortuneInitiative={vi.fn()}
     />,
   );
   const user = userEvent.setup();

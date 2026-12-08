@@ -28,6 +28,8 @@ interface Props {
   onApplyDamage: (request: ApplyDamageRequest) => void;
   onSpendFortune: (reason: string) => void;
   onRestoreFortune: () => void;
+  /** Fortune "Extra 1d10 on Initiative": the server rolls the d10 and re-sorts the order. */
+  onFortuneInitiative: () => void;
 }
 
 /** The working, as text: every die, the target, the outcome. Display only -- the server did the sums. */
@@ -55,7 +57,7 @@ export function describeFear(r: FearRoll): string {
   }`;
 }
 
-export function RollPanel({ subject, resolution, others, announce, onApplyDamage, onSpendFortune, onRestoreFortune }: Props) {
+export function RollPanel({ subject, resolution, others, announce, onApplyDamage, onSpendFortune, onRestoreFortune, onFortuneInitiative }: Props) {
   const [weaponSlug, setWeaponSlug] = useState('');
   const [targetId, setTargetId] = useState('');
   const [expression, setExpression] = useState('1d10');
@@ -200,7 +202,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           onReroll={() => last && void run(last)}
           onSpend={(reason, extraRoll) => {
             onSpendFortune(reason);
-            if (extraRoll) void doExpression('1d10');
+            if (extraRoll) onFortuneInitiative();
           }}
           onRestore={onRestoreFortune}
         />
