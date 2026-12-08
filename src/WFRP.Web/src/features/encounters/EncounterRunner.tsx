@@ -88,7 +88,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   // Combatant ids the server named when entering Run was refused for want of a typed initiative.
   const [needInitiative, setNeedInitiative] = useState<string[] | null>(null);
   const startHelpId = useId();
-  const unset = doc.combatants.filter((c) => c.ref.type !== 'manual' && c.initiative === null);
+  const named = doc.combatants.filter((c) => c.ref.type !== 'manual');
+  const unset = named.filter((c) => c.initiative === null);
+  const startBlocker =
+    named.length === 0
+      ? 'Nobody has joined yet.'
+      : unset.length > 0
+        ? `Initiative still needed for ${unset.map((c) => c.label).join(', ')}.`
+        : null;
 
   /** A writer call whose refusal is announced; resolves whether it landed. */
   const attempt = (p: Promise<unknown>) =>
@@ -290,16 +297,16 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={unset.length > 0}
-                aria-describedby={unset.length > 0 ? startHelpId : undefined}
+                disabled={startBlocker !== null}
+                aria-describedby={startBlocker ? startHelpId : undefined}
                 onClick={() => void attempt(writer.start())}
               >
                 Start round 1
               </button>
             </Tooltip>
-            {unset.length > 0 ? (
+            {startBlocker ? (
               <p id={startHelpId} className="m-0 self-center">
-                Initiative still needed for {unset.map((c) => c.label).join(', ')}.
+                {startBlocker}
               </p>
             ) : null}
           </>
@@ -335,7 +342,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             selected={selected?.id === c.id}
             onSelect={() => setSelectedId(c.id)}
             onChange={(patch) => void writer.edit((d) => patchCombatant(d, c.id, patch))}
-            onInitiative={(value) => void attempt(writer.setInitiative(c.id, value))}
+            onInitiative={(value) => attempt(writer.setInitiative(c.id, value))}
             onDrop={() => void writer.edit((d) => dropCombatant(d, c.id))}
           />
         ))}
@@ -368,7 +375,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             onApplyDamage={(r) => void applyDamage(r)}
             onSpendFortune={(reason) => spendFortune(selected, reason)}
             onRestoreFortune={() => restoreFortune(selected)}
-            onFortuneInitiative={() => void attempt(writer.fortuneInitiative(selected.id))}
+            onFortuneInitiative={() => attempt(writer.fortuneInitiative(selected.id))}
           />
           <form
             aria-label={`Apply damage to ${selected.label}`}
@@ -456,7 +463,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       {needInitiative ? (
         <InitiativeDialog
           combatants={doc.combatants.filter((c) => needInitiative.includes(c.id))}
-          onSubmit={(values) => void attempt(writer.setMode('run', values))}
+          onSubmit={(values) => writer.setMode('run', values)}
           onClose={() => setNeedInitiative(null)}
         />
       ) : null}

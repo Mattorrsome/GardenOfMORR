@@ -1,20 +1,24 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
+import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
 import type { Combatant } from './schemas';
 
 /**
  * Asked when entering Run is refused with `initiative_required`: one number per named combatant the
  * GM must type (a PC whose player rolls their own). Mounted only while needed; it opens itself and,
- * on close, puts focus back where it was (the Run button).
+ * on close, puts focus back where it was (the Run button). It stays open until the retry lands; a
+ * refusal keeps the typed values and shows the server's reason.
  */
 export function InitiativeDialog({ combatants, onSubmit, onClose }: {
   combatants: Combatant[];
-  onSubmit: (initiatives: Record<string, number>) => void;
+  /** Rejects with the refusal when the server does not accept the values. */
+  onSubmit: (initiatives: Record<string, number>) => Promise<unknown>;
   onClose: () => void;
 }) {
   const titleId = useId();
   const opener = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [warning, setWarning] = useState<string | null>(null);
 
   return (
     <dialog
@@ -36,10 +40,17 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
-          const values = Object.fromEntries(combatants.map((c) => [c.id, Number(data.get(c.id))]));
-          if (Object.values(values).some((v) => !Number.isInteger(v) || v < 0)) return;
-          onSubmit(values);
-          dialog.current?.close();
+          const raw = combatants.map((c) => [c.id, String(data.get(c.id) ?? '').trim()] as const);
+          // A blank box is missing, never Number('') = 0.
+          if (raw.some(([, v]) => v === '' || !Number.isInteger(Number(v)) || Number(v) < 0)) {
+            setWarning('Enter a whole number, 0 or more, for each combatant.');
+            return;
+          }
+          setWarning(null);
+          onSubmit(Object.fromEntries(raw.map(([id, v]) => [id, Number(v)]))).then(
+            () => dialog.current?.close(),
+            (err: unknown) => setWarning(err instanceof Error ? err.message : 'Those initiatives were not accepted.'),
+          );
         }}
       >
         <p id={titleId} className="mb-3">
@@ -51,6 +62,9 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
             <input name={c.id} type="number" min={0} step={1} required className="control-h w-20 border border-ink bg-parchment-light px-1" />
           </label>
         ))}
+        <div className="mb-2 min-h-[1lh]">
+          <NoMatchStatus text={warning} />
+        </div>
         <div className="flex justify-end gap-2">
           <Tooltip text="Stay in Edit and close this dialog">
             <button type="button" className="btn" onClick={() => dialog.current?.close()}>

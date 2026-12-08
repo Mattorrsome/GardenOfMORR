@@ -92,7 +92,7 @@ const BANDIT_ITEM = {
 
 function stubApi(options: {
   damage?: object; damageError?: object; damageErrorOnce?: boolean; empty?: boolean; statblocks?: boolean;
-  doc?: Partial<EncounterDocument>; resolutions?: object; modeError?: object;
+  doc?: Partial<EncounterDocument>; resolutions?: object; modeErrors?: object[]; initiativeError?: object; fortuneError?: object;
 } = {}) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -108,11 +108,10 @@ function stubApi(options: {
     }
     if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
     if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
-    if (url.endsWith('/api/encounters/e1/mode') && options.modeError) {
-      const error = options.modeError;
-      delete options.modeError;
-      return { ok: false, status: 400, statusText: 'Bad Request', json: async () => error };
-    }
+    const refuse = (error: object) => ({ ok: false, status: 400, statusText: 'Bad Request', json: async () => error });
+    if (url.endsWith('/api/encounters/e1/mode') && options.modeErrors?.length) return refuse(options.modeErrors.shift()!);
+    if (url.endsWith('/initiative/fortune') && options.fortuneError) return refuse(options.fortuneError);
+    if (url.endsWith('/initiative') && options.initiativeError) return refuse(options.initiativeError);
     if (/\/api\/encounters\/e1\/(mode|start|combatants\/[^/]+\/initiative(\/fortune)?)$/.test(url)) return ok(encounter(options.doc, options.resolutions));
     if (url.endsWith('/api/encounters/e1')) {
       const e = encounter(options.doc, options.resolutions);
@@ -595,6 +594,7 @@ describe('EncounterRunner', () => {
       await screen.findByRole('heading', { name: 'Ambush' });
       return { user, calls, view };
     };
+    const required = { code: 'initiative_required', message: 'Every combatant needs an initiative before combat runs; unset: c1.', field: 'c1' };
     const posts = (calls: { method: string; url: string; body?: unknown }[], suffix: string) => calls.filter((c) => c.method !== 'GET' && c.url.endsWith(suffix));
 
     it('Edit shows rename, Add combatants and drops, and hides the turn and roll controls', async () => {
@@ -645,8 +645,32 @@ describe('EncounterRunner', () => {
       await user.clear(input);
       await user.type(input, '23{Enter}');
       await waitFor(() => expect(posts(calls, '/combatants/c2/initiative')).toHaveLength(1));
-      const put = posts(calls, '/combatants/c2/initiative')[0]!;
-      expect(put).toMatchObject({ method: 'PUT', body: { initiative: 23 } });
+      // Let the response land and focus move on: a second send would show up here.
+      await screen.findByLabelText('Initiative for Bandit B');
+      await user.tab();
+      await user.tab();
+      expect(posts(calls, '/combatants/c2/initiative')).toEqual([
+        expect.objectContaining({ method: 'PUT', body: { initiative: 23 } }),
+      ]);
+    });
+
+    it('a refused row initiative resets the input to the server value', async () => {
+      const { user, calls } = await load({
+        doc: setupDoc(),
+        initiativeError: { code: 'invalid_initiative', message: 'initiative is a whole number from 0 to 999; got 1000.', field: 'initiative' },
+      });
+      const input = screen.getByLabelText('Initiative for Bandit B');
+      await user.clear(input);
+      await user.type(input, '1000{Enter}');
+      await waitFor(() => expect(posts(calls, '/combatants/c2/initiative')).toHaveLength(1));
+      await waitFor(() => expect(screen.getByLabelText('Initiative for Bandit B')).toHaveValue(10));
+    });
+
+    it('setup: Start round 1 is disabled when only manual entries have joined', async () => {
+      await load({ doc: { ...setupDoc(), combatants: [manualEntry] } });
+      const start = screen.getByRole('button', { name: 'Start round 1' });
+      expect(start).toBeDisabled();
+      expect(start).toHaveAccessibleDescription(/Nobody has joined yet/);
     });
 
     it('setup: Start round 1 is disabled while a named initiative is unset, and says who', async () => {
@@ -668,7 +692,7 @@ describe('EncounterRunner', () => {
     it('initiative_required on entering Run opens the dialog and retries with the values', async () => {
       const { user, calls } = await load({
         doc: { mode: 'edit', combatants: [combatant('c1', 'Bandit A', 12, 12, undefined, null), combatant('c2', 'Bandit B', 5)] },
-        modeError: { code: 'initiative_required', message: 'Every combatant needs an initiative before combat runs; unset: c1.', field: 'c1' },
+        modeErrors: [required],
       });
       await user.click(screen.getByRole('button', { name: 'Run' }));
       const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
@@ -677,7 +701,43 @@ describe('EncounterRunner', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Set and run' }));
       await waitFor(() => expect(posts(calls, '/mode')).toHaveLength(2));
       expect(posts(calls, '/mode')[1]!.body).toEqual({ mode: 'run', initiatives: { c1: 31 } });
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    const editDocNeedingA = { mode: 'edit' as const, combatants: [combatant('c1', 'Bandit A', 12, 12, undefined, null), combatant('c2', 'Bandit B', 5)] };
+
+    it('a refused retry keeps the dialog open with the typed value and says why', async () => {
+      const message = 'initiative is a whole number from 0 to 999; got 1000.';
+      const { user, calls } = await load({
+        doc: editDocNeedingA,
+        modeErrors: [required, { code: 'invalid_initiative', message, field: 'initiatives.c1' }],
+      });
+      await user.click(screen.getByRole('button', { name: 'Run' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '1000');
+      await user.click(within(dialog).getByRole('button', { name: 'Set and run' }));
+      await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent(message));
+      expect(posts(calls, '/mode')).toHaveLength(2);
+      expect(dialog).toHaveAttribute('open');
+      expect(within(dialog).getByLabelText('Initiative for Bandit A')).toHaveValue(1000);
+    });
+
+    it('a blank dialog value is missing, never sent as 0', async () => {
+      const { user, calls } = await load({ doc: editDocNeedingA, modeErrors: [required] });
+      await user.click(screen.getByRole('button', { name: 'Run' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '   ');
+      await user.click(within(dialog).getByRole('button', { name: 'Set and run' }));
+      expect(posts(calls, '/mode')).toHaveLength(1);
+      expect(dialog).toHaveAttribute('open');
+    });
+
+    it('a blank manual initiative is missing, never sent as 0', async () => {
+      const { user, calls } = await load({ doc: setupDoc() });
+      const form = screen.getByRole('form', { name: 'Add a manual entry' });
+      await user.type(within(form).getByLabelText('Entry name'), 'Trap springs');
+      await user.click(within(form).getByRole('button', { name: 'Add entry' }));
+      expect(posts(calls, '/combatants')).toHaveLength(0);
     });
 
     it('a manual entry posts the manual ref, label and initiative', async () => {
@@ -702,16 +762,33 @@ describe('EncounterRunner', () => {
       expect(within(row).queryByRole('button', { name: /Roll for this one|Stat block/ })).not.toBeInTheDocument();
     });
 
-    it('Fortune "Extra 1d10 on Initiative" posts the fortune initiative route', async () => {
+    const hansDoc = {
+      doc: { combatants: [combatant('c1', 'Hans', 12, 12, { type: 'character', id: 'ch1' }), combatant('c2', 'Bandit B', 5)] },
+      resolutions: {
+        c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 2, fate: 2, insanity: 0 } }),
+      },
+    };
+    const characterReads = (calls: { method: string; url: string; body?: unknown }[]) => calls.filter((c) => c.url.endsWith('/api/characters/ch1'));
+
+    it('Fortune "Extra 1d10 on Initiative" posts the fortune route first, then spends the point', async () => {
+      const { user, calls } = await load(hansDoc);
+      await user.click(screen.getByRole('button', { name: 'Spend Fortune: Extra 1d10 on Initiative' }));
+      await waitFor(() => expect(characterReads(calls)).toHaveLength(1));
+      const fortune = calls.findIndex((c) => c.url.endsWith('/combatants/c1/initiative/fortune'));
+      expect(fortune).toBeGreaterThanOrEqual(0);
+      expect(fortune).toBeLessThan(calls.indexOf(characterReads(calls)[0]!));
+      expect(calls.some((c) => c.url.endsWith('/api/roll'))).toBe(false);
+    });
+
+    it('a refused Fortune initiative spends no point', async () => {
       const { user, calls } = await load({
-        doc: { combatants: [combatant('c1', 'Hans', 12, 12, { type: 'character', id: 'ch1' }), combatant('c2', 'Bandit B', 5)] },
-        resolutions: {
-          c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 2, fate: 2, insanity: 0 } }),
-        },
+        ...hansDoc,
+        fortuneError: { code: 'fortune_not_applicable', message: 'Only a character with an initiative can spend Fortune on it.', field: 'combatantId' },
       });
       await user.click(screen.getByRole('button', { name: 'Spend Fortune: Extra 1d10 on Initiative' }));
-      await waitFor(() => expect(posts(calls, '/combatants/c1/initiative/fortune')).toHaveLength(1));
-      expect(calls.some((c) => c.url.endsWith('/api/roll'))).toBe(false);
+      await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Only a character with an initiative'));
+      expect(characterReads(calls)).toHaveLength(0);
+      expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1'))).toBe(false);
     });
 
     it.each([

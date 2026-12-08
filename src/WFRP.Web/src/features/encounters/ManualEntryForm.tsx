@@ -11,8 +11,10 @@ export function ManualEntryForm({ onAdd }: { onAdd: (label: string, initiative: 
         const form = e.currentTarget;
         const data = new FormData(form);
         const label = String(data.get('label')).trim();
-        const initiative = Number(data.get('initiative'));
-        if (!label || !Number.isInteger(initiative) || initiative < 0) return;
+        const raw = String(data.get('initiative') ?? '').trim();
+        const initiative = Number(raw);
+        // A blank box is missing, never Number('') = 0.
+        if (!label || raw === '' || !Number.isInteger(initiative) || initiative < 0) return;
         void onAdd(label, initiative).then((added) => added && form.reset());
       }}
     >

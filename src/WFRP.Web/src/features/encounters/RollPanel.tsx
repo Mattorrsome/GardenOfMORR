@@ -28,8 +28,8 @@ interface Props {
   onApplyDamage: (request: ApplyDamageRequest) => void;
   onSpendFortune: (reason: string) => void;
   onRestoreFortune: () => void;
-  /** Fortune "Extra 1d10 on Initiative": the server rolls the d10 and re-sorts the order. */
-  onFortuneInitiative: () => void;
+  /** Fortune "Extra 1d10 on Initiative": the server rolls the d10 and re-sorts the order; resolves whether it landed. */
+  onFortuneInitiative: () => Promise<boolean>;
 }
 
 /** The working, as text: every die, the target, the outcome. Display only -- the server did the sums. */
@@ -201,8 +201,9 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           canReroll={last !== null}
           onReroll={() => last && void run(last)}
           onSpend={(reason, extraRoll) => {
-            onSpendFortune(reason);
-            if (extraRoll) onFortuneInitiative();
+            // A refused initiative roll must not cost the point.
+            if (extraRoll) void onFortuneInitiative().then((ok) => ok && onSpendFortune(reason));
+            else onSpendFortune(reason);
           }}
           onRestore={onRestoreFortune}
         />

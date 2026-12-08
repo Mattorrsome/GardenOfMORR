@@ -20,7 +20,8 @@ export interface CombatantRowProps {
   isActive: boolean;
   mode: 'edit' | 'run';
   onChange: (patch: Partial<Combatant>) => void;
-  onInitiative: (value: number) => void;
+  /** Resolves whether the server accepted it. */
+  onInitiative: (value: number) => Promise<boolean>;
   onDrop: () => void;
   onSelect: () => void;
   selected: boolean;
@@ -71,9 +72,14 @@ function InitiativeField({ combatant, mode, onInitiative }: Pick<CombatantRowPro
         key={`${combatant.id}-init-${combatant.initiative}`}
         className="w-16 border border-ink bg-parchment-light px-1"
         onBlur={(e) => {
-          const raw = e.currentTarget.value;
+          const input = e.currentTarget;
+          const raw = input.value.trim();
           const value = Number(raw);
-          if (raw !== '' && Number.isInteger(value) && value >= 0 && value !== combatant.initiative) onInitiative(value);
+          if (raw === '' || !Number.isInteger(value) || value < 0 || value === combatant.initiative) return;
+          // Refused: show the server's value again (an unchanged refetch does not remount the input).
+          void onInitiative(value).then((ok) => {
+            if (!ok) input.value = String(combatant.initiative ?? '');
+          });
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
