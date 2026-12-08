@@ -939,19 +939,19 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         await Put(client, id, doc);
     }
 
-    private static async Task<Guid> CreateEncounter(HttpClient client, string name = "Test encounter") =>
+    internal static async Task<Guid> CreateEncounter(HttpClient client, string name = "Test encounter") =>
         (await SendOk(client, HttpMethod.Post, "/api/encounters", new { name }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
 
-    private static Task<JsonElement> AddCombatant(HttpClient client, Guid id, object body) =>
+    internal static Task<JsonElement> AddCombatant(HttpClient client, Guid id, object body) =>
         SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/combatants", body);
 
-    private static Task<JsonElement> Put(HttpClient client, Guid id, JsonObject doc) =>
+    internal static Task<JsonElement> Put(HttpClient client, Guid id, JsonObject doc) =>
         SendOk(client, HttpMethod.Put, $"/api/encounters/{id}", doc);
 
     private static Task<JsonElement> PutError(HttpClient client, Guid id, JsonObject doc) =>
         SendError(client, HttpMethod.Put, $"/api/encounters/{id}", doc, HttpStatusCode.BadRequest);
 
-    private static async Task<JsonElement> Get(HttpClient client, string url)
+    internal static async Task<JsonElement> Get(HttpClient client, string url)
     {
         var response = await client.GetAsync(url);
         var text = await response.Content.ReadAsStringAsync();
@@ -959,7 +959,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         return JsonDocument.Parse(text).RootElement;
     }
 
-    private static async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string url, object? body)
+    internal static async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string url, object? body, uint? ifMatch = null)
     {
         var request = new HttpRequestMessage(method, url);
         if (body is not null)
@@ -970,10 +970,15 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         }
 
         request.Headers.Add("X-XSRF-TOKEN", await TestAuth.GetAntiforgeryTokenAsync(client));
+        if (ifMatch is { } version)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", $"\"{version}\"");
+        }
+
         return await client.SendAsync(request);
     }
 
-    private static async Task<JsonElement> SendOk(
+    internal static async Task<JsonElement> SendOk(
         HttpClient client, HttpMethod method, string url, object? body, HttpStatusCode expected = HttpStatusCode.OK)
     {
         var response = await Send(client, method, url, body);
@@ -982,7 +987,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         return JsonDocument.Parse(text).RootElement;
     }
 
-    private static async Task<JsonElement> SendError(HttpClient client, HttpMethod method, string url, object? body, HttpStatusCode expected)
+    internal static async Task<JsonElement> SendError(HttpClient client, HttpMethod method, string url, object? body, HttpStatusCode expected)
     {
         var response = await Send(client, method, url, body);
         var text = await response.Content.ReadAsStringAsync();
@@ -1045,18 +1050,18 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>Same valid shape as the roll tests' character: no advances, so W 12 and T 30 (TB 3) exactly.</summary>
-    private static JsonObject Character(
-        string name, int wounds = 12, int insanity = 0, string? armour = null, bool noWounds = false) => new()
+    internal static JsonObject Character(
+        string name, int wounds = 12, int insanity = 0, string? armour = null, bool noWounds = false, int ag = 30, string kind = "pc") => new()
     {
         ["schemaVersion"] = 4,
         ["name"] = name,
-        ["kind"] = "pc",
+        ["kind"] = kind,
         ["race"] = "human",
         ["sex"] = "female",
         ["books"] = new JsonArray("WFRPCore"),
         ["baseCharacteristics"] = new JsonObject
         {
-            ["WS"] = 30, ["BS"] = 30, ["S"] = 30, ["T"] = 30, ["Ag"] = 30, ["Int"] = 30,
+            ["WS"] = 30, ["BS"] = 30, ["S"] = 30, ["T"] = 30, ["Ag"] = ag, ["Int"] = 30,
             ["WP"] = 30, ["Fel"] = 30, ["A"] = 1, ["W"] = noWounds ? null : 12, ["M"] = 4, ["Mag"] = 0, ["IP"] = 0, ["FP"] = 2,
         },
         ["advances"] = new JsonObject(),

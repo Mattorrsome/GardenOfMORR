@@ -78,6 +78,7 @@ public static partial class EncounterEndpoints
         group.MapDelete("/{id:guid}", DeleteAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/combatants", AddCombatantAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/damage", DamageAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
+        group.MapEncounterInitiativeEndpoints();
     }
 
     // ---- CRUD ---------------------------------------------------------------------------------
@@ -529,7 +530,7 @@ public static partial class EncounterEndpoints
 
     // ---- read boundary: a resolution per combatant --------------------------------------------
 
-    private static async Task<EncounterResponseDto> ProjectAsync(
+    internal static async Task<EncounterResponseDto> ProjectAsync(
         EncounterDocument row, JsonObject document, Guid userId, AppDbContext appDb, RulesDbContext rulesDb,
         IBookFilter books, ILoggerFactory logs, CancellationToken ct)
     {
@@ -587,10 +588,10 @@ public static partial class EncounterEndpoints
 
     // ---- helpers --------------------------------------------------------------------------------
 
-    private static readonly ErrorEnvelope NotFoundError = new("encounter_not_found", "No such encounter.", null);
+    internal static readonly ErrorEnvelope NotFoundError = new("encounter_not_found", "No such encounter.", null);
 
     /// <summary>The server-built write pipeline for documents it assembles itself (schema, then invariants).</summary>
-    private static ErrorEnvelope? Check(JsonObject document)
+    internal static ErrorEnvelope? Check(JsonObject document)
     {
         using var parsed = JsonDocument.Parse(document.ToJsonString());
         return EncounterSchemaValidator.Validate(parsed.RootElement)
@@ -603,7 +604,7 @@ public static partial class EncounterEndpoints
     /// the current schema. A migration that throws or yields an invalid document is
     /// <c>encounter_migration_failed</c>, never a 500 and never a silent drop.
     /// </summary>
-    private static bool TryRead(EncounterDocument row, [NotNullWhen(true)] out JsonObject? document, out ErrorEnvelope? error) =>
+    internal static bool TryRead(EncounterDocument row, [NotNullWhen(true)] out JsonObject? document, out ErrorEnvelope? error) =>
         DocumentGuards.TryRead(
             "encounter", row.SchemaVersion, row.Document, EncounterSchemaValidator.CurrentVersion,
             EncounterMigrations.Migrate, EncounterSchemaValidator.Validate, "encounter_migration_failed", out document, out error);
@@ -628,7 +629,7 @@ public static partial class EncounterEndpoints
     /// <summary>Stored <c>{ type, id|slug }</c> -> roll wire <c>{ kind, id|slug }</c>. A non-GUID character id
     /// maps to an empty Guid, which resolves to nothing (unresolved), never an exception. A manual ref has
     /// nothing to roll against: null.</summary>
-    private static RollRef? RollRefOf(JsonObject reference) => reference["type"]!.GetValue<string>() switch
+    internal static RollRef? RollRefOf(JsonObject reference) => reference["type"]!.GetValue<string>() switch
     {
         "character" => new RollRef("character", Guid.TryParse(reference["id"]!.GetValue<string>(), out var id) ? id : Guid.Empty, null),
         "statblock" => new RollRef("statBlock", null, reference["slug"]!.GetValue<string>()),
