@@ -40,19 +40,31 @@ const manualEntry = { ...combatant('m1', 'Reinforcements', 0, 0, { type: 'manual
 const manualResolution = {
   status: 'manual', kind: null, name: null, rollRef: null, character: null, statBlock: null,
   disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: null, hitLocations: null,
+  hitLocationTableCode: null, hitLocationTable: null,
 };
 
 function resolved(woundState: string, extra: object = {}) {
   return {
     status: 'resolved', kind: 'statBlock', name: 'Bandit', rollRef: { kind: 'statBlock', id: null, slug: 'bandit' },
     character: null, statBlock: banditBlock, disabledBookCode: null, characterState: null, woundState, missingId: null,
-    hitLocations: ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'], ...extra,
+    hitLocations: ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'],
+    hitLocationTableCode: 'OWB:AP-1',
+    hitLocationTable: [
+      { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0 },
+      { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0 },
+      { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0 },
+      { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1 },
+      { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0 },
+      { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0 },
+    ],
+    ...extra,
   };
 }
 
 const unresolved = {
   status: 'unresolved', kind: null, name: null, rollRef: null, character: null, statBlock: null,
   disabledBookCode: null, characterState: null, woundState: 'HeavilyWounded', missingId: 'gone-id', hitLocations: null,
+  hitLocationTableCode: null, hitLocationTable: null,
 };
 
 function encounter(doc: Partial<EncounterDocument> = {}, resolutions: object = {}): EncounterResponse {

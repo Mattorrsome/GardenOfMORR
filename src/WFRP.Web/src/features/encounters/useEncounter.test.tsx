@@ -18,8 +18,8 @@ const response = () => ({
     combatants: [combatant('c1', { type: 'statblock', slug: 'bandit' }, null), combatant('c2', { type: 'manual' }, 12)],
   },
   resolutions: {
-    c1: { status: 'unresolved', kind: null, name: null, rollRef: null, character: null, statBlock: null, disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: 'bandit', hitLocations: null },
-    c2: { status: 'manual', kind: null, name: null, rollRef: null, character: null, statBlock: null, disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: null, hitLocations: null },
+    c1: { status: 'unresolved', kind: null, name: null, rollRef: null, character: null, statBlock: null, disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: 'bandit', hitLocations: null, hitLocationTableCode: null, hitLocationTable: null },
+    c2: { status: 'manual', kind: null, name: null, rollRef: null, character: null, statBlock: null, disabledBookCode: null, characterState: null, woundState: 'Unhurt', missingId: null, hitLocations: null, hitLocationTableCode: null, hitLocationTable: null },
   },
 });
 

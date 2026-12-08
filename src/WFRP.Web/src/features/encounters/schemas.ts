@@ -52,6 +52,11 @@ export type RollRef = z.infer<typeof rollRefSchema>;
 export const woundStateSchema = z.enum(['Unhurt', 'LightlyWounded', 'HeavilyWounded', 'AtZero']);
 export type WoundState = z.infer<typeof woundStateSchema>;
 
+export const hitLocationRowSchema = z.object({
+  rollMin: z.number(), rollMax: z.number(), location: z.string(), armourPoints: z.number(),
+});
+export type HitLocationRow = z.infer<typeof hitLocationRowSchema>;
+
 export const resolutionSchema = z.object({
   status: z.enum(['resolved', 'unresolved', 'manual']),
   kind: z.string().nullable(),
@@ -64,6 +69,8 @@ export const resolutionSchema = z.object({
   woundState: woundStateSchema,
   missingId: z.string().nullable(),
   hitLocations: z.array(z.string()).nullable(),
+  hitLocationTableCode: z.string().nullable(),
+  hitLocationTable: z.array(hitLocationRowSchema).nullable(),
 });
 export type Resolution = z.infer<typeof resolutionSchema>;
 

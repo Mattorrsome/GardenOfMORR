@@ -335,7 +335,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Equal("manual", r.GetProperty("status").GetString());
         Assert.Equal("Unhurt", r.GetProperty("woundState").GetString());
-        foreach (var field in new[] { "kind", "name", "rollRef", "character", "statBlock", "disabledBookCode", "characterState", "missingId", "hitLocations" })
+        foreach (var field in new[] { "kind", "name", "rollRef", "character", "statBlock", "disabledBookCode", "characterState", "missingId", "hitLocations", "hitLocationTableCode", "hitLocationTable" })
         {
             Assert.Equal(JsonValueKind.Null, r.GetProperty(field).ValueKind);
         }
@@ -536,6 +536,73 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Equal(["Head", "Right Arm", "Left Arm", "Body", "Right Front Leg", "Left Front Leg", "Right Rear Leg", "Left Rear Leg"],
             res.GetProperty("hitLocations").EnumerateArray().Select(e => e.GetString()).ToArray());
+    }
+
+    [Fact]
+    public async Task Get_StatBlockCombatant_HasHitLocationTableWithArmour()
+    {
+        var client = await SignInAsync("hlt-sb");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+
+        var res = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal("OWB:AP-1", res.GetProperty("hitLocationTableCode").GetString());
+        var rows = res.GetProperty("hitLocationTable").EnumerateArray().ToArray();
+        Assert.Equal(6, rows.Length);
+        Assert.Equal(1, rows[0].GetProperty("rollMin").GetInt32());
+        Assert.Equal(15, rows[0].GetProperty("rollMax").GetInt32());
+        Assert.Equal("Head", rows[0].GetProperty("location").GetString());
+        Assert.Equal(1, rows[0].GetProperty("armourPoints").GetInt32());
+        Assert.Equal(100, rows[^1].GetProperty("rollMax").GetInt32());
+    }
+
+    [Fact]
+    public async Task Get_CharacterCombatant_HasHitLocationTableWithArmour()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("hlt-char", Character("Hero", wounds: 12, armour: "leather-jerkin"));
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
+
+        var res = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal("OWB:AP-1", res.GetProperty("hitLocationTableCode").GetString());
+        var ap = res.GetProperty("hitLocationTable").EnumerateArray()
+            .ToDictionary(r => r.GetProperty("location").GetString()!, r => r.GetProperty("armourPoints").GetInt32());
+        Assert.Equal(1, ap["Body"]);
+        Assert.Equal(0, ap["Head"]);
+    }
+
+    [Fact]
+    public async Task Get_StatBlockCombatant_HitLocationTableIsItsOwn()
+    {
+        var client = await SignInAsync("hlt-own");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "centigor" } });
+
+        var res = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal("OWB:AP-5", res.GetProperty("hitLocationTableCode").GetString());
+        Assert.Equal(["Head", "Right Arm", "Left Arm", "Body", "Right Front Leg", "Left Front Leg", "Right Rear Leg", "Left Rear Leg"],
+            res.GetProperty("hitLocationTable").EnumerateArray().Select(r => r.GetProperty("location").GetString()).ToArray());
+    }
+
+    [Fact]
+    public async Task Get_HitLocationTable_IgnoresBookFilter()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("hlt-filter", Character("Hero", wounds: 12));
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
+        var put = new HttpRequestMessage(HttpMethod.Put, "/api/settings/books")
+        {
+            Content = JsonContent.Create(new { books = new[] { new { code = "WFRPCore", enabled = true }, new { code = "NDM", enabled = false } } }),
+        };
+        put.Headers.Add("X-XSRF-TOKEN", await TestAuth.GetAntiforgeryTokenAsync(client));
+        (await client.SendAsync(put)).EnsureSuccessStatusCode();
+
+        var res = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal(6, res.GetProperty("hitLocationTable").GetArrayLength());
     }
 
     [Fact]
