@@ -25,6 +25,8 @@ const PAIRS: [foreground: string, background: string][] = [
   ['ink', 'table-cell-bg'],
   ['ink', 'table-cell-alt'],
   ['ink', 'slab'],
+  ['ink', 'slab-light'], // initiative list, active row
+  ['ink', 'gold'], // initiative list, selected row
   // The button scheme (2026-11-15 look and feel).
   ['parchment', 'blood-dark'], // btn-primary; btn-danger hover
   ['parchment', 'blood'], // btn-primary hover
@@ -57,6 +59,12 @@ describe('WCAG AA contrast', () => {
   // WCAG 1.4.11: non-text UI (checkbox/radio border and mark) needs 3:1.
   it('checkbox/radio border and mark (blood-dark) on parchment is at least 3:1', () => {
     expect(contrastRatio(tokens['blood-dark'], tokens.parchment)).toBeGreaterThanOrEqual(3);
+  });
+
+  // WCAG 1.4.11: the selected row's ink outline is the 3:1 edge its gold fill cannot give.
+  it('selected-row ink outline is at least 3:1 on parchment', () => {
+    expect(contrastRatio(tokens.ink, tokens.parchment)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(tokens.ink, tokens['parchment-light'])).toBeGreaterThanOrEqual(3);
   });
 
   it('declares the cross-pattee mask token', () => {

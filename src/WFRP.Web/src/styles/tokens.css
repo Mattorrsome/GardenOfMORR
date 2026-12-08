@@ -34,7 +34,8 @@
   --button: #34508c;
   --button-hover: #415fa4;
   --button-edge: #22355e;
-  /* Display-only: the h1 title fill (~1.2:1 on parchment), legal only with its blood outline. */
+  /* Two uses. The h1 title fill (~1.2:1 on parchment), legal only with its blood outline; and the
+     selected initiative row's background, always under ink text with a 2px ink outline. */
   --gold: #f4e253;
   --terracotta: #8d4c34;
   --terracotta-light: #f6875a;
