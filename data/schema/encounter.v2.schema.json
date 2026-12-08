@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gardenofmorr.local/schema/encounter.v2.schema.json",
+  "title": "Encounter document, version 2",
+  "description": "data-model.md §2.3-§2.4. The permanent, frozen shape of version 2 of the encounter document held in `Encounter.Data jsonb`. A single document, NOT a seed file: there is no `{ family, rows[] }` envelope and no `sourceBook`, because a user document is not content attributable to a book. `additionalProperties` is false on every object at every depth and every named field is required: optionality is a null on the wire, never an absent key (AD-6). A combatant holds a REFERENCE, never a copy -- `{ type: \"character\", id }`, `{ type: \"statblock\", slug }` or the bare `{ type: \"manual\" }` (a GM-typed entry with nothing to resolve), and no fourth shape -- so no stat block, damage value or rule text is ever denormalised here. Every per-combatant MUTABLE value lives on this document rather than on the referent, which is what lets a deleted character leave a slot the runner can still render and still edit.",
+  "$comment": "THIS FILE IS FROZEN. A saved encounter never regenerates, so a field renamed here is unrecoverable (AD-6). A version 3 is a NEW file -- encounter.v3.schema.json -- never an edit to this one (§2.3). Version 2 adds a stored per-combatant `initiative`, the document-level `mode` and `phase`, and manual combatant entries (spec 2026-12-08); encounter.v1.schema.json stays frozen and untouched. The `schemaVersion` const pins that. The character and the encounter version INDEPENDENTLY: nothing here couples to the character document's counter, and a character migrating never forces an encounter migration, because a combatant holds a reference and not a copy. -- NOTHING MARKS A COMBATANT BROKEN. An unresolved reference is a RUNTIME state, not a document state: deleting a character or NPC always succeeds, and the deletion leaves the `ref` exactly as written (§2.4, api-surface.md §6). A `resolved`/`missing`/`dangling` flag here would be a second owner of a fact only the read boundary can know, and it would go stale the moment a slug is reseeded. -- `wounds.max` IS PERSISTED, AND IT IS THE ONLY DERIVED VALUE IN THE SYSTEM THAT IS. Its reason is on the field; do not delete it as an oversight. -- FOUR CROSS-FIELD INVARIANTS ARE REAL AND ARE NOT EXPRESSIBLE HERE. Recorded verbatim, never approximated, and every one of them belongs to the writer (WFRP.Rules / the API): `0 <= wounds.current <= wounds.max`, `combatants non-empty implies activeIndex < combatants.length`, `combatants[].id unique within the document`, and `derived wound state is never written into conditions[]` (only Lightly Wounded and Heavily Wounded are wound-derived; Stunned and Helpless come from critical effects and circumstance and are legal free text). Only the wounds LOWER bound is expressible, and it is expressed as `minimum: 0`. Enforcing a fraction of the four would leave the rest looking policed when they are not, which is worse than enforcing none -- so the reversed case of each is deliberately ACCEPTED by this file, and tools/contracts/test_encounter_document_v2.py pins that acceptance so a later half-approximation fails loudly instead of shipping. The one exception is named where it sits, on `combatants`' `uniqueItems`, and it is an exception because it rejects only a subset that is never legal and makes no legal document illegal. -- EVERY `maxLength` IN THIS FILE IS A SANITY LIMIT, NOT A CONTRACT. No authority prints a length for a name, a label, an id, a condition label, a note, a timestamp or a log line, so these numbers are the author's judgement -- chosen generous, for the same reason `ref`'s character id carries no `pattern`: the file is frozen, and a cap set too small rejects a legal save, which is the unrecoverable direction. Widening one still costs a v2, so they are deliberately far above any real value. -- Unlike v1 there IS an initiative field, `mode` and `phase`: order IS initiative order, kept by the server, and the stored `initiative` is the value that order was sorted by. There is still no status/ended/archived field.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "name",
+    "mode",
+    "phase",
+    "combatants",
+    "round",
+    "activeIndex",
+    "log"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "description": "Mandatory on both user documents (§2.3). This file IS the v2 shape, so the version is a const, not a range: the migration chain's v(n) shapes are the schema files themselves, and `v(n) -> v(n+1)` is applied on read against the file that names n. There is no discard path for an un-migratable encounter -- a migration that cannot run is a bug, not a state to design for.",
+      "const": 2
+    },
+    "name": {
+      "description": "The encounter's name as the owner typed it. Free text, not a slug -- it is not an identity and nothing resolves against it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "mode": {
+      "description": "Which surface the encounter is on: `edit` (setting the roster up) or `run` (the runner). Closed at two.",
+      "type": "string",
+      "enum": [
+        "edit",
+        "run"
+      ]
+    },
+    "phase": {
+      "description": "Where the encounter is in play: `setup` (initiative not yet fixed) or `combat` (rounds are being played). Closed at two; there is no `ended` -- nothing marks an encounter finished.",
+      "type": "string",
+      "enum": [
+        "setup",
+        "combat"
+      ]
+    },
+    "combatants": {
+      "description": "The turn list. Order IS initiative order, kept by the server: the array is sorted by each combatant's stored `initiative`, so the position is the fact and `activeIndex` indexes it.",
+      "$comment": "uniqueItems IS a partial enforcement of the third recorded invariant, and the root $comment's argument against enforcing a fraction does not extend to it: two byte-identical elements are two combatants sharing an `id`, so this keyword makes no legal document illegal -- it rejects one never-legal subset and NOTHING MORE. Two slots sharing an `id` while differing in label, wounds, conditions or ref still pass, and the invariant as a whole stays the writer's. Deliberately NO minItems: an empty turn list is a legitimate saved state (an encounter set up before anyone joins it), and a minItems here would make it unsaveable in a frozen file.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "One slot in the turn list: a reference to whatever is fighting, plus every mutable value that belongs to this encounter rather than to the referent.",
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "ref",
+          "wounds",
+          "conditions",
+          "criticalValue",
+          "notes",
+          "initiative"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The combatant's identity WITHIN this document -- `c1` in §2.4's example. Local and opaque: the log and the client address a slot by it, and it is not the referenced character's id. Free text with no pattern, because no authority declares its format and a guessed one would reject a legal save.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "label": {
+            "description": "What the runner shows for this slot -- `Bandit A`. The owner's own text, not the referent's name: three combatants may reference one stat block and must still be tellable apart, and the label must keep working after the referent is deleted. It is therefore NOT a copied name; nothing resolves against it and nothing refreshes it.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "ref": {
+            "description": "What this combatant IS: a live reference, never a copy (§2.1's swap-safety rule, §2.4). Exactly three shapes and no fourth -- a saved character by id, a bestiary stat block by slug, or a manual entry the GM typed, which references nothing. A creature-career build is a saved character, so it refs as `character`. Each branch is closed, so an `id` and a `slug` can never co-occur.",
+            "$comment": "A reference that stops resolving is a state, not a crash: deletion is never vetoed by an existing encounter, and resolution returns a typed unresolved reference for this combatant rather than throwing (§2.4, api-surface.md §6). Nothing in this object records that -- see the root $comment. `oneOf` rather than `anyOf` on purpose: the three branches must be mutually exclusive, so a mixed `{type: \"character\", slug: ...}` is refused rather than matched by whichever branch happens to tolerate it.",
+            "oneOf": [
+              {
+                "description": "A saved character or NPC in the user store, by its `Character.Id`.",
+                "type": "object",
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "character"
+                  },
+                  "id": {
+                    "description": "The `Character.Id` this slot points at. No `pattern`: `Character(Id, ...)` (§2.1's table) declares no type for it, and the corpus's only mention of a Guid is a prohibition -- so a guessed UUID pattern would reject a legal save, which is the unrecoverable direction in a frozen file.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              {
+                "description": "A bestiary stat block in the rules DB, by stable slug.",
+                "type": "object",
+                "required": [
+                  "type",
+                  "slug"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "statblock"
+                  },
+                  "slug": {
+                    "description": "Points at a StatBlock row by stable slug, never by integer id -- the rules DB is regenerated on every ingest and integer ids are not stable across regenerations (§2.7). A reseed is covered by the slug tombstones, which is the other half of why this is a slug.",
+                    "$ref": "https://gardenofmorr.local/schema/common.schema.json#/$defs/anySlug"
+                  }
+                }
+              },
+              {
+                "description": "A GM-typed combatant with nothing to resolve. Closed: no `id`, no `slug`.",
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "manual"
+                  }
+                }
+              }
+            ]
+          },
+          "wounds": {
+            "description": "This combatant's wounds in THIS encounter. Per-combatant mutable state lives here and not in the stat block (§2.4), which is what makes a dangling combatant cheap: these values survive the referent's deletion untouched, and wounds stay directly editable for every combatant, resolved or not.",
+            "type": "object",
+            "required": [
+              "current",
+              "max"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "current": {
+                "description": "Wounds remaining. Floors at 0 and never goes negative: damage exceeding remaining wounds lands the combatant at 0 and converts the excess to a Critical Value (`rules-engine.md` §4). 0 is a real state, not an absence -- once there, any further damage exceeds 0 and always crits. The upper bound is `wounds.max` and belongs to the writer.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "max": {
+                "description": "The wounds maximum. THE ONE EXCEPTION to never persisting a derived value, and the only one in the system (§2.2): everywhere else the maximum is computed by the rules engine from `baseCharacteristics.W + advances.W` or from the stat block, but once the referent is DELETED it cannot be recomputed, and a slot with a current value and no maximum has no renderable wounds bar. So it is stored here, where the deletion cannot reach it. Do not delete this field as a mistake, and do not add a second copy of any other derived value beside it: SB, TB, encumbrance and armour points per location stay computed (§2.2).",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "conditions": {
+            "description": "Free-text condition labels the GM is tracking on this combatant -- unique, and deliberately NOT slugs. No condition vocabulary exists in the corpus and condition tracking (diseases, poisons) is deferred out of v1 (`ingestion.md` §3), so a slug would give this combatant something the write boundary must resolve -- which is exactly what has to survive a deletion. Free text resolves against nothing and cannot dangle. A future vocabulary needs no v2: a slug is also a string.",
+            "$comment": "The fourth recorded invariant lives here: DERIVED WOUND STATE IS NEVER WRITTEN INTO conditions[]. Only TWO conditions are derived from wounds -- Lightly Wounded and Heavily Wounded (`Combat.md` 210-213, `rules-engine.md` §4) -- and they are never stored, and this array cannot tell one string from another -- so `conditions: [\"Heavily Wounded\"]` is ACCEPTED here and refused by the writer. (An earlier draft of this comment listed FOUR, adding Stunned and Helpless; those come from critical effects and circumstance, cannot be derived from wounds, and are legal free-text conditions -- decided 2026-10-02.) Enumerating the two to ban them here would be an approximation with no vocabulary behind it, and it would still miss every respelling. `uniqueItems` here is byte-level, so `prone`, `Prone` and ` prone` coexist on one combatant: any normalisation -- casing, trimming, synonyms -- is the writer's, and this file makes no claim about it.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "criticalValue": {
+            "description": "The unresolved Critical Value standing against this combatant -- leftover damage from a critical hit, capped 1-10 by Table 6-3's `+1..+10` columns (`rules-engine.md` §4). 0 means none: a combatant with no critical outstanding, which is the normal case and what §2.4 prints. Mutable and encounter-owned like wounds, so it too survives the referent's deletion.",
+            "$comment": "The only `maximum` in this file, and it is the only one because it is the only bound the book actually prints: Table 6-3 has ten columns and there is no eleventh to roll under. Contrast insanity on the character, where the 6-IP breaking point is a threshold constant and a `maximum` would approximate a rule that has no ceiling. The effect NUMBER rolled on 6-3 and the location table read after it are results, not state, and are not stored.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "notes": {
+            "description": "The GM's free text about this combatant. Empty string is the normal case (§2.4 prints `\"\"`), so no minLength -- and empty is not null: the key is always present.",
+            "type": "string",
+            "maxLength": 32768
+          },
+          "initiative": {
+            "description": "This combatant's initiative as the GM entered or rolled it, or null while it is not yet set. The server sorts `combatants` by it; the value is stored so the order can be explained and re-sorted. 0-999 is a sanity limit, not a rule.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 999
+          }
+        }
+      }
+    },
+    "round": {
+      "description": "The combat round, 1-based: §2.4 prints `\"round\": 1` and the log's `Round 2 begins` counts from there. There is no round 0 -- an encounter that has not started is still in round 1 -- and no maximum, because a round is a counter and combat has no printed length.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "activeIndex": {
+      "description": "Whose turn it is, as an index into `combatants`. An index rather than a combatant `id` because the turn list IS the order, so the position is the fact; 0 with an empty `combatants` is the legitimate state of an encounter nobody has joined yet.",
+      "$comment": "The second recorded invariant is the upper bound: `combatants non-empty implies activeIndex < combatants.length`. It is a relation between two sibling fields and cannot be a `maximum` even in principle -- the bound is the length of another field, and it moves every time a combatant is added or dropped. The writer owns it; an out-of-range index is ACCEPTED here and pinned as accepted by the tests.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "log": {
+      "description": "The encounter's running record. Every line is what happened, in the GM's own reading of it -- never a re-derivable summary of the document's current state. Nothing here asserts an ordering or an append-only rule: no authority names either, and a file that refuses a guessed `format` must not state a contract it does not enforce. Both are the writer's.",
+      "$comment": "Deliberately NO uniqueItems, unlike `combatants` and `conditions`: a log is an ordered record of events, and the same event legitimately happens twice. Two byte-identical lines -- the same text at the same `ts` -- are two entries, and forbidding that would make a real history unrepresentable in a frozen file. Deliberately no `id` on an entry either: nothing addresses a log line, and a line is never edited or deleted, so it needs no identity.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ts",
+          "text",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ts": {
+            "description": "When the line was written. No `pattern` and no `format`: §2.4 prints only `\"...\"`, so no authority declares the encoding, and a guessed one would reject a legal save in a file that can never be corrected. The encoding is therefore the WRITER's, and this file neither names nor checks it -- an epoch string validates here exactly as an instant does. Whatever it is, one writer owns it and the client renders whatever part of it it wants (the runner shows `21:14`).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "text": {
+            "description": "The line itself, as §2.4 prints it: `Bandit A hits Left Arm for 5, 2 after TB+AP`. Prose for the GM to read, and the one place in either user document where a damage NUMBER is legitimately written down -- it is a record of what was rolled, not a copy of a rule, so nothing about it can go stale.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "source": {
+            "description": "Whether the app rolled this line or the GM typed it. The runner renders the distinction (the `manual` marker in the encounter-runner mockup) and it cannot be recovered from the text, so it is a field: the app never claims to have rolled what the GM supplied, and never claims a GM's note as its own result.",
+            "$comment": "Lower-kebab per the casing rule; the book prints neither word, so this vocabulary is the app's own and is closed at two. Pinned by set equality in tools/contracts/test_encounter_document.py, because widening an enum leaves every existing document valid and is therefore invisible to any accept/reject case. Two values and no third: `system` or `imported` would be a distinction nothing in the app makes, and the point of the field is exactly the one the runner draws.",
+            "type": "string",
+            "enum": [
+              "rolled",
+              "manual"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
