@@ -25,6 +25,9 @@
   --color-ink-faint: var(--ink-faint);
   --color-blood: var(--blood);
   --color-blood-dark: var(--blood-dark);
+  --color-button: var(--button);
+  --color-button-hover: var(--button-hover);
+  --color-button-edge: var(--button-edge);
   --color-gold: var(--gold);
   --color-terracotta: var(--terracotta);
   --color-terracotta-light: var(--terracotta-light);
@@ -341,7 +344,7 @@ button:disabled {
   pointer-events: none;
 }
 
-/* The one button scheme (2026-11-15 look and feel, "Slab"). Every button is `.btn`, or the square
+/* The one button scheme (2026-11-15 look and feel, "Slab"; ordinary buttons blue, 2026-12-08 feedback). Every button is `.btn`, or the square
  * `.icon-button` for a glyph (dice, quill, row actions, Back). `.btn-primary` is a bar's or
  * dialog's main action, `.btn-danger` a delete trigger, `.btn-sm` a button inside a sentence.
  * State comes from attributes, never a class: `aria-pressed="true"` is the On look (with a tick, so
@@ -362,7 +365,7 @@ button:disabled {
   }
   .btn,
   .icon-button {
-    @apply inline-flex min-h-11 pointer-fine:min-h-8 cursor-pointer items-center justify-center gap-2 border border-woodcut bg-parchment-mid px-3 font-body text-ink no-underline;
+    @apply inline-flex min-h-11 pointer-fine:min-h-8 cursor-pointer items-center justify-center gap-2 border border-button-edge bg-button px-3 font-body text-parchment-light no-underline;
   }
   .icon-button {
     @apply min-w-11 pointer-fine:min-w-8 px-0;
@@ -373,10 +376,10 @@ button:disabled {
   }
   .btn:not(:disabled, [aria-disabled='true'], [aria-pressed='true']):hover,
   .icon-button:not(:disabled, [aria-disabled='true']):hover {
-    @apply bg-parchment-shade;
+    @apply bg-button-hover;
   }
   .icon-button:not(:disabled, [aria-disabled='true']):hover {
-    @apply text-blood-dark;
+    @apply text-parchment-light;
   }
 
   .btn-primary {

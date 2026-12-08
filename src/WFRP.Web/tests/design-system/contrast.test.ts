@@ -30,6 +30,8 @@ const PAIRS: [foreground: string, background: string][] = [
   ['parchment', 'blood'], // btn-primary hover
   ['parchment-light', 'blood'], // selected pill
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
+  ['parchment-light', 'button'], // btn and icon-button (2026-12-08 blue)
+  ['parchment-light', 'button-hover'], // btn and icon-button hover
   ['ink', 'parchment-shade'], // btn hover
   ['blood-dark', 'parchment-shade'], // icon-button hover glyph
   ['ink-faint', 'slab-light'], // disabled

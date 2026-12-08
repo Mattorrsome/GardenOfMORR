@@ -30,6 +30,10 @@
   /* Accents */
   --blood: #b72b2e;
   --blood-dark: #8e1a20;
+  /* Ordinary buttons (2026-12-08 feedback): blue fill, parchment-light text. */
+  --button: #34508c;
+  --button-hover: #415fa4;
+  --button-edge: #22355e;
   /* Display-only: the h1 title fill (~1.2:1 on parchment), legal only with its blood outline. */
   --gold: #f4e253;
   --terracotta: #8d4c34;
