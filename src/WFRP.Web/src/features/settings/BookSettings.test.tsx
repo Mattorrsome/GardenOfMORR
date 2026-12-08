@@ -106,6 +106,7 @@ describe('BookSettings', () => {
 
     expect(await screen.findByRole('checkbox', { name: 'Players roll their own initiative' })).toBeChecked();
     expect(screen.getByText("When on, player characters' initiative is left blank for you to type in. NPCs and monsters are always rolled.")).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Players roll their own initiative' })).toHaveAccessibleDescription("When on, player characters' initiative is left blank for you to type in. NPCs and monsters are always rolled.");
   });
 
   it('ticking the initiative checkbox PUTs { playersRollInitiative: true }', async () => {
@@ -123,6 +124,7 @@ describe('BookSettings', () => {
     stubSettingsApi({ WFRPCore: true, OWB: false });
     const { container } = renderWithProviders(<BookSettings />);
     await screen.findByRole('checkbox', { name: 'WFRPCore' });
+    await screen.findByRole('checkbox', { name: 'Players roll their own initiative' });
 
     const results = await axe(container);
     expect(results.violations).toEqual([]);

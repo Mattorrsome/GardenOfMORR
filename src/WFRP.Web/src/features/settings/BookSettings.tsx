@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPut } from '../../lib/api-client';
@@ -14,6 +15,7 @@ const INITIATIVE_QUERY_KEY = ['settings', 'initiative'];
 
 /** GET/PUT `/api/settings/initiative` — independent of the books query; invalidates only its own key. */
 function InitiativeSetting() {
+  const helpId = useId();
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: INITIATIVE_QUERY_KEY,
@@ -32,6 +34,7 @@ function InitiativeSetting() {
           <legend>Encounters</legend>
           <label className="flex control-h items-center gap-2">
             <input
+              aria-describedby={helpId}
               type="checkbox"
               checked={playersRollInitiative}
               disabled={mutation.isPending}
@@ -39,7 +42,7 @@ function InitiativeSetting() {
             />
             Players roll their own initiative
           </label>
-          <p className="text-[length:var(--fs-small)] text-ink-muted">
+          <p id={helpId} className="text-[length:var(--fs-small)] text-ink-muted">
             When on, player characters' initiative is left blank for you to type in. NPCs and monsters are always rolled.
           </p>
           <InlineError error={mutation.error} action="save" />
