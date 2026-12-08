@@ -28,10 +28,11 @@ const PAIRS: [foreground: string, background: string][] = [
   // The button scheme (2026-11-15 look and feel).
   ['parchment', 'blood-dark'], // btn-primary; btn-danger hover
   ['parchment', 'blood'], // btn-primary hover
-  ['parchment-light', 'blood'], // selected pill
+  ['parchment-light', 'ink-muted'], // selected pill
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
-  ['ink', 'parchment-shade'], // btn hover
-  ['blood-dark', 'parchment-shade'], // icon-button hover glyph
+  ['parchment-light', 'button'], // btn and icon-button (2026-12-08 blue)
+  ['parchment-light', 'button-hover'], // btn and icon-button hover
+  ['ink', 'parchment-shade'], // career picker group header
   ['ink-faint', 'slab-light'], // disabled
   // Saved-list table rows (shaded alternate rows).
   ['ink-muted', 'table-cell-alt'], // Edited date

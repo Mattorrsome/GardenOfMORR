@@ -35,4 +35,6 @@ Capitalise statements, statuses and notifications (`Applied — Human`, `Resolve
 
 ## Rules that stay
 
+Ordinary buttons (`.btn`, `.icon-button`) are blue `--button` (hover `--button-hover`, edge `--button-edge`) with `parchment-light` text; primary and danger stay blood.
+
 WCAG AA 4.5:1 for every text pair — add new pairs to `tests/design-system/contrast.test.ts`. Disclosures are buttons with `aria-expanded`. Print strips the scroll and the colours (`@media print` in `tailwind.css`).
