@@ -378,12 +378,9 @@ button:disabled {
   .icon-button:not(:disabled, [aria-disabled='true']):hover {
     @apply bg-button-hover;
   }
-  .icon-button:not(:disabled, [aria-disabled='true']):hover {
-    @apply text-parchment-light;
-  }
 
   .btn-primary {
-    @apply bg-blood-dark text-parchment;
+    @apply border-woodcut bg-blood-dark text-parchment;
   }
   .btn-primary:not(:disabled, [aria-disabled='true'], [aria-pressed='true']):hover {
     @apply bg-blood;
@@ -396,7 +393,7 @@ button:disabled {
   }
 
   .btn[aria-pressed='true'] {
-    @apply bg-ink text-parchment;
+    @apply border-woodcut bg-ink text-parchment;
     border-left: 4px solid var(--blood);
   }
   .btn[aria-pressed='true']::before {

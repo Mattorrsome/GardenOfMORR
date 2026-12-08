@@ -32,8 +32,7 @@ const PAIRS: [foreground: string, background: string][] = [
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
   ['parchment-light', 'button'], // btn and icon-button (2026-12-08 blue)
   ['parchment-light', 'button-hover'], // btn and icon-button hover
-  ['ink', 'parchment-shade'], // btn hover
-  ['blood-dark', 'parchment-shade'], // icon-button hover glyph
+  ['ink', 'parchment-shade'], // career picker group header
   ['ink-faint', 'slab-light'], // disabled
   // Saved-list table rows (shaded alternate rows).
   ['ink-muted', 'table-cell-alt'], // Edited date
