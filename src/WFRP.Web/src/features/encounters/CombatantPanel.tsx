@@ -1,0 +1,220 @@
+import { useId, useState, type ReactNode } from 'react';
+import { StatBlock } from '../stat-block/StatBlock';
+import type { EnrichedSkill, EnrichedWeapon } from '../stat-block/types';
+import { toStatBlockData } from '../bestiary/StatBlockAdapter';
+import { characterStatBlockToData } from '../character-builder/characterStatBlockAdapter';
+import type { Combatant, Resolution, WoundState } from './schemas';
+import { Tooltip } from '../shared/Tooltip';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { InitiativeField } from './InitiativeList';
+import { HitLocationDialog } from './HitLocationDialog';
+
+/** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
+export const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
+  Unhurt: { label: 'Unhurt', icon: '♥' },
+  LightlyWounded: { label: 'Lightly Wounded', icon: '◐' },
+  HeavilyWounded: { label: 'Heavily Wounded', icon: '◑' },
+  AtZero: { label: 'At 0 wounds', icon: '✕' },
+};
+
+export function WoundsReadout({ combatant, state }: { combatant: Combatant; state: WoundState }) {
+  const display = woundStateDisplay[state];
+  const { current, max } = combatant.wounds;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 text-blood-dark">
+      <span className="tabular-nums font-bold">
+        <span className="sr-only">Wounds </span>
+        {current} / {max}
+      </span>
+      <span>
+        <span aria-hidden="true">{display.icon} </span>
+        {display.label}
+      </span>
+      {combatant.criticalValue > 0 ? (
+        <span>
+          <span aria-hidden="true">⚠ </span>Critical Value {combatant.criticalValue}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export interface CombatantPanelProps {
+  combatant: Combatant;
+  resolution: Resolution | undefined;
+  mode: 'edit' | 'run';
+  isActive: boolean;
+  /** True on narrow screens, where the initiative list is a select. */
+  showInitiative: boolean;
+  onChange: (patch: Partial<Combatant>) => void;
+  /** Resolves whether the server accepted it. */
+  onInitiative: (value: number) => Promise<boolean>;
+  onDrop: () => void;
+  onSkillClick?: (skill: EnrichedSkill) => void;
+  onWeaponClick?: (weapon: EnrichedWeapon) => void;
+  /** Run-mode tools under the stat block. */
+  children?: ReactNode;
+}
+
+export function CombatantPanel(props: CombatantPanelProps) {
+  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onDrop, onSkillClick, onWeaponClick, children } = props;
+  const [condition, setCondition] = useState('');
+  const headingId = useId();
+  const manual = combatant.ref.type === 'manual';
+  const unresolved = resolution?.status === 'unresolved';
+  const state = resolution?.woundState ?? 'Unhurt';
+  const table = resolution?.status === 'resolved' ? resolution.hitLocationTable : null;
+
+  const statBlock = resolution?.character
+    ? characterStatBlockToData(resolution.character)
+    : resolution?.statBlock
+      ? toStatBlockData(resolution.statBlock)
+      : null;
+
+  const initiative = showInitiative ? (
+    <InitiativeField combatant={combatant} mode={mode} onInitiative={onInitiative} />
+  ) : null;
+  const notes = (
+    <label className="block">
+      <span className="text-[length:var(--fs-small)]">Notes for {combatant.label}</span>
+      <textarea
+        defaultValue={combatant.notes}
+        key={`${combatant.id}-notes-${combatant.notes}`}
+        rows={1}
+        className="block w-full border border-ink bg-parchment-light px-1"
+        onBlur={(e) => e.currentTarget.value !== combatant.notes && onChange({ notes: e.currentTarget.value })}
+      />
+    </label>
+  );
+  // Removing is set-up work (Edit); a manual entry can always go, since Run is where it is added.
+  const drop =
+    mode === 'edit' || manual ? (
+      <ConfirmDialog
+        title={`Remove ${combatant.label}?`}
+        confirmLabel="Remove"
+        confirmTooltip="Remove it from the encounter"
+        onConfirm={onDrop}
+        trigger={(open) => (
+          <Tooltip text="Remove this combatant from the encounter, after you confirm">
+            <button type="button" className="btn btn-danger" onClick={open}>
+              Drop {combatant.label}
+            </button>
+          </Tooltip>
+        )}
+      />
+    ) : null;
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id={headingId} className="m-0 text-[length:var(--fs-h3)]">
+          {isActive ? <span className="text-[length:var(--fs-small)]">Active turn: </span> : null}
+          {combatant.label}
+          {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
+        </h2>
+        {manual ? null : <WoundsReadout combatant={combatant} state={state} />}
+        {table ? (
+          <HitLocationDialog
+            label={combatant.label}
+            rows={table}
+            trigger={(open) => (
+              <Tooltip text={`Show the hit locations and armour for ${combatant.label}`} announce={false}>
+                <button type="button" className="icon-button" aria-label={`Hit locations for ${combatant.label}`} onClick={open}>
+                  <span aria-hidden="true">⌖</span>
+                </button>
+              </Tooltip>
+            )}
+          />
+        ) : null}
+      </div>
+      {initiative}
+
+      {manual ? (
+        <>
+          {notes}
+          {drop}
+        </>
+      ) : (
+        <>
+          {unresolved ? (
+            <p className="m-0 text-[length:var(--fs-small)]">
+              Its {resolution?.missingId ? `referent (${resolution.missingId})` : 'referent'} no longer exists, so rolls and
+              damage are unavailable for it. Wounds stay editable.
+            </p>
+          ) : null}
+          {resolution?.disabledBookCode ? (
+            <p className="m-0 text-[length:var(--fs-micro)] text-ink-muted">
+              From a disabled book ({resolution.disabledBookCode})
+            </p>
+          ) : null}
+
+          {statBlock ? <StatBlock data={statBlock} showName={false} onSkillClick={onSkillClick} onWeaponClick={onWeaponClick} /> : null}
+
+          <label className="inline-flex items-center gap-1">
+            <span>Wounds for {combatant.label}</span>
+            <input
+              type="number"
+              min={0}
+              data-wounds-input={combatant.id}
+              defaultValue={combatant.wounds.current}
+              key={`${combatant.id}-${combatant.wounds.current}`}
+              className="w-16 border border-ink bg-parchment-light px-1"
+              onBlur={(e) => {
+                const value = Number(e.currentTarget.value);
+                if (Number.isInteger(value) && value >= 0 && value !== combatant.wounds.current) {
+                  onChange({ wounds: { ...combatant.wounds, current: value } });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Conditions:</span>
+            {combatant.conditions.length === 0 ? <span className="text-ink-muted">none</span> : null}
+            {combatant.conditions.map((c) => (
+              <span key={c} className="border border-ink px-1">
+                {c}{' '}
+                <Tooltip text={`Remove condition ${c} from ${combatant.label}`} announce={false}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-label={`Remove condition ${c} from ${combatant.label}`}
+                    onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
+                  >
+                    ×
+                  </button>
+                </Tooltip>
+              </span>
+            ))}
+            <input
+              aria-label={`Add condition to ${combatant.label}`}
+              value={condition}
+              onChange={(e) => setCondition(e.target.value)}
+              className="w-32 border border-ink bg-parchment-light px-1"
+            />
+            <Tooltip text="Add the condition you typed to this combatant">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const next = condition.trim();
+                  if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
+                  setCondition('');
+                }}
+              >
+                Add condition
+              </button>
+            </Tooltip>
+          </div>
+
+          {notes}
+          {children}
+          {drop}
+        </>
+      )}
+    </section>
+  );
+}

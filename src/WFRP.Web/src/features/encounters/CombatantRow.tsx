@@ -2,18 +2,11 @@ import { useState } from 'react';
 import { StatBlock } from '../stat-block/StatBlock';
 import { toStatBlockData } from '../bestiary/StatBlockAdapter';
 import { characterStatBlockToData } from '../character-builder/characterStatBlockAdapter';
-import type { Combatant, Resolution, WoundState } from './schemas';
+import type { Combatant, Resolution } from './schemas';
 import { Tooltip } from '../shared/Tooltip';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { InitiativeField } from './InitiativeList';
-
-/** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
-export const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
-  Unhurt: { label: 'Unhurt', icon: '♥' },
-  LightlyWounded: { label: 'Lightly Wounded', icon: '◐' },
-  HeavilyWounded: { label: 'Heavily Wounded', icon: '◑' },
-  AtZero: { label: 'At 0 wounds', icon: '✕' },
-};
+import { WoundsReadout } from './CombatantPanel';
 
 export interface CombatantRowProps {
   combatant: Combatant;
@@ -26,37 +19,6 @@ export interface CombatantRowProps {
   onDrop: () => void;
   onSelect: () => void;
   selected: boolean;
-}
-
-export function WoundsReadout({ combatant, state }: { combatant: Combatant; state: WoundState }) {
-  const display = woundStateDisplay[state];
-  const { current, max } = combatant.wounds;
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <span className="tabular-nums font-bold">
-        <span className="sr-only">Wounds </span>
-        {current} / {max}
-      </span>
-      <span
-        aria-hidden="true"
-        className="inline-block h-2 w-16 border border-ink bg-parchment-shade"
-      >
-        <span
-          className="block h-full bg-ink"
-          style={{ width: max > 0 ? `${Math.min(100, (current / max) * 100)}%` : '0%' }}
-        />
-      </span>
-      <span>
-        <span aria-hidden="true">{display.icon} </span>
-        {display.label}
-      </span>
-      {combatant.criticalValue > 0 ? (
-        <span>
-          <span aria-hidden="true">⚠ </span>Critical Value {combatant.criticalValue}
-        </span>
-      ) : null}
-    </span>
-  );
 }
 
 export function CombatantRow(props: CombatantRowProps) {
