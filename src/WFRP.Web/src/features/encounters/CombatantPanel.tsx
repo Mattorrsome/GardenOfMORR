@@ -10,14 +10,14 @@ import { InitiativeField } from './InitiativeList';
 import { HitLocationDialog } from './HitLocationDialog';
 
 /** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
-export const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
+const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
   Unhurt: { label: 'Unhurt', icon: '♥' },
   LightlyWounded: { label: 'Lightly Wounded', icon: '◐' },
   HeavilyWounded: { label: 'Heavily Wounded', icon: '◑' },
   AtZero: { label: 'At 0 wounds', icon: '✕' },
 };
 
-export function WoundsReadout({ combatant, state }: { combatant: Combatant; state: WoundState }) {
+function WoundsReadout({ combatant, state }: { combatant: Combatant; state: WoundState }) {
   const display = woundStateDisplay[state];
   const { current, max } = combatant.wounds;
   return (
@@ -130,10 +130,7 @@ export function CombatantPanel(props: CombatantPanelProps) {
       {initiative}
 
       {manual ? (
-        <>
-          {notes}
-          {drop}
-        </>
+        notes
       ) : (
         <>
           {unresolved ? (
@@ -211,10 +208,11 @@ export function CombatantPanel(props: CombatantPanelProps) {
           </div>
 
           {notes}
-          {children}
-          {drop}
         </>
       )}
+      {/* One position for every combatant, so a pending CriticalOffer keeps its rolled effect across views. */}
+      {children}
+      {drop}
     </section>
   );
 }

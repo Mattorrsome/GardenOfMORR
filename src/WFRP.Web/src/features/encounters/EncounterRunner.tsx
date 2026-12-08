@@ -21,7 +21,7 @@ import { NoMatchStatus } from '../shared/RulesListPage';
 
 const TABLET = '(min-width: 48rem)';
 
-/** Below tablet the runner shows one combatant at a time. Falls back to wide where matchMedia is absent. */
+/** Below tablet the initiative list becomes a Combatant select above the panel. Falls back to wide where matchMedia is absent. */
 export function useIsTablet() {
   const query = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(TABLET) : null;
   const [wide, setWide] = useState(query ? query.matches : true);

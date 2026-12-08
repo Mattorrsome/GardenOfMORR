@@ -221,6 +221,26 @@ describe('EncounterRunner', () => {
     expect(screen.getByTestId('live-region')).toHaveTextContent('8 after TB 3 + AP 0; wounds 12 to 4');
   });
 
+  it('a rolled critical effect survives viewing a manual entry and back', async () => {
+    const user = userEvent.setup();
+    const doc = { combatants: [...encounter().document.combatants, manualEntry] };
+    stubApi({ doc, resolutions: { m1: manualResolution }, damage: { ...damageResult(true), encounter: encounter(doc, { m1: manualResolution }) } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+
+    await user.type(screen.getByLabelText('Raw damage'), '11');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    await user.click(await screen.findByRole('button', { name: 'Roll critical effect' }));
+    expect(await screen.findByText('Effect 7: Knocked down.')).toBeInTheDocument();
+
+    await viewRow(user, 'Reinforcements');
+    expect(panel('Reinforcements')).toBeInTheDocument();
+    await viewRow(user, 'Bandit A');
+    expect(screen.getByText('Effect 7: Knocked down.')).toBeInTheDocument();
+  });
+
   it('shows no critical offer for a plain hit but still announces the working', async () => {
     const user = userEvent.setup();
     stubApi();
