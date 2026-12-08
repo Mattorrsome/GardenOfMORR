@@ -107,6 +107,12 @@ function stubApi(options: {
       return { ok: false, status: 400, statusText: 'Bad Request', json: async () => error };
     }
     if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
+    if (url.endsWith('/api/characters/ch1')) {
+      return ok({
+        id: 'ch1', schemaVersion: 2, name: 'Hans', document: { state: { fortune: 2, fate: 2 } },
+        createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1,
+      });
+    }
     if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
     const refuse = (error: object) => ({ ok: false, status: 400, statusText: 'Bad Request', json: async () => error });
     if (url.endsWith('/initiative/fortune') && options.fortuneGate) await options.fortuneGate;
@@ -770,7 +776,11 @@ describe('EncounterRunner', () => {
         c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 2, fate: 2, insanity: 0 } }),
       },
     };
-    const characterReads = (calls: { method: string; url: string; body?: unknown }[]) => calls.filter((c) => c.url.endsWith('/api/characters/ch1'));
+    const characterReads = (calls: { method: string; url: string; body?: unknown }[]) => calls.filter((c) => c.method === 'GET' && c.url.endsWith('/api/characters/ch1'));
+    const encounterLogPuts = (calls: { method: string; url: string; body?: unknown }[]) =>
+      calls.filter(
+        (c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1') && JSON.stringify(c.body).includes('spends a Fortune Point'),
+      );
 
     it('Fortune "Extra 1d10 on Initiative" posts the fortune route first, then spends the point', async () => {
       const { user, calls } = await load(hansDoc);
@@ -815,9 +825,15 @@ describe('EncounterRunner', () => {
     it('Fortune initiative adds no client log line (the server logs it)', async () => {
       const { user, calls } = await load(hansDoc);
       await user.click(screen.getByRole('button', { name: 'Spend Fortune: Extra 1d10 on Initiative' }));
-      await waitFor(() => expect(characterReads(calls)).toHaveLength(1));
-      await new Promise((r) => setTimeout(r, 50));
-      expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1'))).toBe(false);
+      // The point is spent (character PUT lands) and the writer queue is past it, yet no client log line.
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/characters/ch1'))).toBe(true));
+      expect(encounterLogPuts(calls)).toHaveLength(0);
+    });
+
+    it('a non-initiative Fortune spend still logs it (control for the test above)', async () => {
+      const { user, calls } = await load(hansDoc);
+      await user.click(screen.getByRole('button', { name: 'Spend Fortune: Extra half action' }));
+      await waitFor(() => expect(encounterLogPuts(calls)).toHaveLength(1));
     });
 
     it('Set and run is disabled while its submit is pending', async () => {
