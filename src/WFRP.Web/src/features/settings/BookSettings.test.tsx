@@ -14,8 +14,9 @@ afterEach(() => {
 });
 
 /** A small stateful fetch fake: GET reads current enabled flags, PUT writes them. */
-function stubSettingsApi(initial: Record<string, boolean>, { delayPut = false } = {}) {
+function stubSettingsApi(initial: Record<string, boolean>, { delayPut = false, initiativeInitial = false } = {}) {
   const enabled = { ...initial };
+  const initiative = { playersRollInitiative: initiativeInitial, puts: [] as unknown[] };
   let releasePut: (() => void) | undefined;
   const putGate = delayPut ? new Promise<void>((resolve) => (releasePut = resolve)) : Promise.resolve();
 
@@ -23,6 +24,15 @@ function stubSettingsApi(initial: Record<string, boolean>, { delayPut = false } 
     const method = init?.method ?? 'GET';
     if (url.endsWith('/api/auth/antiforgery-token')) {
       return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
+    }
+    if (url.endsWith('/api/settings/initiative') && method === 'GET') {
+      return { ok: true, status: 200, json: async () => ({ playersRollInitiative: initiative.playersRollInitiative }) };
+    }
+    if (url.endsWith('/api/settings/initiative') && method === 'PUT') {
+      const body = JSON.parse(init!.body as string) as { playersRollInitiative: boolean };
+      initiative.puts.push(body);
+      initiative.playersRollInitiative = body.playersRollInitiative;
+      return { ok: true, status: 204, json: async () => undefined };
     }
     if (url.endsWith('/api/settings/books') && method === 'GET') {
       const books = Object.entries(enabled).map(([code, isEnabled]) => ({
@@ -39,7 +49,7 @@ function stubSettingsApi(initial: Record<string, boolean>, { delayPut = false } 
     throw new Error(`unexpected fetch: ${method} ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
-  return { enabled, releasePut: () => releasePut?.() };
+  return { enabled, initiative, releasePut: () => releasePut?.() };
 }
 
 describe('BookSettings', () => {
@@ -90,6 +100,25 @@ describe('BookSettings', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
   });
 
+  it('shows the initiative checkbox reflecting GET, with its help text', async () => {
+    stubSettingsApi({ WFRPCore: true }, { initiativeInitial: true });
+    renderWithProviders(<BookSettings />);
+
+    expect(await screen.findByRole('checkbox', { name: 'Players roll their own initiative' })).toBeChecked();
+    expect(screen.getByText("When on, player characters' initiative is left blank for you to type in. NPCs and monsters are always rolled.")).toBeInTheDocument();
+  });
+
+  it('ticking the initiative checkbox PUTs { playersRollInitiative: true }', async () => {
+    const { initiative } = stubSettingsApi({ WFRPCore: true });
+    const user = userEvent.setup();
+    renderWithProviders(<BookSettings />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Players roll their own initiative' }));
+
+    await waitFor(() => expect(initiative.puts).toEqual([{ playersRollInitiative: true }]));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Players roll their own initiative' })).toBeChecked());
+  });
+
   it('has zero axe violations once loaded', async () => {
     stubSettingsApi({ WFRPCore: true, OWB: false });
     const { container } = renderWithProviders(<BookSettings />);
@@ -118,6 +147,9 @@ describe('BookSettings + BestiaryList (cross-screen invalidation, AC #3)', () =>
       const method = init?.method ?? 'GET';
       if (url.endsWith('/api/auth/antiforgery-token')) {
         return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) };
+      }
+      if (url.endsWith('/api/settings/initiative') && method === 'GET') {
+        return { ok: true, status: 200, json: async () => ({ playersRollInitiative: false }) };
       }
       if (url.endsWith('/api/settings/books') && method === 'GET') {
         const books = Object.entries(enabled).map(([code, isEnabled]) => ({

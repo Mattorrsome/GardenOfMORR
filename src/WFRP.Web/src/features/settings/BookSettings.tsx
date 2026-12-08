@@ -9,6 +9,46 @@ import { InlineError } from '../shared/InlineError';
 const booksSchema = z.array(bookSettingSchema);
 const SETTINGS_QUERY_KEY = ['settings', 'books'];
 
+const initiativeSchema = z.object({ playersRollInitiative: z.boolean() });
+const INITIATIVE_QUERY_KEY = ['settings', 'initiative'];
+
+/** GET/PUT `/api/settings/initiative` — independent of the books query; invalidates only its own key. */
+function InitiativeSetting() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: INITIATIVE_QUERY_KEY,
+    queryFn: () => apiGet('/api/settings/initiative', initiativeSchema),
+    staleTime: 0,
+  });
+  const mutation = useMutation({
+    mutationFn: (playersRollInitiative: boolean) => apiPut('/api/settings/initiative', { playersRollInitiative }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: INITIATIVE_QUERY_KEY }),
+  });
+
+  return (
+    <RulesQueryBoundary query={query}>
+      {({ playersRollInitiative }) => (
+        <fieldset className="mt-4 flex flex-col gap-1">
+          <legend>Encounters</legend>
+          <label className="flex control-h items-center gap-2">
+            <input
+              type="checkbox"
+              checked={playersRollInitiative}
+              disabled={mutation.isPending}
+              onChange={(e) => mutation.mutate(e.target.checked)}
+            />
+            Players roll their own initiative
+          </label>
+          <p className="text-[length:var(--fs-small)] text-ink-muted">
+            When on, player characters' initiative is left blank for you to type in. NPCs and monsters are always rolled.
+          </p>
+          <InlineError error={mutation.error} action="save" />
+        </fieldset>
+      )}
+    </RulesQueryBoundary>
+  );
+}
+
 /** GET/PUT `/api/settings/books` — the HTTP surface `UserBookPreference` was missing (story 12). */
 export function BookSettings() {
   const queryClient = useQueryClient();
@@ -61,6 +101,7 @@ export function BookSettings() {
               </label>
             ))}
           </fieldset>
+          <InitiativeSetting />
           <InlineError error={mutation.error} action="save" />
           {/* Always mounted so assistive tech registers the live region before the first save. */}
           <p role="status" className="mt-2 text-[length:var(--fs-small)] text-ink-muted">
