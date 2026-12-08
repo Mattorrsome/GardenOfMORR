@@ -103,7 +103,7 @@ public static class CareersEndpoints
     private static IQueryable<CareerGraphNodeDto> VisibleNodes(RulesDbContext db) =>
         db.Careers
             .OrderBy(c => c.Name).ThenBy(c => c.Slug)
-            .Select(c => new CareerGraphNodeDto(c.Slug, c.Name, c.Type, c.Description));
+            .Select(c => new CareerGraphNodeDto(c.Slug, c.Name, c.Type));
 
     /// <summary>
     /// The one visible-edge query the graph and the path both read. An edge survives only if both

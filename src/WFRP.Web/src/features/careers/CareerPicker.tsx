@@ -1,13 +1,21 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type MouseEvent } from 'react';
 import type { CareerGraphNode } from '../../lib/schemas';
 import { Tooltip } from '../shared/Tooltip';
+import { CareerSnapshot } from './CareerSnapshot';
 
 /** The book's two career tiers, in its order; the picker groups its options by them. */
 const CAREER_TYPES = ['Basic', 'Advanced'];
 
+/** The event hit the dialog element itself outside its box: the backdrop. */
+function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
+  if (e.target !== e.currentTarget) return false;
+  const box = e.currentTarget.getBoundingClientRect();
+  return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+}
+
 /**
  * A button showing the current pick that opens a modal career list (Dragonbane's picker): a Filter
- * combobox above Basic/Advanced groups, the active career's description beside them. Focus stays in
+ * combobox above Basic/Advanced groups, the active career's entry in brief beside them. Focus stays in
  * the filter; arrows move the active option (aria-activedescendant), Enter or a click picks it.
  */
 export function CareerPicker({ label, heading, placeholder, careers, value, onPick, tag }: {
@@ -24,6 +32,7 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
+  const backdropPress = useRef(false);
   const current = careers.find((c) => c.slug === value);
 
   return (
@@ -45,15 +54,32 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
           <span aria-hidden="true">▾</span>
         </button>
       </Tooltip>
+      {/* overflow-visible lets Close hang over the corner; the width leaves room for its outer half. */}
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[48rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
+        className="m-auto w-[52rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
+        onMouseDown={(e) => {
+          backdropPress.current = onBackdrop(e);
+        }}
+        onClick={(e) => {
+          // Press and release both on the backdrop, so a selection dragged out of the box keeps it open.
+          if (backdropPress.current && onBackdrop(e)) dialog.current?.close();
+          backdropPress.current = false;
+        }}
         onClose={() => {
           setOpen(false);
           trigger.current?.focus();
         }}
       >
+        <Tooltip text="Close without changing anything" className="absolute -top-1 -right-1 z-10 translate-x-1/2 -translate-y-1/2">
+          <button type="button" aria-label="Close" className="block size-11 cursor-pointer rounded-full" onClick={() => dialog.current?.close()}>
+            <svg viewBox="0 0 20 20" aria-hidden="true" className="size-full">
+              <circle cx="10" cy="10" r="8.75" strokeWidth="2.5" className="fill-parchment stroke-blood-dark" />
+              <path d="M6.8 6.8L13.2 13.2M13.2 6.8L6.8 13.2" strokeWidth="2.2" strokeLinecap="round" className="stroke-blood-dark" />
+            </svg>
+          </button>
+        </Tooltip>
         <h3 id={titleId} className="mb-3">{heading}</h3>
         {open ? (
           <PickerBody
@@ -133,7 +159,7 @@ function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
           className="control-h flex-1 border border-table-rule bg-parchment-light px-2 py-1 text-ink"
         />
       </div>
-      <div className="grid h-[22rem] gap-4 sm:grid-cols-[16rem_1fr]">
+      <div className="grid h-[min(28rem,60vh)] gap-4 sm:grid-cols-[16rem_1fr]">
         <div ref={listRef} className="overflow-auto border border-table-rule bg-parchment-light">
           {options.length === 0 ? <p role="status" className="p-2">No matches</p> : null}
           <div role="listbox" id={`${id}-list`} aria-labelledby={titleId} hidden={options.length === 0}>
@@ -166,13 +192,7 @@ function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
           </div>
         </div>
         <div className="overflow-auto border border-table-rule bg-parchment-light px-4 py-3">
-          {activeCareer ? (
-            <>
-              <h4 className="text-blood-dark">{activeCareer.name}</h4>
-              <p className="my-1"><b>Type:</b> {activeCareer.type} career</p>
-              <p className="my-1 whitespace-pre-line">{activeCareer.description}</p>
-            </>
-          ) : null}
+          {activeCareer ? <CareerSnapshot slug={activeCareer.slug} /> : null}
         </div>
       </div>
       <div className="mt-4 flex justify-end">

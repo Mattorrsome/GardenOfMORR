@@ -222,8 +222,8 @@ describe('CareerList', () => {
   describe('tabs', () => {
     const graph = {
       nodes: [
-        { slug: 'outlaw', name: 'Outlaw', type: 'Basic', description: 'Preys on travellers.' },
-        { slug: 'soldier', name: 'Soldier', type: 'Advanced', description: 'Fights for coin.' },
+        { slug: 'outlaw', name: 'Outlaw', type: 'Basic' },
+        { slug: 'soldier', name: 'Soldier', type: 'Advanced' },
       ],
       edges: [{ from: 'outlaw', to: 'soldier' }],
       booksExplicitlyEmpty: false,

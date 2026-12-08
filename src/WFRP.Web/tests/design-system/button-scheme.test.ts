@@ -28,6 +28,7 @@ const CARET = /className="caret/;
 const EXEMPT: Record<string, number> = {
   'features/npc-maker/NpcMakerStart.tsx': 2, // entry card, stat-block card title
   'features/shared/SiteHeader.tsx': 2, // menu toggle, sign-out menu item
+  'features/careers/CareerPicker.tsx': 1, // the picker dialog's round corner Close (2026-12-07 feedback)
 };
 
 /**

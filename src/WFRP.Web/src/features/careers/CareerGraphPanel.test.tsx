@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -19,7 +19,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const node = (slug: string, name: string, type = 'Basic') => ({ slug, name, type, description: `${name} description.` });
+const node = (slug: string, name: string, type = 'Basic') => ({ slug, name, type });
+
+/** `/api/careers/{slug}`: the entry the picker's snapshot shows. */
+const detailFor = (slug: string) => {
+  const n = nodes.find((x) => x.slug === slug)!;
+  return {
+    ...n, description: `${n.name} description.`, note: null, raceRestriction: null, requiresInsanity: false, book: 'WFRPCore',
+    advances: [{ stat: 'WS', value: 10 }, { stat: 'W', value: 2 }],
+    skills: [{ groupIndex: 0, options: [
+      { slug: 'drive', name: 'Drive', characteristic: 'S', type: 'Basic', isGrouped: false, specialisation: null, description: '' },
+      { slug: 'ride', name: 'Ride', characteristic: 'Ag', type: 'Basic', isGrouped: false, specialisation: null, description: '' },
+    ] }],
+    talents: [{ groupIndex: 0, options: [{ talent: { slug: 'rover', name: 'Rover', description: '' }, wildcardFamily: null, wildcardCount: null, chooseN: null, from: [] }] }],
+    trappings: [{ groupIndex: 0, options: [{ text: 'Bow with 10 Arrows', items: [], remainder: null, quantity: null }] }],
+    entries: [],
+    exits: [{ slug: 'soldier', name: 'Soldier' }],
+  };
+};
 const nodes = [
   node('daemon-slayer', 'Daemon Slayer', 'Advanced'),
   node('outlaw', 'Outlaw'),
@@ -43,7 +60,11 @@ function mockApi({ graphBody = graph as unknown, pathBody }: { graphBody?: unkno
   const fetchMock = vi.fn(async (url: string) => ({
     ok: true,
     status: 200,
-    json: async () => (url.includes('/api/careers/path') ? pathBody : graphBody),
+    json: async () => {
+      if (url.includes('/api/careers/path')) return pathBody;
+      if (url.includes('/api/careers/graph')) return graphBody;
+      return detailFor(url.split('/').pop()!);
+    },
   }));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -112,7 +133,7 @@ describe('CareerGraphPanel', () => {
     expect(slot).toHaveClass('min-h-10');
   });
 
-  it('Path to opens a picker dialog: Basic then Advanced groups, direct exits tagged, description beside', async () => {
+  it('Path to opens a picker dialog: Basic then Advanced groups, direct exits tagged, entry snapshot beside', async () => {
     mockApi();
     const user = userEvent.setup();
     renderAt('/careers?career=outlaw');
@@ -125,11 +146,12 @@ describe('CareerGraphPanel', () => {
     expect(within(groups[1]).getAllByRole('option').map((o) => o.textContent)).toEqual(['Daemon Slayer']);
     expect(within(dialog).getByRole('option', { name: /Soldier/ })).toHaveTextContent('direct exit');
 
-    // The filter keeps focus; the active option's description shows beside the list.
+    // The filter keeps focus; the active option's entry shows in brief beside the list.
     const filter = within(dialog).getByRole('combobox', { name: 'Filter' });
     expect(filter).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(within(dialog).getByRole('option', { name: /Peasant/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await within(dialog).findByRole('heading', { level: 4, name: 'Peasant' })).toBeInTheDocument();
     expect(within(dialog).getByText('Peasant description.')).toBeInTheDocument();
 
     await user.type(filter, 'thi');
@@ -138,6 +160,57 @@ describe('CareerGraphPanel', () => {
 
     expect(dialog).not.toHaveAttribute('open');
     expect(screen.getByRole('button', { name: 'Path to: Thief' })).toHaveFocus();
+  });
+
+  it('the snapshot shows the scheme, bold section headings, choices joined by "or", and a link to the full entry', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw');
+
+    await user.click(await screen.findByRole('button', { name: 'Career: Outlaw' }));
+    const dialog = screen.getByRole('dialog', { name: 'Choose a career' });
+    await within(dialog).findByRole('heading', { level: 4, name: 'Outlaw' });
+
+    expect(within(dialog).getByText('Basic career · WFRPCore', { exact: false })).toBeInTheDocument();
+    expect(within(dialog).getByRole('table', { name: 'Main Profile' })).toHaveTextContent('+10%');
+    for (const name of ['Skills', 'Talents', 'Trappings', 'Entries', 'Exits']) {
+      expect(within(dialog).getByRole('heading', { level: 5, name })).toHaveClass('font-bold');
+    }
+    expect(within(dialog).getByText('Drive', { exact: false }).closest('p')).toHaveTextContent('Drive or Ride');
+    expect(within(dialog).getByText('Bow with 10 Arrows')).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Open the full Outlaw entry' })).toHaveAttribute('href', '/careers/outlaw');
+  });
+
+  it('the corner Close button and a click outside the box both close the picker', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw');
+
+    await user.click(await screen.findByRole('button', { name: 'Career: Outlaw' }));
+    const dialog = screen.getByRole('dialog', { name: 'Choose a career' });
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(dialog).not.toHaveAttribute('open');
+
+    await user.click(screen.getByRole('button', { name: 'Career: Outlaw' }));
+    expect(dialog).toHaveAttribute('open');
+    // jsdom lays nothing out: give the box a size so a point outside it is the backdrop.
+    dialog.getBoundingClientRect = () => ({ left: 100, right: 500, top: 100, bottom: 400 }) as DOMRect;
+    fireEvent.mouseDown(dialog, { clientX: 20, clientY: 20 });
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+    expect(dialog).not.toHaveAttribute('open');
+  });
+
+  it('a press inside the box released on the backdrop keeps the picker open', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw');
+
+    await user.click(await screen.findByRole('button', { name: 'Career: Outlaw' }));
+    const dialog = screen.getByRole('dialog', { name: 'Choose a career' });
+    dialog.getBoundingClientRect = () => ({ left: 100, right: 500, top: 100, bottom: 400 }) as DOMRect;
+    fireEvent.mouseDown(dialog, { clientX: 200, clientY: 200 });
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+    expect(dialog).toHaveAttribute('open');
   });
 
   it('Cancel closes the picker without changing the pick', async () => {

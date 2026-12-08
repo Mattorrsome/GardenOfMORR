@@ -138,19 +138,6 @@ public class CareersTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CareerGraph_EveryNodeCarriesItsDescription_ForThePicker()
-    {
-        await using var factory = new ApiFactory(fixture.ConnectionString);
-        var client = factory.CreateClient();
-        var graph = await client.GetFromJsonAsync<JsonElement>("/api/careers/graph");
-
-        var outlaw = graph.GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("slug").GetString() == "outlaw");
-        var detail = await client.GetFromJsonAsync<JsonElement>("/api/careers/outlaw");
-        Assert.Equal(detail.GetProperty("description").GetString(), outlaw.GetProperty("description").GetString());
-        Assert.NotEmpty(outlaw.GetProperty("description").GetString()!);
-    }
-
-    [Fact]
     public async Task CareerGraph_DropsEveryEdgeWhoseCareersTheBookFilterHides()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

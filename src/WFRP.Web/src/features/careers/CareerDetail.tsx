@@ -17,7 +17,7 @@ const MAIN = ['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel'];
 const SECONDARY = ['A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP'];
 
 /** The book's career profile: every column, `+N%` / `+N` where the scheme allows an advance, a dash where not. */
-function AdvanceScheme({ advances }: { advances: { stat: string; value: number }[] }) {
+export function AdvanceScheme({ advances }: { advances: { stat: string; value: number }[] }) {
   const columns = (labels: string[], suffix?: string) =>
     labels.map((label) => ({ label, value: advances.find((a) => a.stat === label)?.value ?? null, prefix: '+', suffix }));
   return (
@@ -109,6 +109,12 @@ function CareerLinks({ title, careers }: { title: string; careers: { slug: strin
   );
 }
 
+/** One career's entry; the detail page and the exit graph picker's snapshot share its cache. */
+export const careerQuery = (slug: string) => ({
+  queryKey: ['career', slug],
+  queryFn: () => apiGet(`/api/careers/${encodeURIComponent(slug)}`, careerDetailSchema),
+});
+
 /** Keyed by slug so following an Exit link starts the next career with every disclosure closed. */
 export function CareerDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -116,11 +122,7 @@ export function CareerDetail() {
 }
 
 function CareerDetailBody({ slug }: { slug: string | undefined }) {
-  const query = useQuery({
-    queryKey: ['career', slug],
-    queryFn: () => apiGet(`/api/careers/${encodeURIComponent(slug!)}`, careerDetailSchema),
-    enabled: Boolean(slug),
-  });
+  const query = useQuery({ ...careerQuery(slug ?? ''), enabled: Boolean(slug) });
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
     setOpenIds((prev) => {
