@@ -114,6 +114,8 @@ public class RateLimitingTests(PostgresFixture fixture) : IAsyncLifetime
         for (var i = 0; i < 5; i++)
         {
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/roll", new { expression = "1d10" })).StatusCode);
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync("/api/roll/skill-test",
+                new { subjectRef = new { kind = "character", id }, skillSlug = "gamble" })).StatusCode);
             foreach (var test in new[] { "fear-test?roll=50", "terror-test?roll=50", "breaking-point-test?roll=50" })
             {
                 // A missing character is 404 -- the point is that it is never 429.
