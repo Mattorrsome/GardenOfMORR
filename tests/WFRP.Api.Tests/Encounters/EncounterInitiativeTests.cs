@@ -177,7 +177,9 @@ public class EncounterInitiativeTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal("combat", doc.GetProperty("phase").GetString());
         Assert.Equal(1, doc.GetProperty("round").GetInt32());
         Assert.Equal(0, doc.GetProperty("activeIndex").GetInt32());
-        Assert.Equal("Round 1 begins", doc.GetProperty("log").EnumerateArray().Last().GetProperty("text").GetString());
+        var line = doc.GetProperty("log").EnumerateArray().Last();
+        Assert.Equal("Round 1 begins", line.GetProperty("text").GetString());
+        Assert.Equal("rolled", line.GetProperty("source").GetString());
     }
 
     [Fact]
@@ -271,6 +273,57 @@ public class EncounterInitiativeTests(PostgresFixture fixture) : IAsyncLifetime
             HttpStatusCode.BadRequest);
 
         Assert.Equal("fortune_not_applicable", error.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task FortuneInitiative_PastMax_Is400InvalidInitiative_NothingSaved()
+    {
+        Dice(5, 9); // Hero 35, then Fortune +9 would be 1003
+        var (client, ids) = await SignInWithCharactersAsync("fortune-max", Character("Hero"));
+        var id = await EncounterWith(client, CharacterRef(ids[0]));
+        await Mode(client, id, "run");
+        var before = (await SetInitiative(client, id, "c1", 994)).GetProperty("document").GetRawText();
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants/c1/initiative/fortune", null,
+            HttpStatusCode.BadRequest);
+
+        Assert.Equal("invalid_initiative", error.GetProperty("code").GetString());
+        Assert.Equal("initiative", error.GetProperty("field").GetString());
+        Assert.Equal(before, (await Get(client, $"/api/encounters/{id}")).GetProperty("document").GetRawText());
+    }
+
+    [Fact]
+    public async Task EnterRun_UnknownSuppliedId_Is404WithItsField()
+    {
+        Dice();
+        var client = await SignInAsync("run-unknown-id");
+        var id = await EncounterWith(client, Bandit);
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/mode",
+            new { mode = "run", initiatives = new Dictionary<string, int> { ["c9"] = 30 } }, HttpStatusCode.NotFound);
+
+        Assert.Equal("combatant_not_found", error.GetProperty("code").GetString());
+        Assert.Equal("initiatives.c9", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task EnterRun_Combat_NpcRolledAheadOfActive_TurnStaysOnSameCombatant()
+    {
+        Dice(5, 3, 5); // c1 40, c2 38; then NPC 40+5=45
+        var (client, ids) = await SignInWithCharactersAsync("run-combat-npc", Character("Villain", ag: 40, kind: "npc"));
+        var id = await EncounterWith(client, Bandit, Bandit);
+        await Mode(client, id, "run");
+        var started = Doc(await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/start", null));
+        started["mode"] = "edit";
+        started["activeIndex"] = 1; // c2's turn
+        await Put(client, id, started);
+        await AddCombatant(client, id, CharacterRef(ids[0])); // c3, unset
+
+        var doc = (await Mode(client, id, "run")).GetProperty("document");
+
+        Assert.Equal(["c3", "c1", "c2"], Ids(doc));
+        Assert.Equal([45, 40, 38], Initiatives(doc));
+        Assert.Equal(2, doc.GetProperty("activeIndex").GetInt32()); // still c2
     }
 
     // ---- scoping and concurrency ------------------------------------------------------------------

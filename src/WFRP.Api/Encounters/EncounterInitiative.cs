@@ -42,11 +42,12 @@ public static class EncounterInitiative
         Log(document, $"{LabelOf(document, combatantId)} initiative: Ag {ag} + {d10} = {total}", "rolled");
     }
 
-    /// <summary>A Fortune point spent on initiative: + d10, re-placed, logged. The point itself is the character's.</summary>
-    public static void Fortune(JsonObject document, string combatantId, IReadOnlyDictionary<string, int?> agility, IDieSource dice)
+    /// <summary>A Fortune point spent on initiative: + the caller's <paramref name="d10"/>, re-placed, logged.
+    /// The point itself is the character's.</summary>
+    public static void Fortune(
+        JsonObject document, string combatantId, int d10, IReadOnlyDictionary<string, int?> agility, IDieSource dice)
     {
         var old = SlotOf(document, combatantId)!["initiative"]!.GetValue<int>();
-        var d10 = dice.Roll(10);
         Place(document, combatantId, old + d10, agility, dice);
         Log(document, $"{LabelOf(document, combatantId)} spends Fortune: +{d10} initiative ({old} → {old + d10})", "rolled");
     }
@@ -56,7 +57,7 @@ public static class EncounterInitiative
         document["phase"] = "combat";
         document["round"] = 1;
         document["activeIndex"] = 0;
-        Log(document, "Round 1 begins", "manual");
+        Log(document, "Round 1 begins", "rolled");
     }
 
     /// <summary>Ids of combatants still without an initiative, in order.</summary>

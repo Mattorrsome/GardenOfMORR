@@ -58,7 +58,7 @@ public static class EncounterInitiativeEndpoints
             {
                 if (EncounterInitiative.SlotOf(document, combatantId) is null)
                 {
-                    return CombatantNotFound(combatantId);
+                    return CombatantNotFound(combatantId, $"initiatives.{combatantId}");
                 }
 
                 if (value is < 0 or > MaxInitiative)
@@ -143,7 +143,13 @@ public static class EncounterInitiativeEndpoints
                     "fortune_not_applicable", "Only a character with an initiative can spend Fortune on it.", "combatantId"));
             }
 
-            EncounterInitiative.Fortune(document, combatantId, AgilityOf(profiles), dice);
+            var d10 = dice.Roll(10);
+            if (slot["initiative"]!.GetValue<int>() + d10 > MaxInitiative)
+            {
+                return InvalidInitiative(slot["initiative"]!.GetValue<int>() + d10, "initiative");
+            }
+
+            EncounterInitiative.Fortune(document, combatantId, d10, AgilityOf(profiles), dice);
             return null;
         });
 
@@ -235,8 +241,8 @@ public static class EncounterInitiativeEndpoints
             string.Join(",", missing)));
     }
 
-    private static Reply CombatantNotFound(string combatantId) => TypedResults.NotFound(new ErrorEnvelope(
-        "combatant_not_found", $"This encounter has no combatant '{combatantId}'.", "combatantId"));
+    private static Reply CombatantNotFound(string combatantId, string field = "combatantId") => TypedResults.NotFound(new ErrorEnvelope(
+        "combatant_not_found", $"This encounter has no combatant '{combatantId}'.", field));
 
     private static Reply InvalidInitiative(int? value, string field) => TypedResults.BadRequest(new ErrorEnvelope(
         "invalid_initiative", $"initiative is a whole number from 0 to {MaxInitiative}; got {value?.ToString() ?? "nothing"}.", field));
