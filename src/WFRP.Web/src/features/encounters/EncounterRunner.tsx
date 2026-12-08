@@ -136,14 +136,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
   const characterIdOf = (c: Combatant) => (c.ref.type === 'character' ? c.ref.id : null);
 
-  const spendFortune = (c: Combatant, reason: string) => {
+  const spendFortune = (c: Combatant, reason: string, serverLogged: boolean) => {
     const cid = characterIdOf(c);
     if (!cid) return;
     void writer
       .writeCharacterState(cid, (s) => {
         s.fortune = Math.max(0, Number(s.fortune) - 1);
       })
-      .then(() => writer.edit((d) => appendLog(d, `${c.label} spends a Fortune Point: ${reason}`, 'rolled')))
+      .then(() => (serverLogged ? undefined : writer.edit((d) => appendLog(d, `${c.label} spends a Fortune Point: ${reason}`, 'rolled'))))
       .catch(() => undefined); // surfaced through writer.error
     announce(`${c.label} spends a Fortune Point: ${reason}.`);
   };
@@ -337,7 +337,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             key={c.id}
             combatant={c}
             resolution={resolutionOf(c)}
-            isActive={active?.id === c.id}
+            isActive={doc.phase === 'combat' && active?.id === c.id}
             mode={doc.mode}
             selected={selected?.id === c.id}
             onSelect={() => setSelectedId(c.id)}
@@ -373,7 +373,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
               .map((c) => ({ combatant: c, resolution: resolutionOf(c) }))}
             announce={announce}
             onApplyDamage={(r) => void applyDamage(r)}
-            onSpendFortune={(reason) => spendFortune(selected, reason)}
+            onSpendFortune={(reason, serverLogged) => spendFortune(selected, reason, serverLogged)}
             onRestoreFortune={() => restoreFortune(selected)}
             onFortuneInitiative={() => attempt(writer.fortuneInitiative(selected.id))}
           />

@@ -24,7 +24,7 @@ export function ManualEntryForm({ onAdd }: { onAdd: (label: string, initiative: 
       </label>
       <label className="inline-flex items-center gap-1">
         <span>Entry initiative</span>
-        <input name="initiative" type="number" min={0} step={1} required className="control-h w-20 border border-ink bg-parchment-light px-1" />
+        <input name="initiative" type="number" min={0} max={999} step={1} required className="control-h w-20 border border-ink bg-parchment-light px-1" />
       </label>
       <Tooltip text="Put this entry into the initiative order">
         <button type="submit" className="btn">

@@ -26,7 +26,7 @@ public sealed record SetInitiativeRequest(int? Initiative);
 /// </summary>
 public static class EncounterInitiativeEndpoints
 {
-    private const int MaxInitiative = 999;
+    internal const int MaxInitiative = 999;
 
     public static void MapEncounterInitiativeEndpoints(this RouteGroupBuilder group)
     {
@@ -244,6 +244,6 @@ public static class EncounterInitiativeEndpoints
     private static Reply CombatantNotFound(string combatantId, string field = "combatantId") => TypedResults.NotFound(new ErrorEnvelope(
         "combatant_not_found", $"This encounter has no combatant '{combatantId}'.", field));
 
-    private static Reply InvalidInitiative(int? value, string field) => TypedResults.BadRequest(new ErrorEnvelope(
+    internal static Reply InvalidInitiative(int? value, string field) => TypedResults.BadRequest(new ErrorEnvelope(
         "invalid_initiative", $"initiative is a whole number from 0 to {MaxInitiative}; got {value?.ToString() ?? "nothing"}.", field));
 }

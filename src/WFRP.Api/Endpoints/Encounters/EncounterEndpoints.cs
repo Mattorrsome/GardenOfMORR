@@ -301,6 +301,11 @@ public static partial class EncounterEndpoints
                 return TypedResults.BadRequest(new ErrorEnvelope("manual_initiative_required", "A manual entry needs an initiative.", "initiative"));
             }
 
+            if (initiative is < 0 or > EncounterInitiativeEndpoints.MaxInitiative)
+            {
+                return EncounterInitiativeEndpoints.InvalidInitiative(initiative, "initiative");
+            }
+
             var ordered = combatants.OfType<JsonObject>().TakeWhile(c => c["initiative"] is not null)
                 .Select(c => new InitiativeEntry(c["initiative"]!.GetValue<int>(), null)).ToList();
             var at = Initiative.InsertionIndex(ordered, new InitiativeEntry(initiative, null), dice);

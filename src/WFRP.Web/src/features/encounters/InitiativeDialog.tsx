@@ -19,6 +19,7 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
   const opener = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   return (
     <dialog
@@ -47,19 +48,20 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
             return;
           }
           setWarning(null);
+          setPending(true);
           onSubmit(Object.fromEntries(raw.map(([id, v]) => [id, Number(v)]))).then(
             () => dialog.current?.close(),
             (err: unknown) => setWarning(err instanceof Error ? err.message : 'Those initiatives were not accepted.'),
-          );
+          ).finally(() => setPending(false));
         }}
       >
-        <p id={titleId} className="mb-3">
+        <h3 id={titleId} className="mb-3">
           Initiative for {combatants.map((c) => c.label).join(', ')}?
-        </p>
+        </h3>
         {combatants.map((c) => (
           <label key={c.id} className="mb-2 flex items-center justify-between gap-2">
             <span>Initiative for {c.label}</span>
-            <input name={c.id} type="number" min={0} step={1} required className="control-h w-20 border border-ink bg-parchment-light px-1" />
+            <input name={c.id} type="number" min={0} max={999} step={1} required className="control-h w-20 border border-ink bg-parchment-light px-1" />
           </label>
         ))}
         <div className="mb-2 min-h-[1lh]">
@@ -72,7 +74,7 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
             </button>
           </Tooltip>
           <Tooltip text="Save these initiatives and switch to Run">
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" disabled={pending} className="btn btn-primary">
               Set and run
             </button>
           </Tooltip>

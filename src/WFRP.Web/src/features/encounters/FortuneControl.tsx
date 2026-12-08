@@ -12,11 +12,13 @@ interface Props {
   canReroll: boolean;
   onReroll: () => void;
   onSpend: (reason: string, extraRoll: boolean) => void;
+  /** A Fortune initiative request is in flight: no spend may start. */
+  busy?: boolean;
   onRestore: () => void;
 }
 
 /** Offers only: a spend writes `state.fortune - 1` to the character (never below 0) when the GM chooses it. */
-export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onRestore }: Props) {
+export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onRestore, busy = false }: Props) {
   const none = state.fortune <= 0;
   return (
     <fieldset>
@@ -29,7 +31,7 @@ export function FortuneControl({ label, state, canReroll, onReroll, onSpend, onR
           <Tooltip key={s.reason} text={`Spend one Fortune Point: ${s.reason.toLowerCase()}`}>
             <button
               type="button"
-              disabled={none || (s.reroll && !canReroll)}
+              disabled={none || busy || (s.reroll && !canReroll)}
               className="btn"
               onClick={() => {
                 if (s.reroll) onReroll();

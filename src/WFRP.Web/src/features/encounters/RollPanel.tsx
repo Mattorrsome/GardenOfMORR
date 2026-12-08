@@ -26,7 +26,8 @@ interface Props {
   others: { combatant: Combatant; resolution: Resolution | undefined }[];
   announce: (text: string) => void;
   onApplyDamage: (request: ApplyDamageRequest) => void;
-  onSpendFortune: (reason: string) => void;
+  /** `serverLogged`: the server already wrote this spend to the log (Fortune initiative). */
+  onSpendFortune: (reason: string, serverLogged: boolean) => void;
   onRestoreFortune: () => void;
   /** Fortune "Extra 1d10 on Initiative": the server rolls the d10 and re-sorts the order; resolves whether it landed. */
   onFortuneInitiative: () => Promise<boolean>;
@@ -64,6 +65,7 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
   const [attack, setAttack] = useState<AttackRoll | null>(null);
   const [last, setLast] = useState<(() => Promise<void>) | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [fortuneBusy, setFortuneBusy] = useState(false);
 
   const rollRef = resolution?.status === 'resolved' ? resolution.rollRef : null;
   const disabledReason = rollRef ? null : 'This combatant no longer resolves, so it cannot roll. Wounds stay editable.';
@@ -200,10 +202,15 @@ export function RollPanel({ subject, resolution, others, announce, onApplyDamage
           state={resolution.characterState}
           canReroll={last !== null}
           onReroll={() => last && void run(last)}
+          busy={fortuneBusy}
           onSpend={(reason, extraRoll) => {
             // A refused initiative roll must not cost the point.
-            if (extraRoll) void onFortuneInitiative().then((ok) => ok && onSpendFortune(reason));
-            else onSpendFortune(reason);
+            if (extraRoll) {
+              setFortuneBusy(true);
+              void onFortuneInitiative()
+                .then((ok) => ok && onSpendFortune(reason, true))
+                .finally(() => setFortuneBusy(false));
+            } else onSpendFortune(reason, false);
           }}
           onRestore={onRestoreFortune}
         />

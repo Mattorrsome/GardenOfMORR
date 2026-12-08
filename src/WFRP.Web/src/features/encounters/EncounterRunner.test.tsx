@@ -92,7 +92,7 @@ const BANDIT_ITEM = {
 
 function stubApi(options: {
   damage?: object; damageError?: object; damageErrorOnce?: boolean; empty?: boolean; statblocks?: boolean;
-  doc?: Partial<EncounterDocument>; resolutions?: object; modeErrors?: object[]; initiativeError?: object; fortuneError?: object;
+  doc?: Partial<EncounterDocument>; resolutions?: object; modeErrors?: object[]; initiativeError?: object; fortuneError?: object; fortuneGate?: Promise<void>; modeGate?: Promise<void>;
 } = {}) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -109,6 +109,8 @@ function stubApi(options: {
     if (url.endsWith('/api/encounters/e1/damage')) return ok(options.damage ?? damageResult(false));
     if (url.endsWith('/api/encounters/e1') && method === 'PUT') return { ok: true, status: 200, json: async () => body };
     const refuse = (error: object) => ({ ok: false, status: 400, statusText: 'Bad Request', json: async () => error });
+    if (url.endsWith('/initiative/fortune') && options.fortuneGate) await options.fortuneGate;
+    if (url.endsWith('/api/encounters/e1/mode') && options.modeGate && !options.modeErrors?.length) await options.modeGate;
     if (url.endsWith('/api/encounters/e1/mode') && options.modeErrors?.length) return refuse(options.modeErrors.shift()!);
     if (url.endsWith('/initiative/fortune') && options.fortuneError) return refuse(options.fortuneError);
     if (url.endsWith('/initiative') && options.initiativeError) return refuse(options.initiativeError);
@@ -714,12 +716,12 @@ describe('EncounterRunner', () => {
       });
       await user.click(screen.getByRole('button', { name: 'Run' }));
       const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
-      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '1000');
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '999');
       await user.click(within(dialog).getByRole('button', { name: 'Set and run' }));
       await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent(message));
       expect(posts(calls, '/mode')).toHaveLength(2);
       expect(dialog).toHaveAttribute('open');
-      expect(within(dialog).getByLabelText('Initiative for Bandit A')).toHaveValue(1000);
+      expect(within(dialog).getByLabelText('Initiative for Bandit A')).toHaveValue(999);
     });
 
     it('a blank dialog value is missing, never sent as 0', async () => {
@@ -789,6 +791,54 @@ describe('EncounterRunner', () => {
       await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Only a character with an initiative'));
       expect(characterReads(calls)).toHaveLength(0);
       expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1'))).toBe(false);
+    });
+
+    it('setup shows no row as the active turn', async () => {
+      const { view } = await load({ doc: setupDoc() });
+      expect(screen.queryByText(/Active turn/)).not.toBeInTheDocument();
+      expect(view.container.querySelector('[aria-current]')).toBeNull();
+    });
+
+    it('a double click on Fortune initiative posts once and spends one point', async () => {
+      let release!: () => void;
+      const fortuneGate = new Promise<void>((r) => (release = r));
+      const { user, calls } = await load({ ...hansDoc, fortuneGate });
+      const spend = screen.getByRole('button', { name: 'Spend Fortune: Extra 1d10 on Initiative' });
+      await user.click(spend);
+      expect(spend).toBeDisabled();
+      await user.click(spend);
+      release();
+      await waitFor(() => expect(characterReads(calls)).toHaveLength(1));
+      expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/initiative/fortune'))).toHaveLength(1);
+    });
+
+    it('Fortune initiative adds no client log line (the server logs it)', async () => {
+      const { user, calls } = await load(hansDoc);
+      await user.click(screen.getByRole('button', { name: 'Spend Fortune: Extra 1d10 on Initiative' }));
+      await waitFor(() => expect(characterReads(calls)).toHaveLength(1));
+      await new Promise((r) => setTimeout(r, 50));
+      expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1'))).toBe(false);
+    });
+
+    it('Set and run is disabled while its submit is pending', async () => {
+      let release!: () => void;
+      const modeGate = new Promise<void>((r) => (release = r));
+      const { user, calls } = await load({ doc: editDocNeedingA, modeErrors: [required], modeGate });
+      await user.click(screen.getByRole('button', { name: 'Run' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '31');
+      const submit = within(dialog).getByRole('button', { name: 'Set and run' });
+      await user.click(submit);
+      await waitFor(() => expect(submit).toBeDisabled());
+      await user.click(submit);
+      release();
+      await waitFor(() => expect(posts(calls, '/mode')).toHaveLength(2));
+    });
+
+    it('initiative inputs cap at 999', async () => {
+      await load({ doc: setupDoc() });
+      expect(screen.getByLabelText('Entry initiative')).toHaveAttribute('max', '999');
+      expect(screen.getByLabelText('Initiative for Bandit A')).toHaveAttribute('max', '999');
     });
 
     it.each([

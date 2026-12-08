@@ -309,6 +309,21 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal("initiative", error.GetProperty("field").GetString());
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1000)]
+    public async Task AddManual_InitiativeOutOfRange_IsInvalidInitiative(int initiative)
+    {
+        var client = await SignInAsync($"manual-range{initiative}");
+        var id = await CreateEncounter(client);
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants",
+            new { @ref = new { type = "manual" }, label = "Ogre", initiative }, HttpStatusCode.BadRequest);
+
+        Assert.Equal("invalid_initiative", error.GetProperty("code").GetString());
+        Assert.Equal("initiative", error.GetProperty("field").GetString());
+    }
+
     [Fact]
     public async Task Get_ManualSlot_ResolvesAsManual()
     {

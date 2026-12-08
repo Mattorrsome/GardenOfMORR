@@ -67,6 +67,7 @@ function InitiativeField({ combatant, mode, onInitiative }: Pick<CombatantRowPro
       <input
         type="number"
         min={0}
+        max={999}
         step={1}
         defaultValue={combatant.initiative ?? ''}
         key={`${combatant.id}-init-${combatant.initiative}`}
