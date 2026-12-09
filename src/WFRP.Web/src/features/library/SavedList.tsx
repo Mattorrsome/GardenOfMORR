@@ -117,7 +117,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                       : (r.careerName ?? '—');
                     return (
                       <tr key={r.id} className="even:bg-table-cell-alt">
-                        <th scope="row" className={`${TD} text-left font-semibold [overflow-wrap:anywhere]`}>
+                        <th scope="row" className={`${TD} text-left font-bold [overflow-wrap:anywhere]`}>
                           {r.unreadable ? r.name : <Link to={href} data-row-focus>{r.name}</Link>}
                           {/* A phone has no room for a Career column beside three icon buttons
                               (live check 2026-11-16); exactly one of the two copies is displayed. */}

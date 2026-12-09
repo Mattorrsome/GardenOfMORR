@@ -1,10 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import type { z } from 'zod';
 import { Link, useSearchParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { careerGraphSchema, careerPathSchema, type CareerGraphNode } from '../../lib/schemas';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
-import { CareerPicker } from './CareerPicker';
+import { Tooltip } from '../shared/Tooltip';
+import { CareerPicker, onBackdrop } from './CareerPicker';
+import { CareerSnapshot } from './CareerSnapshot';
 
 const linkClass = 'text-terracotta underline underline-offset-[0.15em]';
 
@@ -37,29 +40,82 @@ function Neighbours({ title, careers, hrefFor }: {
   );
 }
 
+/** The served path as unselected pills; a click previews that career's entry in a dialog (2026-12-09 feedback). */
+function PathChain({ path, fromName, toName }: { path: CareerGraphNode[]; fromName?: string; toName?: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const [preview, setPreview] = useState<CareerGraphNode | null>(null);
+  const backdropPress = useRef(false);
+  return (
+    <>
+      <div role="status">
+      <ol aria-label={`Path from ${fromName} to ${toName}`} className="flex flex-wrap items-center gap-2">
+        {path.map((step, i) => (
+          <li key={step.slug} className="flex items-center gap-2">
+            {i > 0 ? <span aria-hidden="true">→</span> : null}
+            <Tooltip text={`Preview ${step.name}`} announce={false}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="pill"
+                onClick={(e) => {
+                  opener.current = e.currentTarget;
+                  setPreview(step);
+                  dialog.current?.showModal();
+                }}
+              >
+                {step.name}
+              </button>
+            </Tooltip>
+          </li>
+        ))}
+      </ol>
+      </div>
+      <dialog
+        ref={dialog}
+        aria-label={preview?.name}
+        onMouseDown={(e) => {
+          backdropPress.current = onBackdrop(e);
+        }}
+        onClick={(e) => {
+          // Press and release both on the backdrop, so a selection dragged out of the box keeps it open.
+          if (backdropPress.current && onBackdrop(e)) dialog.current?.close();
+          backdropPress.current = false;
+        }}
+        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
+        onClose={() => {
+          setPreview(null);
+          opener.current?.focus();
+        }}
+      >
+        <div className="max-h-[60vh] overflow-auto border border-table-rule bg-parchment-light px-4 py-3">
+          {preview ? <CareerSnapshot slug={preview.slug} /> : null}
+        </div>
+        <div className="mt-4 flex justify-end">
+          <Tooltip text="Close this preview">
+            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
+              Close
+            </button>
+          </Tooltip>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 function pathContent(result: z.infer<typeof careerPathSchema>) {
   if (result.booksExplicitlyEmpty) {
-    return <NoBooks />;
+    return <div role="status"><NoBooks /></div>;
   }
   const fromName = result.from?.name;
   const toName = result.to?.name;
   if (result.path === null) {
-    return <p>No path from {fromName} to {toName}.</p>;
+    return <div role="status"><p>No path from {fromName} to {toName}.</p></div>;
   }
   if (result.path.length === 1) {
-    return <p>Already at {fromName}: no exits needed.</p>;
+    return <div role="status"><p>Already at {fromName}: no exits needed.</p></div>;
   }
-  return (
-    <ol aria-label={`Path from ${fromName} to ${toName}`} className="flex flex-wrap items-center gap-2">
-      {result.path.map((step, i) => (
-        <li key={step.slug} className="flex items-center gap-2">
-          {i > 0 ? <span aria-hidden="true">→</span> : null}
-          <Link to={`/careers/${encodeURIComponent(step.slug)}`} className={linkClass}>{step.name}</Link>
-        </li>
-      ))}
-    </ol>
-  );
-
+  return <PathChain path={result.path} fromName={fromName} toName={toName} />;
 }
 
 function PathResult({ from, to }: { from: string; to: string }) {
@@ -70,10 +126,11 @@ function PathResult({ from, to }: { from: string; to: string }) {
       apiGet(`/api/careers/path?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, careerPathSchema),
   });
 
-  // The status region wraps only the result, so the local loader's own status is never nested in it.
+  // Each result carries its own status region (the preview dialog sits outside it), so the local
+  // loader's own status is never nested in one.
   return (
     <RulesQueryBoundary query={query} local>
-      {(result) => <div role="status">{pathContent(result)}</div>}
+      {pathContent}
     </RulesQueryBoundary>
   );
 }
@@ -107,7 +164,7 @@ export function CareerGraphPanel() {
       <RulesQueryBoundary query={graphQuery} local>
         {(graph) => {
           if (graph.booksExplicitlyEmpty) {
-            return <NoBooks />;
+            return <div role="status"><NoBooks /></div>;
           }
           const bySlug = new Map(graph.nodes.map((n) => [n.slug, n]));
           const selected = bySlug.get(params.get('career') ?? '');

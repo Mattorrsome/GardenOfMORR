@@ -372,15 +372,17 @@ button:disabled {
     @apply inline-flex min-h-11 pointer-fine:min-h-8 cursor-pointer items-center justify-center gap-2 border border-button-edge bg-button px-3 font-body text-parchment-light no-underline;
   }
   .icon-button {
-    @apply min-w-11 pointer-fine:min-w-8 px-0;
+    @apply min-w-11 pointer-fine:min-w-8 px-0 bg-ink-muted; /* ink muted, not button blue (2026-12-09 feedback) */
   }
   .btn-sm {
     @apply min-h-8 px-2;
     font-size: var(--fs-small);
   }
-  .btn:not(:disabled, [aria-disabled='true'], [aria-pressed='true']):hover,
-  .icon-button:not(:disabled, [aria-disabled='true']):hover {
+  .btn:not(:disabled, [aria-disabled='true'], [aria-pressed='true']):hover {
     @apply bg-button-hover;
+  }
+  .icon-button:not(:disabled, [aria-disabled='true']):hover {
+    @apply bg-ink;
   }
 
   .btn-primary {

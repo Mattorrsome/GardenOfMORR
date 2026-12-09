@@ -7,7 +7,7 @@ import { CareerSnapshot } from './CareerSnapshot';
 const CAREER_TYPES = ['Basic', 'Advanced'];
 
 /** The event hit the dialog element itself outside its box: the backdrop. */
-function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
+export function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
   if (e.target !== e.currentTarget) return false;
   const box = e.currentTarget.getBoundingClientRect();
   return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;

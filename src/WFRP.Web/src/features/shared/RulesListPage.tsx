@@ -254,7 +254,7 @@ export function RulesListPage<T>({
                       {i === 0 ? (
                         <Link
                           to={rowHref(item)}
-                          className="text-terracotta underline underline-offset-[0.15em]"
+                          className="font-bold text-terracotta underline underline-offset-[0.15em]"
                         >
                           {c.cell(item)}
                         </Link>

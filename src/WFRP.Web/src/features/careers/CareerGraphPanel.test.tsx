@@ -106,7 +106,7 @@ describe('CareerGraphPanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('renders the served path as an ordered chain of links in the status region', async () => {
+  it('renders the served path as an ordered chain of unselected pills in the status region', async () => {
     const fetchMock = mockApi({
       pathBody: {
         from: { slug: 'peasant', name: 'Peasant' },
@@ -118,10 +118,46 @@ describe('CareerGraphPanel', () => {
     renderAt('/careers?career=peasant&to=soldier');
 
     const chain = await screen.findByRole('list', { name: 'Path from Peasant to Soldier' });
-    expect(names(chain)).toEqual(['Peasant', 'Outlaw', 'Soldier']);
-    expect(within(chain).getByRole('link', { name: 'Outlaw' })).toHaveAttribute('href', '/careers/outlaw');
+    const pills = within(chain).getAllByRole('button');
+    expect(pills.map((b) => b.textContent)).toEqual(['Peasant', 'Outlaw', 'Soldier']);
+    pills.forEach((b) => {
+      expect(b).toHaveClass('pill');
+      expect(b).not.toHaveAttribute('aria-checked');
+    });
     expect(screen.getByRole('status')).toContainElement(chain);
     expect(fetchMock).toHaveBeenCalledWith('/api/careers/path?from=peasant&to=soldier', expect.anything());
+  });
+
+  it('a path pill opens a preview dialog of that career; closing returns focus to the pill', async () => {
+    mockApi({
+      pathBody: {
+        from: { slug: 'peasant', name: 'Peasant' },
+        to: { slug: 'soldier', name: 'Soldier' },
+        path: [node('peasant', 'Peasant'), node('outlaw', 'Outlaw'), node('soldier', 'Soldier')],
+        booksExplicitlyEmpty: false,
+      },
+    });
+    const user = userEvent.setup();
+    renderAt('/careers?career=peasant&to=soldier');
+
+    const chain = await screen.findByRole('list', { name: 'Path from Peasant to Soldier' });
+    const pill = within(chain).getByRole('button', { name: 'Outlaw' });
+    await user.click(pill);
+
+    const dialog = screen.getByRole('dialog', { name: 'Outlaw' });
+    expect(await within(dialog).findByRole('heading', { level: 4, name: 'Outlaw' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(dialog).not.toHaveAttribute('open');
+    expect(pill).toHaveFocus();
+
+    // A click on the backdrop closes it too.
+    await user.click(pill);
+    dialog.getBoundingClientRect = () => ({ left: 100, right: 500, top: 100, bottom: 400 }) as DOMRect;
+    fireEvent.mouseDown(dialog, { clientX: 20, clientY: 20 });
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 });
+    expect(dialog).not.toHaveAttribute('open');
   });
 
   it('reserves the path result space before a destination is picked, so the page never jumps', async () => {

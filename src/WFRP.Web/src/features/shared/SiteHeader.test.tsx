@@ -83,19 +83,30 @@ describe('SiteHeader', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it.each(['/', '/bestiary/goblin', '/npcs/abc123', '/characters/new', '/careers/soldier'])(
-    'on %s the band links only home; sections live in the menu',
-    (route) => {
-      stubMe(null);
-      renderWithProviders(<SiteHeader />, { route, path: '*' });
+  it('on / the breadcrumb is home alone', () => {
+    stubMe(null);
+    renderWithProviders(<SiteHeader />, { route: '/', path: '*' });
 
-      const home = screen.getByRole('link', { name: 'The Garden of Morr' });
-      expect(home).toHaveAttribute('href', '/');
-      expect(home).toHaveClass('truncate');
-      expect(screen.getAllByRole('link')).toEqual([home]);
-      expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument();
-    },
-  );
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link');
+    expect(crumbs.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['The Garden of Morr', '/']]);
+    expect(crumbs[0]).toHaveClass('truncate');
+  });
+
+  it.each([
+    ['/bestiary/goblin', 'Bestiary', '/bestiary'],
+    ['/npcs/abc123', 'NPCs', '/npcs'],
+    ['/characters/new', 'Characters', '/characters'],
+    ['/careers', 'Careers', '/careers'],
+  ])('on %s the breadcrumb is home then %s, linking the section root', (route, label, to) => {
+    stubMe(null);
+    renderWithProviders(<SiteHeader />, { route, path: '*' });
+
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link');
+    expect(crumbs.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['The Garden of Morr', '/'],
+      [label, to],
+    ]);
+  });
 
   it('keeps the menu button, which still opens the links and sign-in', async () => {
     stubMe(null);

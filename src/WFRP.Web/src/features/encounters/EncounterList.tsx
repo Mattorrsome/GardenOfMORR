@@ -109,7 +109,7 @@ export function EncounterList() {
               <tbody>
                 {items.map((e, i) => (
                   <tr key={e.id} className="even:bg-table-cell-alt">
-                    <th scope="row" className={`${TD} text-left font-semibold [overflow-wrap:anywhere]`}>
+                    <th scope="row" className={`${TD} text-left font-bold [overflow-wrap:anywhere]`}>
                       <Link to={`/encounters/${e.id}`} data-row-focus>{e.name}</Link>
                     </th>
                     <td className={TD}>{e.round}</td>

@@ -1,6 +1,6 @@
 import { useState, type FocusEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { apiGet, apiPost } from '../../lib/api-client';
 import { SignInLinks } from './SignInLinks';
@@ -21,10 +21,13 @@ export const ME_QUERY_KEY = ['auth', 'me'];
 const menuLink = 'flex control-h items-center px-4 text-ink no-underline hover:bg-parchment-mid';
 
 /** Site-wide header band: a hamburger (left, every width) opening a dropdown that overlays the
- * page — navigation plus sign-in state — then the wordmark home link, the band's only link. A 401 from `/api/auth/me`
+ * page — navigation plus sign-in state — then a breadcrumb: the wordmark home link and, inside a
+ * section, that section's root link (2026-12-09 feedback). A 401 from `/api/auth/me`
  * simply means signed out. The menu closes on Escape, on a followed link, and when focus leaves it. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const section = NAV_LINKS.find((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
   const queryClient = useQueryClient();
   const me = useQuery({
     queryKey: ME_QUERY_KEY,
@@ -91,9 +94,23 @@ export function SiteHeader() {
           ) : null}
         </div>
 
-        <Link to="/" onClick={close} className="min-w-0 truncate font-display text-[length:var(--fs-micro)] sm:text-[length:var(--fs-label)] uppercase tracking-[0.08em] text-band-ink no-underline">
-          The Garden of Morr
-        </Link>
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          <ol className="m-0 flex min-w-0 list-none items-center gap-2 p-0 font-display text-[length:var(--fs-micro)] sm:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
+            <li className="min-w-0">
+              <Link to="/" onClick={close} className="block truncate text-band-ink no-underline">
+                The Garden of Morr
+              </Link>
+            </li>
+            {section ? (
+              <li className="flex min-w-0 items-center gap-2">
+                <span aria-hidden="true">→</span>
+                <Link to={section.to} onClick={close} aria-current={pathname === section.to ? 'page' : undefined} className="truncate text-band-ink no-underline">
+                  {section.label}
+                </Link>
+              </li>
+            ) : null}
+          </ol>
+        </nav>
       </div>
     </header>
   );
