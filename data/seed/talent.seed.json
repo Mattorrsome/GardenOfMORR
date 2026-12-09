@@ -4,7 +4,7 @@
     {
       "slug": "acute-hearing",
       "name": "Acute Hearing",
-      "description": "You gain a +20% bonus on Perception Skill Tests that involve listening.",
+      "description": "+20% bonus on Perception Skill Tests that involve listening.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -49,7 +49,7 @@
     {
       "slug": "alley-cat",
       "name": "Alley Cat",
-      "description": "You gain a +10% bonus on Concealment and Silent Move Skill Tests when in urban locations.",
+      "description": "+10% bonus on Concealment and Silent Move Skill Tests when in urban locations.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -86,7 +86,7 @@
     {
       "slug": "arcane-lore-beasts",
       "name": "Arcane Lore (Beasts)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Beasts.",
+      "description": "You have studied the Lore of Beasts.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -97,7 +97,7 @@
     {
       "slug": "arcane-lore-death",
       "name": "Arcane Lore (Death)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Death.",
+      "description": "You have studied the Lore of Death.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -108,7 +108,7 @@
     {
       "slug": "arcane-lore-fire",
       "name": "Arcane Lore (Fire)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Fire.",
+      "description": "You have studied the Lore of Fire.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -119,7 +119,7 @@
     {
       "slug": "arcane-lore-the-heavens",
       "name": "Arcane Lore (the Heavens)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of the Heavens.",
+      "description": "You have studied the Lore of the Heavens.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -130,7 +130,7 @@
     {
       "slug": "arcane-lore-life",
       "name": "Arcane Lore (Life)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Life.",
+      "description": "You have studied the Lore of Life.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -141,7 +141,7 @@
     {
       "slug": "arcane-lore-light",
       "name": "Arcane Lore (Light)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Light.",
+      "description": "You have studied the Lore of Light.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -152,7 +152,7 @@
     {
       "slug": "arcane-lore-metal",
       "name": "Arcane Lore (Metal)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Metal.",
+      "description": "You have studied the Lore of Metal.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -163,7 +163,7 @@
     {
       "slug": "arcane-lore-shadow",
       "name": "Arcane Lore (Shadow)",
-      "description": "You have studied one of the Empire's traditions of magic. The Lore of Shadow.",
+      "description": "You have studied the Lore of Shadow.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -185,7 +185,7 @@
     {
       "slug": "artistic",
       "name": "Artistic",
-      "description": "You gain a +20% bonus on Trade (Artist) Tests and +10% on tests to Evaluate objects d'art.",
+      "description": "+20% bonus on Trade (Artist) Tests and +10% on tests to Evaluate objects d'art.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -213,7 +213,7 @@
     {
       "slug": "contortionist",
       "name": "Contortionist",
-      "description": "You gain a +10% bonus on relevant Performer Skill Tests and a +20% bonus on Agility Tests to escape from bonds, squeeze through narrow openings, and so on.",
+      "description": "+10% bonus on relevant Performer Skill Tests and a +20% bonus on Agility Tests to escape from bonds, squeeze through narrow openings, and so on.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -239,7 +239,7 @@
     {
       "slug": "coolheaded",
       "name": "Coolheaded",
-      "description": "You gain a permanent +5% bonus to your Will Power Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Will Power Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -288,7 +288,7 @@
     {
       "slug": "dealmaker",
       "name": "Dealmaker",
-      "description": "You gain a +10% bonus on Evaluate and Haggle Skill Tests.",
+      "description": "+10% bonus on Evaluate and Haggle Skill Tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -424,7 +424,7 @@
     {
       "slug": "dwarfcraft",
       "name": "Dwarfcraft",
-      "description": "You gain a +10% bonus on tests with the following Trade skills: Armourer, Brewer, Gem Cutter, Gunsmith, Miner, Smith, Stoneworker, and Weaponsmith.",
+      "description": "+10% bonus on tests with the following Trade skills: Armourer, Brewer, Gem Cutter, Gunsmith, Miner, Smith, Stoneworker, and Weaponsmith.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -452,7 +452,7 @@
     {
       "slug": "etiquette",
       "name": "Etiquette",
-      "description": "You gain a +10% bonus on Charm and Gossip Skill Tests when dealing with the nobility.",
+      "description": "+10% bonus on Charm and Gossip Skill Tests when dealing with the nobility.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -478,7 +478,7 @@
     {
       "slug": "excellent-vision",
       "name": "Excellent Vision",
-      "description": "You gain a +10% bonus on Perception Skill Tests that involve sight, and Lip Reading.",
+      "description": "+10% bonus on Perception Skill Tests that involve sight, and Lip Reading.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -504,7 +504,7 @@
     {
       "slug": "fast-hands",
       "name": "Fast Hands",
-      "description": "You gain a +20% Weapon Skill bonus when casting touch spells.",
+      "description": "+20% Weapon Skill bonus when casting touch spells.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -534,7 +534,7 @@
     {
       "slug": "flee",
       "name": "Flee!",
-      "description": "When running away from combat or threats, you gain a +1 bonus to your Movement Characteristic for 1d10 rounds.",
+      "description": "When running away from combat or threats, +1 bonus to your Movement Characteristic for 1d10 rounds.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -545,7 +545,7 @@
     {
       "slug": "fleet-footed",
       "name": "Fleet Footed",
-      "description": "You gain a permanent +1 bonus to your Movement Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +1 bonus to your Movement Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -642,7 +642,7 @@
     {
       "slug": "hardy",
       "name": "Hardy",
-      "description": "You gain a permanent +1 bonus to your Wounds Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +1 bonus to your Wounds Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -658,7 +658,7 @@
     {
       "slug": "hedge-magic",
       "name": "Hedge Magic",
-      "description": "Cast Petty Magic (Hedge) spells without needing Speak Arcane Language (still requires the talent). Roll +1d10 when casting: it does not add to the Casting Roll, but counts toward Tzeentch’s Curse. Learning an Arcane Language removes this extra curse die.",
+      "description": "Cast Petty Magic (Hedge) spells without needing Speak Arcane Language. Roll +1d10 when casting: it does not add to the Casting Roll, but counts toward Tzeentch’s Curse. Learning an Arcane Language removes this extra curse die.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -798,7 +798,7 @@
     {
       "slug": "lightning-parry",
       "name": "Lightning Parry",
-      "description": "When making a Swift Attack, you may sacrifice 1 attack to gain a free parry. The standard limit of one parry per round still applies.",
+      "description": "When making a Swift Attack, you may sacrifice 1 attack to gain a free parry. Limit of one parry per round still applies.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -809,7 +809,7 @@
     {
       "slug": "lightning-reflexes",
       "name": "Lightning Reflexes",
-      "description": "You gain a permanent +5% bonus to your Agility Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Agility Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -825,7 +825,7 @@
     {
       "slug": "linguistics",
       "name": "Linguistics",
-      "description": "You gain a +10% bonus on all Read/Write and Speak Language Skill Tests.",
+      "description": "+10% bonus on all Read/Write and Speak Language Skill Tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -862,7 +862,7 @@
     {
       "slug": "marksman",
       "name": "Marksman",
-      "description": "You gain a permanent +5% bonus to your Ballistic Skill Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Ballistic Skill Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -889,7 +889,7 @@
     {
       "slug": "master-orator",
       "name": "Master Orator",
-      "description": "You can affect 100 times the normal number of people when using the Charm skill. Requires Public Speaking.",
+      "description": "affect 100 times the normal number of people when using the Charm skill. Requires Public Speaking.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -911,7 +911,7 @@
     {
       "slug": "menacing",
       "name": "Menacing",
-      "description": "You gain a +10% bonus on Intimidate and Torture Skill Tests.",
+      "description": "+10% bonus on Intimidate and Torture Skill Tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -937,7 +937,7 @@
     {
       "slug": "mighty-missile",
       "name": "Mighty Missile",
-      "description": "You gain a +1 bonus on damage rolls with magic missile spells.",
+      "description": "+1 bonus on damage rolls with magic missile spells.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -948,7 +948,7 @@
     {
       "slug": "mighty-shot",
       "name": "Mighty Shot",
-      "description": "You gain a +1 bonus on damage rolls with missile weapons.",
+      "description": "+1 bonus on damage rolls with missile weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -959,7 +959,7 @@
     {
       "slug": "mimic",
       "name": "Mimic",
-      "description": "You gain a +10% bonus on Performer, Disguise (if verbal component), and Speak Language Skill Test when trying to pass as a native.",
+      "description": "+10% bonus on Performer, Disguise (if verbal component), and Speak Language Skill Test when trying to pass as a native.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -995,7 +995,7 @@
     {
       "slug": "night-vision",
       "name": "Night Vision",
-      "description": "You can see in natural darkness at distances up to 30 yards. This talent doesn't work in total darkness, requiring illumination equivalent to starlight to function.",
+      "description": "see in natural darkness at distances up to 30 yards. This talent doesn't work in total darkness, requiring illumination equivalent to starlight to function.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1006,7 +1006,7 @@
     {
       "slug": "orientation",
       "name": "Orientation",
-      "description": "You know the direction of north. You gain a +10% bonus on Navigation Skill Tests.",
+      "description": "You know the direction of north. +10% bonus on Navigation Skill Tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1058,7 +1058,7 @@
     {
       "slug": "public-speaking",
       "name": "Public Speaking",
-      "description": "You can affect 10 times the normal number of people when using the Charm skill.",
+      "description": "affect 10 times the normal number of people when using the Charm skill.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1069,7 +1069,7 @@
     {
       "slug": "quick-draw",
       "name": "Quick Draw",
-      "description": "Once per round, you can use the ready action as a free action.",
+      "description": "Once per round, use the ready action as a free action.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1080,7 +1080,7 @@
     {
       "slug": "rapid-reload",
       "name": "Rapid Reload",
-      "description": "You reduce the reload times of all missile weapons by a half action. A half-action reload becomes a free action, allowing Swift Attacks.",
+      "description": "Reduce the reload times of all missile weapons by a half action. A half-action reload becomes a free action, allowing Swift Attacks.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1091,7 +1091,7 @@
     {
       "slug": "resistance-to-chaos",
       "name": "Resistance to Chaos",
-      "description": "You gain a +10% bonus on Will Power Tests to resist magic and other Chaos effects, and you are immune to Chaos mutation. You can never become a spellcaster of any type.",
+      "description": "+10% bonus on Will Power Tests to resist magic and other Chaos effects, and you are immune to Chaos mutation. You can never become a spellcaster of any type.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1110,7 +1110,7 @@
     {
       "slug": "resistance-to-disease",
       "name": "Resistance to Disease",
-      "description": "You gain a +10% bonus on Toughness Tests to resist disease.",
+      "description": "+10% bonus on Toughness Tests to resist disease.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1129,7 +1129,7 @@
     {
       "slug": "resistance-to-magic",
       "name": "Resistance to Magic",
-      "description": "You gain a +10% bonus on Will Power Tests to resist magic.",
+      "description": "+10% bonus on Will Power Tests to resist magic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1148,7 +1148,7 @@
     {
       "slug": "resistance-to-poison",
       "name": "Resistance to Poison",
-      "description": "You gain a +10% bonus on Toughness Tests to resist poison.",
+      "description": "+10% bonus on Toughness Tests to resist poison.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1167,7 +1167,7 @@
     {
       "slug": "rover",
       "name": "Rover",
-      "description": "You gain a +10% bonus on Concealment and Silent Move Skill Tests when in rural locations.",
+      "description": "+10% bonus on Concealment and Silent Move Skill Tests when in rural locations.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1193,7 +1193,7 @@
     {
       "slug": "savvy",
       "name": "Savvy",
-      "description": "You gain a permanent +5% bonus to your Intelligence Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Intelligence Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1209,7 +1209,7 @@
     {
       "slug": "schemer",
       "name": "Schemer",
-      "description": "You gain a +10% bonus on intrigue-related Charm Tests and on WP Tests to resist the Charm of others.",
+      "description": "+10% bonus on intrigue-related Charm Tests and on WP Tests to resist the Charm of others.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1235,7 +1235,7 @@
     {
       "slug": "seasoned-traveller",
       "name": "Seasoned Traveller",
-      "description": "You gain a +10% bonus on Common Knowledge and Speak Language Skill Tests.",
+      "description": "+10% bonus on Common Knowledge and Speak Language Skill Tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1261,7 +1261,7 @@
     {
       "slug": "sharpshooter",
       "name": "Sharpshooter",
-      "description": "When you use the aim action, your next ranged attack gains a +20% Ballistic Skill bonus instead of +10%.",
+      "description": "When you use the aim action, your next ranged attack gains a +20% BS bonus instead of +10%.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1291,7 +1291,7 @@
     {
       "slug": "specialist-weapon-group-cavalry",
       "name": "Specialist Weapon Group (Cavalry)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Cavalry weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1302,7 +1302,7 @@
     {
       "slug": "specialist-weapon-group-crossbow",
       "name": "Specialist Weapon Group (Crossbow)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Crossbow weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1313,7 +1313,7 @@
     {
       "slug": "specialist-weapon-group-engineer",
       "name": "Specialist Weapon Group (Engineer)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Engineer weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1324,7 +1324,7 @@
     {
       "slug": "specialist-weapon-group-entangling",
       "name": "Specialist Weapon Group (Entangling)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Entangling weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1335,7 +1335,7 @@
     {
       "slug": "specialist-weapon-group-fencing",
       "name": "Specialist Weapon Group (Fencing)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Fencing weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1346,7 +1346,7 @@
     {
       "slug": "specialist-weapon-group-flail",
       "name": "Specialist Weapon Group (Flail)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Flail weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1357,7 +1357,7 @@
     {
       "slug": "specialist-weapon-group-gunpowder",
       "name": "Specialist Weapon Group (Gunpowder)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Gunpowder weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1368,7 +1368,7 @@
     {
       "slug": "specialist-weapon-group-longbow",
       "name": "Specialist Weapon Group (Longbow)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Longbow weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1379,7 +1379,7 @@
     {
       "slug": "specialist-weapon-group-parrying",
       "name": "Specialist Weapon Group (Parrying)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Parrying weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1390,7 +1390,7 @@
     {
       "slug": "specialist-weapon-group-sling",
       "name": "Specialist Weapon Group (Sling)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Sling weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1401,7 +1401,7 @@
     {
       "slug": "specialist-weapon-group-throwing",
       "name": "Specialist Weapon Group (Throwing)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Throwing weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1412,7 +1412,7 @@
     {
       "slug": "specialist-weapon-group-two-handed",
       "name": "Specialist Weapon Group (Two-handed)",
-      "description": "You know how to use a group of weapons that require special training.",
+      "description": "You have training in Two-handed weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1423,7 +1423,7 @@
     {
       "slug": "stout-hearted",
       "name": "Stout-hearted",
-      "description": "You gain a +10% bonus on Fear and Terror Tests, and on Will Power Tests to resist Intimidate attempts.",
+      "description": "+10% bonus on Fear and Terror Tests, and on Will Power Tests to resist Intimidate attempts.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1442,7 +1442,7 @@
     {
       "slug": "street-fighting",
       "name": "Street Fighting",
-      "description": "You can make unarmed attacks with a +10% bonus to Weapon Skill and gain a +1 bonus on damage rolls with unarmed attacks.",
+      "description": "make unarmed attacks with a +10% bonus to Weapon Skill and gain a +1 bonus on damage rolls with unarmed attacks.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1461,7 +1461,7 @@
     {
       "slug": "streetwise",
       "name": "Streetwise",
-      "description": "You gain a +10% bonus on Charm and Gossip Skill Tests when dealing with the criminal underworld.",
+      "description": "+10% bonus on Charm and Gossip Skill Tests when dealing with the criminal underworld.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1487,7 +1487,7 @@
     {
       "slug": "strike-mighty-blow",
       "name": "Strike Mighty Blow",
-      "description": "You gain a +1 bonus on damage rolls with melee weapons.",
+      "description": "+1 bonus on damage rolls with melee weapons.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1520,7 +1520,7 @@
     {
       "slug": "strong-minded",
       "name": "Strong-minded",
-      "description": "You don't have to check for insanity until you have 8 Insanity Points.",
+      "description": "Only check for insanity when you have 8 Insanity Points.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1531,7 +1531,7 @@
     {
       "slug": "sturdy",
       "name": "Sturdy",
-      "description": "Ignore all Movement penalties from heavy/plate armour. If using Encumbrance rules, ignore the Encumbrance value of worn armour (the –10% Agility penalty still applies).",
+      "description": "Ignore all Movement penalties from heavy/plate armour. If using Encumbrance rules, ignore the Encumbrance value of worn armour.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1542,7 +1542,7 @@
     {
       "slug": "suave",
       "name": "Suave",
-      "description": "You gain a permanent +5% bonus to your Fellowship Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Fellowship Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1558,7 +1558,7 @@
     {
       "slug": "sure-shot",
       "name": "Sure Shot",
-      "description": "When you hit with a ranged attack, you can ignore 1 Armour Point.",
+      "description": "When you hit with a ranged attack, ignore 1 Armour Point.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1588,7 +1588,7 @@
     {
       "slug": "super-numerate",
       "name": "Super Numerate",
-      "description": "You gain a +10% bonus on Gamble and Navigation Skill Tests, and a +20% bonus on Perception Skill Tests that involve estimation.",
+      "description": "+10% bonus on Gamble and Navigation Skill Tests, and a +20% bonus on Perception Skill Tests that involve estimation.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1621,7 +1621,7 @@
     {
       "slug": "swashbuckler",
       "name": "Swashbuckler",
-      "description": "You can use the Jump/Leap action as a half action and increase leap distance by 1 yard.",
+      "description": "Use the Jump/Leap action as a half action and increase leap distance by 1 yard.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1643,7 +1643,7 @@
     {
       "slug": "trapfinder",
       "name": "Trapfinder",
-      "description": "You gain a +10% bonus to Perception and Pick Lock Tests that deal with locating and disarming traps.",
+      "description": "+10% bonus to Perception and Pick Lock Tests that deal with locating and disarming traps.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1688,7 +1688,7 @@
     {
       "slug": "tunnel-rat",
       "name": "Tunnel Rat",
-      "description": "You gain a +10% bonus on Concealment and Silent Move Skill Tests when in underground locations.",
+      "description": "+10% bonus on Concealment and Silent Move Skill Tests when in underground locations.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1736,7 +1736,7 @@
     {
       "slug": "very-resilient",
       "name": "Very Resilient",
-      "description": "You gain a permanent +5% bonus to your Toughness Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Toughness Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1752,7 +1752,7 @@
     {
       "slug": "very-strong",
       "name": "Very Strong",
-      "description": "You gain a permanent +5% bonus to your Strength Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Strength Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1768,7 +1768,7 @@
     {
       "slug": "warrior-born",
       "name": "Warrior Born",
-      "description": "You gain a permanent +5% bonus to your Weapon Skill Characteristic. Modify your starting profile to reflect this bonus.",
+      "description": "permanent +5% bonus to your Weapon Skill Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1784,7 +1784,7 @@
     {
       "slug": "wrestling",
       "name": "Wrestling",
-      "description": "You can make unarmed attacks with a +10% bonus to Weapon Skill when attempting to grapple. You gain a +10% bonus on grappling tests.",
+      "description": "make unarmed attacks with a +10% bonus to Weapon Skill when attempting to grapple. +10% bonus on grappling tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
