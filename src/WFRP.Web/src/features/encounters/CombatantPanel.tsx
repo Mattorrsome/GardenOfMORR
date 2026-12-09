@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { StatBlock } from '../stat-block/StatBlock';
-import type { EnrichedSkill, EnrichedWeapon } from '../stat-block/types';
+import type { StatBlockData } from '../stat-block/types';
+import { skillDisplayName } from '../stat-block/skillDisplayName';
 import { toStatBlockData } from '../bestiary/StatBlockAdapter';
 import { characterStatBlockToData } from '../character-builder/characterStatBlockAdapter';
 import type { Combatant, Resolution, WoundState } from './schemas';
@@ -8,6 +9,7 @@ import { Tooltip } from '../shared/Tooltip';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { InitiativeField } from './InitiativeList';
 import { HitLocationDialog } from './HitLocationDialog';
+import type { SkillPick, WeaponPick } from './rolls';
 
 /** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
 const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
@@ -95,8 +97,8 @@ export interface CombatantPanelProps {
   /** Resolves whether the server accepted it. */
   onInitiative: (value: number) => Promise<boolean>;
   onDrop: () => void;
-  onSkillClick?: (skill: EnrichedSkill) => void;
-  onWeaponClick?: (weapon: EnrichedWeapon) => void;
+  onSkillClick?: (pick: SkillPick) => void;
+  onWeaponClick?: (pick: WeaponPick) => void;
   /** Run-mode tools under the stat block. */
   children?: ReactNode;
 }
@@ -114,6 +116,29 @@ export function CombatantPanel(props: CombatantPanelProps) {
     : resolution?.statBlock
       ? toStatBlockData(resolution.statBlock)
       : null;
+
+  // The renderer's rows have unique ids, not the server's raw slugs: map back to the DTO row by index (both adapters map 1:1, in order).
+  const source = resolution?.character ?? resolution?.statBlock;
+  const characteristics = (source?.characteristics ?? {}) as Record<string, number | null>;
+  const pickSkill = onSkillClick && statBlock && source
+    ? (skill: StatBlockData['skills'][number]) => {
+        const row = source.skills[statBlock.skills.indexOf(skill)];
+        onSkillClick({
+          skillSlug: row.slug,
+          specialisation: row.specialisation,
+          name: skillDisplayName(row.name, row.specialisation),
+          characteristic: row.characteristic,
+          characteristicValue: characteristics[row.characteristic.toLowerCase()] ?? null,
+          effectiveValue: row.effectiveValue,
+        });
+      }
+    : undefined;
+  const pickWeapon = onWeaponClick && statBlock && source
+    ? (weapon: StatBlockData['weapons'][number]) => {
+        const row = source.weapons[statBlock.weapons.indexOf(weapon)];
+        onWeaponClick({ weaponSlug: row.slug === 'unarmed' ? null : row.slug, name: weapon.name, melee: row.class !== 'Missile' });
+      }
+    : undefined;
 
   const initiative = showInitiative ? (
     <InitiativeField combatant={combatant} mode={mode} onInitiative={onInitiative} />
@@ -189,7 +214,11 @@ export function CombatantPanel(props: CombatantPanelProps) {
             </p>
           ) : null}
 
-          {statBlock ? <StatBlock data={statBlock} resetKey={combatant.id} showName={false} onSkillClick={onSkillClick} onWeaponClick={onWeaponClick} /> : null}
+          {statBlock ? (
+            <div data-roll-area>
+              <StatBlock data={statBlock} resetKey={combatant.id} showName={false} onSkillClick={pickSkill} onWeaponClick={pickWeapon} />
+            </div>
+          ) : null}
 
           <label className="inline-flex items-center gap-1">
             <span>Wounds for {combatant.label}</span>

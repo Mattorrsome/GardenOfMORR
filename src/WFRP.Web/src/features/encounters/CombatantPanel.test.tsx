@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { CombatantPanel, type CombatantPanelProps } from './CombatantPanel';
+import { casterStatBlock } from '../stat-block/__fixtures__/characterStatBlock';
 import type { Combatant, Resolution } from './schemas';
 
 beforeAll(() => {
@@ -115,6 +116,51 @@ describe('CombatantPanel', () => {
     render(<CombatantPanel {...base({ onSkillClick, onWeaponClick: vi.fn() })} />);
     await userEvent.click(screen.getByRole('button', { name: /^Test / }));
     expect(onSkillClick).toHaveBeenCalledTimes(1);
+  });
+
+  describe('roll picks', () => {
+    const dagger = (over = {}) => ({
+      slug: 'dagger', name: 'Dagger', class: 'Melee', damageFormula: 'SB-3', damage: 0, specialRule: null, range: null, reload: null,
+      twoHanded: false, craftsmanship: 'Common', equipped: true, disabledBookCode: null, qualities: [], ...over,
+    });
+    const speak = (specialisation: string) => ({
+      slug: 'speak-language', name: 'Speak Language', specialisation, characteristic: 'Int', mastery: 0,
+      effectiveValue: 30, description: 'Talk.', disabledBookCode: null, bonus: 0,
+    });
+    const charResolution = (character: unknown) => resolved({ statBlock: null, character } as Partial<Resolution>);
+
+    it("picks carry the server's raw slug and specialisation", async () => {
+      const onSkillClick = vi.fn();
+      const onWeaponClick = vi.fn();
+      const character = casterStatBlock({ weapons: [dagger(), dagger()], skills: [speak('reikspiel'), speak('breton')] });
+      render(<CombatantPanel {...base({ resolution: charResolution(character), onSkillClick, onWeaponClick })} />);
+      await userEvent.click(screen.getAllByRole('button', { name: 'Attack with Dagger' })[1]);
+      expect(onWeaponClick).toHaveBeenCalledWith({ weaponSlug: 'dagger', name: 'Dagger', melee: true });
+      await userEvent.click(screen.getByRole('button', { name: 'Test Speak Language: Breton' }));
+      expect(onSkillClick).toHaveBeenCalledWith(expect.objectContaining({ skillSlug: 'speak-language', specialisation: 'breton' }));
+    });
+
+    it('a skill pick carries the heading values', async () => {
+      const onSkillClick = vi.fn();
+      const block = { ...banditBlock, skills: [{ ...banditBlock.skills[0], slug: 'perception', name: 'Perception', characteristic: 'Int', effectiveValue: 30 }] };
+      render(<CombatantPanel {...base({ resolution: resolved({ statBlock: block } as Partial<Resolution>), onSkillClick })} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Test Perception' }));
+      expect(onSkillClick).toHaveBeenCalledWith({
+        skillSlug: 'perception', specialisation: null, name: 'Perception', characteristic: 'Int', characteristicValue: 30, effectiveValue: 30,
+      });
+    });
+
+    it('the unarmed row picks weaponSlug null; a missile weapon is not melee', async () => {
+      const onWeaponClick = vi.fn();
+      const character = casterStatBlock({
+        weapons: [dagger({ slug: 'unarmed', name: 'Unarmed' }), dagger({ slug: 'bow', name: 'Bow', class: 'Missile' })],
+      });
+      render(<CombatantPanel {...base({ resolution: charResolution(character), onWeaponClick })} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Attack with Unarmed' }));
+      expect(onWeaponClick).toHaveBeenLastCalledWith({ weaponSlug: null, name: 'Unarmed', melee: true });
+      await userEvent.click(screen.getByRole('button', { name: 'Attack with Bow' }));
+      expect(onWeaponClick).toHaveBeenLastCalledWith({ weaponSlug: 'bow', name: 'Bow', melee: false });
+    });
   });
 
   it('initiative input only when showInitiative', () => {
