@@ -184,7 +184,99 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(2, hit.GetProperty("targetToughnessBonus").GetInt32());
         Assert.Equal(0, hit.GetProperty("armourPoints").GetInt32());
         Assert.Equal(9, hit.GetProperty("damageAfterReduction").GetInt32());
+        Assert.Equal(0, body.GetProperty("modifier").GetInt32());
+        Assert.False(hit.GetProperty("calledShot").GetBoolean());
         Assert.Contains("Armour Piercing", body.GetProperty("weapon").GetProperty("qualities").EnumerateArray().Select(q => q.GetString()));
+    }
+
+    [Fact]
+    public async Task Attack_AimAndCalledShot_HeadIsHit_ModifierMinus10()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("called-head",
+            Character("Ariel", bs: 42, weapon: "longbow"),
+            Character("Goblin", t: 25, armour: "leather-jerkin"));
+        Dice(25, 8);
+
+        var body = await PostOk(client, "/api/roll/attack", new
+        {
+            attackerRef = new { kind = "character", id = ids[0] },
+            weaponSlug = "longbow",
+            targetRef = new { kind = "character", id = ids[1] },
+            aim = true, calledShot = true, calledLocation = "Head",
+        });
+
+        Assert.Equal(32, body.GetProperty("target").GetInt32());
+        Assert.Equal(-10, body.GetProperty("modifier").GetInt32());
+        Assert.True(body.GetProperty("hit").GetBoolean());
+        var hit = body.GetProperty("hitResult");
+        Assert.Equal("Head", hit.GetProperty("location").GetString());
+        Assert.True(hit.GetProperty("calledShot").GetBoolean());
+        Assert.Equal(52, hit.GetProperty("locationRoll").GetInt32());
+        Assert.Equal(0, hit.GetProperty("armourPoints").GetInt32());
+        Assert.Equal(9, hit.GetProperty("damageAfterReduction").GetInt32());
+    }
+
+    [Fact]
+    public async Task Attack_Charge_Plus10()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("charge", Character("Arnalf", ws: 50, s: 40, weapon: "hand-weapon"));
+        Dice();
+
+        var body = await PostOk(client, "/api/roll/attack", new
+        {
+            attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon",
+            charge = true, attackRoll = 55, damageDice = new[] { 5 },
+        });
+
+        Assert.Equal(60, body.GetProperty("target").GetInt32());
+        Assert.True(body.GetProperty("hit").GetBoolean());
+        Assert.Equal(10, body.GetProperty("modifier").GetInt32());
+    }
+
+    [Fact]
+    public async Task Attack_ChargeWithMissileWeapon_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("charge-missile", Character("Ariel", bs: 42, weapon: "longbow"));
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "longbow", charge = true, attackRoll = 25 },
+            HttpStatusCode.BadRequest, "charge-ranged");
+    }
+
+    [Fact]
+    public async Task Attack_AimAndCharge_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("aim-charge", Character("Arnalf", ws: 50, weapon: "hand-weapon"));
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon", aim = true, charge = true, attackRoll = 25 },
+            HttpStatusCode.BadRequest, "aim-and-charge");
+    }
+
+    [Fact]
+    public async Task Attack_CalledShotWithoutLocation_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("called-none", Character("Arnalf", ws: 50, weapon: "hand-weapon"));
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon", calledShot = true, attackRoll = 25 },
+            HttpStatusCode.BadRequest, "called-location-required");
+    }
+
+    [Fact]
+    public async Task Attack_CalledLocationNotOnTargetTable_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("called-tail",
+            Character("Arnalf", ws: 50, weapon: "hand-weapon"), Character("Goblin", t: 25));
+
+        await AssertError(client, "/api/roll/attack",
+            new
+            {
+                attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon",
+                targetRef = new { kind = "character", id = ids[1] },
+                calledShot = true, calledLocation = "Tail", attackRoll = 25,
+            },
+            HttpStatusCode.BadRequest, "called-location-unknown");
     }
 
     [Fact]
@@ -392,7 +484,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var client = _factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
 
-        foreach (var route in new[] { "/api/roll", "/api/roll/attack", "/api/roll/hit-location", "/api/roll/critical", "/api/roll/insanity", "/api/roll/fear" })
+        foreach (var route in new[] { "/api/roll", "/api/roll/attack", "/api/roll/hit-location", "/api/roll/critical", "/api/roll/insanity", "/api/roll/fear", "/api/roll/skill-test" })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(route, new { })).StatusCode);
         }
@@ -581,6 +673,130 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.False(body.GetProperty("breakingPointOffered").GetBoolean()); // IP 0 + 1 < 6
     }
 
+    // ---- POST /api/roll/skill-test -----------------------------------------------------------
+
+    private static JsonArray Held(string slug, int mastery) =>
+        new(new JsonObject { ["skillSlug"] = slug, ["spec"] = null, ["mastery"] = mastery, ["source"] = "career:outlaw" });
+
+    [Fact]
+    public async Task SkillTest_HeldSkill_TotalPlusDifficulty()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("st-held", Character("Hans", skills: Held("perception", 10)));
+
+        var body = await PostOk(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "character", id = ids[0] }, skillSlug = "perception", difficulty = "hard", roll = 15 });
+
+        Assert.Equal(20, body.GetProperty("target").GetInt32());
+        Assert.Equal(-20, body.GetProperty("modifier").GetInt32());
+        Assert.Equal("hard", body.GetProperty("difficulty").GetString());
+        Assert.True(body.GetProperty("trained").GetBoolean());
+        Assert.Equal("Perception", body.GetProperty("skill").GetString());
+        Assert.Equal("Int", body.GetProperty("characteristic").GetString());
+        Assert.True(body.GetProperty("success").GetBoolean());
+        Assert.Equal(0, body.GetProperty("degrees").GetInt32());
+    }
+
+    [Fact]
+    public async Task SkillTest_DifficultyOmitted_IsAverage()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("st-avg", Character("Hans", skills: Held("perception", 10)));
+
+        var body = await PostOk(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "character", id = ids[0] }, skillSlug = "perception", roll = 15 });
+
+        Assert.Equal(0, body.GetProperty("modifier").GetInt32());
+        Assert.Equal("average", body.GetProperty("difficulty").GetString());
+    }
+
+    [Fact]
+    public async Task SkillTest_StatBlock_UsesItsSkillTotal()
+    {
+        var client = await SignInAsync("st-sb");
+        var detail = JsonDocument.Parse(await client.GetStringAsync("/api/statblocks/goblin")).RootElement;
+        var skill = detail.GetProperty("skills").EnumerateArray().First(k => k.GetProperty("effectiveValue").ValueKind == JsonValueKind.Number);
+        var total = skill.GetProperty("effectiveValue").GetInt32();
+
+        var body = await PostOk(client, "/api/roll/skill-test", new
+        {
+            subjectRef = new { kind = "statBlock", slug = "goblin" },
+            skillSlug = skill.GetProperty("slug").GetString(),
+            specialisation = skill.GetProperty("specialisation").GetString(),
+            difficulty = "easy", roll = 1,
+        });
+
+        Assert.Equal(total + 20, body.GetProperty("target").GetInt32());
+        Assert.True(body.GetProperty("trained").GetBoolean());
+    }
+
+    [Fact]
+    public async Task SkillTest_UnheldBasicSkill_HalfCharacteristic()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("st-basic", Character("Hans"));
+
+        var body = await PostOk(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "character", id = ids[0] }, skillSlug = "gamble", roll = 10 });
+
+        Assert.Equal(15, body.GetProperty("target").GetInt32());
+        Assert.False(body.GetProperty("trained").GetBoolean());
+    }
+
+    [Fact]
+    public async Task SkillTest_UnheldAdvancedSkill_Is400WithTheRuleText()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("st-adv", Character("Hans"));
+
+        var error = await AssertError(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "character", id = ids[0] }, skillSlug = "heal", roll = 10 },
+            HttpStatusCode.BadRequest, "advanced-untrained");
+        Assert.Equal("Advanced skills cannot be attempted untrained.", error.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task SkillTest_UnknownSkill_Is404()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("st-unknown", Character("Hans"));
+
+        await AssertError(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "character", id = ids[0] }, skillSlug = "no-such-skill", roll = 10 },
+            HttpStatusCode.NotFound, "skill_not_found");
+    }
+
+    [Theory]
+    [InlineData("impossible")]
+    [InlineData("3")]
+    public async Task SkillTest_BadDifficulty_Is400(string difficulty)
+    {
+        var (client, ids) = await SignInWithCharactersAsync($"st-bad-{difficulty}", Character("Hans"));
+
+        var error = await AssertError(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "character", id = ids[0] }, skillSlug = "gamble", difficulty },
+            HttpStatusCode.BadRequest, "invalid_difficulty");
+        Assert.Equal("difficulty", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task SkillTest_DanglingSubject_Is404ReferenceUnresolved()
+    {
+        var (_, ids) = await SignInWithCharactersAsync("st-owner", Character("Mine"));
+        var intruder = await SignInAsync("st-intruder");
+
+        foreach (var id in new[] { ids[0], Guid.NewGuid() })
+        {
+            await AssertError(intruder, "/api/roll/skill-test",
+                new { subjectRef = new { kind = "character", id }, skillSlug = "gamble" }, HttpStatusCode.NotFound, "reference_unresolved");
+        }
+    }
+
+    [Fact]
+    public async Task SkillTest_SuppliedRollOutOfRange_Is400()
+    {
+        var client = await SignInAsync("st-range");
+
+        await AssertError(client, "/api/roll/skill-test",
+            new { subjectRef = new { kind = "statBlock", slug = "goblin" }, skillSlug = "gamble", roll = 0 },
+            HttpStatusCode.BadRequest, "invalid_die_value");
+    }
+
     // ---- plumbing ----------------------------------------------------------------------------
 
     private static int[] Ints(JsonElement e, string property) => [.. e.GetProperty(property).EnumerateArray().Select(x => x.GetInt32())];
@@ -644,7 +860,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     /// advances so every characteristic is exactly what the test names.</summary>
     private static JsonObject Character(
         string name, int? ws = 30, int? bs = 30, int s = 30, int t = 30, int? wp = 30, int insanity = 0,
-        string? weapon = null, string? armour = null) => new()
+        string? weapon = null, string? armour = null, JsonArray? skills = null) => new()
     {
         ["schemaVersion"] = 4,
         ["name"] = name,
@@ -661,7 +877,7 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         ["careerHistory"] = new JsonArray(
             new JsonObject { ["careerSlug"] = "outlaw", ["completed"] = false, ["advancesTaken"] = new JsonObject(), ["purchases"] = new JsonArray() }),
         ["freeAdvance"] = null,
-        ["skills"] = new JsonArray(),
+        ["skills"] = skills ?? new JsonArray(),
         ["talents"] = new JsonArray(),
         ["equipment"] = new JsonObject
         {

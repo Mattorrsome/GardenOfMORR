@@ -153,10 +153,26 @@ export const attackRollSchema = z.object({
       damageAfterReduction: z.number().nullable(),
       criticalOffered: z.boolean(),
       criticalValue: z.number().nullable(),
+      calledShot: z.boolean(),
     })
     .nullable(),
+  modifier: z.number(),
 });
 export type AttackRoll = z.infer<typeof attackRollSchema>;
+
+export const skillTestRollSchema = z.object({
+  subject: z.object({ name: z.string() }),
+  skill: z.string(),
+  characteristic: z.string(),
+  trained: z.boolean(),
+  difficulty: z.string(),
+  modifier: z.number(),
+  roll: z.number(),
+  target: z.number(),
+  success: z.boolean(),
+  degrees: z.number(),
+});
+export type SkillTestRoll = z.infer<typeof skillTestRollSchema>;
 
 export const criticalRollSchema = z.object({
   roll: z.number(),

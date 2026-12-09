@@ -24,11 +24,15 @@ public sealed record HitWorking(
     int DamageBeforeReduction,
     int? DamageAfterReduction,
     bool IsCritical,
-    int? CriticalValue);
+    int? CriticalValue,
+    bool CalledShot = false);
 
 /// <summary>One attack: the to-hit test as rolled, whether a helpless target made it an automatic
 /// hit, and -- only on a hit -- the full <see cref="HitWorking"/>.</summary>
-public sealed record AttackWorking(TestResult Test, bool AutoHit, bool Hit, HitWorking? HitResult);
+public sealed record AttackWorking(TestResult Test, bool AutoHit, bool Hit, HitWorking? HitResult, int Modifier);
+
+/// <summary>Optional attack choices: Aim (+10), Charge (+10, melee only), Called shot (-20, names a location).</summary>
+public sealed record AttackOptions(bool Aim = false, bool Charge = false, bool CalledShot = false, string? CalledLocation = null);
 
 /// <summary>
 /// The single-attack sequence, over primitives (AD-1). <see cref="ResolveHit"/> is the composition
@@ -57,9 +61,35 @@ public static class AttackResolution
         int? targetToughnessBonus,
         bool targetHelpless,
         int? woundsRemaining,
-        IDieSource dice)
+        IDieSource dice,
+        AttackOptions? options = null,
+        bool ranged = false)
     {
-        var test = SkillTest.Test(toHitCharacteristic, SkillType.Basic, isTrained: true, modifier, attackRoll);
+        var total = modifier;
+        string? calledLocation = null;
+        if (options is not null)
+        {
+            var optionsModifier = OptionsModifier(options, ranged);
+            if (!optionsModifier.IsSuccess)
+            {
+                return Result<AttackWorking>.Refuse(optionsModifier.Refusal!);
+            }
+
+            total += optionsModifier.Value;
+            if (options.CalledShot)
+            {
+                calledLocation = options.CalledLocation;
+                if (!locations.Any(b => string.Equals(b.Location, calledLocation, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return Result<AttackWorking>.Refuse(
+                        "called-location-unknown",
+                        $"'{calledLocation}' is not on the target's hit-location table.",
+                        "options");
+                }
+            }
+        }
+
+        var test = SkillTest.Test(toHitCharacteristic, SkillType.Basic, isTrained: true, total, attackRoll);
         if (!test.IsSuccess)
         {
             return Result<AttackWorking>.Refuse(test.Refusal!);
@@ -68,10 +98,37 @@ public static class AttackResolution
         var hit = targetHelpless || test.Value.Success;
         var hitResult = hit
             ? ResolveHit(attackRoll, locations, damageFormula, strengthBonus, test.Value.Target,
-                targetToughnessBonus, targetHelpless, woundsRemaining, dice)
+                targetToughnessBonus, targetHelpless, woundsRemaining, dice, calledLocation)
             : null;
 
-        return Result<AttackWorking>.Success(new AttackWorking(test.Value, targetHelpless, hit, hitResult));
+        return Result<AttackWorking>.Success(new AttackWorking(test.Value, targetHelpless, hit, hitResult, total));
+    }
+
+    /// <summary>Aim +10, Charge +10 (melee only), Called shot -20. Aim and Charge exclude each other;
+    /// a called shot names its location and only a called shot does.</summary>
+    public static Result<int> OptionsModifier(AttackOptions options, bool ranged)
+    {
+        if (options.Aim && options.Charge)
+        {
+            return Result<int>.Refuse("aim-and-charge", "Aim and Charge cannot be combined on one attack.", "options");
+        }
+
+        if (options.Charge && ranged)
+        {
+            return Result<int>.Refuse("charge-ranged", "Only a melee attack can Charge.", "options");
+        }
+
+        if (options.CalledShot && string.IsNullOrWhiteSpace(options.CalledLocation))
+        {
+            return Result<int>.Refuse("called-location-required", "A called shot names the location it aims at.", "options");
+        }
+
+        if (!options.CalledShot && options.CalledLocation is not null)
+        {
+            return Result<int>.Refuse("called-location-without-shot", "A location is only named for a called shot.", "options");
+        }
+
+        return Result<int>.Success((options.Aim ? 10 : 0) + (options.Charge ? 10 : 0) + (options.CalledShot ? -20 : 0));
     }
 
     /// <summary>
@@ -90,10 +147,13 @@ public static class AttackResolution
         int? targetToughnessBonus,
         bool targetHelpless,
         int? woundsRemaining,
-        IDieSource dice)
+        IDieSource dice,
+        string? calledLocation = null)
     {
         var locationRoll = HitLocation.ReverseRoll(attackRoll);
-        var band = locations.FirstOrDefault(b => locationRoll >= b.RollMin && locationRoll <= b.RollMax);
+        var band = calledLocation is null
+            ? locations.FirstOrDefault(b => locationRoll >= b.RollMin && locationRoll <= b.RollMax)
+            : locations.FirstOrDefault(b => string.Equals(b.Location, calledLocation, StringComparison.OrdinalIgnoreCase));
         var armourPoints = band?.ArmourPoints ?? 0;
         var isUnarmed = damageFormula is null;
         var effectiveArmourPoints = AttackDamage.EffectiveArmourPoints(armourPoints, isUnarmed);
@@ -115,6 +175,7 @@ public static class AttackResolution
 
         return new HitWorking(
             locationRoll, band?.Location, armourPoints, effectiveArmourPoints, isUnarmed, flatDamage, fury,
-            helplessBonus, totalDamage, damageTaken, isCritical, criticalValue);
+            helplessBonus, totalDamage, damageTaken, isCritical, criticalValue,
+            calledLocation is not null);
     }
 }

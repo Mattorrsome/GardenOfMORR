@@ -11,6 +11,7 @@ using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Api.Filtering;
 using WFRP.Rules;
 using WFRP.Rules.Combat;
+using WFRP.Rules.Derived;
 using WFRP.Rules.Dice;
 using WFRP.Rules.Generation;
 using WFRP.Rules.Insanity;
@@ -38,7 +39,8 @@ public sealed record RollRequest(
 public sealed record AttackRequest(
     RollRef? AttackerRef = null, string? WeaponSlug = null, int Modifier = 0, RollRef? TargetRef = null,
     int? TargetWoundsRemaining = null, bool TargetHelpless = false,
-    int? AttackRoll = null, int[]? DamageDice = null, int[]? ConfirmRolls = null);
+    int? AttackRoll = null, int[]? DamageDice = null, int[]? ConfirmRolls = null,
+    bool Aim = false, bool Charge = false, bool CalledShot = false, string? CalledLocation = null);
 
 public sealed record HitLocationRequest(string? TableCode = null, int? AttackRoll = null);
 
@@ -47,6 +49,9 @@ public sealed record CriticalRequest(string? Location = null, int CriticalValue 
 public sealed record InsanityRollRequest(int? Roll = null);
 
 public sealed record FearRequest(RollRef? TargetRef = null, string? Kind = null, int Modifier = 0, int? Roll = null);
+
+public sealed record SkillTestRequest(
+    RollRef? SubjectRef = null, string? SkillSlug = null, string? Specialisation = null, string? Difficulty = null, int? Roll = null);
 
 // ---- Responses: full working, raw ints (padding/00 display is the client's, rules-engine.md:177)
 
@@ -69,11 +74,15 @@ public sealed record AttackHitDto(
     bool Unarmed, int FlatDamage, IReadOnlyList<int> DamageDice, IReadOnlyList<FuryConfirmDto> FuryConfirms,
     int? HelplessBonusDie, int DamageBeforeReduction,
     int? TargetToughnessBonus, int? ArmourPoints, int? EffectiveArmourPoints, int? DamageAfterReduction,
-    bool CriticalOffered, int? CriticalValue);
+    bool CriticalOffered, int? CriticalValue, bool CalledShot);
 
 public sealed record AttackRollDto(
     CombatantDto Attacker, CombatantDto? Defender, AttackWeaponDto Weapon, string Characteristic,
-    int AttackRoll, int Target, bool Success, int Degrees, bool AutoHit, bool Hit, AttackHitDto? HitResult);
+    int AttackRoll, int Target, bool Success, int Degrees, bool AutoHit, bool Hit, AttackHitDto? HitResult, int Modifier);
+
+public sealed record SkillTestRollDto(
+    CombatantDto Subject, string Skill, string Characteristic, bool Trained, string Difficulty, int Modifier,
+    int Roll, int Target, bool Success, int Degrees);
 
 public sealed record HitLocationRollDto(string TableCode, int? AttackRoll, int LocationRoll, string Location, string? CriticalLocation);
 
@@ -111,6 +120,91 @@ public static class RollEndpoints
         roll.MapPost("/critical", CriticalAsync);
         roll.MapPost("/insanity", InsanityAsync);
         roll.MapPost("/fear", FearAsync);
+        roll.MapPost("/skill-test", SkillTestAsync);
+    }
+
+    // ---- POST /api/roll/skill-test --------------------------------------------------------
+
+    private static async Task<Results<Ok<SkillTestRollDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+        SkillTestAsync(SkillTestRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext db, IBookFilter books,
+            IDieSource dice, ILoggerFactory logs, CancellationToken ct)
+    {
+        if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (OutOfRange(request.Roll, 100, "roll") is { } badRoll)
+        {
+            return TypedResults.BadRequest(badRoll);
+        }
+
+        var difficultyText = request.Difficulty ?? "average";
+        if (!Enum.TryParse<Difficulty>(difficultyText, ignoreCase: true, out var difficulty)
+            || !Enum.GetNames<Difficulty>().Contains(difficultyText, StringComparer.OrdinalIgnoreCase)) // IsDefined alone accepts "3"
+        {
+            return TypedResults.BadRequest(new ErrorEnvelope(
+                "invalid_difficulty", $"'{difficultyText}' is not a difficulty (veryEasy, easy, routine, average, challenging, hard, veryHard).", "difficulty"));
+        }
+
+        var (subject, error) = await CombatantResolver.ResolveAsync(request.SubjectRef, "subjectRef", userId, appDb, db, books,
+            logs.CreateLogger(nameof(RollEndpoints)), ct);
+        if (subject is null)
+        {
+            return error!.Code switch
+            {
+                "reference_unresolved" => TypedResults.NotFound(error),
+                DocumentGuards.NewerVersionCode => TypedResults.Conflict(error),
+                _ => TypedResults.BadRequest(error),
+            };
+        }
+
+        // (Slug, Specialisation, Name, Characteristic, EffectiveValue) of every skill the subject holds.
+        IEnumerable<(string Slug, string? Spec, string Name, string Characteristic, int? Value)> held = subject.Sheet is { } sheet
+            ? sheet.Skills.Select(s => (s.Slug, s.Specialisation, s.Name, s.Characteristic, s.EffectiveValue))
+            : ((await StatBlockDetails.LoadIgnoringFilterAsync(db, subject.Ref.Ref, ct))?.Skills ?? [])
+                .Select(s => (s.Slug, s.Specialisation, s.Name, s.Characteristic, s.EffectiveValue));
+
+        var modifier = Difficulties.Modifier(difficulty);
+        var rolled = request.Roll ?? dice.Roll(100);
+        var spec = request.Specialisation;
+        var matches = held.Where(s => s.Slug == request.SkillSlug && string.Equals(s.Spec, spec, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Result<TestResult> result;
+        string name, characteristic;
+        bool trained;
+        if (matches.Count > 0)
+        {
+            var h = matches[0];
+            (name, characteristic, trained) = (h.Name, h.Characteristic, true);
+            result = SkillTest.Test(h.Value, SkillType.Basic, isTrained: true, modifier, rolled);
+        }
+        else
+        {
+            var skill = await db.Skills.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(s => s.Slug == request.SkillSlug, ct);
+            if (skill is null)
+            {
+                return TypedResults.NotFound(new ErrorEnvelope(
+                    "skill_not_found", $"No skill '{request.SkillSlug}'.", "skillSlug"));
+            }
+
+            (name, characteristic, trained) = (skill.Name, skill.Characteristic, false);
+            var type = skill.Type == "Basic" ? SkillType.Basic : SkillType.Advanced;
+            result = SkillTest.Test(
+                TestTotalsInput.Characteristics(subject.Characteristics).GetValueOrDefault(skill.Characteristic),
+                type, isTrained: false, modifier, rolled);
+        }
+
+        if (!result.IsSuccess)
+        {
+            return TypedResults.BadRequest(ToError(result.Refusal!));
+        }
+
+        var t = result.Value;
+        return TypedResults.Ok(new SkillTestRollDto(
+            subject.Ref, SkillNames.SkillName(name, spec), characteristic, trained,
+            char.ToLowerInvariant(difficulty.ToString()[0]) + difficulty.ToString()[1..], modifier,
+            t.Roll, t.Target, t.Success, t.Degrees));
     }
 
     // ---- POST /api/roll -------------------------------------------------------------------
@@ -284,7 +378,8 @@ public static class RollEndpoints
             result = AttackResolution.Resolve(
                 usesBs ? attacker.Characteristics.BS : attacker.Characteristics.WS, request.Modifier, attackRoll, bands,
                 weapon?.DamageFormula, attacker.Characteristics.SB ?? 0, defender?.Characteristics.TB,
-                request.TargetHelpless, defender is null ? null : request.TargetWoundsRemaining, dice);
+                request.TargetHelpless, defender is null ? null : request.TargetWoundsRemaining, dice,
+                new AttackOptions(request.Aim, request.Charge, request.CalledShot, request.CalledLocation), usesBs);
         }
         catch (PresetDieOutOfRangeException ex)
         {
@@ -309,7 +404,8 @@ public static class RollEndpoints
                 h.HelplessBonusDie, h.DamageBeforeReduction,
                 defender?.Characteristics.TB, defender is null ? null : h.ArmourPoints,
                 defender is null ? null : h.EffectiveArmourPoints, h.DamageAfterReduction,
-                h.IsCritical, h.CriticalValue)));
+                h.IsCritical, h.CriticalValue, h.CalledShot),
+            working.Modifier));
     }
 
     // ---- POST /api/roll/hit-location ------------------------------------------------------

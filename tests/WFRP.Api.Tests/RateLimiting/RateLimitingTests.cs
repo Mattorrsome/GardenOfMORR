@@ -120,5 +120,12 @@ public class RateLimitingTests(PostgresFixture fixture) : IAsyncLifetime
                 Assert.NotEqual(HttpStatusCode.TooManyRequests, (await client.GetAsync($"/api/characters/{id}/insanity/{test}")).StatusCode);
             }
         }
+
+        // More calls than the largest policy permit count (30/min), so an added limiter would trip. Cheap 404s.
+        for (var i = 0; i < 31; i++)
+        {
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync("/api/roll/skill-test",
+                new { subjectRef = new { kind = "character", id }, skillSlug = "gamble" })).StatusCode);
+        }
     }
 }

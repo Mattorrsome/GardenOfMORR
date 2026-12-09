@@ -285,4 +285,92 @@ public class AttackResolutionTests
         Assert.Equal("b", RandomTableRoll.TryResolve(entries, 51));
         Assert.Null(RandomTableRoll.TryResolve(entries, 101));
     }
+
+    // ---- Attack options (aim, charge, called shot) ---------------------------------------
+
+    [Theory]
+    [InlineData(false, false, false, 0)]
+    [InlineData(true, false, false, 10)]
+    [InlineData(false, true, false, 10)]
+    [InlineData(false, false, true, -20)]
+    [InlineData(true, false, true, -10)]
+    [InlineData(false, true, true, -10)]
+    public void OptionsModifier_Sums(bool aim, bool charge, bool called, int expected)
+    {
+        var result = AttackResolution.OptionsModifier(
+            new AttackOptions(aim, charge, called, called ? "Head" : null), ranged: false);
+
+        Assert.Equal(expected, result.Value);
+    }
+
+    [Fact]
+    public void OptionsModifier_AimAndCharge_Refuses() =>
+        Assert.Equal("aim-and-charge",
+            AttackResolution.OptionsModifier(new AttackOptions(Aim: true, Charge: true), false).Refusal!.Code);
+
+    [Fact]
+    public void OptionsModifier_ChargeRanged_Refuses() =>
+        Assert.Equal("charge-ranged",
+            AttackResolution.OptionsModifier(new AttackOptions(Charge: true), true).Refusal!.Code);
+
+    [Fact]
+    public void OptionsModifier_CalledShotWithoutLocation_Refuses() =>
+        Assert.Equal("called-location-required",
+            AttackResolution.OptionsModifier(new AttackOptions(CalledShot: true), false).Refusal!.Code);
+
+    [Fact]
+    public void OptionsModifier_LocationWithoutCalledShot_Refuses() =>
+        Assert.Equal("called-location-without-shot",
+            AttackResolution.OptionsModifier(new AttackOptions(CalledLocation: "Head"), false).Refusal!.Code);
+
+    [Fact]
+    public void Resolve_Aim_RaisesTheTargetAndReportsTheModifier()
+    {
+        var result = AttackResolution.Resolve(
+            40, 0, 45, Biped, "SB", 4, null, false, null, new QueueDieSource([3]), new AttackOptions(Aim: true));
+
+        Assert.Equal(50, result.Value.Test.Target);
+        Assert.True(result.Value.Hit);
+        Assert.Equal(10, result.Value.Modifier);
+    }
+
+    [Fact]
+    public void Resolve_CalledShot_UsesTheNamedLocationAndItsArmour()
+    {
+        IReadOnlyList<HitLocationBand> bands =
+        [
+            new(1, 15, 2, "Head"), new(16, 35, 0, "Right Arm"), new(36, 55, 0, "Left Arm"),
+            new(56, 80, 0, "Body"), new(81, 90, 0, "Right Leg"), new(91, 100, 0, "Left Leg"),
+        ];
+
+        var result = AttackResolution.Resolve(
+            80, 0, 47, bands, "SB", 4, null, false, null, new QueueDieSource([3]),
+            new AttackOptions(CalledShot: true, CalledLocation: "head"));
+
+        var hit = result.Value.HitResult!;
+        Assert.Equal("Head", hit.Location);
+        Assert.Equal(2, hit.ArmourPoints);
+        Assert.True(hit.CalledShot);
+        Assert.Equal(74, hit.LocationRoll);
+        Assert.Equal(60, result.Value.Test.Target);
+    }
+
+    [Fact]
+    public void Resolve_CalledShot_UnknownLocation_RefusesBeforeAnyDie()
+    {
+        var result = AttackResolution.Resolve(
+            40, 0, 45, Biped, "SB", 4, null, false, null, new QueueDieSource([]),
+            new AttackOptions(CalledShot: true, CalledLocation: "Tail"));
+
+        Assert.Equal("called-location-unknown", result.Refusal!.Code);
+    }
+
+    [Fact]
+    public void Resolve_NoOptions_ReportsTheCallersModifier()
+    {
+        var result = AttackResolution.Resolve(40, 5, 45, Biped, "SB", 4, null, false, null, new QueueDieSource([3]));
+
+        Assert.Equal(5, result.Value.Modifier);
+        Assert.False(result.Value.HitResult!.CalledShot);
+    }
 }

@@ -75,4 +75,15 @@ public class SkillTestTests
         Assert.False(result.Value.Success);
         Assert.Equal(3, result.Value.Degrees);
     }
+
+    [Theory]
+    [InlineData(Difficulty.VeryEasy, 30)]
+    [InlineData(Difficulty.Easy, 20)]
+    [InlineData(Difficulty.Routine, 10)]
+    [InlineData(Difficulty.Average, 0)]
+    [InlineData(Difficulty.Challenging, -10)]
+    [InlineData(Difficulty.Hard, -20)]
+    [InlineData(Difficulty.VeryHard, -30)]
+    public void Difficulty_Modifiers_AreThePrintedSteps(Difficulty difficulty, int expected) =>
+        Assert.Equal(expected, Difficulties.Modifier(difficulty));
 }
