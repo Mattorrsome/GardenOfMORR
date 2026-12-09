@@ -11,6 +11,7 @@ import {
   type Resolution,
 } from './schemas';
 import { describeAttack } from './rolls';
+import { describeFear } from './OtherRolls';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -32,14 +33,6 @@ interface Props {
   onRestoreFortune: () => void;
   /** Fortune "Extra 1d10 on Initiative": the server rolls the d10 and re-sorts the order; resolves whether it landed. */
   onFortuneInitiative: () => Promise<boolean>;
-}
-
-export function describeFear(r: FearRoll): string {
-  const outcome =
-    r.kind === 'fear' ? (r.success ? 'passed' : 'failed, frightened') : r.success ? 'passed' : 'failed, terrified';
-  return `${r.subject.name} ${r.kind} test (target ${r.target}): rolled ${r.roll}, ${outcome}.${
-    r.insanityPointOffered ? ` Offers ${r.insanityPointOffered} Insanity Point${r.breakingPointOffered ? ' (breaking point reached)' : ''}.` : ''
-  }`;
 }
 
 export function RollPanel({ subject, resolution, others, announce, onApplyDamage, onSpendFortune, onRestoreFortune, onFortuneInitiative }: Props) {

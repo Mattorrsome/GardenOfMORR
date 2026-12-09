@@ -1,0 +1,99 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
+import { RawDamageForm } from './RawDamageForm';
+
+const locations = ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'];
+const combatant = { id: 'c1', label: 'Bandit A' } as never;
+
+function setup(onApply = vi.fn(async (): Promise<string | null> => null)) {
+  const view = render(<RawDamageForm combatant={combatant} locations={locations} onApply={onApply} />);
+  return { onApply, view, user: userEvent.setup() };
+}
+
+describe('RawDamageForm', () => {
+  it('is headed "Apply raw damage to {label}"', () => {
+    setup();
+    expect(screen.getByRole('form', { name: 'Apply raw damage to Bandit A' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Apply raw damage to Bandit A' })).toBeInTheDocument();
+  });
+
+  it.each(['', '-1', '2.5', 'abc'])('amount %j warns, focuses the amount and sends nothing', async (amount) => {
+    const { user, onApply } = setup();
+    if (amount) await user.type(screen.getByLabelText('Raw damage'), amount);
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter raw damage as a whole number, 0 or more.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Raw damage')).toHaveFocus();
+  });
+
+  it('amount 0 is valid and is sent', async () => {
+    const { user, onApply } = setup();
+    await user.type(screen.getByLabelText('Raw damage'), '0');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists a placeholder then the combatant's own locations", () => {
+    setup();
+    expect(within(screen.getByLabelText('Hit location')).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Pick a location…', ...locations,
+    ]);
+  });
+
+  it('warns and focuses the select instead of submitting with no location', async () => {
+    const { user, onApply } = setup();
+    await user.type(screen.getByLabelText('Raw damage'), '7');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByText('Pick a hit location, or tick Ignore armour.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Hit location')).toHaveFocus();
+  });
+
+  it('posts the chosen location', async () => {
+    const { user, onApply } = setup();
+    await user.type(screen.getByLabelText('Raw damage'), '11');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).toHaveBeenCalledWith({ combatantId: 'c1', amount: 11, location: 'Left Leg', unarmed: false, ignoreArmour: false });
+  });
+
+  it('Ignore armour disables the select and sends no location', async () => {
+    const { user, onApply } = setup();
+    await user.type(screen.getByLabelText('Raw damage'), '7');
+    await user.click(screen.getByLabelText('Ignore armour'));
+    expect(screen.getByLabelText('Hit location')).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).toHaveBeenCalledWith({ combatantId: 'c1', amount: 7, location: null, unarmed: false, ignoreArmour: true });
+  });
+
+  it('a refusal shows the server message; a later success clears it', async () => {
+    const onApply = vi.fn(async (): Promise<string | null> => 'Not a hit location.').mockResolvedValueOnce('Not a hit location.').mockResolvedValue(null);
+    const { user } = setup(onApply);
+    const form = screen.getByRole('form');
+    await user.type(screen.getByLabelText('Raw damage'), '7');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(await within(form).findByText('Not a hit location.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Raw damage'), '7');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    await vi.waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(/^$/));
+  });
+
+  it('controls use the shared control height', () => {
+    setup();
+    expect(screen.getByLabelText('Raw damage')).toHaveClass('control-h');
+    expect(screen.getByLabelText('Hit location')).toHaveClass('control-h');
+    expect(screen.getByRole('checkbox', { name: 'Ignore armour' }).closest('label')).toHaveClass('control-h');
+  });
+
+  it('is axe clean and every button has a tooltip', async () => {
+    const { view } = setup();
+    expect((await axe(view.container)).violations).toEqual([]);
+    expectEveryButtonHasTooltip(view.container);
+  });
+});
