@@ -79,6 +79,32 @@ describe('SkillTestDialog', () => {
     await act(async () => resolve());
   });
 
+  it('Enter twice while pending rolls once', async () => {
+    let resolve!: () => void;
+    const { onRoll } = setup({ onRoll: () => new Promise<void>((r) => (resolve = r)) });
+    await userEvent.keyboard('{Enter}{Enter}');
+    expect(onRoll).toHaveBeenCalledTimes(1);
+    await act(async () => resolve());
+  });
+
+  it('a successful roll does not reopen the dialog when the close event arrives late', async () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+    const close = HTMLDialogElement.prototype.close;
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+      setTimeout(() => this.dispatchEvent(new Event('close')), 0);
+    };
+    try {
+      setup();
+      await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
+      await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+      expect(showModal).toHaveBeenCalledTimes(1);
+    } finally {
+      HTMLDialogElement.prototype.close = close;
+      showModal.mockRestore();
+    }
+  });
+
   it('a resolved roll closes the dialog', async () => {
     const { onClose } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Roll' }));

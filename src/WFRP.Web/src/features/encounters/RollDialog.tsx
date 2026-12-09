@@ -19,6 +19,7 @@ export function RollDialog({ heading, rollTooltip, children, onSubmit, onClose }
   const opener = useRef<Element | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const rollButton = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
   const [warning, setWarning] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -26,7 +27,8 @@ export function RollDialog({ heading, rollTooltip, children, onSubmit, onClose }
     <dialog
       ref={(el) => {
         dialog.current = el;
-        if (el && !el.open) {
+        if (el && !opened.current) {
+          opened.current = true;
           opener.current = document.activeElement;
           el.showModal();
           rollButton.current?.focus();
