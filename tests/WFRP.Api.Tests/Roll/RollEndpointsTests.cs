@@ -184,7 +184,99 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(2, hit.GetProperty("targetToughnessBonus").GetInt32());
         Assert.Equal(0, hit.GetProperty("armourPoints").GetInt32());
         Assert.Equal(9, hit.GetProperty("damageAfterReduction").GetInt32());
+        Assert.Equal(0, body.GetProperty("modifier").GetInt32());
+        Assert.False(hit.GetProperty("calledShot").GetBoolean());
         Assert.Contains("Armour Piercing", body.GetProperty("weapon").GetProperty("qualities").EnumerateArray().Select(q => q.GetString()));
+    }
+
+    [Fact]
+    public async Task Attack_AimAndCalledShot_HeadIsHit_ModifierMinus10()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("called-head",
+            Character("Ariel", bs: 42, weapon: "longbow"),
+            Character("Goblin", t: 25, armour: "leather-jerkin"));
+        Dice(25, 8);
+
+        var body = await PostOk(client, "/api/roll/attack", new
+        {
+            attackerRef = new { kind = "character", id = ids[0] },
+            weaponSlug = "longbow",
+            targetRef = new { kind = "character", id = ids[1] },
+            aim = true, calledShot = true, calledLocation = "Head",
+        });
+
+        Assert.Equal(32, body.GetProperty("target").GetInt32());
+        Assert.Equal(-10, body.GetProperty("modifier").GetInt32());
+        Assert.True(body.GetProperty("hit").GetBoolean());
+        var hit = body.GetProperty("hitResult");
+        Assert.Equal("Head", hit.GetProperty("location").GetString());
+        Assert.True(hit.GetProperty("calledShot").GetBoolean());
+        Assert.Equal(52, hit.GetProperty("locationRoll").GetInt32());
+        Assert.Equal(0, hit.GetProperty("armourPoints").GetInt32());
+        Assert.Equal(9, hit.GetProperty("damageAfterReduction").GetInt32());
+    }
+
+    [Fact]
+    public async Task Attack_Charge_Plus10()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("charge", Character("Arnalf", ws: 50, s: 40, weapon: "hand-weapon"));
+        Dice();
+
+        var body = await PostOk(client, "/api/roll/attack", new
+        {
+            attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon",
+            charge = true, attackRoll = 55, damageDice = new[] { 5 },
+        });
+
+        Assert.Equal(60, body.GetProperty("target").GetInt32());
+        Assert.True(body.GetProperty("hit").GetBoolean());
+        Assert.Equal(10, body.GetProperty("modifier").GetInt32());
+    }
+
+    [Fact]
+    public async Task Attack_ChargeWithMissileWeapon_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("charge-missile", Character("Ariel", bs: 42, weapon: "longbow"));
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "longbow", charge = true, attackRoll = 25 },
+            HttpStatusCode.BadRequest, "charge-ranged");
+    }
+
+    [Fact]
+    public async Task Attack_AimAndCharge_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("aim-charge", Character("Arnalf", ws: 50, weapon: "hand-weapon"));
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon", aim = true, charge = true, attackRoll = 25 },
+            HttpStatusCode.BadRequest, "aim-and-charge");
+    }
+
+    [Fact]
+    public async Task Attack_CalledShotWithoutLocation_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("called-none", Character("Arnalf", ws: 50, weapon: "hand-weapon"));
+
+        await AssertError(client, "/api/roll/attack",
+            new { attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon", calledShot = true, attackRoll = 25 },
+            HttpStatusCode.BadRequest, "called-location-required");
+    }
+
+    [Fact]
+    public async Task Attack_CalledLocationNotOnTargetTable_Is400()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("called-tail",
+            Character("Arnalf", ws: 50, weapon: "hand-weapon"), Character("Goblin", t: 25));
+
+        await AssertError(client, "/api/roll/attack",
+            new
+            {
+                attackerRef = new { kind = "character", id = ids[0] }, weaponSlug = "hand-weapon",
+                targetRef = new { kind = "character", id = ids[1] },
+                calledShot = true, calledLocation = "Tail", attackRoll = 25,
+            },
+            HttpStatusCode.BadRequest, "called-location-unknown");
     }
 
     [Fact]

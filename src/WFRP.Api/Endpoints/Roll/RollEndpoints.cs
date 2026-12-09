@@ -39,7 +39,8 @@ public sealed record RollRequest(
 public sealed record AttackRequest(
     RollRef? AttackerRef = null, string? WeaponSlug = null, int Modifier = 0, RollRef? TargetRef = null,
     int? TargetWoundsRemaining = null, bool TargetHelpless = false,
-    int? AttackRoll = null, int[]? DamageDice = null, int[]? ConfirmRolls = null);
+    int? AttackRoll = null, int[]? DamageDice = null, int[]? ConfirmRolls = null,
+    bool Aim = false, bool Charge = false, bool CalledShot = false, string? CalledLocation = null);
 
 public sealed record HitLocationRequest(string? TableCode = null, int? AttackRoll = null);
 
@@ -73,11 +74,11 @@ public sealed record AttackHitDto(
     bool Unarmed, int FlatDamage, IReadOnlyList<int> DamageDice, IReadOnlyList<FuryConfirmDto> FuryConfirms,
     int? HelplessBonusDie, int DamageBeforeReduction,
     int? TargetToughnessBonus, int? ArmourPoints, int? EffectiveArmourPoints, int? DamageAfterReduction,
-    bool CriticalOffered, int? CriticalValue);
+    bool CriticalOffered, int? CriticalValue, bool CalledShot);
 
 public sealed record AttackRollDto(
     CombatantDto Attacker, CombatantDto? Defender, AttackWeaponDto Weapon, string Characteristic,
-    int AttackRoll, int Target, bool Success, int Degrees, bool AutoHit, bool Hit, AttackHitDto? HitResult);
+    int AttackRoll, int Target, bool Success, int Degrees, bool AutoHit, bool Hit, AttackHitDto? HitResult, int Modifier);
 
 public sealed record SkillTestRollDto(
     CombatantDto Subject, string Skill, string Characteristic, bool Trained, string Difficulty, int Modifier,
@@ -377,7 +378,8 @@ public static class RollEndpoints
             result = AttackResolution.Resolve(
                 usesBs ? attacker.Characteristics.BS : attacker.Characteristics.WS, request.Modifier, attackRoll, bands,
                 weapon?.DamageFormula, attacker.Characteristics.SB ?? 0, defender?.Characteristics.TB,
-                request.TargetHelpless, defender is null ? null : request.TargetWoundsRemaining, dice);
+                request.TargetHelpless, defender is null ? null : request.TargetWoundsRemaining, dice,
+                new AttackOptions(request.Aim, request.Charge, request.CalledShot, request.CalledLocation), usesBs);
         }
         catch (PresetDieOutOfRangeException ex)
         {
@@ -402,7 +404,8 @@ public static class RollEndpoints
                 h.HelplessBonusDie, h.DamageBeforeReduction,
                 defender?.Characteristics.TB, defender is null ? null : h.ArmourPoints,
                 defender is null ? null : h.EffectiveArmourPoints, h.DamageAfterReduction,
-                h.IsCritical, h.CriticalValue)));
+                h.IsCritical, h.CriticalValue, h.CalledShot),
+            working.Modifier));
     }
 
     // ---- POST /api/roll/hit-location ------------------------------------------------------
