@@ -113,7 +113,7 @@ const BANDIT_ITEM = {
 };
 
 const attackHit = {
-  attacker: { name: 'Bandit A' }, defender: { name: 'Bandit B' }, weapon: { name: 'Hand Weapon' }, characteristic: 'WS', attackRoll: 10, target: 40,
+  attacker: { name: 'Bandit' }, defender: { name: 'Bandit' }, weapon: { name: 'Hand Weapon' }, characteristic: 'WS', attackRoll: 10, target: 40,
   success: true, degrees: 3, autoHit: false, hit: true, modifier: 0,
   hitResult: {
     locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
@@ -446,6 +446,10 @@ describe('EncounterRunner', () => {
       await attack(user);
       expect(of(calls, '/api/roll/attack')).toHaveLength(1);
       const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
+      expect(within(lastRoll()).getByText(/^Bandit A attacks Bandit B with Hand Weapon \(/)).toBeInTheDocument();
+      await waitFor(() => expect(putCount(calls)).toBe(1));
+      const log = (calls.find((c) => c.method === 'PUT')!.body as EncounterDocument).log;
+      expect(log.at(-1)!.text).toMatch(/^Bandit A attacks Bandit B with Hand Weapon \(/);
       expect(of(calls, '/damage')).toHaveLength(0);
       await user.click(apply);
       await waitFor(() => expect(of(calls, '/damage')).toHaveLength(1));
@@ -583,6 +587,22 @@ describe('EncounterRunner', () => {
         expect(calls.indexOf(characterPuts(calls)[0]!)).toBeGreaterThan(calls.indexOf(second!));
       });
 
+      it('a test is re-rolled once: disabled after a failed re-roll, enabled again by a new failed roll', async () => {
+        const { user, calls } = await load({ ...hansDoc, persist: true, attacks: [attackMiss, attackMiss, attackMiss] });
+        const rollAttack = async () => {
+          await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+          await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+          await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        };
+        await rollAttack();
+        await user.click(reroll());
+        await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
+        await waitFor(() => expect(of(calls, '/api/roll/attack')).toHaveLength(2));
+        expect(reroll()).toBeDisabled();
+        await rollAttack();
+        expect(reroll()).toBeEnabled();
+      });
+
       it('is disabled before any roll and after a success', async () => {
         const { user } = await load({ ...hansDoc, skillTests: [skillTest(true)] });
         expect(reroll()).toBeDisabled();
@@ -629,7 +649,7 @@ describe('EncounterRunner', () => {
         await user.click(reroll());
         release();
         await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
-        await waitFor(() => expect(reroll()).toBeEnabled());
+        await waitFor(() => expect(reroll()).toBeDisabled()); // re-rolled once: no second spend
         expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
         expect(characterPuts(calls)).toHaveLength(1);
       });

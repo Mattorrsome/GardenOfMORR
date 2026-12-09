@@ -40,11 +40,12 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
       rollTooltip="Roll the attack"
       onClose={onClose}
       onSubmit={() => {
-        if (calledShot && !calledLocation) {
+        const calling = calledShot && canCall;
+        if (calling && !calledLocation) {
           locationSelect.current?.focus();
           return 'Pick a location for the called shot.';
         }
-        return onRoll({ targetId: target?.id ?? null, aim, charge, calledShot, calledLocation: calledShot ? calledLocation : null });
+        return onRoll({ targetId: target?.id ?? null, aim, charge, calledShot: calling, calledLocation: calling ? calledLocation : null });
       }}
     >
       <div className="mb-3 flex flex-col gap-3">

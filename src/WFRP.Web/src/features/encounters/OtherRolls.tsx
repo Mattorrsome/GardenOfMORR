@@ -4,10 +4,10 @@ import { expressionRollSchema, fearRollSchema, type FearRoll, type RollRef } fro
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 
-export function describeFear(r: FearRoll): string {
+export function describeFear(r: FearRoll, label: string): string {
   const outcome =
     r.kind === 'fear' ? (r.success ? 'passed' : 'failed, frightened') : r.success ? 'passed' : 'failed, terrified';
-  return `${r.subject.name} ${r.kind} test (target ${r.target}): rolled ${r.roll}, ${outcome}.${
+  return `${label} ${r.kind} test (target ${r.target}): rolled ${r.roll}, ${outcome}.${
     r.insanityPointOffered ? ` Offers ${r.insanityPointOffered} Insanity Point${r.breakingPointOffered ? ' (breaking point reached)' : ''}.` : ''
   }`;
 }
@@ -37,7 +37,7 @@ export function OtherRolls({
   };
 
   const doFear = (kind: 'fear' | 'terror') =>
-    run(async () => describeFear(await apiPost('/api/roll/fear', { targetRef: rollRef, kind }, fearRollSchema)));
+    run(async () => describeFear(await apiPost('/api/roll/fear', { targetRef: rollRef, kind }, fearRollSchema), label));
 
   const doExpression = () =>
     run(async () => {

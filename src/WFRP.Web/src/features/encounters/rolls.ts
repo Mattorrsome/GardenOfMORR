@@ -88,8 +88,8 @@ export async function sendRoll(choice: RollChoice, encounter: EncounterResponse)
 }
 
 /** The working, as text: every die, the target, the outcome. Display only -- the server did the sums. */
-export function describeAttack(r: AttackRoll): string {
-  const head = `${r.attacker.name} attacks with ${r.weapon.name} (${r.characteristic} ${r.target}${
+export function describeAttack(r: AttackRoll, label: string, targetLabel?: string): string {
+  const head = `${label} attacks${targetLabel ? ` ${targetLabel}` : ''} with ${r.weapon.name} (${r.characteristic} ${r.target}${
     r.modifier ? `, modifier ${signed(r.modifier)}` : ''
   }): rolled ${r.attackRoll}, ${r.hit ? (r.autoHit ? 'auto-hit' : `hit, ${r.degrees} degrees`) : 'miss'}.`;
   const h = r.hitResult;
@@ -105,8 +105,8 @@ export function describeAttack(r: AttackRoll): string {
   return `${head} ${where} Flat damage ${h.flatDamage}, ${dice}; ${h.damageBeforeReduction} before reduction.${reduction}`;
 }
 
-export function describeRoll(label: string, _choice: RollChoice, outcome: RollOutcome): string {
-  if (outcome.kind === 'attack') return describeAttack(outcome.result);
+export function describeRoll(label: string, _choice: RollChoice, outcome: RollOutcome, targetLabel?: string): string {
+  if (outcome.kind === 'attack') return describeAttack(outcome.result, label, targetLabel);
   const r = outcome.result;
   const difficulty = DIFFICULTIES.find((d) => d.value === r.difficulty)?.label ?? r.difficulty;
   return `${label}, ${r.skill} test (${difficulty}): rolled ${r.roll} against ${r.target}, ${r.success ? 'passed' : 'failed'} by ${r.degrees} ${

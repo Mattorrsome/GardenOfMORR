@@ -6,7 +6,7 @@ import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { OtherRolls } from './OtherRolls';
 
 const rollRef = { kind: 'statBlock', id: null, slug: 'x' } as const;
-const fear = { subject: { name: 'X' }, kind: 'fear', roll: 12, target: 40, success: true, degrees: 2, frightened: null, terrified: null, insanityPointOffered: 0, breakingPointOffered: null, retryAllowed: false };
+const fear = { subject: { name: 'Bandit' }, kind: 'fear', roll: 12, target: 40, success: true, degrees: 2, frightened: null, terrified: null, insanityPointOffered: 0, breakingPointOffered: null, retryAllowed: false };
 
 function stub(failing = false) {
   const calls: { url: string; body: unknown }[] = [];
@@ -29,9 +29,9 @@ describe('OtherRolls', () => {
   it('Fear test posts /api/roll/fear with the rollRef and reports the text', async () => {
     const calls = stub();
     const onResult = vi.fn();
-    render(<OtherRolls rollRef={rollRef} label="X" onResult={onResult} onUnarmed={vi.fn()} />);
+    render(<OtherRolls rollRef={rollRef} label="Bandit A" onResult={onResult} onUnarmed={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Fear test' }));
-    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('X fear test (target 40): rolled 12, passed.'));
+    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('Bandit A fear test (target 40): rolled 12, passed.'));
     expect(calls[0]).toMatchObject({ url: '/api/roll/fear', body: { targetRef: rollRef, kind: 'fear' } });
   });
 

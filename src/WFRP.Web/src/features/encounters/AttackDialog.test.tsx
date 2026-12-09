@@ -99,6 +99,15 @@ describe('AttackDialog', () => {
     expect(screen.getByRole('button', { name: 'Roll' })).toBeEnabled();
   });
 
+  it('a target that drops out while open sends No target and no called shot', async () => {
+    const { onRoll, rerender, onClose } = setup();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Called shot −20' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Called location' }), 'Head');
+    rerender(<AttackDialog label="Bandit A" weapon={handWeapon} targets={[targets[1]!]} initialTargetId="c2" onRoll={onRoll} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
+    expect(onRoll).toHaveBeenCalledWith({ ...none, targetId: null, calledShot: false, calledLocation: null });
+  });
+
   it('changing the target resets the called location', async () => {
     setup();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Called shot −20' }));

@@ -24,7 +24,7 @@ import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 
-type LastRollState = { choice: RollChoice; outcome: RollOutcome; applied: boolean };
+type LastRollState = { choice: RollChoice; outcome: RollOutcome; applied: boolean; rerolled: boolean };
 
 const TABLET = '(min-width: 48rem)';
 
@@ -137,19 +137,22 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
     void writer.edit((d) => appendLog(d, text, 'rolled'));
   };
 
+  const targetLabelOf = (choice: RollChoice) =>
+    choice.kind === 'attack' ? doc.combatants.find((c) => c.id === choice.targetId)?.label : undefined;
+
   /** Sends the choice against the encounter as it is now; rethrows a refusal (the dialog shows it). */
-  const roll = async (choice: RollChoice): Promise<void> => {
+  const roll = async (choice: RollChoice, rerolled = false): Promise<void> => {
     const outcome = await sendRoll(choice, encounter);
-    setRolls((r) => ({ ...r, [choice.attackerId]: { choice, outcome, applied: false } }));
+    setRolls((r) => ({ ...r, [choice.attackerId]: { choice, outcome, applied: false, rerolled } }));
     const label = doc.combatants.find((c) => c.id === choice.attackerId)?.label ?? '';
-    report(describeRoll(label, choice, outcome));
+    report(describeRoll(label, choice, outcome, targetLabelOf(choice)));
   };
 
   /** Fortune's re-roll: the same choices, sent fresh. Resolves false on a refusal, so no point is spent. */
   const reroll = (c: Combatant): Promise<boolean> => {
     const last = rolls[c.id];
     if (!last) return Promise.resolve(false);
-    return roll(last.choice).then(
+    return roll(last.choice, true).then(
       () => true,
       (e: unknown) => {
         announce(e instanceof Error ? e.message : 'That roll was not accepted.');
@@ -413,7 +416,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 {last ? (
                   <LastRoll
                     key={`last-${selected.id}`}
-                    text={describeRoll(selected.label, last.choice, last.outcome)}
+                    text={describeRoll(selected.label, last.choice, last.outcome, targetLabelOf(last.choice))}
                     apply={lastApply}
                     applied={last.applied}
                     busy={applying.includes(last)}
@@ -441,7 +444,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                     key={`fortune-${selected.id}`}
                     label={selected.label}
                     state={selectedResolution.characterState}
-                    canReroll={!!last && failed(last.outcome) && canRetarget(last.choice, encounter)}
+                    canReroll={!!last && !last.rerolled && failed(last.outcome) && canRetarget(last.choice, encounter)}
                     onReroll={() => {
                       setFortuneBusy(true);
                       return reroll(selected).finally(() => setFortuneBusy(false));

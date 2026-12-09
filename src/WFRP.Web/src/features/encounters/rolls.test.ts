@@ -114,6 +114,12 @@ describe('describeRoll', () => {
     expect(text).not.toContain('Location roll');
   });
 
+  it('names the attacker and target by combatant label, not referent name', () => {
+    const result = attackBody({}, hitResult()) as AttackRoll;
+    expect(describeRoll('Hans A', attack, { kind: 'attack', result }, 'Bandit C')).toContain('Hans A attacks Bandit C with Sword (');
+    expect(describeRoll('Hans A', attack, { kind: 'attack', result })).toContain('Hans A attacks with Sword (');
+  });
+
   it('keeps the location roll and omits a zero modifier on a plain attack', () => {
     const result = attackBody({}, hitResult()) as AttackRoll;
     const text = describeRoll('Hans', attack, { kind: 'attack', result });

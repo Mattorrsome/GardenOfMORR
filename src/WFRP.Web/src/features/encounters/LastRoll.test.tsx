@@ -30,6 +30,19 @@ describe('LastRoll', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('focus moves to "Damage applied." when Apply replaces the focused button', async () => {
+    const props = { text: 't', apply: { targetLabel: 'Bandit', onApply: vi.fn(async () => true) } };
+    const { rerender } = render(<LastRoll {...props} applied={false} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Apply damage to Bandit' }));
+    rerender(<LastRoll {...props} applied />);
+    expect(screen.getByText('Damage applied.')).toHaveFocus();
+  });
+
+  it('an already-applied result does not take focus on mount', () => {
+    render(<LastRoll text="t" apply={null} applied />);
+    expect(screen.getByText('Damage applied.')).not.toHaveFocus();
+  });
+
   it('a refused apply keeps the button', async () => {
     const onApply = vi.fn(async () => false);
     render(<LastRoll text="t" apply={{ targetLabel: 'Bandit', onApply }} applied={false} />);
