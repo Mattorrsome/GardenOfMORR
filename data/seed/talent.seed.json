@@ -239,7 +239,7 @@
     {
       "slug": "coolheaded",
       "name": "Coolheaded",
-      "description": "permanent +5% bonus to your Will Power Characteristic.",
+      "description": "Permanent +5% bonus to your Will Power Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -545,7 +545,7 @@
     {
       "slug": "fleet-footed",
       "name": "Fleet Footed",
-      "description": "permanent +1 bonus to your Movement Characteristic.",
+      "description": "Permanent +1 bonus to your Movement Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -642,7 +642,7 @@
     {
       "slug": "hardy",
       "name": "Hardy",
-      "description": "permanent +1 bonus to your Wounds Characteristic.",
+      "description": "Permanent +1 bonus to your Wounds Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -809,7 +809,7 @@
     {
       "slug": "lightning-reflexes",
       "name": "Lightning Reflexes",
-      "description": "permanent +5% bonus to your Agility Characteristic.",
+      "description": "Permanent +5% bonus to your Agility Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -862,7 +862,7 @@
     {
       "slug": "marksman",
       "name": "Marksman",
-      "description": "permanent +5% bonus to your Ballistic Skill Characteristic.",
+      "description": "Permanent +5% bonus to your Ballistic Skill Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -889,7 +889,7 @@
     {
       "slug": "master-orator",
       "name": "Master Orator",
-      "description": "affect 100 times the normal number of people when using the Charm skill. Requires Public Speaking.",
+      "description": "Affect 100 times the normal number of people when using the Charm skill. Requires Public Speaking.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -995,7 +995,7 @@
     {
       "slug": "night-vision",
       "name": "Night Vision",
-      "description": "see in natural darkness at distances up to 30 yards. This talent doesn't work in total darkness, requiring illumination equivalent to starlight to function.",
+      "description": "See in natural darkness at distances up to 30 yards. This talent doesn't work in total darkness, requiring illumination equivalent to starlight to function.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1058,7 +1058,7 @@
     {
       "slug": "public-speaking",
       "name": "Public Speaking",
-      "description": "affect 10 times the normal number of people when using the Charm skill.",
+      "description": "Affect 10 times the normal number of people when using the Charm skill.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1193,7 +1193,7 @@
     {
       "slug": "savvy",
       "name": "Savvy",
-      "description": "permanent +5% bonus to your Intelligence Characteristic.",
+      "description": "Permanent +5% bonus to your Intelligence Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1442,7 +1442,7 @@
     {
       "slug": "street-fighting",
       "name": "Street Fighting",
-      "description": "make unarmed attacks with a +10% bonus to Weapon Skill and gain a +1 bonus on damage rolls with unarmed attacks.",
+      "description": "Make unarmed attacks with a +10% bonus to Weapon Skill and gain a +1 bonus on damage rolls with unarmed attacks.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1542,7 +1542,7 @@
     {
       "slug": "suave",
       "name": "Suave",
-      "description": "permanent +5% bonus to your Fellowship Characteristic.",
+      "description": "Permanent +5% bonus to your Fellowship Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1736,7 +1736,7 @@
     {
       "slug": "very-resilient",
       "name": "Very Resilient",
-      "description": "permanent +5% bonus to your Toughness Characteristic.",
+      "description": "Permanent +5% bonus to your Toughness Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1752,7 +1752,7 @@
     {
       "slug": "very-strong",
       "name": "Very Strong",
-      "description": "permanent +5% bonus to your Strength Characteristic.",
+      "description": "Permanent +5% bonus to your Strength Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1768,7 +1768,7 @@
     {
       "slug": "warrior-born",
       "name": "Warrior Born",
-      "description": "permanent +5% bonus to your Weapon Skill Characteristic.",
+      "description": "Permanent +5% bonus to your Weapon Skill Characteristic.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,
@@ -1784,7 +1784,7 @@
     {
       "slug": "wrestling",
       "name": "Wrestling",
-      "description": "make unarmed attacks with a +10% bonus to Weapon Skill when attempting to grapple. +10% bonus on grappling tests.",
+      "description": "Make unarmed attacks with a +10% bonus to Weapon Skill when attempting to grapple. +10% bonus on grappling tests.",
       "maxTimes": null,
       "isTrait": false,
       "hasUnextractedRules": false,

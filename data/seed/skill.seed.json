@@ -6,7 +6,7 @@
       "name": "Animal Care",
       "characteristic": "Int",
       "type": "Basic",
-      "description": "care for farm and domestic animals. Routine tasks requires no Tests.",
+      "description": "Care for farm and domestic animals. Routine tasks requires no Tests.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -15,7 +15,7 @@
       "name": "Charm",
       "characteristic": "Fel",
       "type": "Basic",
-      "description": "manipulate individuals or small groups, lie convincingly, bluff, or beg. Targets may resist with a Will Power Test if the request is against their nature.",
+      "description": "Manipulate individuals or small groups, lie convincingly, bluff, or beg. Targets may resist with a Will Power Test if the request is against their nature.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -24,7 +24,7 @@
       "name": "Command",
       "characteristic": "Fel",
       "type": "Basic",
-      "description": "make subordinates follow orders. Success means they execute instructions; failure means they may misinterpret or do nothing.",
+      "description": "Make subordinates follow orders. Success means they execute instructions; failure means they may misinterpret or do nothing.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -33,7 +33,7 @@
       "name": "Concealment",
       "characteristic": "Ag",
       "type": "Basic",
-      "description": "hide from unfriendly eyes. Terrain or cover is required. It is often an Opposed Test against a foe's Perception.",
+      "description": "Hide from unfriendly eyes. Terrain or cover is required. It is often an Opposed Test against a foe's Perception.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -42,7 +42,7 @@
       "name": "Consume Alcohol",
       "characteristic": "T",
       "type": "Basic",
-      "description": "resist the effects of alcohol. A test is required after each drink consumed.",
+      "description": "Resist the effects of alcohol. A test is required after each drink consumed.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -51,7 +51,7 @@
       "name": "Disguise",
       "characteristic": "Fel",
       "type": "Basic",
-      "description": "mask your true appearance using clothing, props, and make-up. It is often an Opposed Test against a foe's Perception.",
+      "description": "Mask your true appearance using clothing, props, and make-up. It is often an Opposed Test against a foe's Perception.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -60,7 +60,7 @@
       "name": "Drive",
       "characteristic": "S",
       "type": "Basic",
-      "description": "control carts, wagons, and chariots. Tests are required for treacherous terrain, high speed, or dangerous manoeuvres.",
+      "description": "Control carts, wagons, and chariots. Tests are required for treacherous terrain, high speed, or dangerous manoeuvres.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -69,7 +69,7 @@
       "name": "Evaluate",
       "characteristic": "Int",
       "type": "Basic",
-      "description": "determine the market price of everyday objects and valuables like jewellery or art.",
+      "description": "Determine the market price of everyday objects and valuables like jewellery or art.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -87,7 +87,7 @@
       "name": "Gossip",
       "characteristic": "Fel",
       "type": "Basic",
-      "description": "gather information, pick up rumours, find news, and engage in informal conversation.",
+      "description": "Gather information, pick up rumours, find news, and engage in informal conversation.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -96,7 +96,7 @@
       "name": "Haggle",
       "characteristic": "Fel",
       "type": "Basic",
-      "description": "negotiate prices and deals. Significant deals may require an Opposed Test.",
+      "description": "Negotiate prices and deals. Significant deals may require an Opposed Test.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -105,7 +105,7 @@
       "name": "Intimidate",
       "characteristic": "S",
       "type": "Basic",
-      "description": "coerce or frighten others. Victims may resist with a Will Power Test.",
+      "description": "Coerce or frighten others. Victims may resist with a Will Power Test.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -114,7 +114,7 @@
       "name": "Outdoor Survival",
       "characteristic": "Int",
       "type": "Basic",
-      "description": "subsist in the wild, including fishing, hunting, making fires, finding food, and building shelters.",
+      "description": "Subsist in the wild, including fishing, hunting, making fires, finding food, and building shelters.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -123,7 +123,7 @@
       "name": "Perception",
       "characteristic": "Int",
       "type": "Basic",
-      "description": "notice details across all senses, including spotting traps and physical dangers. Frequently used in Opposed Tests against stealth skills.",
+      "description": "Notice details across all senses, including spotting traps and physical dangers. Frequently used in Opposed Tests against stealth skills.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -132,7 +132,7 @@
       "name": "Ride",
       "characteristic": "Ag",
       "type": "Basic",
-      "description": "ride horses and other mounts. Tests are called for when galloping, racing, or navigating treacherous terrain.",
+      "description": "Ride horses and other mounts. Tests are called for when galloping, racing, or navigating treacherous terrain.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -141,7 +141,7 @@
       "name": "Row",
       "characteristic": "S",
       "type": "Basic",
-      "description": "propel rowboats, dinghies, and barges. Tests are required for bad weather or rough waters.",
+      "description": "Propel rowboats, dinghies, and barges. Tests are required for bad weather or rough waters.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -150,7 +150,7 @@
       "name": "Scale Sheer Surface",
       "characteristic": "S",
       "type": "Basic",
-      "description": "climb vertical obstacles as a full action. Success allows you to climb a distance equal to half your Movement.",
+      "description": "Climb vertical obstacles as a full action. Success allows you to climb a distance equal to half your Movement.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -159,7 +159,7 @@
       "name": "Search",
       "characteristic": "Int",
       "type": "Basic",
-      "description": "check a specific room or small area for clues, treasure, hidden items and traps.",
+      "description": "Check a specific room or small area for clues, treasure, hidden items and traps.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -168,7 +168,7 @@
       "name": "Silent Move",
       "characteristic": "Ag",
       "type": "Basic",
-      "description": "move quietly. It is often an Opposed Test against a foe's Perception.",
+      "description": "Move quietly. It is often an Opposed Test against a foe's Perception.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -177,7 +177,7 @@
       "name": "Swim",
       "characteristic": "S",
       "type": "Basic",
-      "description": "swim and dive. Movement is halved while swimming. Tests are required for rough waters or long durations.",
+      "description": "Swim and dive. Movement is halved while swimming. Tests are required for rough waters or long durations.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -186,7 +186,7 @@
       "name": "Academic Knowledge",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "deep learning in a specific field.",
+      "description": "Deep learning in a specific field.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -195,7 +195,7 @@
       "name": "Animal Training",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "train animals to perform tricks and obey commands over several weeks of training.",
+      "description": "Train animals to perform tricks and obey commands over several weeks of training.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -204,7 +204,7 @@
       "name": "Blather",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "stall for time by running off at the mouth to confuse victims. Success forces a target to do nothing for one round unless they pass a Will Power Test.",
+      "description": "Stall for time by running off at the mouth to confuse victims. Success forces a target to do nothing for one round unless they pass a Will Power Test.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -213,7 +213,7 @@
       "name": "Channelling",
       "characteristic": "WP",
       "type": "Advanced",
-      "description": "control and manipulate the Winds of Magic when casting spells.",
+      "description": "Control and manipulate the Winds of Magic when casting spells.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -222,7 +222,7 @@
       "name": "Charm Animal",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "befriend domestic animals or calm hostile/wild beasts. It does not work on monsters.",
+      "description": "Befriend domestic animals or calm hostile/wild beasts. It does not work on monsters.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -231,7 +231,7 @@
       "name": "Common Knowledge",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "the basic habits, traditions, and figures of a specific nation or race.",
+      "description": "The basic habits, traditions, and figures of a specific nation or race.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -249,7 +249,7 @@
       "name": "Follow Trail",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "track animals or people, deducing distance, numbers, and types.",
+      "description": "Track animals or people, deducing distance, numbers, and types.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -258,7 +258,7 @@
       "name": "Heal",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "provide medical attention. Success restores 1d10 Wounds to a lightly wounded character or 1 Wound to a heavily wounded one.",
+      "description": "Provide medical attention. Success restores 1d10 Wounds to a lightly wounded character or 1 Wound to a heavily wounded one.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -267,7 +267,7 @@
       "name": "Hypnotism",
       "characteristic": "WP",
       "type": "Advanced",
-      "description": "put a subject into a trance to ask them questions that they must answer truthfully according to their knowledge.",
+      "description": "Put a subject into a trance to ask them questions that they must answer truthfully according to their knowledge.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -276,7 +276,7 @@
       "name": "Lip Reading",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "\"listen\" to conversations out of earshot by watching the speaker's lower face. Requires understanding the language.",
+      "description": "Listen to conversations out of earshot by watching the speaker's lower face. Requires understanding the language.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -285,7 +285,7 @@
       "name": "Magical Sense",
       "characteristic": "WP",
       "type": "Advanced",
-      "description": "Known as \"Witchsight\", detect magic in items, areas, or people, and to see the Winds of Magic.",
+      "description": "Detect magic in items, areas, or people, and see the Winds of Magic.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -294,7 +294,7 @@
       "name": "Navigation",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "find one's way on land or water using stars, maps, and sense of direction.",
+      "description": "Find one's way on land or water using stars, maps, and sense of direction.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -303,7 +303,7 @@
       "name": "Performer",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "entertain crowds.",
+      "description": "Entertain crowds.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -312,7 +312,7 @@
       "name": "Pick Lock",
       "characteristic": "Ag",
       "type": "Advanced",
-      "description": "open locks or disarm mechanical traps.",
+      "description": "Open locks or disarm mechanical traps.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -321,7 +321,7 @@
       "name": "Prepare Poison",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "ready animal venoms, natural, or chemical poisons.",
+      "description": "Ready animal venoms, natural, or chemical poisons.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -330,7 +330,7 @@
       "name": "Read/Write",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "read or write any language the character can speak.",
+      "description": "Read or write any language the character can speak.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -339,7 +339,7 @@
       "name": "Sail",
       "characteristic": "Ag",
       "type": "Advanced",
-      "description": "crew sailing vessels and handle ship-borne operations.",
+      "description": "Crew sailing vessels and handle ship-borne operations.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -366,7 +366,7 @@
       "name": "Set Trap",
       "characteristic": "Ag",
       "type": "Advanced",
-      "description": "prepare and bait animal traps.",
+      "description": "Prepare and bait animal traps.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -375,7 +375,7 @@
       "name": "Shadowing",
       "characteristic": "Ag",
       "type": "Advanced",
-      "description": "follow others without being seen. Often an Opposed Test against Perception.",
+      "description": "Follow others without being seen. Often an Opposed Test against Perception.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -384,7 +384,7 @@
       "name": "Sleight of Hand",
       "characteristic": "Ag",
       "type": "Advanced",
-      "description": "palm objects, pick pockets, or perform tricks. Often an Opposed Test against Perception.",
+      "description": "Palm objects, pick pockets, or perform tricks. Often an Opposed Test against Perception.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -411,7 +411,7 @@
       "name": "Torture",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "extract information through physical or mental means. Victims may resist with a Will Power Test.",
+      "description": "Extract information through physical or mental means. Victims may resist with a Will Power Test.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     },
@@ -420,7 +420,7 @@
       "name": "Trade",
       "characteristic": "Int",
       "type": "Advanced",
-      "description": "practice a craft or trade.",
+      "description": "Practice a craft or trade.",
       "isGrouped": true,
       "sourceBook": "WFRPCore"
     },
@@ -429,7 +429,7 @@
       "name": "Ventriloquism",
       "characteristic": "Fel",
       "type": "Advanced",
-      "description": "talk without moving lips and throw one's voice.",
+      "description": "Talk without moving lips and throw one's voice.",
       "isGrouped": false,
       "sourceBook": "WFRPCore"
     }
