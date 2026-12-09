@@ -12,12 +12,19 @@ import { EncounterLog } from './EncounterLog';
 import { InitiativeDialog } from './InitiativeDialog';
 import { InitiativeList } from './InitiativeList';
 import { appendLog, dropCombatant, nextTurn, patchCombatant } from './encounterOps';
-import { RollPanel, type ApplyDamageRequest } from './RollPanel';
+import { AttackDialog } from './AttackDialog';
+import { FortuneControl } from './FortuneControl';
+import { LastRoll } from './LastRoll';
+import { OtherRolls } from './OtherRolls';
+import { RawDamageForm, type ApplyDamageRequest } from './RawDamageForm';
+import { SkillTestDialog } from './SkillTestDialog';
+import { canRetarget, describeRoll, failed, sendRoll, type RollChoice, type RollOutcome, type SkillPick, type WeaponPick } from './rolls';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
-import { NoMatchStatus } from '../shared/RulesListPage';
+
+type LastRollState = { choice: RollChoice; outcome: RollOutcome; applied: boolean };
 
 const TABLET = '(min-width: 48rem)';
 
@@ -61,25 +68,17 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const [addFirst] = useState(encounter.document.combatants.length === 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offer, setOffer] = useState<DamageResult | null>(null);
-  const [amount, setAmount] = useState('');
-  const [location, setLocation] = useState('');
-  const [ignoreArmour, setIgnoreArmour] = useState(false);
-  const [formWarning, setFormWarning] = useState<string | null>(null);
-  const locationRef = useRef<HTMLSelectElement>(null);
-  const amountRef = useRef<HTMLInputElement>(null);
+  // Each combatant's last roll, keyed by the roller's id: kept across views, so Apply and Fortune follow the roll.
+  const [rolls, setRolls] = useState<Record<string, LastRollState>>({});
+  const [rollDialog, setRollDialog] = useState<
+    { kind: 'skill'; attackerId: string; pick: SkillPick } | { kind: 'attack'; attackerId: string; pick: WeaponPick } | null
+  >(null);
+  const [fortuneBusy, setFortuneBusy] = useState(false);
 
   const active = doc.combatants[doc.activeIndex];
   // Derived by id each render: a dropped selection falls back to the active combatant, a re-sort keeps it.
   const selected: Combatant | null = doc.combatants.find((c) => c.id === selectedId) ?? active ?? null;
   const resolutionOf = (c: Combatant) => encounter.resolutions[c.id];
-
-  // Locations belong to the selected combatant, so a new selection starts from "Pick a location…".
-  const [locationFor, setLocationFor] = useState(selected?.id);
-  if (locationFor !== selected?.id) {
-    setLocationFor(selected?.id);
-    setLocation('');
-    setFormWarning(null);
-  }
 
   const announce = (text: string) => setAnnouncement(text);
 
@@ -116,23 +115,59 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
     });
   };
 
-  const applyDamage = async (req: ApplyDamageRequest & { ignoreArmour?: boolean }) => {
+  /** Both damage paths (Last roll's Apply, the raw damage form). Never rejects: resolves null when applied, else the refusal. */
+  const applyDamage = async (req: ApplyDamageRequest): Promise<string | null> => {
     try {
-      const result = await writer.applyDamage({
-        combatantId: req.combatantId,
-        amount: req.amount,
-        location: req.location,
-        ignoreArmour: req.ignoreArmour ?? false,
-        unarmed: req.unarmed,
-      });
+      const result = await writer.applyDamage(req);
       announce(result.working);
-      setFormWarning(null);
       setOffer(result.criticalOffered ? result : null);
+      return null;
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Damage could not be applied';
       announce(message);
-      setFormWarning(message);
+      return message;
     }
+  };
+
+  /** A roll's text goes to the live region and the log. */
+  const report = (text: string) => {
+    announce(text);
+    void writer.edit((d) => appendLog(d, text, 'rolled'));
+  };
+
+  /** Sends the choice against the encounter as it is now; rethrows a refusal (the dialog shows it). */
+  const roll = async (choice: RollChoice): Promise<void> => {
+    const outcome = await sendRoll(choice, encounter);
+    setRolls((r) => ({ ...r, [choice.attackerId]: { choice, outcome, applied: false } }));
+    const label = doc.combatants.find((c) => c.id === choice.attackerId)?.label ?? '';
+    report(describeRoll(label, choice, outcome));
+  };
+
+  /** Fortune's re-roll: the same choices, sent fresh. Resolves false on a refusal, so no point is spent. */
+  const reroll = (c: Combatant): Promise<boolean> => {
+    const last = rolls[c.id];
+    if (!last) return Promise.resolve(false);
+    return roll(last.choice).then(
+      () => true,
+      (e: unknown) => {
+        announce(e instanceof Error ? e.message : 'That roll was not accepted.');
+        return false;
+      },
+    );
+  };
+
+  /** Other non-manual, resolved combatants, in turn order. */
+  const targetsFor = (attackerId: string) =>
+    doc.combatants
+      .filter((c) => c.id !== attackerId && resolutionOf(c)?.status === 'resolved')
+      .map((c) => ({ id: c.id, label: c.label, locations: resolutionOf(c)?.hitLocations ?? [] }));
+
+  /** The attacker's previous target while still listed (a previous No target counts), else the first, else null. */
+  const initialTargetFor = (attackerId: string) => {
+    const previous = rolls[attackerId]?.choice;
+    const targets = targetsFor(attackerId);
+    if (previous?.kind === 'attack' && (previous.targetId === null || targets.some((t) => t.id === previous.targetId))) return previous.targetId;
+    return targets[0]?.id ?? null;
   };
 
   const characterIdOf = (c: Combatant) => (c.ref.type === 'character' ? c.ref.id : null);
@@ -196,7 +231,10 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           handlers.current.next();
           break;
         case 'r':
-          focus('[data-roll-primary]');
+          (
+            document.querySelector<HTMLElement>('[data-roll-area] [aria-label^="Attack with "]') ??
+            document.querySelector<HTMLElement>('[data-roll-area] [aria-label^="Test "]')
+          )?.focus();
           break;
         case 'd':
           focus('[data-damage-amount]');
@@ -215,6 +253,32 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   }, []);
 
   const offerTarget = offer ? doc.combatants.find((c) => c.id === offer.combatantId) : undefined;
+
+  const selectedResolution = selected ? resolutionOf(selected) : undefined;
+  const last = selected ? rolls[selected.id] : undefined;
+  const lastHit = last?.outcome.kind === 'attack' && last.outcome.result.hit ? last.outcome.result.hitResult : null;
+  const lastTargetId = last?.choice.kind === 'attack' ? last.choice.targetId : null;
+  const lastTarget = lastTargetId ? doc.combatants.find((c) => c.id === lastTargetId) : undefined;
+  const lastApply =
+    selected && last && lastHit && lastTarget && resolutionOf(lastTarget)?.status === 'resolved'
+      ? {
+          targetLabel: lastTarget.label,
+          onApply: async () => {
+            const refusal = await applyDamage({
+              combatantId: lastTarget.id,
+              amount: lastHit.damageBeforeReduction,
+              location: lastHit.location,
+              unarmed: lastHit.unarmed,
+              ignoreArmour: false,
+            });
+            // Only this result is marked: a newer roll that landed meanwhile is a different result.
+            if (refusal === null) setRolls((r) => (r[selected.id] === last ? { ...r, [selected.id]: { ...last, applied: true } } : r));
+            return refusal === null;
+          },
+        }
+      : null;
+
+  const dialogAttacker = rollDialog ? doc.combatants.find((c) => c.id === rollDialog.attackerId) : undefined;
 
   // An encounter that starts empty needs combatants before anything else, so the panel leads; otherwise it trails the play areas.
   const addPanel = (
@@ -336,99 +400,56 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             onChange={(patch) => void writer.edit((d) => patchCombatant(d, selected.id, patch))}
             onInitiative={(value) => attempt(writer.setInitiative(selected.id, value))}
             onDrop={() => void writer.edit((d) => dropCombatant(d, selected.id))}
+            onSkillClick={running ? (pick) => setRollDialog({ kind: 'skill', attackerId: selected.id, pick }) : undefined}
+            onWeaponClick={running ? (pick) => setRollDialog({ kind: 'attack', attackerId: selected.id, pick }) : undefined}
           >
             {running && selected.ref.type !== 'manual' ? (
               <>
-                <RollPanel
-                  subject={selected}
-                  resolution={resolutionOf(selected)}
-                  others={doc.combatants
-                    .filter((c) => c.id !== selected.id && c.ref.type !== 'manual')
-                    .map((c) => ({ combatant: c, resolution: resolutionOf(c) }))}
-                  announce={announce}
-                  onApplyDamage={(r) => void applyDamage(r)}
-                  onSpendFortune={(reason, serverLogged) => spendFortune(selected, reason, serverLogged)}
-                  onRestoreFortune={() => restoreFortune(selected)}
-                  onFortuneInitiative={() => attempt(writer.fortuneInitiative(selected.id))}
+                {last ? (
+                  <LastRoll
+                    key={`last-${selected.id}`}
+                    text={describeRoll(selected.label, last.choice, last.outcome)}
+                    apply={lastApply}
+                    applied={last.applied}
+                  />
+                ) : null}
+                <OtherRolls
+                  key={`other-${selected.id}`}
+                  rollRef={selectedResolution?.rollRef ?? null}
+                  label={selected.label}
+                  onResult={report}
+                  onUnarmed={() =>
+                    setRollDialog({ kind: 'attack', attackerId: selected.id, pick: { weaponSlug: null, name: 'Unarmed', melee: true } })
+                  }
                 />
-                <form
-                  aria-label={`Apply damage to ${selected.label}`}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!/^\d+$/.test(amount.trim())) {
-                      setFormWarning('Enter raw damage as a whole number, 0 or more.');
-                      amountRef.current?.focus();
-                      return;
-                    }
-                    const raw = Number(amount);
-                    if (!ignoreArmour && !location) {
-                      setFormWarning('Pick a hit location, or tick Ignore armour.');
-                      locationRef.current?.focus();
-                      return;
-                    }
-                    void applyDamage({
-                      combatantId: selected.id,
-                      amount: raw,
-                      location: ignoreArmour ? null : location,
-                      unarmed: false,
-                      ignoreArmour,
-                    });
-                    setAmount('');
-                  }}
-                >
-                  <h2>Apply damage to {selected.label}</h2>
-                  <label className="mr-3">
-                    <span className="mr-1">Raw damage</span>
-                    <input
-                      data-damage-amount
-                      ref={amountRef}
-                      value={amount}
-                      onChange={(e) => {
-                        setAmount(e.target.value);
-                        setFormWarning(null);
-                      }}
-                      inputMode="numeric" className="control-h w-16 border border-ink bg-parchment-light px-1" />
-                  </label>
-                  <label className="mr-3">
-                    <span className="mr-1">Hit location</span>
-                    <select
-                      ref={locationRef}
-                      value={location}
-                      disabled={ignoreArmour}
-                      onChange={(e) => {
-                        setLocation(e.target.value);
-                        setFormWarning(null);
-                      }}
-                      className="control-h border border-ink bg-parchment-light"
-                    >
-                      <option value="">Pick a location…</option>
-                      {(resolutionOf(selected)?.hitLocations ?? []).map((l) => (
-                        <option key={l} value={l}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="mr-3 inline-flex control-h items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={ignoreArmour}
-                      onChange={(e) => {
-                        setIgnoreArmour(e.target.checked);
-                        setFormWarning(null);
-                      }}
-                    />{' '}
-                    Ignore armour
-                  </label>
-                  <Tooltip text="Subtract this damage from the selected combatant's wounds">
-                    <button type="submit" className="btn">
-                      Apply damage
-                    </button>
-                  </Tooltip>
-                  <div className="ml-auto min-h-[1lh]">
-                    <NoMatchStatus text={formWarning} />
-                  </div>
-                </form>
+                {selectedResolution?.status === 'resolved' ? (
+                  <RawDamageForm
+                    key={`raw-${selected.id}`}
+                    combatant={selected}
+                    locations={selectedResolution.hitLocations ?? []}
+                    onApply={applyDamage}
+                  />
+                ) : null}
+                {selectedResolution?.characterState ? (
+                  <FortuneControl
+                    key={`fortune-${selected.id}`}
+                    label={selected.label}
+                    state={selectedResolution.characterState}
+                    canReroll={!!last && failed(last.outcome) && canRetarget(last.choice, encounter)}
+                    onReroll={() => reroll(selected)}
+                    busy={fortuneBusy}
+                    onSpend={(reason, extraRoll) => {
+                      // A refused initiative roll must not cost the point.
+                      if (extraRoll) {
+                        setFortuneBusy(true);
+                        void attempt(writer.fortuneInitiative(selected.id))
+                          .then((ok) => ok && spendFortune(selected, reason, true))
+                          .finally(() => setFortuneBusy(false));
+                      } else spendFortune(selected, reason, false);
+                    }}
+                    onRestore={() => restoreFortune(selected)}
+                  />
+                ) : null}
               </>
             ) : null}
             {offer && offerTarget ? (
@@ -449,6 +470,33 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       </div>
 
       {editing && !addFirst ? addPanel : null}
+      {rollDialog && dialogAttacker ? (
+        rollDialog.kind === 'skill' ? (
+          <SkillTestDialog
+            label={dialogAttacker.label}
+            skill={rollDialog.pick}
+            onRoll={(difficulty) =>
+              roll({
+                kind: 'skill',
+                attackerId: dialogAttacker.id,
+                skillSlug: rollDialog.pick.skillSlug,
+                specialisation: rollDialog.pick.specialisation,
+                difficulty,
+              })
+            }
+            onClose={() => setRollDialog(null)}
+          />
+        ) : (
+          <AttackDialog
+            label={dialogAttacker.label}
+            weapon={rollDialog.pick}
+            targets={targetsFor(dialogAttacker.id)}
+            initialTargetId={initialTargetFor(dialogAttacker.id)}
+            onRoll={(options) => roll({ kind: 'attack', attackerId: dialogAttacker.id, weaponSlug: rollDialog.pick.weaponSlug, ...options })}
+            onClose={() => setRollDialog(null)}
+          />
+        )
+      ) : null}
       {needInitiative ? (
         <InitiativeDialog
           combatants={doc.combatants.filter((c) => needInitiative.includes(c.id))}

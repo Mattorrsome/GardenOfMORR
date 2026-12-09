@@ -84,6 +84,22 @@ describe('RawDamageForm', () => {
     await vi.waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(/^$/));
   });
 
+  it('a second submit while the first is pending sends nothing', async () => {
+    let resolve!: (v: string | null) => void;
+    const onApply = vi.fn(() => new Promise<string | null>((r) => (resolve = r)));
+    const { user } = setup(onApply);
+    await user.type(screen.getByLabelText('Raw damage'), '7');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).toHaveBeenCalledTimes(1);
+    resolve(null);
+    await vi.waitFor(() => expect(screen.getByLabelText('Raw damage')).toHaveValue(''));
+    await user.type(screen.getByLabelText('Raw damage'), '3');
+    await user.click(screen.getByRole('button', { name: 'Apply damage' }));
+    expect(onApply).toHaveBeenCalledTimes(2);
+  });
+
   it('controls use the shared control height', () => {
     setup();
     expect(screen.getByLabelText('Raw damage')).toHaveClass('control-h');

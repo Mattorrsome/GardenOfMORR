@@ -28,12 +28,15 @@ export function RawDamageForm({
   const [formWarning, setFormWarning] = useState<string | null>(null);
   const locationRef = useRef<HTMLSelectElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  // A ref, not state: a second submit in the same tick must already see the first.
+  const sending = useRef(false);
 
   return (
     <form
       aria-label={`Apply raw damage to ${combatant.label}`}
       onSubmit={(e) => {
         e.preventDefault();
+        if (sending.current) return;
         if (!/^\d+$/.test(amount.trim())) {
           setFormWarning('Enter raw damage as a whole number, 0 or more.');
           amountRef.current?.focus();
@@ -45,16 +48,21 @@ export function RawDamageForm({
           locationRef.current?.focus();
           return;
         }
+        sending.current = true;
         void onApply({
           combatantId: combatant.id,
           amount: raw,
           location: ignoreArmour ? null : location,
           unarmed: false,
           ignoreArmour,
-        }).then((refusal) => {
-          setFormWarning(refusal);
-          if (refusal === null) setAmount('');
-        });
+        })
+          .then((refusal) => {
+            setFormWarning(refusal);
+            if (refusal === null) setAmount('');
+          })
+          .finally(() => {
+            sending.current = false;
+          });
       }}
     >
       <h2>Apply raw damage to {combatant.label}</h2>

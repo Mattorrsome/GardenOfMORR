@@ -472,3 +472,6 @@ button:disabled {
 html:has(.encounter-log-bar) {
   scroll-padding-bottom: 8rem;
 }
+html:has(.encounter-log-bar [aria-expanded="true"]) {
+  scroll-padding-bottom: calc(8rem + 40vh);
+}

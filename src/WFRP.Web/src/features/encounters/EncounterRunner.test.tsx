@@ -29,7 +29,17 @@ const characteristics = {
 const banditBlock = {
   slug: 'bandit', name: 'Bandit', kind: 'NPC', description: null, faction: null, race: null, career: null,
   slaughterMarginPrinted: null, hitLocationTableCode: 'OWB:AP-1', book: 'WFRPCore', characteristics,
-  skills: [], talents: [], weapons: [], armour: [], trappings: [], specialRules: [], lores: [], spells: [],
+  skills: [{
+    groupIndex: 0, slug: 'perception', name: 'Perception', specialisation: null, characteristic: 'Int',
+    mastery: 0, effectiveValue: 30, description: 'Notice things.', bonus: 0,
+  }],
+  talents: [],
+  weapons: [{
+    groupIndex: 0, slug: 'hand-weapon', name: 'Hand Weapon', class: 'Melee', damageFormula: 'SB', damage: null,
+    specialRule: null, range: null, reload: null, twoHanded: false, quantity: null, note: null, qualities: [],
+    displayName: 'Hand Weapon',
+  }],
+  armour: [], trappings: [], specialRules: [], lores: [], spells: [],
 };
 
 function combatant(id: string, label: string, current: number, max = 12, ref: Combatant['ref'] = { type: 'statblock', slug: 'bandit' }, initiative: number | null = 10): Combatant {
@@ -102,7 +112,32 @@ const BANDIT_ITEM = {
   slaughterMarginPrinted: null, hitLocationTableCode: 'standard', book: 'WFRPCore',
 };
 
+const attackHit = {
+  attacker: { name: 'Bandit A' }, defender: { name: 'Bandit B' }, weapon: { name: 'Hand Weapon' }, characteristic: 'WS', attackRoll: 10, target: 40,
+  success: true, degrees: 3, autoHit: false, hit: true, modifier: 0,
+  hitResult: {
+    locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
+    furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
+    effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null, calledShot: false,
+  },
+};
+const attackMiss = { ...attackHit, attackRoll: 88, success: false, degrees: 4, hit: false, hitResult: null };
+const skillTest = (success: boolean) => ({
+  subject: { name: 'Bandit A' }, skill: 'Perception', characteristic: 'Int', trained: true, difficulty: 'average', modifier: 0,
+  roll: success ? 12 : 55, target: 30, success, degrees: 2,
+});
+const PERCEPTION_FAIL = 'Bandit A, Perception test (Average +0): rolled 55 against 30, failed by 2 degrees.';
+/** A character with Fortune to spend; the server resolves it to the bandit block for its skills and weapons. */
+const hansDoc = {
+  doc: { combatants: [combatant('c1', 'Hans', 12, 12, { type: 'character', id: 'ch1' }), combatant('c2', 'Bandit B', 5)] },
+  resolutions: {
+    c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 2, fate: 2, insanity: 0 } }),
+  },
+};
+
 function stubApi(options: {
+  /** Served in order, one per POST; an entry with a `code` is refused. Default: a hit / a failed test. */
+  attacks?: object[]; skillTests?: object[]; damageGate?: Promise<void>;
   damage?: object; damageError?: object; damageErrorOnce?: boolean; empty?: boolean; statblocks?: boolean;
   doc?: Partial<EncounterDocument>; initiativeDoc?: Partial<EncounterDocument>; persist?: boolean; resolutions?: object; modeErrors?: object[]; initiativeError?: object; fortuneError?: object; fortuneGate?: Promise<void>; modeGate?: Promise<void>;
 } = {}) {
@@ -113,6 +148,7 @@ function stubApi(options: {
     calls.push({ method, url, body });
     const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
     if (url.endsWith('/api/auth/antiforgery-token')) return ok({ token: 't' });
+    if (url.endsWith('/api/encounters/e1/damage') && options.damageGate) await options.damageGate;
     if (url.endsWith('/api/encounters/e1/damage') && options.damageError) {
       const error = options.damageError;
       if (options.damageErrorOnce) delete options.damageError;
@@ -149,16 +185,9 @@ function stubApi(options: {
     if (url.endsWith('/api/characters')) return ok([]);
     if (url.endsWith('/api/encounters/e1/combatants')) return ok(encounter(options.doc, options.resolutions));
     if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
-    if (url.endsWith('/api/roll/attack'))
-      return ok({
-        attacker: { name: 'Bandit A' }, defender: { name: 'Bandit B' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
-        success: true, degrees: 3, autoHit: false, hit: true, modifier: 0,
-        hitResult: {
-          locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
-          furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
-          effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null, calledShot: false,
-        },
-      });
+    const served = (next: object) => ('code' in next ? refuse(next) : ok(next));
+    if (url.endsWith('/api/roll/attack')) return served(options.attacks?.shift() ?? attackHit);
+    if (url.endsWith('/api/roll/skill-test')) return served(options.skillTests?.shift() ?? skillTest(false));
     if (url.endsWith('/api/roll/critical'))
       return ok({ roll: 85, criticalValue: 4, effectNumber: 7, location: 'Left Leg', criticalLocation: 'Leg', effectText: 'Knocked down.', isPermanent: false, insanityPointOffered: 1 });
     throw new Error(`unexpected fetch: ${method} ${url}`);
@@ -256,140 +285,18 @@ describe('EncounterRunner', () => {
     expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
   });
 
-  describe('damage form says why nothing was applied', () => {
-    const damageCalls = (calls: { url: string }[]) => calls.filter((c) => c.url.endsWith('/damage'));
-
-    it.each(['', '-1', '2.5', 'abc'])('amount %j warns, focuses the amount and sends nothing', async (amount) => {
-      const user = userEvent.setup();
-      const calls = stubApi();
-      stubMatchMedia(true);
-      renderRunner();
-      await screen.findByRole('heading', { name: 'Ambush' });
-      if (amount) await user.type(screen.getByLabelText('Raw damage'), amount);
-      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      expect(damageCalls(calls)).toHaveLength(0);
-      expect(screen.getByText('Enter raw damage as a whole number, 0 or more.')).toBeInTheDocument();
-      expect(screen.getByLabelText('Raw damage')).toHaveFocus();
-    });
-
-    it('amount 0 is valid and is sent', async () => {
-      const user = userEvent.setup();
-      const calls = stubApi();
-      stubMatchMedia(true);
-      renderRunner();
-      await screen.findByRole('heading', { name: 'Ambush' });
-      await user.type(screen.getByLabelText('Raw damage'), '0');
-      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      await waitFor(() => expect(damageCalls(calls)).toHaveLength(1));
-    });
-
-    it('a refused damage request shows the server message on the form', async () => {
-      const user = userEvent.setup();
-      const message = "'Body' is not a hit location for Bandit A: Head, Wings.";
-      stubApi({ damageError: { code: 'unknown_location', message, field: 'location' } });
-      stubMatchMedia(true);
-      renderRunner();
-      await screen.findByRole('heading', { name: 'Ambush' });
-      await user.type(screen.getByLabelText('Raw damage'), '7');
-      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      const form = screen.getByRole('form', { name: /Apply damage to/ });
-      await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(message));
-      expect(screen.getByTestId('live-region')).toHaveTextContent(message);
-    });
-
-    it('damage form controls use the shared control height', async () => {
-      stubApi({});
-      stubMatchMedia(true);
-      renderRunner();
-      await screen.findByRole('heading', { name: 'Ambush' });
-      expect(screen.getByLabelText('Raw damage')).toHaveClass('control-h');
-      expect(screen.getByLabelText('Hit location')).toHaveClass('control-h');
-      expect(screen.getByRole('checkbox', { name: 'Ignore armour' }).closest('label')).toHaveClass('control-h');
-    });
-
-    it('a later successful apply clears the old refusal from the warning line', async () => {
-      const user = userEvent.setup();
-      const message = "'Body' is not a hit location for Bandit A: Head, Wings.";
-      stubApi({ damageError: { code: 'unknown_location', message, field: 'location' }, damageErrorOnce: true });
-      stubMatchMedia(true);
-      renderRunner();
-      await screen.findByRole('heading', { name: 'Ambush' });
-      const form = screen.getByRole('form', { name: /Apply damage to/ });
-      await user.type(screen.getByLabelText('Raw damage'), '7');
-      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(message));
-      // A successful apply that does not go through the form's own inputs: the roll panel's button.
-      await user.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c2');
-      await user.click(screen.getByRole('button', { name: 'Roll attack' }));
-      await user.click(await screen.findByRole('button', { name: 'Apply damage to Bandit B' }));
-      await waitFor(() => expect(within(form).getByRole('status')).toHaveTextContent(/^$/));
-    });
-  });
-
-  describe('hit location select', () => {
-    const setup = async () => {
-      const user = userEvent.setup();
-      const calls = stubApi();
-      stubMatchMedia(true);
-      const view = renderRunner();
-      await screen.findByRole('heading', { name: 'Ambush' });
-      return { user, calls, view };
-    };
-    const damageCalls = (calls: { url: string; body?: unknown }[]) => calls.filter((c) => c.url.endsWith('/damage'));
-
-    it("lists a placeholder then the combatant's own locations", async () => {
-      await setup();
-      const select = screen.getByLabelText('Hit location');
-      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
-        'Pick a location…', 'Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg',
-      ]);
-    });
-
-    it('warns and focuses the select instead of submitting with no location', async () => {
-      const { user, calls } = await setup();
-      await user.type(screen.getByLabelText('Raw damage'), '7');
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      expect(damageCalls(calls)).toHaveLength(0);
-      expect(screen.getByText('Pick a hit location, or tick Ignore armour.')).toBeInTheDocument();
-      expect(screen.getByLabelText('Hit location')).toHaveFocus();
-    });
-
-    it('posts the chosen location', async () => {
-      const { user, calls } = await setup();
-      await user.type(screen.getByLabelText('Raw damage'), '7');
-      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      await waitFor(() => expect(damageCalls(calls)).toHaveLength(1));
-      expect(damageCalls(calls)[0]!.body).toMatchObject({ amount: 7, location: 'Body' });
-    });
-
-    it('Ignore armour disables the select and sends no location', async () => {
-      const { user, calls } = await setup();
-      await user.type(screen.getByLabelText('Raw damage'), '7');
-      await user.click(screen.getByLabelText('Ignore armour'));
-      expect(screen.getByLabelText('Hit location')).toBeDisabled();
-      await user.click(screen.getByRole('button', { name: 'Apply damage' }));
-      await waitFor(() => expect(damageCalls(calls)).toHaveLength(1));
-      expect(damageCalls(calls)[0]!.body).toMatchObject({ location: null, ignoreArmour: true });
-    });
-
-    it('resets to the placeholder and relists when another combatant is selected', async () => {
-      const { user } = await setup();
-      await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
-      await viewRow(user, 'Ghost');
-      const select = screen.getByLabelText('Hit location') as HTMLSelectElement;
-      expect(select.value).toBe('');
-      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Pick a location…']);
-    });
-
-    it('is axe clean', async () => {
-      const { view } = await setup();
-      expect((await axe(view.container)).violations).toEqual([]);
-    });
+  it('the raw damage form starts over when another combatant is viewed', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    await user.type(screen.getByLabelText('Raw damage'), '7');
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
+    await viewRow(user, 'Bandit B');
+    const form = within(panel('Bandit B')).getByRole('form', { name: 'Apply raw damage to Bandit B' });
+    expect(within(form).getByLabelText('Raw damage')).toHaveValue('');
+    expect(within(form).getByLabelText('Hit location')).toHaveValue('');
   });
 
   it('disables rolls for an unresolved combatant, says why, and keeps wounds editable', async () => {
@@ -402,10 +309,13 @@ describe('EncounterRunner', () => {
     await viewRow(user, 'Ghost');
     const ghost = panel('Ghost');
 
-    expect(screen.getByText(/no longer resolves, so it cannot roll/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Roll attack' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Fear test' })).toBeDisabled();
+    expect(within(ghost).getByText(/rolls and\s+damage are unavailable for it/)).toBeInTheDocument();
     expect(within(ghost).getByText(/gone-id/)).toBeInTheDocument();
+    expect(within(ghost).getByRole('button', { name: 'Unarmed attack' })).toBeDisabled();
+    expect(within(ghost).getByRole('button', { name: 'Fear test' })).toBeDisabled();
+    expect(within(ghost).getByRole('button', { name: 'Terror test' })).toBeDisabled();
+    expect(within(ghost).queryByRole('button', { name: /^(Test |Attack with )/ })).not.toBeInTheDocument();
+    expect(within(ghost).queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
 
     const wounds = within(ghost).getByLabelText('Wounds for Ghost');
     await user.clear(wounds);
@@ -423,7 +333,9 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
 
+    expect(screen.getByText('Keys: n next turn, r roll, d damage, w edit wounds, / log entry.')).toBeInTheDocument();
     await user.keyboard('d');
+    expect(within(panel('Bandit A')).getByRole('form', { name: 'Apply raw damage to Bandit A' })).toContainElement(document.activeElement as HTMLElement);
     expect(screen.getByLabelText('Raw damage')).toHaveFocus();
     await user.keyboard('1'); // typing target: shortcuts must not fire
     await user.keyboard('n');
@@ -431,7 +343,7 @@ describe('EncounterRunner', () => {
     (document.activeElement as HTMLElement).blur();
 
     await user.keyboard('r');
-    expect(screen.getByRole('button', { name: 'Roll attack' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Attack with Hand Weapon' })).toHaveFocus();
     (document.activeElement as HTMLElement).blur();
     await user.keyboard('w');
     expect(screen.getByLabelText('Wounds for Bandit A')).toHaveFocus();
@@ -450,6 +362,253 @@ describe('EncounterRunner', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1));
     const put = calls.find((c) => c.method === 'PUT')!.body as { activeIndex: number };
     expect(put.activeIndex).toBe(1);
+  });
+
+  it('r focuses the first Test button when the combatant has no weapon', async () => {
+    const user = userEvent.setup();
+    stubApi({ resolutions: { c1: resolved('Unhurt', { statBlock: { ...banditBlock, weapons: [] } }) } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    await user.keyboard('r');
+    expect(screen.getByRole('button', { name: 'Test Perception' })).toHaveFocus();
+  });
+
+  describe('click-to-roll', () => {
+    const load = async (options: Parameters<typeof stubApi>[0] = {}) => {
+      const user = userEvent.setup();
+      const calls = stubApi(options);
+      stubMatchMedia(true);
+      const view = renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      return { user, calls, view };
+    };
+    const of = (calls: { method: string; url: string; body?: unknown }[], suffix: string) =>
+      calls.filter((c) => c.method !== 'GET' && c.url.endsWith(suffix));
+    const lastRoll = () => screen.getByRole('region', { name: 'Last roll' });
+    /** Opens the Attack dialog from the viewed panel, optionally picks a target, and rolls. */
+    const attack = async (user: ReturnType<typeof userEvent.setup>, target?: string) => {
+      await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+      const dialog = screen.getByRole('dialog');
+      if (target !== undefined) await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Target' }), target);
+      await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    };
+
+    it('no RollPanel: the raw damage form is in the panel', async () => {
+      await load();
+      expect(screen.queryByRole('button', { name: 'Roll attack' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
+      expect(within(panel('Bandit A')).getByRole('form', { name: 'Apply raw damage to Bandit A' })).toBeInTheDocument();
+    });
+
+    it('clicking a skill opens the Skill test dialog; Roll posts, closes, announces and logs', async () => {
+      const { user, calls } = await load();
+      await user.click(within(panel('Bandit A')).getByRole('button', { name: 'Test Perception' }));
+      const dialog = screen.getByRole('dialog', { name: /^Perception test, Bandit A/ });
+      await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(of(calls, '/api/roll/skill-test').map((c) => c.body)).toEqual([
+        { subjectRef: { kind: 'statBlock', id: null, slug: 'bandit' }, skillSlug: 'perception', specialisation: null, difficulty: 'average' },
+      ]);
+      expect(screen.getByTestId('live-region')).toHaveTextContent(PERCEPTION_FAIL);
+      expect(within(lastRoll()).getByText(PERCEPTION_FAIL)).toBeInTheDocument();
+      await waitFor(() => expect(putCount(calls)).toBe(1));
+      const log = (calls.find((c) => c.method === 'PUT')!.body as EncounterDocument).log;
+      expect(log.at(-1)).toMatchObject({ text: PERCEPTION_FAIL, source: 'rolled' });
+    });
+
+    it('a refused skill test shows the rule text in the dialog', async () => {
+      const message = 'Bandit A does not have Perception.';
+      const { user, calls } = await load({ skillTests: [{ code: 'skill_not_held', message, field: 'skillSlug' }] });
+      await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+      const dialog = screen.getByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent(message));
+      expect(dialog).toHaveAttribute('open');
+      expect(screen.queryByRole('region', { name: 'Last roll' })).not.toBeInTheDocument();
+      expect(putCount(calls)).toBe(0);
+    });
+
+    it('clicking a weapon opens the Attack dialog listing No target, Bandit B and Bandit C only', async () => {
+      const e = encounter();
+      const { user } = await load({ doc: { combatants: [...e.document.combatants, manualEntry] }, resolutions: { m1: manualResolution } });
+      await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+      const dialog = screen.getByRole('dialog', { name: 'Bandit A attacks with Hand Weapon' });
+      const target = within(dialog).getByRole('combobox', { name: 'Target' });
+      expect(within(target).getAllByRole('option').map((o) => o.textContent)).toEqual(['No target', 'Bandit B', 'Bandit C']);
+      expect(target).toHaveValue('c2');
+    });
+
+    it('a hit shows Last roll with Apply damage; nothing is applied until it is pressed', async () => {
+      const { user, calls } = await load();
+      await attack(user);
+      expect(of(calls, '/api/roll/attack')).toHaveLength(1);
+      const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
+      expect(of(calls, '/damage')).toHaveLength(0);
+      await user.click(apply);
+      await waitFor(() => expect(of(calls, '/damage')).toHaveLength(1));
+      expect(of(calls, '/damage')[0]!.body).toEqual({ combatantId: 'c2', amount: 7, location: 'Head', unarmed: false, ignoreArmour: false });
+      expect(await within(lastRoll()).findByText('Damage applied.')).toBeInTheDocument();
+    });
+
+    it('Apply damage applies once', async () => {
+      let release!: () => void;
+      const damageGate = new Promise<void>((r) => (release = r));
+      const { user, calls } = await load({ damageGate });
+      await attack(user);
+      const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
+      await user.click(apply);
+      await user.click(apply);
+      release();
+      expect(await within(lastRoll()).findByText('Damage applied.')).toBeInTheDocument();
+      // The applied mark lives with the runner's roll, not the Last roll view: it survives viewing someone else.
+      await viewRow(user, 'Bandit B');
+      await viewRow(user, 'Bandit A');
+      expect(within(lastRoll()).getByText('Damage applied.')).toBeInTheDocument();
+      expect(within(lastRoll()).queryByRole('button', { name: /^Apply damage to/ })).not.toBeInTheDocument();
+      expect(of(calls, '/damage')).toHaveLength(1);
+    });
+
+    it('a refused Apply damage keeps the button and says why', async () => {
+      const message = 'Bandit B is no longer in this encounter.';
+      const { user, calls } = await load({ damageError: { code: 'unknown_combatant', message, field: 'combatantId' } });
+      await attack(user);
+      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent(message));
+      expect(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' })).toBeEnabled();
+      expect(within(lastRoll()).queryByText('Damage applied.')).not.toBeInTheDocument();
+      expect(of(calls, '/damage')).toHaveLength(1);
+    });
+
+    it('a hit from the Attack dialog applies through the same damage route and offers a critical', async () => {
+      const { user } = await load({ damage: damageResult(true) });
+      await attack(user);
+      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
+    });
+
+    it('an attack with No target shows the working but no Apply damage and no critical offer', async () => {
+      const { user, calls } = await load({ damage: damageResult(true) });
+      await attack(user, '');
+      expect(of(calls, '/api/roll/attack')[0]!.body).toMatchObject({ targetRef: null, targetWoundsRemaining: null });
+      expect(within(lastRoll()).getByText(/attacks with Hand Weapon/)).toBeInTheDocument();
+      expect(within(lastRoll()).queryByRole('button', { name: /^Apply damage to/ })).not.toBeInTheDocument();
+      expect(of(calls, '/damage')).toHaveLength(0);
+      expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+    });
+
+    it('the next attack defaults to the previous target', async () => {
+      const { user } = await load();
+      await attack(user, 'c3');
+      await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+      expect(within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Target' })).toHaveValue('c3');
+    });
+
+    it('Unarmed attack opens the Attack dialog with no weapon', async () => {
+      const { user, calls } = await load();
+      await user.click(within(panel('Bandit A')).getByRole('button', { name: 'Unarmed attack' }));
+      const dialog = screen.getByRole('dialog', { name: 'Bandit A attacks with Unarmed' });
+      await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      await waitFor(() => expect(of(calls, '/api/roll/attack')).toHaveLength(1));
+      expect(of(calls, '/api/roll/attack')[0]!.body).toMatchObject({ weaponSlug: null });
+    });
+
+    it.each([
+      ['edit', { mode: 'edit' as const }],
+      ['setup', { phase: 'setup' as const, round: 0 }],
+    ])('%s: skills and weapons do not open dialogs', async (_, doc) => {
+      await load({ doc });
+      expect(screen.getAllByText(/Perception/).length).toBeGreaterThan(0); // the skill is listed, just not clickable
+      expect(screen.queryByRole('button', { name: /^Test / })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Attack with / })).not.toBeInTheDocument();
+    });
+
+    it('is axe clean with each dialog open and with Last roll showing', async () => {
+      const { user, view } = await load();
+      await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+      expect((await axe(view.container)).violations).toEqual([]);
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+      await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+      expect((await axe(view.container)).violations).toEqual([]);
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+      await screen.findByRole('region', { name: 'Last roll' });
+      expect((await axe(view.container)).violations).toEqual([]);
+      expectEveryButtonHasTooltip(document.body);
+    });
+
+    describe('Fortune re-roll', () => {
+      const reroll = () => screen.getByRole('button', { name: 'Spend Fortune: Re-roll a failed test' });
+      const characterPuts = (calls: { method: string; url: string }[]) => calls.filter((c) => c.method === 'PUT' && c.url.endsWith('/api/characters/ch1'));
+
+      it('re-sends the last failed request with the same choices, then spends the point', async () => {
+        const { user, calls } = await load({ ...hansDoc, persist: true, attacks: [attackMiss, attackMiss] });
+        await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+        const dialog = screen.getByRole('dialog');
+        await user.click(within(dialog).getByRole('checkbox', { name: 'Charge +10' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+        await screen.findByRole('region', { name: 'Last roll' });
+
+        // Bandit B's wounds change before the re-roll: the re-roll sends the current value.
+        await viewRow(user, 'Bandit B');
+        const wounds = screen.getByLabelText('Wounds for Bandit B');
+        await user.clear(wounds);
+        await user.type(wounds, '3');
+        await user.tab();
+        await waitFor(() => expect(panel('Bandit B')).toHaveTextContent('3 / 12'));
+        await viewRow(user, 'Hans');
+
+        await user.click(reroll());
+        await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
+        const [first, second] = of(calls, '/api/roll/attack');
+        expect(first!.body).toMatchObject({ charge: true, targetWoundsRemaining: 5 });
+        expect(second!.body).toEqual({ ...(first!.body as object), targetWoundsRemaining: 3 });
+        expect(calls.indexOf(characterPuts(calls)[0]!)).toBeGreaterThan(calls.indexOf(second!));
+      });
+
+      it('is disabled before any roll and after a success', async () => {
+        const { user } = await load({ ...hansDoc, skillTests: [skillTest(true)] });
+        expect(reroll()).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await screen.findByRole('region', { name: 'Last roll' });
+        expect(reroll()).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Spend Fortune: Extra half action' })).toBeEnabled();
+      });
+
+      it('is enabled after a failure', async () => {
+        const { user } = await load(hansDoc);
+        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await screen.findByRole('region', { name: 'Last roll' });
+        expect(reroll()).toBeEnabled();
+      });
+
+      it("is disabled when the attack's target has left", async () => {
+        const options: Parameters<typeof stubApi>[0] = { ...hansDoc, attacks: [attackMiss] };
+        const { user } = await load(options);
+        await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+        // The server drops Bandit B meanwhile: the roll's log write brings that document back.
+        options!.doc = { combatants: [hansDoc.doc.combatants[0]!] };
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await waitFor(() => expect(screen.queryByRole('button', { name: named('Bandit B') })).not.toBeInTheDocument());
+        expect(within(lastRoll()).getByText(/miss/)).toBeInTheDocument();
+        expect(reroll()).toBeDisabled();
+      });
+
+      it('a refused re-roll spends no Fortune Point', async () => {
+        const message = 'Hans no longer has Perception.';
+        const { user, calls } = await load({ ...hansDoc, skillTests: [skillTest(false), { code: 'skill_not_held', message, field: 'skillSlug' }] });
+        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await screen.findByRole('region', { name: 'Last roll' });
+        await user.click(reroll());
+        await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent(message));
+        await waitFor(() => expect(reroll()).toBeEnabled());
+        expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
+        expect(calls.some((c) => c.url.endsWith('/api/characters/ch1'))).toBe(false);
+      });
+    });
   });
 
   it('narrow: a Combatant select above the stat block, no list', async () => {
@@ -491,7 +650,7 @@ describe('EncounterRunner', () => {
 
     await viewRow(user, 'Bandit C');
     expect(panel('Bandit C')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Roll for Bandit C' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Apply raw damage to Bandit C' })).toBeInTheDocument();
     expect(screen.getByText(/Active turn: Bandit A\./)).toBeInTheDocument();
     expect(putCount(calls)).toBe(0);
   });
@@ -742,7 +901,7 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Drop Bandit A' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Next turn' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('form', { name: /Apply damage to/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
 
       await user.keyboard('n');
       expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
@@ -776,7 +935,7 @@ describe('EncounterRunner', () => {
 
     it('setup: a row initiative commits through the initiative route', async () => {
       const { user, calls } = await load({ doc: setupDoc() });
-      expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
       const input = screen.getByLabelText('Initiative for Bandit B');
       await user.clear(input);
       await user.type(input, '23{Enter}');
@@ -926,15 +1085,9 @@ describe('EncounterRunner', () => {
       expect(within(view).queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
       expect(within(view).queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('form', { name: /Apply damage to/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
     });
 
-    const hansDoc = {
-      doc: { combatants: [combatant('c1', 'Hans', 12, 12, { type: 'character', id: 'ch1' }), combatant('c2', 'Bandit B', 5)] },
-      resolutions: {
-        c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 2, fate: 2, insanity: 0 } }),
-      },
-    };
     const characterReads = (calls: { method: string; url: string; body?: unknown }[]) => calls.filter((c) => c.method === 'GET' && c.url.endsWith('/api/characters/ch1'));
     const encounterLogPuts = (calls: { method: string; url: string; body?: unknown }[]) =>
       calls.filter(
