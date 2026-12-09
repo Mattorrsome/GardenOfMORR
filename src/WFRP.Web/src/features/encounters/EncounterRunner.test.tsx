@@ -152,11 +152,11 @@ function stubApi(options: {
     if (url.endsWith('/api/roll/attack'))
       return ok({
         attacker: { name: 'Bandit A' }, defender: { name: 'Bandit B' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
-        success: true, degrees: 3, autoHit: false, hit: true,
+        success: true, degrees: 3, autoHit: false, hit: true, modifier: 0,
         hitResult: {
           locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
           furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
-          effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null,
+          effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null, calledShot: false,
         },
       });
     if (url.endsWith('/api/roll/critical'))

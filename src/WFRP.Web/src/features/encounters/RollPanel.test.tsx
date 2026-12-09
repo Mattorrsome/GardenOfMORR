@@ -64,11 +64,11 @@ it('changing the target clears the rolled attack so a stale hit cannot be applie
       if (url.includes('/api/roll/attack')) {
         const body = {
           attacker: { name: 'X' }, defender: { name: 'A' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
-          success: true, degrees: 3, autoHit: false, hit: true,
+          success: true, degrees: 3, autoHit: false, hit: true, modifier: 0,
           hitResult: {
             locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
             furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
-            effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null,
+            effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null, calledShot: false,
           },
         };
         return { ok: true, status: 200, json: async () => body };
@@ -107,7 +107,7 @@ it('changing the target disables the Fortune reroll of the old roll', async () =
       if (url.includes('/api/roll/attack')) {
         const body = {
           attacker: { name: 'X' }, defender: { name: 'A' }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 90, target: 40,
-          success: false, degrees: -5, autoHit: false, hit: false, hitResult: null,
+          success: false, degrees: -5, autoHit: false, hit: false, modifier: 0, hitResult: null,
         };
         return { ok: true, status: 200, json: async () => body };
       }
@@ -142,11 +142,11 @@ it('changing the target disables the Fortune reroll of the old roll', async () =
 it('a roll answered after the target changed is ignored; a roll for the new target still works', async () => {
   const hitBody = (defender: string) => ({
     attacker: { name: 'X' }, defender: { name: defender }, weapon: { name: 'Sword' }, characteristic: 'WS', attackRoll: 10, target: 40,
-    success: true, degrees: 3, autoHit: false, hit: true,
+    success: true, degrees: 3, autoHit: false, hit: true, modifier: 0,
     hitResult: {
       locationRoll: 12, location: 'Head', tableCode: 'human', criticalLocation: null, unarmed: false, flatDamage: 3, damageDice: [4],
       furyConfirms: [], helplessBonusDie: null, damageBeforeReduction: 7, targetToughnessBonus: 3, armourPoints: 0,
-      effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null,
+      effectiveArmourPoints: 0, damageAfterReduction: 4, criticalOffered: false, criticalValue: null, calledShot: false,
     },
   });
   let release: (() => void) | null = null;

@@ -10,6 +10,7 @@ import {
   type FearRoll,
   type Resolution,
 } from './schemas';
+import { describeAttack } from './rolls';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -31,23 +32,6 @@ interface Props {
   onRestoreFortune: () => void;
   /** Fortune "Extra 1d10 on Initiative": the server rolls the d10 and re-sorts the order; resolves whether it landed. */
   onFortuneInitiative: () => Promise<boolean>;
-}
-
-/** The working, as text: every die, the target, the outcome. Display only -- the server did the sums. */
-export function describeAttack(r: AttackRoll): string {
-  const head = `${r.attacker.name} attacks with ${r.weapon.name} (${r.characteristic} ${r.target}): rolled ${r.attackRoll}, ${
-    r.hit ? (r.autoHit ? 'auto-hit' : `hit, ${r.degrees} degrees`) : 'miss'
-  }.`;
-  const h = r.hitResult;
-  if (!h) return head;
-  const dice = `damage dice ${h.damageDice.join(', ') || 'none'}${
-    h.furyConfirms.length ? `, Ulric's Fury confirms ${h.furyConfirms.map((c) => `${c.roll} ${c.passed ? 'passed' : 'failed'}`).join(', ')}` : ''
-  }`;
-  const reduction =
-    h.damageAfterReduction === null
-      ? ''
-      : ` Target TB ${h.targetToughnessBonus}, armour ${h.effectiveArmourPoints}: ${h.damageAfterReduction} after reduction.`;
-  return `${head} Location roll ${h.locationRoll}: ${h.location ?? 'none'}. Flat damage ${h.flatDamage}, ${dice}; ${h.damageBeforeReduction} before reduction.${reduction}`;
 }
 
 export function describeFear(r: FearRoll): string {
