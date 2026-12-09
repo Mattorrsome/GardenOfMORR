@@ -6,16 +6,19 @@ export function LastRoll({
   text,
   apply,
   applied,
+  busy = false,
 }: {
   text: string;
   apply: { targetLabel: string; onApply: () => Promise<boolean> } | null;
   applied: boolean;
+  /** The runner's in-flight mark for this result: survives this view remounting. */
+  busy?: boolean;
 }) {
   const headingId = useId();
   const [pending, setPending] = useState(false);
 
   const onClick = async () => {
-    if (!apply || pending) return;
+    if (!apply || pending || busy) return;
     setPending(true); // before awaiting: a second click while the request is in flight does nothing
     try {
       await apply.onApply();
@@ -32,7 +35,7 @@ export function LastRoll({
         <p>Damage applied.</p>
       ) : apply ? (
         <Tooltip text={`Subtract this hit's damage from ${apply.targetLabel}'s wounds`}>
-          <button type="button" className="btn" disabled={pending} onClick={() => void onClick()}>
+          <button type="button" className="btn" disabled={pending || busy} onClick={() => void onClick()}>
             Apply damage to {apply.targetLabel}
           </button>
         </Tooltip>

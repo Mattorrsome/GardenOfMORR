@@ -137,7 +137,7 @@ const hansDoc = {
 
 function stubApi(options: {
   /** Served in order, one per POST; an entry with a `code` is refused. Default: a hit / a failed test. */
-  attacks?: object[]; skillTests?: object[]; damageGate?: Promise<void>;
+  attacks?: object[]; skillTests?: object[]; damageGate?: Promise<void>; rollGate?: Promise<void>;
   damage?: object; damageError?: object; damageErrorOnce?: boolean; empty?: boolean; statblocks?: boolean;
   doc?: Partial<EncounterDocument>; initiativeDoc?: Partial<EncounterDocument>; persist?: boolean; resolutions?: object; modeErrors?: object[]; initiativeError?: object; fortuneError?: object; fortuneGate?: Promise<void>; modeGate?: Promise<void>;
 } = {}) {
@@ -186,6 +186,7 @@ function stubApi(options: {
     if (url.endsWith('/api/encounters/e1/combatants')) return ok(encounter(options.doc, options.resolutions));
     if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
     const served = (next: object) => ('code' in next ? refuse(next) : ok(next));
+    if (url.includes('/api/roll/') && options.rollGate) await options.rollGate;
     if (url.endsWith('/api/roll/attack')) return served(options.attacks?.shift() ?? attackHit);
     if (url.endsWith('/api/roll/skill-test')) return served(options.skillTests?.shift() ?? skillTest(false));
     if (url.endsWith('/api/roll/critical'))
@@ -470,6 +471,22 @@ describe('EncounterRunner', () => {
       expect(of(calls, '/damage')).toHaveLength(1);
     });
 
+    it('Apply damage still in flight stays guarded across a view switch', async () => {
+      let release!: () => void;
+      const damageGate = new Promise<void>((r) => (release = r));
+      const { user, calls } = await load({ damageGate });
+      await attack(user);
+      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      await viewRow(user, 'Bandit B');
+      await viewRow(user, 'Bandit A');
+      const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
+      expect(apply).toBeDisabled();
+      await user.click(apply);
+      release();
+      expect(await within(lastRoll()).findByText('Damage applied.')).toBeInTheDocument();
+      expect(of(calls, '/damage')).toHaveLength(1);
+    });
+
     it('a refused Apply damage keeps the button and says why', async () => {
       const message = 'Bandit B is no longer in this encounter.';
       const { user, calls } = await load({ damageError: { code: 'unknown_combatant', message, field: 'combatantId' } });
@@ -594,6 +611,27 @@ describe('EncounterRunner', () => {
         await waitFor(() => expect(screen.queryByRole('button', { name: named('Bandit B') })).not.toBeInTheDocument());
         expect(within(lastRoll()).getByText(/miss/)).toBeInTheDocument();
         expect(reroll()).toBeDisabled();
+      });
+
+      it('a pending re-roll stays guarded across a view switch: one re-roll, one point', async () => {
+        let release!: () => void;
+        const gate = new Promise<void>((r) => (release = r));
+        const options: Parameters<typeof stubApi>[0] = { ...hansDoc };
+        const { user, calls } = await load(options);
+        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await screen.findByRole('region', { name: 'Last roll' });
+        options!.rollGate = gate; // hold the re-roll's POST
+        await user.click(reroll());
+        await viewRow(user, 'Bandit B');
+        await viewRow(user, 'Hans');
+        expect(reroll()).toBeDisabled();
+        await user.click(reroll());
+        release();
+        await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
+        await waitFor(() => expect(reroll()).toBeEnabled());
+        expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
+        expect(characterPuts(calls)).toHaveLength(1);
       });
 
       it('a refused re-roll spends no Fortune Point', async () => {

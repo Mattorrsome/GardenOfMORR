@@ -73,6 +73,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const [rollDialog, setRollDialog] = useState<
     { kind: 'skill'; attackerId: string; pick: SkillPick } | { kind: 'attack'; attackerId: string; pick: WeaponPick } | null
   >(null);
+  // In-flight marks live here, not in the panel pieces: those remount per viewed combatant.
+  const [applying, setApplying] = useState<LastRollState[]>([]);
   const [fortuneBusy, setFortuneBusy] = useState(false);
 
   const active = doc.combatants[doc.activeIndex];
@@ -264,6 +266,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       ? {
           targetLabel: lastTarget.label,
           onApply: async () => {
+            if (applying.includes(last)) return false;
+            setApplying((a) => [...a, last]);
             const refusal = await applyDamage({
               combatantId: lastTarget.id,
               amount: lastHit.damageBeforeReduction,
@@ -273,6 +277,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             });
             // Only this result is marked: a newer roll that landed meanwhile is a different result.
             if (refusal === null) setRolls((r) => (r[selected.id] === last ? { ...r, [selected.id]: { ...last, applied: true } } : r));
+            setApplying((a) => a.filter((x) => x !== last));
             return refusal === null;
           },
         }
@@ -411,6 +416,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                     text={describeRoll(selected.label, last.choice, last.outcome)}
                     apply={lastApply}
                     applied={last.applied}
+                    busy={applying.includes(last)}
                   />
                 ) : null}
                 <OtherRolls
@@ -436,7 +442,10 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                     label={selected.label}
                     state={selectedResolution.characterState}
                     canReroll={!!last && failed(last.outcome) && canRetarget(last.choice, encounter)}
-                    onReroll={() => reroll(selected)}
+                    onReroll={() => {
+                      setFortuneBusy(true);
+                      return reroll(selected).finally(() => setFortuneBusy(false));
+                    }}
                     busy={fortuneBusy}
                     onSpend={(reason, extraRoll) => {
                       // A refused initiative roll must not cost the point.
