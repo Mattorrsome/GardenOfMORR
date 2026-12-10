@@ -32,9 +32,6 @@ public sealed record CompactCard(
 {
     public static CompactCard From(CharacterStatBlockDto d)
     {
-        var pieces = d.Armour.Where(a => a.LocationsCovered != "")
-            .Select(a => LocationArmour.FromCoverage(
-                JsonSerializer.Deserialize<string[]>(a.LocationsCovered) ?? [], a.ArmourPoints ?? 0)).ToList();
         var armour = d.Armour.Select(a => a.Craftsmanship == "Common" ? a.Name : $"{a.Name} ({a.Craftsmanship})").Distinct().ToList();
         return new(
             d.Name, d.Identity, d.Characteristics,
@@ -44,7 +41,7 @@ public sealed record CompactCard(
             [.. d.Weapons.Select(w => Weapon(
                 w.Craftsmanship == "Common" ? w.Name : $"{w.Name} ({w.Craftsmanship})", w.Class, d.Characteristics,
                 w.Damage, w.DamageFormula, w.Range, w.Reload, w.Qualities, w.SpecialRule))],
-            armour, armour.Count == 0 ? null : Points(pieces),
+            armour, CharacterStatBlockProjection.ArmourPointsLine(d.Armour),
             [.. d.Spells.Select(s => new CardEntry(s.CastingNumber is int cn ? $"{s.Name} (CN {cn})" : s.Name, s.Description)),
              .. d.Lores.SelectMany(l => l.Spells).Select(LoreSpell)],
             [.. d.Insanities.Select(i => i.Name)], [.. d.Injuries.Select(i => i.Name)],
@@ -53,23 +50,20 @@ public sealed record CompactCard(
     }
 
     public static CompactCard From(StatBlockDetailDto d) => new(
-        d.Name, CharacterStatBlockProjection.IdentityLine(d.Race?.Name, d.Career is null ? null : CharacterStatBlockProjection.TitleCase(d.Career.Slug), null, null), d.Characteristics,
+        d.Name, CharacterStatBlockProjection.BestiaryIdentity(d.Race, d.Career), d.Characteristics,
         [.. d.Skills.Select(s => new CardSkill(SkillNames.SkillName(s.Name, s.Specialisation), s.EffectiveValue))],
         [.. d.Talents.Select(t => new CardEntry(t.Name, t.Description))],
         [.. d.SpecialRules.Select(r => new CardEntry(r.Name, r.Text))],
         [.. d.Weapons.Select(w => Weapon(
             w.DisplayName, w.Class, d.Characteristics, w.Damage, w.DamageFormula, w.Range, w.Reload, w.Qualities, w.SpecialRule))],
         [.. d.Armour.Select(a => a.ArmourText).Distinct()],
-        d.Armour.Count == 0 ? null : Points([.. d.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))]),
+        d.Armour.Count == 0 ? null : CharacterStatBlockProjection.ArmourPointsFromPieces([.. d.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))]),
         [.. d.Spells.Concat(d.Lores.SelectMany(l => l.Spells)).Select(LoreSpell)],
         [], [],
         [.. d.Trappings.Select(t => t.Quantity is int q && q > 1 ? $"{t.Text} ×{q}" : t.Text)],
         null);
 
     private static CardEntry LoreSpell(StatBlockSpellDto s) => new($"{s.Name} (CN {s.CastingNumber})", s.Description);
-
-    private static string Points(IReadOnlyList<LocationArmour> pieces) =>
-        string.Join(" · ", new[] { "Head", "Arms", "Body", "Legs" }.Select(l => $"{l} {HitLocation.ArmourAt(l, pieces)}"));
 
     private static CardWeapon Weapon(
         string name, string weaponClass, CharacteristicsDto c, int? damage, string formula, string? range, string? reload,

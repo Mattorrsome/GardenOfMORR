@@ -62,4 +62,5 @@ public record StatBlockDetailDto(
     IReadOnlyList<StatBlockTrappingDto> Trappings,
     IReadOnlyList<SpecialRuleDto> SpecialRules,
     IReadOnlyList<StatBlockLoreDto> Lores,
-    IReadOnlyList<StatBlockSpellDto> Spells);
+    IReadOnlyList<StatBlockSpellDto> Spells,
+    string? Identity = null);

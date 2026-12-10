@@ -165,6 +165,7 @@ export const statBlockDetailSchema = statBlockSummarySchema.extend({
   specialRules: z.array(specialRuleSchema),
   lores: z.array(statBlockLoreSchema),
   spells: z.array(statBlockSpellSchema),
+  identity: z.string().nullable().optional(),
 });
 export type StatBlockDetail = z.infer<typeof statBlockDetailSchema>;
 
@@ -594,6 +595,7 @@ export const characterStatBlockSchema = z.object({
   lores: z.array(statBlockLoreSchema).default([]),
   career: z.string().nullable().optional(),
   identity: z.string().nullable().optional(),
+  armourPoints: z.string().nullable().optional(),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;
 

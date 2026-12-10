@@ -52,7 +52,8 @@ public sealed record CharacterStatBlockDto(
     IReadOnlyList<SpecialRuleDto> SpecialRules,
     IReadOnlyList<StatBlockLoreDto> Lores,
     string? Career = null,
-    string? Identity = null);
+    string? Identity = null,
+    string? ArmourPoints = null);
 
 /// <summary>
 /// The enriched projection of a saved <c>character.v3</c> document: the one shape the builder
@@ -233,8 +234,23 @@ public static class CharacterStatBlockProjection
                 var slug = Str(h, "careerSlug")!;
                 return (rules.CareerNames.GetValueOrDefault(slug) ?? TitleCase(slug), h["completed"]?.GetValue<bool>() ?? false);
             })]),
-            identity);
+            identity,
+            ArmourPointsLine(armour));
     }
+
+    /// <summary>`Head n · Arms n · Body n · Legs n` for worn armour (null with none): the one line both the card
+    /// exports and the print route show, so the client never adds up coverage (AD-13).</summary>
+    public static string? ArmourPointsLine(IReadOnlyList<CharacterArmourDto> armour) =>
+        armour.Count == 0 ? null : ArmourPointsFromPieces([.. armour.Where(a => a.LocationsCovered != "")
+            .Select(a => WFRP.Rules.Combat.LocationArmour.FromCoverage(
+                JsonSerializer.Deserialize<string[]>(a.LocationsCovered) ?? [], a.ArmourPoints ?? 0))]);
+
+    public static string ArmourPointsFromPieces(IReadOnlyList<WFRP.Rules.Combat.LocationArmour> pieces) =>
+        string.Join(" · ", new[] { "Head", "Arms", "Body", "Legs" }.Select(l => $"{l} {WFRP.Rules.Combat.HitLocation.ArmourAt(l, pieces)}"));
+
+    /// <summary>A bestiary entry's identity line: its race, then its career (title-cased slug).</summary>
+    public static string? BestiaryIdentity(RaceRef? race, CareerRef? career) =>
+        IdentityLine(race?.Name, career is null ? null : TitleCase(career.Slug), null, null);
 
     /// <summary>The compact card's identity line: `Race, Career (ex-Previous), Sex`, each part only when present.</summary>
     public static string? IdentityLine(string? race, string? career, string? previousCareer, string? sex)

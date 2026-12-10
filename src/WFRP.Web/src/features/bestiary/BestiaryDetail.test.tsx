@@ -61,7 +61,7 @@ describe('BestiaryDetail', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Bandit' })).not.toBeInTheDocument();
     expect(screen.getAllByText('33%').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('absent')).toBeInTheDocument(); // Int is null on this creature
-    expect(screen.getByText(/Head 0, Arms 1, Body 1, Legs 0/)).toBeInTheDocument();
+    expect(screen.getByText(/Head 0 · Arms 1 · Body 1 · Legs 0/)).toBeInTheDocument();
   });
 
   it('offers a Back button on the h1 row that returns to the bestiary list', async () => {
@@ -74,7 +74,7 @@ describe('BestiaryDetail', () => {
     expect(router.state.location.pathname).toBe('/bestiary');
   });
 
-  it('renders a caster\'s lore spells then single spells as disclosable Spells rows, lore name leading the facts', async () => {
+  it('renders a caster\'s single spells then lore spells as disclosable Spells rows, lore name leading the facts', async () => {
     const spell = (slug: string, name: string, lore: string) => ({
       slug, name, lore, castingNumber: 7, castingTime: 'Full action', range: null, target: null,
       duration: null, ingredient: null, ingredientBonus: null, description: `${name} text.`,
@@ -88,7 +88,7 @@ describe('BestiaryDetail', () => {
 
     const handOfDust = await screen.findByRole('button', { name: /Hand of Dust/ });
     expect(screen.getByRole('button', { name: /Dispel/ })).toBeInTheDocument();
-    expect(handOfDust.compareDocumentPosition(screen.getByRole('button', { name: /Dispel/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Dispel/ }).compareDocumentPosition(handOfDust) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(handOfDust);
     expect(screen.getByText('The Lore of Necromancy · CN 7 · Casting time Full action')).toBeInTheDocument();
   });

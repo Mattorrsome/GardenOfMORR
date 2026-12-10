@@ -1,3 +1,4 @@
+using WFRP.Api.Characters;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -180,6 +181,25 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal("Human, Watchman", CompactCard.From(withBoth).Identity);
         Assert.Equal("Human", CompactCard.From(withBoth with { Career = null }).Identity);
         Assert.Null(CompactCard.From(Block([])).Identity);
+    }
+
+    [Fact]
+    public async Task Detail_CarriesTheServerBuiltIdentity_TheCardShows()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var d = await client.GetFromJsonAsync<JsonElement>("/api/statblocks/lahmian");
+
+        // Same helper as the card: whatever the detail says is what the card prints under the name.
+        var race = d.GetProperty("race");
+        var career = d.GetProperty("career");
+        var expected = CharacterStatBlockProjection.BestiaryIdentity(
+            race.ValueKind == JsonValueKind.Null ? null : new RaceRef(race.GetProperty("slug").GetString()!, race.GetProperty("name").GetString()!),
+            career.ValueKind == JsonValueKind.Null ? null : new CareerRef(career.GetProperty("slug").GetString()!, CareerRef.Career));
+        Assert.Equal(expected, d.GetProperty("identity").GetString());
+        if (expected is not null)
+        {
+            Assert.Contains($"*{expected}*", await BodyAsync(client, "/api/statblocks/lahmian/export.md"));
+        }
     }
 
     private static readonly ExportDescriptions Off = new(false, false, false);

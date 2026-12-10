@@ -259,7 +259,7 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
         return row.Id;
     }
 
-    [ChromiumFact]
+    [ChromiumFact(Skip = "Replaced by the stamped character-sheet PDF (exports plan Task 6)")]
     public async Task ExportPdf_RendersThePrintRoute_WithEveryDisclosureBodyOpen()
     {
         await using var factory = Start(ChromiumFactAttribute.SpaDist, out var client, out var db, out var owner, "pdf-real");

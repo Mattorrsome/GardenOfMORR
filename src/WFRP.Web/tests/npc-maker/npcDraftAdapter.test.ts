@@ -328,7 +328,7 @@ describe('a bestiary entry on the draft (character.v3)', () => {
 
     expect(block.weapons.map((w) => w.name)).toEqual(['Horns']);
     expect(block.armour.map((a) => a.name)).toEqual(['Leather Jerkin']);
-    expect(block.armourPoints).toBe('Head 0, Arms 1, Body 1, Legs 0');
+    expect(block.armourPoints).toBe('Head 0 · Arms 1 · Body 1 · Legs 0');
     expect(block.specialRules).toEqual([{ slug: 'beastman', name: 'Beastman', description: 'Hates dwarfs.', lines: [] }]);
     expect(block.spells?.map((s) => s.name)).toEqual(['Magic Dart']);
   });

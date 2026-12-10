@@ -94,5 +94,16 @@ describe('characterStatBlockToData', () => {
     expect(data.specialRules).toEqual([{ slug: 'vampire-s-curse', name: "Vampire's Curse", description: 'Undead.', lines: [] }]);
     expect(data.spells).toContainEqual(expect.objectContaining({ name: 'Raise the Dead', description: 'They rise.' }));
     expect(data.spells?.find((s) => s.name === 'Raise the Dead')?.details).toContain('Necromancy');
+    // Own spells first, then the entry's lore spells (as the server card orders them).
+    expect(data.spells?.map((s) => s.name)).toEqual(['Magic Dart', 'Sleep', 'Raise the Dead']);
+    expect(data.spells?.[0].castingNumber).toBe(6);
+  });
+
+  it('passes the server-built armour points and identity through; absent stays absent', () => {
+    const data = characterStatBlockToData(casterStatBlock({ armourPoints: 'Head 0 · Arms 1 · Body 1 · Legs 0', identity: 'Human, Watchman' }));
+
+    expect(data.armourPoints).toBe('Head 0 · Arms 1 · Body 1 · Legs 0');
+    expect(data.identity).toBe('Human, Watchman');
+    expect(characterStatBlockToData(casterStatBlock()).armourPoints).toBeUndefined();
   });
 });

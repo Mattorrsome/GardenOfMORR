@@ -573,6 +573,19 @@ describe('StatBlock — compact variant', () => {
     expect(screen.getByText('A dart of force.')).toBeInTheDocument();
   });
 
+  it('armour: names de-duplicated, then the points on the same line with the middle-dot separator', () => {
+    const armour = { slug: 'a', name: 'Leather Jack' };
+    render(
+      <StatBlock
+        data={{ ...data, armour: [armour, { ...armour, slug: 'b' }], armourPoints: 'Head 0 · Arms 1 · Body 1 · Legs 0' }}
+        variant="compact"
+        descriptions={none}
+      />,
+    );
+
+    expect(rowText('Armour')).toHaveTextContent('Armour: Leather Jack · Head 0 · Arms 1 · Body 1 · Legs 0');
+  });
+
   it('no Expand all button; no violations', async () => {
     const { container } = render(<StatBlock data={data} variant="compact" descriptions={all} />);
 

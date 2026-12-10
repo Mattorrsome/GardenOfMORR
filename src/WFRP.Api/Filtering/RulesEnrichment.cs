@@ -149,7 +149,9 @@ public static class RulesEnrichment
             // Printed talent order (link Id), and each lore's spells in printed order (Spell Id).
             [.. s.Lores.OrderBy(x => x.Id).Select(x => new StatBlockLoreDto(x.Lore.Slug, x.Lore.Name,
                 [.. x.Lore.Spells.OrderBy(sp => sp.Id).Select(sp => sp.ToStatBlockSpell(x.Lore))]))],
-            [.. s.Spells.OrderBy(x => x.Id).Select(x => x.Spell.ToStatBlockSpell(x.Spell.Lore))]);
+            [.. s.Spells.OrderBy(x => x.Id).Select(x => x.Spell.ToStatBlockSpell(x.Spell.Lore))],
+            WFRP.Api.Characters.CharacterStatBlockProjection.BestiaryIdentity(
+                s.Race is null ? null : new RaceRef(s.Race.Slug, s.Race.Name), career));
     }
 
     private static StatBlockSpellDto ToStatBlockSpell(this Spell sp, Lore lore) =>

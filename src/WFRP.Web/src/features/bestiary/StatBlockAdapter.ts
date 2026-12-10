@@ -45,6 +45,8 @@ export function toStatBlockData(dto: StatBlockDetail): StatBlockData {
     skills,
     talents,
     slaughterMargin: dto.slaughterMarginPrinted ?? undefined,
+    identity: dto.identity ?? undefined,
+    trappings: dto.trappings.map((t, i) => ({ slug: `${dto.slug}-trapping-${i}`, name: t.text, quantity: t.quantity ?? 1 })),
     ...entryContent(dto),
   };
 }
@@ -65,7 +67,7 @@ export function entryContent(
 
   // Story 30b: one flat row per spell -- each lore's spells, then the single spells -- its lore
   // name leading the facts line. No grouped lore section (AD-12, one renderer).
-  const spells: EnrichedDetailEntry[] = [...dto.lores.flatMap((l) => l.spells), ...dto.spells].map((s) => ({
+  const spells: EnrichedDetailEntry[] = [...dto.spells, ...dto.lores.flatMap((l) => l.spells)].map((s) => ({
     slug: s.slug,
     name: s.name,
     description: s.description,
@@ -106,7 +108,7 @@ export function entryContent(
     armour,
     armourPoints:
       dto.armour.length > 0
-        ? `Head ${apTotals.head}, Arms ${apTotals.arms}, Body ${apTotals.body}, Legs ${apTotals.legs}`
+        ? `Head ${apTotals.head} · Arms ${apTotals.arms} · Body ${apTotals.body} · Legs ${apTotals.legs}`
         : undefined,
     weapons,
     spells,

@@ -277,6 +277,8 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
             q => Assert.NotEmpty(q.GetProperty("description").GetString()!));
 
         Assert.Equal("Leather Jack", body.GetProperty("armour")[0].GetProperty("name").GetString());
+        // Prebuilt server-side so the print route never adds up coverage (AD-13); same text as the card exports.
+        Assert.Equal("Head 0 · Arms 1 · Body 1 · Legs 0", body.GetProperty("armourPoints").GetString());
         Assert.Equal(JsonValueKind.Null, skill.GetProperty("disabledBookCode").ValueKind);
     }
 

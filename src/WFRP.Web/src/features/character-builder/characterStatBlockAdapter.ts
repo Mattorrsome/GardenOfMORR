@@ -76,6 +76,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
     name: dto.name,
     career: dto.career ?? undefined,
     identity: dto.identity ?? undefined,
+    armourPoints: dto.armourPoints ?? undefined,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
     skills: dto.skills.map((s) => ({
@@ -99,14 +100,6 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
     specialRules: dto.specialRules.map((r) => ({ slug: uid(r.slug), name: r.name, description: r.text, lines: r.lines })),
     ...equipmentToData(dto, uid),
     spells: [
-      // A bestiary entry's lores: one flat row per spell, lore name leading (as the bestiary page).
-      ...dto.lores.flatMap((l) => l.spells).map((s) => ({
-        slug: uid(s.slug),
-        name: s.name,
-        description: s.description,
-        details: [s.lore, spellDetails(s)].join(' · '),
-        castingNumber: s.castingNumber,
-      })),
       ...dto.spells.map((s) => ({
         slug: uid(s.slug),
         name: s.name,
@@ -114,6 +107,14 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
         details: spellDetails(s),
         castingNumber: s.castingNumber ?? undefined,
         ...flag(s.disabledBookCode),
+      })),
+      // Then a bestiary entry's lores: one flat row per spell, lore name leading (as the bestiary page).
+      ...dto.lores.flatMap((l) => l.spells).map((s) => ({
+        slug: uid(s.slug),
+        name: s.name,
+        description: s.description,
+        details: [s.lore, spellDetails(s)].join(' · '),
+        castingNumber: s.castingNumber,
       })),
     ],
     money: dto.money,

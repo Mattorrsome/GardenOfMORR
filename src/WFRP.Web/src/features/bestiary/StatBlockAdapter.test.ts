@@ -175,13 +175,32 @@ describe('toStatBlockData — special rules', () => {
   });
 });
 
+describe('toStatBlockData — compact card fields', () => {
+  it('carries the server-built identity and maps trappings (text, quantity defaulting to 1)', () => {
+    const data = toStatBlockData(
+      buildDetail({
+        identity: 'Human, Watchman',
+        trappings: [{ text: 'Lantern', trapping: null, quantity: null }, { text: 'Rations', trapping: null, quantity: 3 }],
+      }),
+    );
+
+    expect(data.identity).toBe('Human, Watchman');
+    expect(data.trappings?.map((t) => [t.name, t.quantity])).toEqual([['Lantern', 1], ['Rations', 3]]);
+    expect(new Set(data.trappings?.map((t) => t.slug)).size).toBe(2);
+  });
+
+  it('identity is absent when the server sent none', () => {
+    expect(toStatBlockData(buildDetail()).identity).toBeUndefined();
+  });
+});
+
 describe('toStatBlockData — lores and spells (story 30b)', () => {
   const spell = (slug: string, name: string, lore: string) => ({
     slug, name, lore, castingNumber: 5, castingTime: 'Half action', range: '24 yards', target: null,
     duration: null, ingredient: null, ingredientBonus: null, description: `${name} text.`,
   });
 
-  it('flattens each lore\'s spells, then the single spells, into one row per spell led by its lore name', () => {
+  it('flattens the single spells, then each lore\'s spells, into one row per spell led by its lore name', () => {
     const data = toStatBlockData(
       buildDetail({
         lores: [
@@ -195,15 +214,15 @@ describe('toStatBlockData — lores and spells (story 30b)', () => {
       }),
     );
 
-    expect(data.spells?.map((s) => s.name)).toEqual(['Hand of Dust', 'Death Dealer', 'Sleep', 'Dispel']);
-    expect(data.spells?.[0]).toEqual({
+    expect(data.spells?.map((s) => s.name)).toEqual(['Dispel', 'Hand of Dust', 'Death Dealer', 'Sleep']);
+    expect(data.spells?.[1]).toEqual({
       slug: 'hand-of-dust',
       name: 'Hand of Dust',
       description: 'Hand of Dust text.',
       details: 'The Lore of Necromancy · CN 5 · Casting time Half action · Range 24 yards',
       castingNumber: 5,
     });
-    expect(data.spells?.[3].details?.startsWith('Lesser Magic · ')).toBe(true);
+    expect(data.spells?.[0].details?.startsWith('Lesser Magic · ')).toBe(true);
   });
 
   it('gives a non-caster an empty spell list', () => {
@@ -234,7 +253,7 @@ describe('toStatBlockData — armour points', () => {
       }),
     );
 
-    expect(data.armourPoints).toBe('Head 1, Arms 1, Body 1, Legs 0');
+    expect(data.armourPoints).toBe('Head 1 · Arms 1 · Body 1 · Legs 0');
   });
 
   it('omits armourPoints entirely when the creature has no armour rows', () => {

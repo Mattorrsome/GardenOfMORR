@@ -98,7 +98,7 @@ export function CompactCard({ data, descriptions }: { data: StatBlockData; descr
   const p = data.mainProfile;
   const s = data.secondaryProfile;
   const weapons = data.weapons;
-  const armourLine = [data.armour.map((a) => a.name).join(', '), data.armourPoints].filter(Boolean).join(' · ');
+  const armourLine = [[...new Set(data.armour.map((a) => a.name))].join(', '), data.armourPoints].filter(Boolean).join(' · ');
   const skills = data.skills.map((k) => ({ name: skillDisplayName(k.name, k.specialisation), total: k.effectiveValue }));
   return (
     <section
