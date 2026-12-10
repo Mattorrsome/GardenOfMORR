@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,6 +11,7 @@ using WFRP.Api.Characters;
 using WFRP.Api.Data;
 using WFRP.Api.Data.Rules;
 using WFRP.Api.Export;
+using WFRP.Api.Export.Sheet;
 using WFRP.Api.Filtering;
 
 namespace WFRP.Api.Endpoints.Characters;
@@ -47,30 +49,34 @@ public static partial class CharacterExportEndpoints
             RulesDbContext rulesDb, IBookFilter books, ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
             ExportTextAsync(id, new(talents == true, qualities == true, spells == true), ctx, appDb, rulesDb, books, log, plain: true, ct));
 
+        // The real character sheet with the character written on it (SheetPdf); player characters only.
         group.MapGet("/{id:guid}/export.pdf",
-            async Task<Results<FileContentHttpResult, JsonHttpResult<ErrorEnvelope>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, HttpContext ctx, AppDbContext appDb, IPdfRenderer renderer,
-                IOptionsMonitor<CookieAuthenticationOptions> cookies, CancellationToken ct) =>
+            async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
+            (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
+                ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
         {
-            if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
+            var load = await LoadAsync(id, ctx, appDb, rulesDb, books, log, ct);
+            if (load.Dto is not { } dto)
             {
-                return TypedResults.Unauthorized();
+                return load.Miss switch
+                {
+                    Miss.Unauthorized => TypedResults.Unauthorized(),
+                    Miss.NotFound => TypedResults.NotFound(),
+                    _ when load.Error!.Code == DocumentGuards.NewerVersionCode => TypedResults.Conflict(load.Error),
+                    _ => TypedResults.BadRequest(load.Error!),
+                };
             }
 
-            // Name only: the rendered document is read by the print route's own (authorised) data call.
-            var name = await appDb.Characters.AsNoTracking()
-                .Where(c => c.Id == id && c.OwnerId == userId).Select(c => c.Name).FirstOrDefaultAsync(ct);
-            if (name is null)
+            var document = load.Document!;
+            if (document["kind"]?.GetValue<string>() != "pc")
             {
-                return TypedResults.NotFound();
+                return TypedResults.BadRequest(new ErrorEnvelope("pdf_pc_only", "PDF export is for player characters only.", null));
             }
 
-            var outcome = await renderer.RenderAsync(id, SessionCookie(ctx, cookies), ct);
-            return outcome.Pdf is { } pdf
-                ? TypedResults.File(pdf, "application/pdf", FileName(name, "pdf"))
-                : TypedResults.Json(new ErrorEnvelope("pdf_unavailable",
-                    "PDF export is unavailable right now; the Markdown export still works.", null),
-                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            // The Advancement profile table's rows (Starting / Advance / Current); none without a career.
+            var advancement = await AdvancementStateLoader.LoadAsync(rulesDb, document, ct);
+            var sheet = CharacterSheetProjection.Build(document, dto, load.Rules!, advancement.IsSuccess ? advancement.Value.Profile : []);
+            return TypedResults.File(SheetPdf.Render(sheet, log), "application/pdf", FileName(dto.Name, "pdf"));
         });
 
         group.MapGet("/{id:guid}/export.png",
@@ -139,7 +145,8 @@ public static partial class CharacterExportEndpoints
 
     private enum Miss { None, Unauthorized, NotFound, Unreadable }
 
-    private sealed record Load(CharacterStatBlockDto? Dto, Miss Miss, ErrorEnvelope? Error);
+    private sealed record Load(CharacterStatBlockDto? Dto, Miss Miss, ErrorEnvelope? Error,
+        JsonObject? Document = null, ResolvedRules? Rules = null);
 
     private static async Task<Load> LoadAsync(
         Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
@@ -163,6 +170,6 @@ public static partial class CharacterExportEndpoints
         }
 
         var rules = await SavedCharacterResolver.ResolveAsync(rulesDb, document, ct);
-        return new Load(CharacterStatBlockProjection.Build(row.Id, row.Name, document, rules, books, log), Miss.None, null);
+        return new Load(CharacterStatBlockProjection.Build(row.Id, row.Name, document, rules, books, log), Miss.None, null, document, rules);
     }
 }

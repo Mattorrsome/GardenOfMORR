@@ -22,6 +22,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.13" />
     <PackageReference Include="Microsoft.Playwright" Version="1.63.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <!-- Pinned: 6.2.4 is the last MIT release; 6.5+ is AGPL-3.0 with a runtime licence check. -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,6 +41,13 @@
     <None Include="..\..\data\schema\encounter.v1.schema.json" Link="data\schema\encounter.v1.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\schema\encounter.v2.schema.json" Link="data\schema\encounter.v2.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\schema\common.schema.json" Link="data\schema\common.schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- export.pdf: SheetPdf loads the sheet and its font from AppContext.BaseDirectory (Render has no system fonts). -->
+  <ItemGroup>
+    <None Update="Export\Sheet\MI_WFRPCharSheet133.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Export\Sheet\Caveat-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Export\Sheet\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

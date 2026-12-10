@@ -20,7 +20,7 @@ services:
       - key: Export__PrintBaseUrl
         value: http://localhost:8080
       # Export__NoSandbox deliberately unset: Chromium launched sandboxed in this image locally.
-      # If export.pdf returns 503 pdf_unavailable on Render with a sandbox error in the logs, add
+      # If export.png returns 503 image_unavailable on Render with a sandbox error in the logs, add
       # Export__NoSandbox=true here.
       # Secrets: prompted once at Blueprint creation, never stored here.
       - key: ConnectionStrings__AppDb

@@ -153,10 +153,9 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 
-// CAP-11: one lazily launched Chromium for export.pdf and the bestiary export.png, disposed with the host.
+// CAP-11: one lazily launched Chromium for the export.png images, disposed with the host (export.pdf is SheetPdf, no browser).
 builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection("Export"));
 builder.Services.AddSingleton<PdfRenderer>();
-builder.Services.AddSingleton<IPdfRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
 builder.Services.AddSingleton<IStatBlockImageRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
 builder.Services.AddSingleton<ICharacterImageRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
 

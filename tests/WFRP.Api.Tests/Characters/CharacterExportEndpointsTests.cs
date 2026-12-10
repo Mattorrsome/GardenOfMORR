@@ -18,21 +18,6 @@ using Xunit;
 namespace WFRP.Api.Tests.Characters;
 
 /// <summary>Never launches a browser: returns a canned outcome and records what it was asked for.</summary>
-public sealed class FakePdfRenderer(PdfOutcome outcome) : IPdfRenderer
-{
-    public int Calls { get; private set; }
-    public Guid? LastId { get; private set; }
-    public KeyValuePair<string, string>? LastCookie { get; private set; }
-
-    public Task<PdfOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
-    {
-        Calls++;
-        LastId = characterId;
-        LastCookie = sessionCookie;
-        return Task.FromResult(outcome);
-    }
-}
-
 public sealed class FakeCharacterImageRenderer(ImageOutcome outcome) : ICharacterImageRenderer
 {
     public int Calls { get; private set; }
@@ -636,20 +621,6 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.All(labels, l => Assert.Contains($"\n{l}:", txt));
     }
 
-    [Fact]
-    public async Task ExportMd_NeverCallsThePdfRenderer()
-    {
-        var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
-        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
-        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
-        var (client, userId, db) = await SignInAsync(factory, "exp-md-norender");
-        var id = await InsertAsync(db, userId, ExportFixtures.Character());
-
-        (await client.GetAsync($"/api/characters/{id}/export.md")).EnsureSuccessStatusCode();
-
-        Assert.Equal(0, renderer.Calls);
-    }
-
     [Theory]
     [InlineData("Grethe Vogel", "grethe-vogel.md")]
     [InlineData("../../x\"; \r\n", "x.md")]
@@ -673,44 +644,39 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.StartsWith("# ../../x\"; ", md); // the name is one line; a newline cannot start a new block
     }
 
-    // ---- export.pdf (fake renderer) -------------------------------------------------------
+    // ---- export.pdf (stamped character sheet) ---------------------------------------------
 
     [Fact]
-    public async Task ExportPdf_ReturnsPdfAttachment_AndHandsTheRendererTheCharacterIdAndSessionCookie()
+    public async Task ExportPdf_Pc_ReturnsApplicationPdf()
     {
-        var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
-        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
-        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
+        await using var factory = new ApiFactory(fixture.ConnectionString);
         var (client, userId, db) = await SignInAsync(factory, "exp-pdf");
-        var id = await InsertAsync(db, userId, ExportFixtures.Character("Grethe Vogel"));
+        var id = await InsertAsync(db, userId, ExportFixtures.Caster());
 
         var response = await client.GetAsync($"/api/characters/{id}/export.pdf");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/pdf", response.Content.Headers.ContentType!.MediaType);
         Assert.Equal("grethe-vogel.pdf", response.Content.Headers.ContentDisposition!.FileName);
-        Assert.Equal(FakePdf, await response.Content.ReadAsByteArrayAsync());
-        Assert.Equal(id, renderer.LastId);
-        Assert.NotNull(renderer.LastCookie);
-        Assert.StartsWith(".AspNetCore.Session", renderer.LastCookie!.Value.Key);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(3, pdf.NumberOfPages); // a caster keeps the Spell Grimoire page
+        Assert.Contains("GretheVogel", string.Concat(pdf.GetPage(1).Letters.Select(l => l.Value)).Replace(" ", ""));
     }
 
     [Fact]
-    public async Task ExportPdf_RendererFailure_Is503PdfUnavailable_WhileMarkdownStillWorks()
+    public async Task ExportPdf_Npc_Returns400_pdf_pc_only()
     {
-        var renderer = new FakePdfRenderer(PdfOutcome.Fail("no chromium"));
-        await using var baseFactory = new ApiFactory(fixture.ConnectionString);
-        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
-        var (client, userId, db) = await SignInAsync(factory, "exp-503");
-        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-pdf-npc");
+        var doc = ExportFixtures.Character();
+        doc["kind"] = "npc";
+        var id = await InsertAsync(db, userId, doc);
 
-        var pdf = await client.GetAsync($"/api/characters/{id}/export.pdf");
+        var response = await client.GetAsync($"/api/characters/{id}/export.pdf");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, pdf.StatusCode);
-        var envelope = await pdf.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("pdf_unavailable", envelope.GetProperty("code").GetString());
-        Assert.Contains("Markdown", envelope.GetProperty("message").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/characters/{id}/export.md")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var envelope = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pdf_pc_only", envelope.GetProperty("code").GetString());
     }
 
     // ---- export.png (fake renderer) -------------------------------------------------------
@@ -761,9 +727,9 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     [InlineData("export.png")]
     public async Task AnotherUsersCharacter_Is404_OnEveryExportRoute(string route)
     {
-        var renderer = new FakePdfRenderer(PdfOutcome.Ok(FakePdf));
+        var renderer = new FakeCharacterImageRenderer(ImageOutcome.Ok(FakePdf));
         await using var baseFactory = new ApiFactory(fixture.ConnectionString);
-        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPdfRenderer>(renderer)));
+        await using var factory = baseFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<ICharacterImageRenderer>(renderer)));
         var (_, ownerId, db) = await SignInAsync(factory, $"exp-owner-{route}");
         var id = await InsertAsync(db, ownerId, ExportFixtures.Character());
         var (intruder, _, _) = await SignInAsync(factory, $"exp-intruder-{route}");

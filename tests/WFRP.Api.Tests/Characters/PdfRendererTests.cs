@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -8,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
-using UglyToad.PdfPig;
 using WFRP.Api.Data;
 using WFRP.Api.Export;
 using WFRP.Api.Tests.Infrastructure;
@@ -24,6 +22,8 @@ public class PdfRendererTests
     {
         protected override Task<IBrowser> LaunchAsync(CancellationToken ct) => launch(ct);
     }
+
+    private static readonly ExportDescriptions NoTicks = new(false, false, false);
 
     [Theory]
     [InlineData("http://localhost:8080/api/characters", true)]
@@ -62,9 +62,9 @@ public class PdfRendererTests
         var launched = false;
         var renderer = new StubRenderer(new ExportOptions(), _ => { launched = true; throw new InvalidOperationException(); });
 
-        var outcome = await renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
+        var outcome = await ((ICharacterImageRenderer)renderer).RenderAsync(Guid.NewGuid(), NoTicks, null, CancellationToken.None);
 
-        Assert.Null(outcome.Pdf);
+        Assert.Null(outcome.Png);
         Assert.False(launched);
     }
 
@@ -74,9 +74,9 @@ public class PdfRendererTests
         var renderer = new StubRenderer(new ExportOptions { PrintBaseUrl = "http://localhost:1" },
             _ => throw new PlaywrightException("Executable doesn't exist"));
 
-        var outcome = await renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
+        var outcome = await ((ICharacterImageRenderer)renderer).RenderAsync(Guid.NewGuid(), NoTicks, null, CancellationToken.None);
 
-        Assert.Null(outcome.Pdf);
+        Assert.Null(outcome.Png);
         Assert.NotNull(outcome.FailureReason);
     }
 
@@ -86,7 +86,7 @@ public class PdfRendererTests
         var holding = new TaskCompletionSource();
         var release = new TaskCompletionSource();
         var renderer = new StubRenderer(
-            new ExportOptions { PrintBaseUrl = "http://localhost:1", MaxConcurrency = 1, QueueWaitMilliseconds = 50 },
+            new ExportOptions { PrintBaseUrl = "http://localhost:1", ImageMaxConcurrency = 1, QueueWaitMilliseconds = 50 },
             async _ =>
             {
                 holding.SetResult();
@@ -94,18 +94,19 @@ public class PdfRendererTests
                 throw new PlaywrightException("released");
             });
 
-        var first = renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
+        var images = (ICharacterImageRenderer)renderer;
+        var first = images.RenderAsync(Guid.NewGuid(), NoTicks, null, CancellationToken.None);
         await holding.Task; // the first request now owns the only slot
 
         var started = DateTime.UtcNow;
-        var second = await renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
+        var second = await images.RenderAsync(Guid.NewGuid(), NoTicks, null, CancellationToken.None);
 
-        Assert.Null(second.Pdf);
+        Assert.Null(second.Png);
         Assert.Contains("Too many", second.FailureReason);
         Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(5), "the second request must not queue behind the first");
 
         release.SetResult();
-        Assert.Null((await first).Pdf);
+        Assert.Null((await first).Png);
     }
 
     [Fact]
@@ -119,35 +120,6 @@ public class PdfRendererTests
         Assert.Null(outcome.Png);
         Assert.NotNull(outcome.FailureReason);
         Assert.False(launched);
-    }
-
-    [Fact]
-    public async Task ImageRender_UsesOwnSlot_DoesNotBlockPdf()
-    {
-        var holding = new TaskCompletionSource();
-        var release = new TaskCompletionSource();
-        var renderer = new StubRenderer(
-            new ExportOptions { PrintBaseUrl = "http://localhost:1", QueueWaitMilliseconds = 50, RenderTimeoutSeconds = 1 },
-            async _ =>
-            {
-                holding.TrySetResult();
-                await release.Task;
-                throw new PlaywrightException("released");
-            });
-
-        var image = ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", new ExportDescriptions(false, false, false), null, null, CancellationToken.None);
-        await holding.Task; // the image render now owns the only image slot
-
-        // A second image fails fast on the image slot; a PDF gets past its own slot (and only then
-        // waits on the shared browser launch, here until its render timeout).
-        var secondImage = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", new ExportDescriptions(false, false, false), null, null, CancellationToken.None);
-        Assert.Contains("Too many", secondImage.FailureReason);
-        var pdf = await renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
-        Assert.Null(pdf.Pdf);
-        Assert.DoesNotContain("Too many", pdf.FailureReason);
-
-        release.SetResult();
-        Assert.Null((await image).Png);
     }
 }
 
@@ -259,42 +231,6 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
         return row.Id;
     }
 
-    [ChromiumFact(Skip = "Replaced by the stamped character-sheet PDF (exports plan Task 6)")]
-    public async Task ExportPdf_RendersThePrintRoute_WithEveryDisclosureBodyOpen()
-    {
-        await using var factory = Start(ChromiumFactAttribute.SpaDist, out var client, out var db, out var owner, "pdf-real");
-        using var _ = client;
-        var id = await InsertAsync(db, owner, ExportFixtures.Caster());
-
-        var response = await client.GetAsync($"/api/characters/{id}/export.pdf");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var bytes = await response.Content.ReadAsByteArrayAsync();
-        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
-
-        using var pdf = PdfDocument.Open(bytes);
-        var fullText = string.Concat(pdf.GetPages().Select(p => p.Text));
-        var text = fullText.Replace(" ", "");
-
-        var statblock = JsonDocument.Parse(await client.GetStringAsync($"/api/characters/{id}/statblock")).RootElement;
-        // Closed on screen, open in print: the disclosure bodies are in the PDF's text.
-        foreach (var body in new[]
-                 {
-                     statblock.GetProperty("skills")[0].GetProperty("description").GetString()!,
-                     statblock.GetProperty("talents")[0].GetProperty("description").GetString()!,
-                     statblock.GetProperty("weapons")[0].GetProperty("qualities")[0].GetProperty("description").GetString()!,
-                     statblock.GetProperty("spells")[0].GetProperty("description").GetString()!,
-                     statblock.GetProperty("insanities")[0].GetProperty("description").GetString()!,
-                 })
-        {
-            var probe = body.Replace("*", "").Replace(" ", "");
-            Assert.True(text.Contains(probe[..Math.Min(40, probe.Length)]), $"PDF text is missing: {body}");
-        }
-
-        Assert.Contains("Money:3gc,5s,0p", text);
-        Assert.Contains("Gained from", fullText);
-    }
-
     [ChromiumFact]
     public async Task ExportPng_RendersTheBestiaryPrintRoute_AtDoubleScale()
     {
@@ -312,7 +248,7 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [ChromiumFact]
-    public async Task ExportPdf_AbortsEveryRequestOffTheConfiguredOrigin_AndStillRenders()
+    public async Task ExportPng_AbortsEveryRequestOffTheConfiguredOrigin_AndStillRenders()
     {
         var leaks = 0;
         var leakListener = new TcpListener(IPAddress.Loopback, 0);
@@ -338,14 +274,14 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
         // would do if it ever reached the DOM as markup.
         var spa = Directory.CreateTempSubdirectory("wfrp-leak-");
         File.WriteAllText(Path.Combine(spa.FullName, "index.html"),
-            $"""<!doctype html><body><div data-print-ready="true"><p>hello</p><img src="http://127.0.0.1:{leakPort}/leak"></div></body>""");
+            $"""<!doctype html><body><div data-print-ready="true" data-export-root><p>hello</p><img src="http://127.0.0.1:{leakPort}/leak"></div></body>""");
         try
         {
             await using var factory = Start(spa.FullName, out var client, out var db, out var owner, "pdf-leak");
             using var _ = client;
             var id = await InsertAsync(db, owner, ExportFixtures.Character("Leaky"));
 
-            var response = await client.GetAsync($"/api/characters/{id}/export.pdf");
+            var response = await client.GetAsync($"/api/characters/{id}/export.png");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             await Task.Delay(300); // a leaked connection would have landed by now
@@ -359,7 +295,7 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [ChromiumFact]
-    public async Task ExportPdf_PrintViewThatReportsNotReady_Is503_NotAPdfOfTheError()
+    public async Task ExportPng_PrintViewThatReportsNotReady_Is503_NotAnImageOfTheError()
     {
         var spa = Directory.CreateTempSubdirectory("wfrp-notready-");
         File.WriteAllText(Path.Combine(spa.FullName, "index.html"),
@@ -370,11 +306,11 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
             using var _ = client;
             var id = await InsertAsync(db, owner, ExportFixtures.Character("Nope"));
 
-            var response = await client.GetAsync($"/api/characters/{id}/export.pdf");
+            var response = await client.GetAsync($"/api/characters/{id}/export.png");
 
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
             var envelope = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
-            Assert.Equal("pdf_unavailable", envelope.GetProperty("code").GetString());
+            Assert.Equal("image_unavailable", envelope.GetProperty("code").GetString());
         }
         finally
         {

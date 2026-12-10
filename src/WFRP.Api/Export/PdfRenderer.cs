@@ -10,11 +10,7 @@ public sealed class ExportOptions
     /// <summary>Origin that serves both the SPA and `/api` to the headless browser, e.g. `http://localhost:8080`.</summary>
     public string? PrintBaseUrl { get; set; }
 
-    /// <summary>Concurrent Chromium PDF renders. 1 by default: the free tier has 512MB.</summary>
-    public int MaxConcurrency { get; set; } = 1;
-
-    /// <summary>Concurrent bestiary PNG renders, on their own slots so anonymous image traffic never
-    /// starves a signed-in user's PDF.</summary>
+    /// <summary>Concurrent Chromium PNG renders. 1 by default: the free tier has 512MB.</summary>
     public int ImageMaxConcurrency { get; set; } = 1;
 
     /// <summary>How long a request waits for a render slot before failing fast.</summary>
@@ -31,21 +27,6 @@ public sealed class ExportOptions
     public bool NoSandbox { get; set; }
 }
 
-/// <summary>Failure is a value: either the PDF bytes or a reason the endpoint maps to 503.</summary>
-public sealed record PdfOutcome(byte[]? Pdf, string? FailureReason)
-{
-    public static PdfOutcome Ok(byte[] pdf) => new(pdf, null);
-
-    public static PdfOutcome Fail(string reason) => new(null, reason);
-}
-
-public interface IPdfRenderer
-{
-    /// <param name="sessionCookie">The caller's own session cookie, copied into the fresh browser
-    /// context so the print route's data call is authorised exactly like a normal browser's.</param>
-    Task<PdfOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
-}
-
 /// <summary>Failure is a value: either the PNG bytes or a reason the endpoint maps to 503.</summary>
 public sealed record ImageOutcome(byte[]? Png, string? FailureReason)
 {
@@ -57,41 +38,33 @@ public sealed record ImageOutcome(byte[]? Png, string? FailureReason)
 public interface IStatBlockImageRenderer
 {
     /// <param name="books">The caller's raw `?books=` query, forwarded so the headless page sees the same book filter.</param>
-    /// <param name="sessionCookie">As for <see cref="IPdfRenderer"/>: a signed-in caller's book preference rides on it.</param>
+    /// <param name="sessionCookie">The caller's own session cookie, copied into the fresh browser context so the
+    /// print route's data call is authorised exactly like a normal browser's; a signed-in caller's book preference rides on it.</param>
     Task<ImageOutcome> RenderAsync(string slug, ExportDescriptions show, string? books,
         KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
 }
 
 public interface ICharacterImageRenderer
 {
-    /// <param name="sessionCookie">As for <see cref="IPdfRenderer"/>.</param>
+    /// <param name="sessionCookie">As for <see cref="IStatBlockImageRenderer"/>.</param>
     Task<ImageOutcome> RenderAsync(Guid characterId, ExportDescriptions show, KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
 }
 
 /// <summary>
-/// `export.pdf` (CAP-11) and the bestiary `export.png`: Playwright over the SAME print routes the
-/// browser shows -- no second layout. One lazily launched Chromium is reused across requests (a launch
-/// is ~200MB on the 512MB free tier), a fresh <see cref="IBrowserContext"/> per render is disposed
-/// after, and one <see cref="SemaphoreSlim"/> per output bounds concurrency with a short wait so a
-/// burst fails fast instead of queueing unbounded.
+/// The character and bestiary `export.png` (CAP-11): Playwright over the SAME print routes the browser
+/// shows -- no second layout. One lazily launched Chromium is reused across requests (a launch is ~200MB
+/// on the 512MB free tier), a fresh <see cref="IBrowserContext"/> per render is disposed after, and one
+/// <see cref="SemaphoreSlim"/> bounds concurrency with a short wait so a burst fails fast instead of
+/// queueing unbounded. (`export.pdf` is <see cref="Sheet.SheetPdf"/>: no browser.)
 /// </summary>
 public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> log)
-    : IPdfRenderer, IStatBlockImageRenderer, ICharacterImageRenderer, IAsyncDisposable
+    : IStatBlockImageRenderer, ICharacterImageRenderer, IAsyncDisposable
 {
     private readonly ExportOptions _options = options.Value;
-    private readonly SemaphoreSlim _slots = new(Math.Max(1, options.Value.MaxConcurrency));
     private readonly SemaphoreSlim _imageSlots = new(Math.Max(1, options.Value.ImageMaxConcurrency));
     private readonly SemaphoreSlim _launchLock = new(1, 1);
     private IPlaywright? _playwright;
     private IBrowser? _browser;
-
-    public async Task<PdfOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
-    {
-        var (pdf, failure) = await RenderAsync(_slots, "PDF", $"/characters/{characterId:D}/print",
-            new BrowserNewContextOptions { AcceptDownloads = false }, sessionCookie,
-            page => page.PdfAsync(new PagePdfOptions { Format = "A4", PrintBackground = false }), ct);
-        return pdf is null ? PdfOutcome.Fail(failure!) : PdfOutcome.Ok(pdf);
-    }
 
     public Task<ImageOutcome> RenderAsync(string slug, ExportDescriptions show, string? books,
         KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
@@ -99,8 +72,8 @@ public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> l
             BestiaryImagePath(slug, show, books),
             sessionCookie, ct);
 
-    // Explicit: same signature as the PDF overload, different result type. Shares the bestiary image slot and options.
-    Task<ImageOutcome> ICharacterImageRenderer.RenderAsync(Guid characterId, ExportDescriptions show, KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
+    // Shares the bestiary image slot and options.
+    public Task<ImageOutcome> RenderAsync(Guid characterId, ExportDescriptions show, KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
         ScreenshotAsync(CharacterImagePath(characterId, show), sessionCookie, ct);
 
     public static string CharacterImagePath(Guid characterId, ExportDescriptions show) => $"/characters/{characterId:D}/print?{Ticks(show)}";
