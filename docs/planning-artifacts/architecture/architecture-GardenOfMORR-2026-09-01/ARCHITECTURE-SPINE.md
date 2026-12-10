@@ -135,7 +135,7 @@ graph TD
 
 - **Binds:** CAP-3, CAP-5, CAP-11, CAP-18
 - **Prevents:** a second stat-block implementation for print or export, drifting from the first — and a preview that lies about what will come out of the printer.
-- **Rule:** a single stat-block component serves the NPC Maker preview, the Character Builder preview, bestiary detail and the encounter combatant. Print, `export.pdf` and `export.md` derive from that same component and differ **only** by forcing every disclosure open. `export.pdf` is Playwright over the print view; there is no second PDF layout.
+- **Rule:** a single stat-block component serves the NPC Maker preview, the Character Builder preview, bestiary detail and the encounter combatant. Print, `export.pdf` and `export.md` derive from that same component and differ **only** by forcing every disclosure open. `export.pdf` is Playwright over the print view; there is no second PDF layout. *(Note 2026-12-11: superseded in practice — Playwright now produces PNG only from the compact `/print` card; `export.pdf` is saved player characters only, stamped onto the bundled character sheet with PDFsharp. See AGENTS.md.)*
 
 ### AD-13 — Derived values are computed; the client mirror is a closed whitelist
 

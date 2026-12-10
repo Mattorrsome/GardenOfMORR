@@ -25,7 +25,7 @@ Do not chase .NET 11 (STS, 24-month support) — stay on .NET 10 LTS per the spi
 
 ```
 src/WFRP.Rules/        functional core — dice, derivation, advancement, combat, generation
-src/WFRP.Api/          shell: endpoints, RulesDbContext + AppDbContext, auth, Playwright export
+src/WFRP.Api/          shell: endpoints, RulesDbContext + AppDbContext, auth, PNG/PDF/Markdown export
 src/WFRP.Web/          React client; features under src/features/, Vitest tests under tests/
 tests/                 xUnit (WFRP.Rules.Tests, WFRP.Api.Tests) + shared fixtures/
 tools/                 Python: ingest, contracts (seed schemas), build-rulesdb
@@ -93,9 +93,15 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
 
 **Architecture (already decided):**
 - **AD-12**: one stat-block component serves NPC Maker preview, Character Builder
-  preview, bestiary detail and encounter combatant. Print/`export.pdf`/`export.md` derive
-  from that same component by forcing every disclosure open — never a second
-  implementation.
+  preview, bestiary detail and encounter combatant. The PNG export screenshots the
+  `/print` routes, which always render `StatBlock` `variant="compact"` — never a second
+  implementation. `export.md`/`export.txt` come from the server `CompactCardWriter`
+  (same card content and order). Ticks `talents`/`qualities`/`spells` are query params on
+  all three. PDF is saved player characters only (NPC → 400 `pdf_pc_only`): stamped onto
+  the bundled sheet `src/WFRP.Api/Export/Sheet/MI_WFRPCharSheet133.pdf` with PDFsharp
+  (pinned 6.2.4, the last MIT release; 6.5+ is AGPL with a runtime licence check) and the
+  bundled Caveat font (OFL), values from `CharacterSheetProjection`. Playwright is PNG
+  only; PNG and PDF share the `export-image` rate limit.
 - **AD-13**: the client may mirror **only** the named whitelist of pure derivations
   (SB/TB, encumbrance sums, armour-point totals, each under ten lines), tested against the
   same committed fixture file as `WFRP.Rules`. Anything else is a server round-trip —
