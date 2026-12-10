@@ -241,9 +241,13 @@ public static class CharacterStatBlockProjection
     /// <summary>`Head n · Arms n · Body n · Legs n` for worn armour (null with none): the one line both the card
     /// exports and the print route show, so the client never adds up coverage (AD-13).</summary>
     public static string? ArmourPointsLine(IReadOnlyList<CharacterArmourDto> armour) =>
-        armour.Count == 0 ? null : ArmourPointsFromPieces([.. armour.Where(a => a.LocationsCovered != "")
+        armour.Count == 0 ? null : ArmourPointsFromPieces(ArmourPieces(armour));
+
+    /// <summary>Worn armour as per-column pieces, the input <c>HitLocation.ArmourAt</c> sums over.</summary>
+    public static IReadOnlyList<WFRP.Rules.Combat.LocationArmour> ArmourPieces(IReadOnlyList<CharacterArmourDto> armour) =>
+        [.. armour.Where(a => a.LocationsCovered != "")
             .Select(a => WFRP.Rules.Combat.LocationArmour.FromCoverage(
-                JsonSerializer.Deserialize<string[]>(a.LocationsCovered) ?? [], a.ArmourPoints ?? 0))]);
+                JsonSerializer.Deserialize<string[]>(a.LocationsCovered) ?? [], a.ArmourPoints ?? 0))];
 
     public static string ArmourPointsFromPieces(IReadOnlyList<WFRP.Rules.Combat.LocationArmour> pieces) =>
         string.Join(" · ", new[] { "Head", "Arms", "Body", "Legs" }.Select(l => $"{l} {WFRP.Rules.Combat.HitLocation.ArmourAt(l, pieces)}"));
