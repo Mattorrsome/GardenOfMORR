@@ -17,6 +17,10 @@ public static class SheetFields
 {
     public const double Row = 13.5;
 
+    /// <summary>Caveat's x-height is smaller than the mockup's Segoe Print: every text size here is
+    /// drawn this much larger, centred on the same line (shrink-to-fit still caps it to its box).</summary>
+    public const double CaveatScale = 1.3;
+
     private static SheetBox L(int page, double left, double top, double width, double size, bool bold = false) =>
         new(page, left, top, width, Row, size, Align.Left, bold);
 
@@ -139,8 +143,8 @@ public static class SheetFields
 
     public static SheetBox WeaponQualities(int i) => L(1, 78, WeaponTops[i] + 16, 214, 9);
 
-    // ---- page 2: armour table and the figure's boxes ---------------------------------------
-    public static readonly double[] ArmourRowTops = [261, 274.2, 288.2, 301.5, 315];
+    // ---- page 2: armour table and the figure's boxes (table rect 247.8–328.2, row lines 261/274.2/288.2/301.5/315) ----
+    public static readonly double[] ArmourRowTops = [247.8, 261, 274.2, 288.2, 301.5, 315];
 
     public static SheetBox ArmourType(int i) => L(1, 324, ArmourRowTops[i] + 2, 102, 9);
 

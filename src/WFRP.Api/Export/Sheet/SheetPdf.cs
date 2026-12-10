@@ -340,7 +340,7 @@ public static class SheetPdf
             foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
                 var candidate = line.Length == 0 ? word : $"{line} {word}";
-                if (line.Length > 0 && Width(g, candidate, box.FontSize, box.Bold) > box.Width)
+                if (line.Length > 0 && Width(g, candidate, box.FontSize * SheetFields.CaveatScale, box.Bold) > box.Width)
                 {
                     lines.Add(line);
                     line = word;
@@ -362,7 +362,7 @@ public static class SheetPdf
         /// <summary>Largest size from the box's down to 5 pt that fits; at 5 pt, cut and end in "…".</summary>
         private static (string Text, double Size) Fit(XGraphics g, string text, SheetBox box)
         {
-            for (var size = box.FontSize; size >= MinSize; size -= 0.5)
+            for (var size = Math.Round(box.FontSize * SheetFields.CaveatScale * 2) / 2; size >= MinSize; size -= 0.5)
             {
                 if (Width(g, text, size, box.Bold) <= box.Width)
                 {

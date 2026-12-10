@@ -77,7 +77,7 @@ public static partial class CharacterExportEndpoints
             var advancement = await AdvancementStateLoader.LoadAsync(rulesDb, document, ct);
             var sheet = CharacterSheetProjection.Build(document, dto, load.Rules!, advancement.IsSuccess ? advancement.Value.Profile : []);
             return TypedResults.File(SheetPdf.Render(sheet, log), "application/pdf", FileName(dto.Name, "pdf"));
-        });
+        }).RequireRateLimiting("export-image");
 
         group.MapGet("/{id:guid}/export.png",
             async Task<Results<FileContentHttpResult, JsonHttpResult<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
