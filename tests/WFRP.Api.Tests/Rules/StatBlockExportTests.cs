@@ -52,19 +52,20 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         var (slug, skill, talent) = await FindAsync(client);
         var md = await BodyAsync(client, $"/api/statblocks/{slug}/export.md");
 
-        Assert.Contains("## Skills", md);
+        Assert.Contains("**Skills:**", md);
         Assert.DoesNotContain(skill, md);
         Assert.DoesNotContain(talent, md);
     }
 
     [Fact]
-    public async Task ExportMd_SkillsTrue_IncludesDescriptions()
+    public async Task ExportMd_SkillsParam_Ignored()
     {
         var client = new ApiFactory(fixture.ConnectionString).CreateClient();
         var (slug, skill, talent) = await FindAsync(client);
         var md = await BodyAsync(client, $"/api/statblocks/{slug}/export.md?skills=true");
+        Assert.Equal(await BodyAsync(client, $"/api/statblocks/{slug}/export.md"), md);
 
-        Assert.Contains(skill, md);
+        Assert.DoesNotContain(skill, md);
         Assert.DoesNotContain(talent, md);
         Assert.Contains(talent, await BodyAsync(client, $"/api/statblocks/{slug}/export.md?talents=true"));
     }
@@ -84,7 +85,7 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
                 continue;
             }
 
-            var md = await BodyAsync(client, $"/api/statblocks/{slug}/export.md?skills=true&talents=true");
+            var md = await BodyAsync(client, $"/api/statblocks/{slug}/export.md?talents=true");
             Assert.DoesNotContain(description, md);
             Assert.StartsWith("# ", md);
             return;
@@ -99,7 +100,7 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         var client = new ApiFactory(fixture.ConnectionString).CreateClient();
         var (slug, _, _) = await FindAsync(client);
         var plain = await BodyAsync(client, $"/api/statblocks/{slug}/export.md");
-        var withSkills = await BodyAsync(client, $"/api/statblocks/{slug}/export.md?skills=true");
+        var withSkills = await BodyAsync(client, $"/api/statblocks/{slug}/export.md?talents=true");
 
         Assert.NotEqual(plain, withSkills);
     }
@@ -136,18 +137,33 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public void ExportMd_WeaponQualitiesNamesOnly_SpecialRuleShown()
+    public async Task BestiaryExportTxt_Returns200TextPlain()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var r = await client.GetAsync("/api/statblocks/skeleton/export.txt");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("text/plain; charset=utf-8", r.Content.Headers.ContentType!.ToString());
+        Assert.Equal("skeleton.txt", r.Content.Headers.ContentDisposition!.FileName);
+        var txt = await r.Content.ReadAsStringAsync();
+        Assert.StartsWith("SKELETON", txt);
+        Assert.DoesNotContain("**", txt);
+        Assert.DoesNotContain("|", txt);
+    }
+
+    private static readonly ExportDescriptions Off = new(false, false, false);
+
+    [Fact]
+    public void ExportMd_SpecialQuality_ShowsTheWeaponsOwnRuleText_WhenQualitiesTicked()
     {
         var shield = new StatBlockWeaponDto(0, "shield", "Shield", "Melee", "SB-2", null, null, false, null, null,
             [new WeaponQualityDto("special", "Special", "See the weapon description.", "CRB")], -1,
             "Due to its size, a shield parries well.", "Shield");
-        var md = StatBlockMarkdownWriter.Write(Block([shield]), false, false);
+        var md = CompactCardWriter.Write(CompactCard.From(Block([shield])), new(false, true, false), plain: false);
 
         Assert.Contains("Special: Due to its size, a shield parries well.", md);
-        Assert.Contains("Special", md);
+        Assert.Contains("Shield (WS **41**, Dmg **1d10-1**; Special)", md);
         Assert.DoesNotContain("See the weapon description", md);
-        Assert.Contains("WS 41%", md);
-        Assert.Contains("Dmg 1d10-1", md);
     }
 
     [Fact]
@@ -155,9 +171,9 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var sword = new StatBlockWeaponDto(0, "hand-weapon", "Hand Weapon (sword etc.)", "Melee", "SB", null, null, false,
             null, "Sword", [], 3, null, "Hand Weapon (Sword)");
-        var md = StatBlockMarkdownWriter.Write(Block([sword]), false, false);
+        var md = CompactCardWriter.Write(CompactCard.From(Block([sword])), Off, plain: false);
 
-        Assert.Contains("- **Hand Weapon (Sword)** (WS 41%", md);
+        Assert.Contains("Hand Weapon (Sword) (WS **41**, Dmg **1d10+3**)", md);
         Assert.DoesNotContain("etc.", md);
     }
 

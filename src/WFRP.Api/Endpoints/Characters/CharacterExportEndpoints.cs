@@ -39,11 +39,13 @@ public static partial class CharacterExportEndpoints
             };
         });
 
-        group.MapGet("/{id:guid}/export.md", (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
-            ILogger<CharacterStatBlockDto> log, CancellationToken ct) => ExportTextAsync(id, ctx, appDb, rulesDb, books, log, plain: false, ct));
+        group.MapGet("/{id:guid}/export.md", (Guid id, bool? talents, bool? qualities, bool? spells, HttpContext ctx, AppDbContext appDb,
+            RulesDbContext rulesDb, IBookFilter books, ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
+            ExportTextAsync(id, new(talents == true, qualities == true, spells == true), ctx, appDb, rulesDb, books, log, plain: false, ct));
 
-        group.MapGet("/{id:guid}/export.txt", (Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
-            ILogger<CharacterStatBlockDto> log, CancellationToken ct) => ExportTextAsync(id, ctx, appDb, rulesDb, books, log, plain: true, ct));
+        group.MapGet("/{id:guid}/export.txt", (Guid id, bool? talents, bool? qualities, bool? spells, HttpContext ctx, AppDbContext appDb,
+            RulesDbContext rulesDb, IBookFilter books, ILogger<CharacterStatBlockDto> log, CancellationToken ct) =>
+            ExportTextAsync(id, new(talents == true, qualities == true, spells == true), ctx, appDb, rulesDb, books, log, plain: true, ct));
 
         group.MapGet("/{id:guid}/export.pdf",
             async Task<Results<FileContentHttpResult, JsonHttpResult<ErrorEnvelope>, BadRequest<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
@@ -116,7 +118,7 @@ public static partial class CharacterExportEndpoints
 
     /// <summary>`export.md` / `export.txt` (<paramref name="plain"/>): one load, one writer walk.</summary>
     private static async Task<Results<FileContentHttpResult, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-        ExportTextAsync(Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
+        ExportTextAsync(Guid id, ExportDescriptions show, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books,
             ILogger log, bool plain, CancellationToken ct)
     {
         var load = await LoadAsync(id, ctx, appDb, rulesDb, books, log, ct);
@@ -131,7 +133,7 @@ public static partial class CharacterExportEndpoints
             };
         }
 
-        return TypedResults.File(Encoding.UTF8.GetBytes(CharacterMarkdownWriter.Write(dto, plain)),
+        return TypedResults.File(Encoding.UTF8.GetBytes(CompactCardWriter.Write(CompactCard.From(dto), show, plain)),
             plain ? "text/plain; charset=utf-8" : "text/markdown; charset=utf-8", FileName(dto.Name, plain ? "txt" : "md"));
     }
 

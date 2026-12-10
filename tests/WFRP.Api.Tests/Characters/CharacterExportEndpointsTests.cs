@@ -113,7 +113,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
-    public async Task ExportMd_NpcFromBestiary_ListsTheEntrysSpecialRulesAndLores()
+    public async Task ExportMd_NpcFromBestiary_ListsTheEntrysSpecialRulesInFull()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
         var (client, userId, db) = await SignInAsync(factory, "exp-entry-md");
@@ -125,10 +125,9 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
 
-        Assert.Contains("## Special Rules", md);
-        Assert.Contains("## Lores", md);
-        Assert.All(entry.GetProperty("specialRules").EnumerateArray(), r => Assert.Contains(r.GetProperty("name").GetString()!, md));
-        Assert.All(entry.GetProperty("lores").EnumerateArray(), l => Assert.Contains(l.GetProperty("name").GetString()!, md));
+        Assert.Contains("**Special Rules:**", md);
+        Assert.All(entry.GetProperty("specialRules").EnumerateArray(),
+            r => Assert.Contains($"{r.GetProperty("name").GetString()}: {r.GetProperty("text").GetString()}", md));
     }
 
     [Fact]
@@ -193,7 +192,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
 
         Assert.Equal(4, body.GetProperty("weapons")[0].GetProperty("damage").GetInt32());
-        Assert.Contains("Dmg 1d10+4", await client.GetStringAsync($"/api/characters/{id}/export.md"));
+        Assert.Contains("Dmg **1d10+4**", await client.GetStringAsync($"/api/characters/{id}/export.md"));
     }
 
 
@@ -296,8 +295,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(JsonValueKind.Null, evaluate.GetProperty("effectiveValue").ValueKind);
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.Equal("| 41% | 28% | 30% | 34% | 38% | – | 31% | 27% |", md.Split('\n')[8]); // the absent Int is an en dash, not 0% (after the Career line)
-        Assert.Contains("–", md);
+        Assert.Contains("| 41 | 28 | 30 | 34 | 38 | – | 31 | 27 |", md); // the absent Int is an en dash, not 0
     }
 
     [Fact]
@@ -345,8 +343,8 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(49, perception.GetProperty("effectiveValue").GetInt32()); // Int 29 + Keen Senses 20
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.Contains("Int + 20% = **49%**", md);
-        Assert.Contains("Ag + 10% = **48%**", md); // Concealment: mastery only
+        Assert.Contains("Perception **49**", md);
+        Assert.Contains("Concealment **48**", md); // mastery only
     }
 
     [Fact]
@@ -363,11 +361,6 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(58, lines[0].GetProperty("total").GetInt32()); // Concealment: Ag 38 + 10 + 10
         Assert.True(lines[1].GetProperty("halved").GetBoolean()); // Silent Move not held: ½ Ag
         Assert.Equal(29, lines[1].GetProperty("total").GetInt32());
-
-        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.Contains("Concealment (rural): Ag + 20% = **58%**", md);
-        Assert.Contains("Silent Move (rural): ½ Ag + 10% = **29%**", md);
-        ExportFixtures.AssertMarkdownCarriesProjection(body, md);
     }
 
     [Fact]
@@ -393,9 +386,6 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var line = talent.GetProperty("lines")[0];
         Assert.Equal("WS", line.GetProperty("characteristic").GetString());
         Assert.Equal(61, line.GetProperty("total").GetInt32()); // WS 41 + 20
-
-        var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.Contains("WS (aimed melee attack) + 20% = **61%**", md);
     }
 
     [Fact]
@@ -422,11 +412,12 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal(0, body.GetProperty("money").GetProperty("p").GetInt32());
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.Contains("## Spells", md);
-        Assert.Contains("## Insanities", md);
+        Assert.Contains("**Spells:** Magic Dart (CN 6), Sleep (CN", md);
+        Assert.Contains("**Insanities:** The Beast Within\n", md);
         Assert.Contains("Rags ×2", md);
         Assert.Contains("**Money:** 3 gc, 5 s, 0 p", md);
-        Assert.Contains("Gained from: Saw the Ruinous Powers", md);
+        Assert.DoesNotContain("magic missile", md);
+        Assert.Contains("magic missile", await client.GetStringAsync($"/api/characters/{id}/export.md?spells=true"));
     }
 
     [Fact]
@@ -457,10 +448,9 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Equal("", injuries[3].GetProperty("description").GetString());
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
-        Assert.True(md.IndexOf("## Injuries", StringComparison.Ordinal) > md.IndexOf("## Insanities", StringComparison.Ordinal));
-        Assert.Contains("- **Lost Hand** (Location: Arm): -20% penalty on Skill and Characteristic Tests requiring two hands", md);
-        Assert.Contains("- **Gone Injury** (Location: Leg)\n", md);
-        ExportFixtures.AssertMarkdownCarriesProjection(await GetJsonAsync(client, $"/api/characters/{id}/statblock"), md);
+        Assert.True(md.IndexOf("**Injuries:**", StringComparison.Ordinal) > md.IndexOf("**Insanities:**", StringComparison.Ordinal));
+        Assert.Contains("**Injuries:** Lost Hand, Lost Arm, Lost Arm, Gone Injury\n", md); // names only
+        Assert.DoesNotContain("requiring two hands", md);
     }
 
     [Fact]
@@ -477,10 +467,10 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
 
-        Assert.DoesNotContain("## Spells", md);
-        Assert.DoesNotContain("## Insanities", md);
-        Assert.DoesNotContain("## Injuries", md);
-        Assert.DoesNotContain("## Trappings", md);
+        Assert.DoesNotContain("Spells:", md);
+        Assert.DoesNotContain("Insanities:", md);
+        Assert.DoesNotContain("Injuries:", md);
+        Assert.DoesNotContain("Trappings:", md);
         var statblock = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
         Assert.Equal(0, statblock.GetProperty("injuries").GetArrayLength());
         Assert.Contains("**Money:** 0 gc, 0 s, 0 p", md);
@@ -522,7 +512,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
 
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
 
-        Assert.Contains("**Common Knowledge: The Empire**", md);
+        Assert.Contains("Common Knowledge: The Empire **", md);
     }
 
     [Fact]
@@ -536,7 +526,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
-    public async Task ExportMarkdown_IncludesCareerLine()
+    public async Task ExportMarkdown_IncludesIdentityLine_RaceCurrentCareerPreviousCareerSex()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
         var (client, userId, db) = await SignInAsync(factory, "exp-career");
@@ -550,7 +540,33 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var md = await (await client.GetAsync($"/api/characters/{id}/export.md")).Content.ReadAsStringAsync();
 
         Assert.Equal("Vagabond · Earlier: Outlaw (Completed)", statblock.GetProperty("career").GetString());
-        Assert.Contains("**Career:** Vagabond · Earlier: Outlaw (Completed)", md);
+        Assert.Equal("Human, Vagabond (ex-Outlaw), Female", statblock.GetProperty("identity").GetString());
+        Assert.Contains("\n*Human, Vagabond (ex-Outlaw), Female*\n", md);
+    }
+
+    [Theory]
+    [InlineData(null, null, null, null, null)]
+    [InlineData("Human", null, null, "male", "Human, Male")]
+    [InlineData("Human", "Watchman", null, null, "Human, Watchman")]
+    [InlineData(null, "Watchman", "Bounty Hunter", "male", "Watchman (ex-Bounty Hunter), Male")]
+    public void IdentityLine_OmitsMissingParts(string? race, string? career, string? previous, string? sex, string? expected) =>
+        Assert.Equal(expected, CharacterStatBlockProjection.IdentityLine(race, career, previous, sex));
+
+    [Fact]
+    public async Task ExportMd_TalentsParam_AddsDescriptions()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-talents-param");
+        var id = await InsertAsync(db, userId, ExportFixtures.Character());
+        var talent = (await GetJsonAsync(client, $"/api/characters/{id}/statblock"))
+            .GetProperty("talents")[0].GetProperty("description").GetString()!;
+
+        var off = await client.GetStringAsync($"/api/characters/{id}/export.md");
+        var on = await client.GetStringAsync($"/api/characters/{id}/export.md?talents=true");
+
+        Assert.Contains("**Talents:** Rover\n", off);
+        Assert.DoesNotContain(talent, off);
+        Assert.Contains($"- Rover: {talent}", on);
     }
 
     [Fact]
@@ -570,9 +586,6 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var md = await response.Content.ReadAsStringAsync();
         Assert.Contains("# Grethe Vogel", md);
         Assert.DoesNotContain("expand", md, StringComparison.OrdinalIgnoreCase);
-
-        var statblock = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
-        ExportFixtures.AssertMarkdownCarriesProjection(statblock, md);
     }
 
     [Fact]
@@ -596,7 +609,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
-    public async Task ExportTxt_CarriesEverySectionAndValueTheMarkdownDoes()
+    public async Task ExportTxt_CarriesEverySectionTheMarkdownDoes()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
         var (client, userId, db) = await SignInAsync(factory, "exp-txt-parity");
@@ -606,14 +619,14 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         doc["statBlockSlug"] = "lahmian";
         var id = await InsertAsync(db, userId, doc);
 
-        var projection = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
         var md = await client.GetStringAsync($"/api/characters/{id}/export.md");
         var txt = await client.GetStringAsync($"/api/characters/{id}/export.txt");
 
-        ExportFixtures.AssertMarkdownCarriesProjection(projection, txt, plain: true);
-        var mdSections = md.Split('\n').Where(l => l.StartsWith("## ")).Select(l => l[3..]).ToList();
-        Assert.Contains("Lores", mdSections);
-        Assert.All(mdSections, s => Assert.Contains($"\n{s}\n\n", txt));
+        var labels = System.Text.RegularExpressions.Regex.Matches(md, @"^\*\*(.+?):\*\*", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value).ToList();
+        Assert.Contains("Special Rules", labels);
+        Assert.Contains("Spells", labels);
+        Assert.All(labels, l => Assert.Contains($"\n{l}:", txt));
     }
 
     [Fact]
@@ -855,62 +868,5 @@ internal static class ExportFixtures
         doc["equipment"]!["trappings"] = JsonNode.Parse("""[{"trappingSlug":"rags","quantity":2}]""");
         doc["equipment"]!["money"] = JsonNode.Parse("""{"gc":3,"s":5,"p":0}""");
         return doc;
-    }
-
-    private static readonly string[] TextProperties =
-    [
-        "name", "description", "characteristic", "specialisation", "specialRule", "range", "reload",
-        "type", "locationsCovered", "castingTime", "target", "duration", "ingredient", "gainedFrom", "location",
-        "condition",
-    ];
-
-    /// <summary>The drift guard: every name, description and value in the projection shows up in the
-    /// Markdown (or, <paramref name="plain"/>, the text export: no bold, title uppercased). Numbers are
-    /// checked in the form the writer prints them.</summary>
-    public static void AssertMarkdownCarriesProjection(JsonElement projection, string markdown, bool plain = false)
-    {
-        void Walk(JsonElement e)
-        {
-            switch (e.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    foreach (var p in e.EnumerateObject())
-                    {
-                        if (p.Value.ValueKind == JsonValueKind.String && TextProperties.Contains(p.Name) && p.Value.GetString()!.Length > 0)
-                        {
-                            Assert.True(markdown.Contains(p.Value.GetString()!, plain ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal), $"Markdown is missing {p.Name}='{p.Value.GetString()}'");
-                        }
-                        else if (p.Name == "effectiveValue" && p.Value.ValueKind == JsonValueKind.Number)
-                        {
-                            Assert.Contains($"{p.Value.GetInt32()}%", markdown);
-                        }
-                        else if (p.Name == "total" && p.Value.ValueKind == JsonValueKind.Number)
-                        {
-                            Assert.Contains(plain ? $"{p.Value.GetInt32()}%" : $"**{p.Value.GetInt32()}%**", markdown);
-                        }
-                        else if (p.Name == "castingNumber" && p.Value.ValueKind == JsonValueKind.Number)
-                        {
-                            Assert.Contains($"CN {p.Value.GetInt32()}", markdown);
-                        }
-                        else if (p.Name == "money")
-                        {
-                            Assert.Contains($"{p.Value.GetProperty("gc").GetInt32()} gc, {p.Value.GetProperty("s").GetInt32()} s, {p.Value.GetProperty("p").GetInt32()} p", markdown);
-                        }
-
-                        Walk(p.Value);
-                    }
-
-                    break;
-                case JsonValueKind.Array:
-                    foreach (var item in e.EnumerateArray())
-                    {
-                        Walk(item);
-                    }
-
-                    break;
-            }
-        }
-
-        Walk(projection);
     }
 }

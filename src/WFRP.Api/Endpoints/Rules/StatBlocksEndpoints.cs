@@ -56,12 +56,19 @@ public static class StatBlocksEndpoints
             (string slug, RulesDbContext db, CancellationToken ct) =>
             await LoadDetailAsync(db, slug, ct) is { } d ? TypedResults.Ok(d) : NotFound(slug));
 
-        statBlocks.MapGet("/{slug}/export.md", async Task<Results<FileContentHttpResult, NotFound<ErrorEnvelope>>>
-            (string slug, bool? skills, bool? talents, RulesDbContext db, CancellationToken ct) =>
-            await LoadDetailAsync(db, slug, ct) is { } d
-                ? TypedResults.File(Encoding.UTF8.GetBytes(StatBlockMarkdownWriter.Write(d, skills == true, talents == true)),
-                    "text/markdown; charset=utf-8", CharacterExportEndpoints.FileName(d.Slug, "md"))
-                : NotFound(slug));
+        foreach (var plain in new[] { false, true })
+        {
+            statBlocks.MapGet(plain ? "/{slug}/export.txt" : "/{slug}/export.md",
+                async Task<Results<FileContentHttpResult, NotFound<ErrorEnvelope>>>
+                (string slug, bool? talents, bool? qualities, bool? spells, RulesDbContext db, CancellationToken ct) =>
+                await LoadDetailAsync(db, slug, ct) is { } d
+                    ? TypedResults.File(
+                        Encoding.UTF8.GetBytes(CompactCardWriter.Write(
+                            CompactCard.From(d), new(talents == true, qualities == true, spells == true), plain)),
+                        plain ? "text/plain; charset=utf-8" : "text/markdown; charset=utf-8",
+                        CharacterExportEndpoints.FileName(d.Slug, plain ? "txt" : "md"))
+                    : NotFound(slug));
+        }
 
         // Anonymous like every rules route, so rate-limited per user or per IP.
         statBlocks.MapGet("/{slug}/export.png",

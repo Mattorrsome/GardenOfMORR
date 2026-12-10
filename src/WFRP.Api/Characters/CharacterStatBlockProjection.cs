@@ -51,7 +51,8 @@ public sealed record CharacterStatBlockDto(
     IReadOnlyList<CharacterInjuryDto> Injuries,
     IReadOnlyList<SpecialRuleDto> SpecialRules,
     IReadOnlyList<StatBlockLoreDto> Lores,
-    string? Career = null);
+    string? Career = null,
+    string? Identity = null);
 
 /// <summary>
 /// The enriched projection of a saved <c>character.v3</c> document: the one shape the builder
@@ -213,6 +214,12 @@ public static class CharacterStatBlockProjection
                 row is null ? null : Disabled(row.SourceBook.Code));
         }).ToList();
 
+        var careers = Items(document, "careerHistory")
+            .Select(h => rules.CareerNames.GetValueOrDefault(Str(h, "careerSlug")!) ?? TitleCase(Str(h, "careerSlug")!)).ToList();
+        var identity = IdentityLine(
+            entry?.Race?.Name ?? (Str(document, "race") is { Length: > 0 } race ? TitleCase(race) : null),
+            careers.Count > 0 ? careers[^1] : null, careers.Count > 1 ? careers[^2] : null, Str(document, "sex"));
+
         var money = equipment?["money"] as JsonObject;
         return new CharacterStatBlockDto(
             id, name, characteristics, skills, talents, weapons, armour, spells, trappings,
@@ -225,7 +232,20 @@ public static class CharacterStatBlockProjection
             {
                 var slug = Str(h, "careerSlug")!;
                 return (rules.CareerNames.GetValueOrDefault(slug) ?? TitleCase(slug), h["completed"]?.GetValue<bool>() ?? false);
-            })]));
+            })]),
+            identity);
+    }
+
+    /// <summary>The compact card's identity line: `Race, Career (ex-Previous), Sex`, each part only when present.</summary>
+    public static string? IdentityLine(string? race, string? career, string? previousCareer, string? sex)
+    {
+        var parts = new[]
+        {
+            race,
+            career is null ? null : previousCareer is null ? career : $"{career} (ex-{previousCareer})",
+            string.IsNullOrEmpty(sex) ? null : char.ToUpperInvariant(sex[0]) + sex[1..],
+        }.Where(p => !string.IsNullOrEmpty(p)).ToList();
+        return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
     /// <summary>The stat block's Career line: the current career (the last entry), then the earlier ones most
