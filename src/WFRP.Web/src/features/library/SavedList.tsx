@@ -8,7 +8,7 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { raceLabel } from '../npc-maker/npcDraftAdapter';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { ConflictBanner } from '../shared/ConflictBanner';
-import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
+import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
 import { DeleteIcon, EditIcon } from '../shared/icons';
 import { InlineError } from '../shared/InlineError';
 import { NoMatchStatus } from '../shared/RulesListPage';
@@ -135,7 +135,7 @@ export function SavedList({ kind }: { kind: 'pc' | 'npc' }) {
                                     <EditIcon />
                                   </Link>
                                 </Tooltip>
-                                <ExportDialog trigger="icon" name={r.name} formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl(r.id)} />
+                                <ExportDialog trigger="icon" name={r.name} formats={kind === 'pc' ? CHARACTER_EXPORT_FORMATS : NPC_EXPORT_FORMATS} urlFor={characterExportUrl(r.id)} />
                               </>
                             )}
                             <ConfirmDialog

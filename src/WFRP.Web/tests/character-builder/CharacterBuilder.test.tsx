@@ -227,7 +227,7 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     expect(calls.some((c) => c.url === `/api/characters/${existingId}/statblock`)).toBe(true);
   });
 
-  it('offers an Export dialog with four formats and a print view for the saved character', async () => {
+  it('offers an Export dialog with four formats and no print view for the saved character', async () => {
     stubFetch({
       '/api/settings/books': [],
       [`/api/characters/${existingId}/statblock`]: casterStatBlock(),
@@ -239,11 +239,11 @@ describe('CharacterBuilder -- post-save preview reads the /statblock projection'
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Export' }));
     const dialog = await screen.findByRole('dialog', { name: 'Export Grethe Vogel' });
-    expect(within(dialog).getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
+    expect(within(dialog).getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Image (PNG)', 'Markdown', 'Plain text', 'PDF (character sheet)']);
     expect(screen.queryByRole('link', { name: 'Export Markdown' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Export PDF' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: /Open print view/ })).toHaveAttribute('href', `/characters/${existingId}/print`);
+    expect(within(dialog).queryByRole('link', { name: /print view/i })).not.toBeInTheDocument();
   });
 
   it('a blank unsaved draft hints how to begin; saved characters never do', async () => {
@@ -580,7 +580,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     });
   });
 
-  it('a saved character adds Export (holding the print view) to the bar, before Save', async () => {
+  it('a saved character adds Export to the bar, before Save', async () => {
     stubSaved(freshDocument());
     render();
 

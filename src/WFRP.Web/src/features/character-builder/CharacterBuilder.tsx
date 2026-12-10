@@ -281,7 +281,6 @@ export function CharacterBuilder({
                   name={saved.name || 'Unnamed Character'}
                   formats={CHARACTER_EXPORT_FORMATS}
                   urlFor={characterExportUrl(saved.id)}
-                  printHref={`/characters/${saved.id}/print`}
                 />
               ) : null}
               <Tooltip text={locked ? 'Save the new name' : 'Save this character to your account'}>

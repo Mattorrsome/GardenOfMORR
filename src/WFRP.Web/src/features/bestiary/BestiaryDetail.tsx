@@ -5,20 +5,12 @@ import { statBlockDetailSchema } from '../../lib/schemas';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { StatBlock } from '../stat-block/StatBlock';
 import { BackButton } from '../shared/BuilderBar';
-import { ExportDialog, type ExportFormat } from '../shared/ExportDialog';
+import { descriptionQuery, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { Tooltip } from '../shared/Tooltip';
 import type { NpcStartState } from '../npc-maker/NpcMakerStart';
 import { toStatBlockData } from './StatBlockAdapter';
 
-const FORMATS: ExportFormat[] = [
-  { key: 'md', label: 'Text (Markdown)', ext: 'md' },
-  { key: 'png', label: 'Image (PNG)', ext: 'png' },
-];
-const OPTIONS = [
-  { key: 'skills', label: 'Skills' },
-  { key: 'talents', label: 'Talents' },
-];
 
 /** Reuses the story-11 `StatBlock` renderer unchanged (AD-12) via a pure adapter — no second renderer. */
 export function BestiaryDetail() {
@@ -41,11 +33,8 @@ export function BestiaryDetail() {
           <>
             <ExportDialog
               name={data.name}
-              formats={FORMATS}
-              urlFor={(ext, o) =>
-                `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?skills=${o.skills}&talents=${o.talents}`
-              }
-              options={OPTIONS}
+              formats={NPC_EXPORT_FORMATS}
+              urlFor={(ext, o) => `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?${descriptionQuery(o)}`}
             />
             {kind && (
               <Tooltip text={`Start an NPC from ${data.name}`}>

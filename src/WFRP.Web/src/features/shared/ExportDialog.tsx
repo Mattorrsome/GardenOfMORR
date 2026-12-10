@@ -14,14 +14,38 @@ function failureMessage(e: unknown) {
 
 export type ExportFormat = { key: string; label: string; ext: 'md' | 'txt' | 'pdf' | 'png' };
 
-export const CHARACTER_EXPORT_FORMATS: ExportFormat[] = [
+/** NPCs and bestiary entries have no PDF; the character sheet is a PC-only export. */
+export const NPC_EXPORT_FORMATS: ExportFormat[] = [
+  { key: 'png', label: 'Image (PNG)', ext: 'png' },
   { key: 'md', label: 'Markdown', ext: 'md' },
   { key: 'txt', label: 'Plain text', ext: 'txt' },
-  { key: 'pdf', label: 'PDF', ext: 'pdf' },
-  { key: 'png', label: 'Image (PNG)', ext: 'png' },
 ];
 
-export const characterExportUrl = (id: string) => (ext: ExportFormat['ext']) => `/api/characters/${encodeURIComponent(id)}/export.${ext}`;
+export const CHARACTER_EXPORT_FORMATS: ExportFormat[] = [...NPC_EXPORT_FORMATS, { key: 'pdf', label: 'PDF (character sheet)', ext: 'pdf' }];
+
+export const DESCRIPTION_OPTIONS = [
+  { key: 'talents', label: 'Talents' },
+  { key: 'qualities', label: 'Weapon qualities' },
+  { key: 'spells', label: 'Spells' },
+];
+
+/** The three description ticks as query params; the PDF takes none. */
+export const descriptionQuery = (o: Record<string, boolean>) => DESCRIPTION_OPTIONS.map((d) => `${d.key}=${!!o[d.key]}`).join('&');
+
+export const characterExportUrl = (id: string) => (ext: ExportFormat['ext'], o: Record<string, boolean>) =>
+  `/api/characters/${encodeURIComponent(id)}/export.${ext}${ext === 'pdf' ? '' : `?${descriptionQuery(o)}`}`;
+
+const STORE = 'export-descriptions';
+
+function loadOpts(): Record<string, boolean> {
+  let saved: Record<string, unknown> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {};
+  } catch {
+    // unreadable or blocked storage: start unticked
+  }
+  return Object.fromEntries(DESCRIPTION_OPTIONS.map((o) => [o.key, saved[o.key] === true]));
+}
 
 /**
  * Export via the server export endpoints (AD-12/AD-13: no client rendering). PDF is Download only.
@@ -33,26 +57,35 @@ export function ExportDialog({
   name,
   formats,
   urlFor,
-  options = [],
+  hasSpells = true,
   trigger: triggerKind = 'button',
-  printHref,
 }: {
   name: string;
   formats: ExportFormat[];
   urlFor: (ext: ExportFormat['ext'], opts: Record<string, boolean>) => string;
-  options?: { key: string; label: string }[];
+  /** False hides the Spells box (the creature casts nothing); omitted shows it. */
+  hasSpells?: boolean;
   trigger?: 'button' | 'icon';
-  /** The saved character's print page; shown as a link in the open dialog. */
-  printHref?: string;
 }) {
   const icon = triggerKind === 'icon';
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [ext, setFormat] = useState(formats[0].ext);
-  const [opts, setOpts] = useState<Record<string, boolean>>(() => Object.fromEntries(options.map((o) => [o.key, false])));
+  const [opts, setOpts] = useState(loadOpts);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const options = DESCRIPTION_OPTIONS.filter((o) => hasSpells || o.key !== 'spells');
+
+  function tick(key: string, on: boolean) {
+    const next = { ...opts, [key]: on };
+    setOpts(next);
+    try {
+      localStorage.setItem(STORE, JSON.stringify(next));
+    } catch {
+      // storage blocked: the tick still applies for this dialog
+    }
+  }
 
   // ponytail: no `books` param — BestiaryDetail's own fetch sends none (ruling R3); the session cookie covers signed-in users.
   const url = urlFor(ext, opts);
@@ -156,27 +189,16 @@ export function ExportDialog({
             onPick={(value) => setFormat(value as ExportFormat['ext'])}
           />
         </div>
-        {options.length > 0 && (
-          <>
-            <fieldset className="mb-3 border border-woodcut px-3 py-2">
-              <legend className="px-1 font-semibold">Include descriptions for</legend>
-              {options.map((o) => (
-                <label key={o.key} className="block leading-8">
-                  <input type="checkbox" checked={opts[o.key]} onChange={(e) => setOpts({ ...opts, [o.key]: e.target.checked })} /> {o.label}
-                </label>
-              ))}
-            </fieldset>
-            <p className="mb-3 text-sm">Special rules and weapon Special text are always included.</p>
-          </>
+        {ext !== 'pdf' && (
+          <fieldset className="mb-3 border border-woodcut px-3 py-2">
+            <legend className="px-1 font-semibold">Include descriptions</legend>
+            {options.map((o) => (
+              <label key={o.key} className="block leading-8">
+                <input type="checkbox" checked={opts[o.key]} onChange={(e) => tick(o.key, e.target.checked)} /> {o.label}
+              </label>
+            ))}
+          </fieldset>
         )}
-        {printHref ? (
-          <p className="mb-3">
-            <a href={printHref} target="_blank" rel="noopener" className="inline-flex control-h items-center text-terracotta underline underline-offset-[0.15em]">
-              Open print view{' '}
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-          </p>
-        ) : null}
         <p role="status" className="mb-3 min-h-12 text-sm">
           {status}
         </p>

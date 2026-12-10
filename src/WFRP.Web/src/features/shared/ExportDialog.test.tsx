@@ -1,17 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog, type ExportFormat } from './ExportDialog';
+import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from './ExportDialog';
 
-const BESTIARY_FORMATS: ExportFormat[] = [
-  { key: 'md', label: 'Text (Markdown)', ext: 'md' },
-  { key: 'png', label: 'Image (PNG)', ext: 'png' },
-];
-const BESTIARY_OPTIONS = [
-  { key: 'skills', label: 'Skills' },
-  { key: 'talents', label: 'Talents' },
-];
+const goblinUrl = (ext: string, o: Record<string, boolean>) => `/api/statblocks/goblin/export.${ext}?talents=${o.talents}&qualities=${o.qualities}&spells=${o.spells}`;
 
 beforeAll(() => {
   // jsdom may lack the modal API.
@@ -23,7 +16,11 @@ beforeAll(() => {
     this.dispatchEvent(new Event('close'));
   };
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 /** ClipboardItem + clipboard.write that, like a browser, waits on each item's data and rejects with
  * a generic NotAllowedError when that data rejects. */
@@ -49,21 +46,92 @@ function clipboardItemStub(reject?: unknown) {
   return { write, items };
 }
 
-async function open() {
+async function openRaw() {
   const user = userEvent.setup();
-  render(<ExportDialog name="Goblin" formats={BESTIARY_FORMATS} urlFor={(ext, o) => `/api/statblocks/goblin/export.${ext}?skills=${o.skills}&talents=${o.talents}`} options={BESTIARY_OPTIONS} />);
+  render(<ExportDialog name="Goblin" formats={NPC_EXPORT_FORMATS} urlFor={goblinUrl} />);
   await user.click(screen.getByRole('button', { name: 'Export' }));
   return user;
 }
 
+/** Opens with Markdown picked: most tests exercise the text paths (the default format is the image). */
+async function open() {
+  const user = await openRaw();
+  await user.click(screen.getByRole('radio', { name: 'Markdown' }));
+  return user;
+}
+
 describe('ExportDialog', () => {
-  it('opens with Text checked and description boxes unticked', async () => {
-    await open();
+  it('opens with Image checked and description boxes unticked', async () => {
+    await openRaw();
     expect(screen.getByRole('dialog', { name: 'Export Goblin' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Text (Markdown)' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Skills' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Image (PNG)' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Talents' })).not.toBeChecked();
-    expect(screen.getByText('Special rules and weapon Special text are always included.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Weapon qualities' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Spells' })).not.toBeChecked();
+  });
+
+  it('legend reads "Include descriptions" with Talents, Weapon qualities, Spells checkboxes', async () => {
+    await openRaw();
+    expect(screen.getByRole('group', { name: 'Include descriptions' })).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox').map((c) => c.parentElement?.textContent?.trim())).toEqual(['Talents', 'Weapon qualities', 'Spells']);
+  });
+
+  it('has no "Special rules ... always included" note and no print view link', async () => {
+    await openRaw();
+    expect(screen.queryByText(/always included/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /print view/i })).not.toBeInTheDocument();
+  });
+
+  it('NPC formats offer no PDF', async () => {
+    await openRaw();
+    expect(screen.getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Image (PNG)', 'Markdown', 'Plain text']);
+  });
+
+  it('Spells checkbox only when hasSpells is true', async () => {
+    const user = userEvent.setup();
+    render(<ExportDialog name="Goblin" formats={NPC_EXPORT_FORMATS} urlFor={goblinUrl} hasSpells={false} />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.queryByRole('checkbox', { name: 'Spells' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Talents' })).toBeInTheDocument();
+  });
+
+  it('hides the descriptions fieldset while PDF is selected', async () => {
+    const user = userEvent.setup();
+    render(<ExportDialog name="Hans" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('group', { name: 'Include descriptions' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'PDF (character sheet)' }));
+    expect(screen.queryByRole('group', { name: 'Include descriptions' })).not.toBeInTheDocument();
+  });
+
+  it('remembers ticks across dialog instances (localStorage)', async () => {
+    const user = await openRaw();
+    await user.click(screen.getByRole('checkbox', { name: 'Weapon qualities' }));
+    cleanup();
+    await openRaw();
+    expect(screen.getByRole('checkbox', { name: 'Weapon qualities' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Talents' })).not.toBeChecked();
+  });
+
+  it('still works when localStorage throws', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const user = await openRaw();
+    await user.click(screen.getByRole('checkbox', { name: 'Talents' }));
+    expect(screen.getByRole('checkbox', { name: 'Talents' })).toBeChecked();
+  });
+
+  it('urlFor receives { talents, qualities, spells }', async () => {
+    const urlFor = vi.fn().mockReturnValue('/x');
+    const user = userEvent.setup();
+    render(<ExportDialog name="Goblin" formats={NPC_EXPORT_FORMATS} urlFor={urlFor} />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Spells' }));
+    expect(urlFor).toHaveBeenLastCalledWith('png', { talents: false, qualities: false, spells: true });
   });
 
   it('Download fetches the chosen URL, then creates and revokes an object URL', async () => {
@@ -78,10 +146,10 @@ describe('ExportDialog', () => {
     URL.revokeObjectURL = revoke;
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     await user.click(screen.getByRole('radio', { name: 'Image (PNG)' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Skills' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Talents' }));
     await user.click(screen.getByRole('button', { name: 'Download' }));
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:x'));
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/statblocks/goblin/export.png?skills=true&talents=false');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/statblocks/goblin/export.png?talents=true&qualities=false&spells=false');
     expect(create).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
     click.mockRestore();
@@ -118,7 +186,7 @@ describe('ExportDialog', () => {
     vi.stubGlobal('fetch', fetchMock);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('# Goblin'));
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/statblocks/goblin/export.md?skills=false&talents=false');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/statblocks/goblin/export.md?talents=false&qualities=false&spells=false');
     expect(await screen.findByText('Copied.')).toBeInTheDocument();
   });
 
@@ -293,24 +361,23 @@ describe('ExportDialog', () => {
 
     const footer = () => within(screen.getByRole('dialog')).getAllByRole('button').map((b) => b.textContent);
 
-    it('lists four choices and no description options', async () => {
+    it('lists four choices, PDF last', async () => {
       await openCharacter();
-      expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Markdown', 'Plain text', 'PDF', 'Image (PNG)']);
-      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Image (PNG)', 'Markdown', 'Plain text', 'PDF (character sheet)']);
       expect(footer()).toEqual(['Cancel', 'Copy', 'Download']);
     });
 
     it('the format group is labelled Format', async () => {
       await openCharacter();
       expect(screen.getByRole('radiogroup', { name: 'Format' })).toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: 'Markdown' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'Image (PNG)' })).toBeChecked();
     });
 
     it('with PDF chosen, Copy stays in place, is disabled and fetches nothing', async () => {
       const user = await openCharacter();
       const fetchMock = vi.fn();
       vi.stubGlobal('fetch', fetchMock);
-      await user.click(screen.getByRole('radio', { name: 'PDF' }));
+      await user.click(screen.getByRole('radio', { name: 'PDF (character sheet)' }));
 
       // Nothing appears or disappears when the format changes: the footer never shifts.
       expect(footer()).toEqual(['Cancel', 'Copy', 'Download']);
@@ -327,7 +394,7 @@ describe('ExportDialog', () => {
 
     it('the PDF Copy tooltip says why', async () => {
       const user = await openCharacter();
-      await user.click(screen.getByRole('radio', { name: 'PDF' }));
+      await user.click(screen.getByRole('radio', { name: 'PDF (character sheet)' }));
       await user.hover(screen.getByRole('button', { name: 'Copy' }));
       expect(screen.getByRole('tooltip')).toHaveTextContent('PDF can only be downloaded');
     });
@@ -350,13 +417,13 @@ describe('ExportDialog', () => {
       await user.click(screen.getByRole('radio', { name: 'Plain text' }));
       await user.click(screen.getByRole('button', { name: 'Copy' }));
       await waitFor(() => expect(writeText).toHaveBeenCalledWith('Hans'));
-      expect(fetchMock.mock.calls[0][0]).toBe('/api/characters/c1/export.txt');
+      expect(fetchMock.mock.calls[0][0]).toBe('/api/characters/c1/export.txt?talents=false&qualities=false&spells=false');
     });
 
     it('a 503 shows the server message', async () => {
       const user = await openCharacter();
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'pdf_unavailable', message: 'PDF export is unavailable right now.', field: null }, { status: 503 })));
-      await user.click(screen.getByRole('radio', { name: 'PDF' }));
+      await user.click(screen.getByRole('radio', { name: 'PDF (character sheet)' }));
       await user.click(screen.getByRole('button', { name: 'Download' }));
       expect(await screen.findByText('PDF export is unavailable right now.')).toBeInTheDocument();
     });
@@ -367,20 +434,4 @@ describe('ExportDialog', () => {
     });
   });
 
-  it('printHref adds an Open print view link that opens a new tab; without it there is none', async () => {
-    const user = userEvent.setup();
-    const { unmount } = render(<ExportDialog name="Grethe" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} printHref="/characters/c1/print" />);
-    await user.click(screen.getByRole('button', { name: 'Export' }));
-    const link = within(screen.getByRole('dialog')).getByRole('link', { name: /Open print view/ });
-    expect(link).toHaveAttribute('href', '/characters/c1/print');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveClass('underline', 'text-terracotta');
-    expect(link).toHaveAccessibleName('Open print view (opens in a new tab)');
-    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
-    unmount();
-
-    render(<ExportDialog name="Grethe" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} />);
-    await user.click(screen.getByRole('button', { name: 'Export' }));
-    expect(screen.queryByRole('link', { name: /Open print view/ })).not.toBeInTheDocument();
-  });
 });

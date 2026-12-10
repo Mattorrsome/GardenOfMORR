@@ -183,7 +183,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     });
   });
 
-  it('a saved NPC offers an Export dialog with four formats; an unsaved draft offers none', async () => {
+  it('a saved NPC offers an Export dialog with three formats; an unsaved draft offers none', async () => {
     // jsdom has no <dialog>.showModal.
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
     const existingId = 'export-npc-id';
@@ -207,7 +207,7 @@ describe('NpcMakerBuilder -- save routing (reopening an existing NPC)', () => {
     const saved = renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
     await user.click(await screen.findByRole('button', { name: 'Export' }));
     const dialog = await screen.findByRole('dialog', { name: 'Export Grethe Vogel' });
-    expect(within(dialog).getAllByRole('radio')).toHaveLength(4);
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
     saved.unmount();
 
     renderWithProviders(<NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} />, { route: '/npcs/new', path: '/npcs/new' });
@@ -555,7 +555,7 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  it('a saved NPC offers the print view inside Export; the bar has no Print View link; unsaved offers none', async () => {
+  it('a saved NPC export has no print view or PDF; the bar has no Print View link; unsaved offers none', async () => {
     stubPickerFetch();
     const fresh = renderNew();
     await screen.findByRole('button', { name: 'Save' });
@@ -567,7 +567,9 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Export' }));
     expect(screen.queryByRole('link', { name: 'Print View' })).not.toBeInTheDocument();
-    expect(within(await screen.findByRole('dialog', { name: 'Export Grethe Vogel' })).getByRole('link', { name: /Open print view/ })).toHaveAttribute('href', `/characters/${existingId}/print`);
+    const dialog = await screen.findByRole('dialog', { name: 'Export Grethe Vogel' });
+    expect(within(dialog).queryByRole('link', { name: /print view/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio', { name: /PDF/ })).not.toBeInTheDocument();
   });
 
   it('the top bar holds Back, Name, Randomise All and Save; Export joins once saved', async () => {

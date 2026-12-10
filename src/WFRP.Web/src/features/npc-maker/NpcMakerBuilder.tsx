@@ -19,7 +19,7 @@ import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, 
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { DiceIcon } from '../shared/icons';
 import { PickPills, PickSelect } from '../shared/pickers';
-import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
+import { characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
 import { useUnsavedGuard } from '../shared/useUnsavedGuard';
 import { AdvancementTab } from '../advancement/AdvancementTab';
@@ -612,9 +612,8 @@ export function NpcMakerBuilder({
               {saved ? (
                 <ExportDialog
                   name={saved.name || 'Unnamed NPC'}
-                  formats={CHARACTER_EXPORT_FORMATS}
+                  formats={NPC_EXPORT_FORMATS}
                   urlFor={characterExportUrl(saved.id)}
-                  printHref={`/characters/${saved.id}/print`}
                 />
               ) : null}
               {(
