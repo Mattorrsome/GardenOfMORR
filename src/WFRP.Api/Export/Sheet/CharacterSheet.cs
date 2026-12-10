@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using WFRP.Api.Characters;
+using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Rules.Advancement;
 using WFRP.Rules.Combat;
 using WFRP.Rules.Derived;
@@ -84,7 +85,9 @@ public static class CharacterSheetProjection
             string.Join(" → ", history.Select(h => Str(h["careerSlug"]) is { } slug
                 ? rules.CareerNames.GetValueOrDefault(slug) ?? CharacterStatBlockProjection.TitleCase(slug) : "")),
             $"Total {xpState.Total} · Spent {xpState.Spent} · Unspent {xpState.Available}",
-            ProfileColumns(profile, history.Count > 0 ? history[^1]["advancesTaken"] as JsonObject : null),
+            profile.Count == 0
+                ? NoCareerColumns(document, c)
+                : ProfileColumns(profile, history.Count > 0 ? history[^1]["advancesTaken"] as JsonObject : null),
             [.. dto.Talents.Select(t => new SheetTalent(t.Times > 1 ? $"{t.Name} ×{t.Times}" : t.Name, t.Description))],
             [.. dto.Skills.Select(s => Skill(s, dto, rules))],
             trappings,
@@ -106,6 +109,19 @@ public static class CharacterSheetProjection
             [.. dto.Spells.Select(s => new SheetSpell(s.Name, s.CastingNumber, s.CastingTime, s.Ingredient, s.Description))]);
 
         int At(string location) => HitLocation.ArmourAt(location, pieces);
+    }
+
+    // No career means no advancement state (no profile rows): fall back to the rolled profile (Starting) and the
+    // projected characteristics (Current), with no Advance scheme and no ticked boxes.
+    private static IReadOnlyDictionary<string, SheetProfileColumn> NoCareerColumns(JsonObject document, CharacteristicsDto c)
+    {
+        var rolled = document["baseCharacteristics"] as JsonObject;
+        var current = new Dictionary<string, int?>
+        {
+            ["WS"] = c.WS, ["BS"] = c.BS, ["S"] = c.S, ["T"] = c.T, ["Ag"] = c.Ag, ["Int"] = c.Int, ["WP"] = c.WP, ["Fel"] = c.Fel,
+            ["A"] = c.A, ["W"] = c.W, ["SB"] = c.SB, ["TB"] = c.TB, ["M"] = c.M, ["Mag"] = c.Mag, ["IP"] = c.IP, ["FP"] = c.FP,
+        };
+        return current.ToDictionary(p => p.Key, p => new SheetProfileColumn(Int(rolled?[p.Key]) ?? (p.Key is "SB" or "TB" ? p.Value : null), null, p.Value, 0));
     }
 
     private static IReadOnlyDictionary<string, SheetProfileColumn> ProfileColumns(

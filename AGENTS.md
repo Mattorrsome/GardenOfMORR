@@ -97,10 +97,10 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   `/print` routes, which always render `StatBlock` `variant="compact"` — never a second
   implementation. `export.md`/`export.txt` come from the server `CompactCardWriter`
   (same card content and order). Ticks `talents`/`qualities`/`spells` are query params on
-  all three. PDF is saved player characters only (NPC → 400 `pdf_pc_only`): stamped onto
+  the PNG, Markdown and text exports (not the PDF). PDF is saved player characters only (NPC → 400 `pdf_pc_only`): stamped onto
   the bundled sheet `src/WFRP.Api/Export/Sheet/MI_WFRPCharSheet133.pdf` with PDFsharp
   (pinned 6.2.4, the last MIT release; 6.5+ is AGPL with a runtime licence check) and the
-  bundled Caveat font (OFL), values from `CharacterSheetProjection`. Playwright is PNG
+  bundled Caveat font (OFL), values from `CharacterSheetProjection`: pages 1-2, plus page 3 for casters. Playwright is PNG
   only; PNG and PDF share the `export-image` rate limit.
 - **AD-13**: the client may mirror **only** the named whitelist of pure derivations
   (SB/TB, encumbrance sums, armour-point totals, each under ten lines), tested against the

@@ -72,7 +72,7 @@ function weaponLine(w: EnrichedWeapon, d: StatBlockData['mainProfile']): ReactNo
   // The bare resolved damage; the formula only when the server could not resolve it.
   const dmg = w.damage ?? (w.damageFormula ? damageText(null, w.damageFormula) : null);
   const stats: ReactNode[] = [
-    attack ? <>{attack[0]} <strong>{dash(attack[1])}</strong></> : null,
+    attack ? <>{attack[0]} {attack[1] === null ? dash(null) : <strong>{attack[1]}</strong>}</> : null,
     dmg === null ? null : <>Dmg <strong>{dmg}</strong></>,
     w.range,
     w.reload,

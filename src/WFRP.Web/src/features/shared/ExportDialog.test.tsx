@@ -95,6 +95,15 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('checkbox', { name: 'Talents' })).toBeInTheDocument();
   });
 
+  it('urlFor never receives spells=true when hasSpells is false', async () => {
+    localStorage.setItem('export-descriptions', JSON.stringify({ spells: true }));
+    const urlFor = vi.fn().mockReturnValue('/x');
+    const user = userEvent.setup();
+    render(<ExportDialog name="Goblin" formats={NPC_EXPORT_FORMATS} urlFor={urlFor} hasSpells={false} />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    expect(urlFor).toHaveBeenLastCalledWith('png', { talents: false, qualities: false, spells: false });
+  });
+
   it('hides the descriptions fieldset while PDF is selected', async () => {
     const user = userEvent.setup();
     render(<ExportDialog name="Hans" formats={CHARACTER_EXPORT_FORMATS} urlFor={characterExportUrl('c1')} />);
@@ -420,12 +429,12 @@ describe('ExportDialog', () => {
       expect(fetchMock.mock.calls[0][0]).toBe('/api/characters/c1/export.txt?talents=false&qualities=false&spells=false');
     });
 
-    it('a 503 shows the server message', async () => {
+    it('a PDF refusal shows the server message', async () => {
       const user = await openCharacter();
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'pdf_unavailable', message: 'PDF export is unavailable right now.', field: null }, { status: 503 })));
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'pdf_pc_only', message: 'PDF export is for player characters only.', field: null }, { status: 400 })));
       await user.click(screen.getByRole('radio', { name: 'PDF (character sheet)' }));
       await user.click(screen.getByRole('button', { name: 'Download' }));
-      expect(await screen.findByText('PDF export is unavailable right now.')).toBeInTheDocument();
+      expect(await screen.findByText('PDF export is for player characters only.')).toBeInTheDocument();
     });
 
     it('is axe clean with the dialog open', async () => {

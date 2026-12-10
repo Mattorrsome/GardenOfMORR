@@ -210,7 +210,19 @@ public class CharacterSheetProjectionTests
     {
         var s = CharacterSheetProjection.Build([], Dto(), Rules(), []);
         Assert.Equal(("", "", "", "Total 0 · Spent 0 · Unspent 0"), (s.Race, s.Gender, s.CareerPath, s.Experience));
-        Assert.Empty(s.Profile);
+        Assert.Equal(16, s.Profile.Count);
+    }
+
+    [Fact]
+    public void NoCareer_ProfileFromBaseAndCurrentCharacteristics()
+    {
+        var doc = new JsonObject { ["baseCharacteristics"] = new JsonObject { ["WS"] = 31, ["S"] = 35 } };
+
+        var p = Sheet(doc, rows: []).Profile;
+
+        Assert.Equal(new SheetProfileColumn(31, null, 41, 0), p["WS"]);
+        Assert.Equal(new SheetProfileColumn(35, null, 35, 0), p["S"]);
+        Assert.Equal(new SheetProfileColumn(3, null, 3, 0), p["SB"]);
     }
 
     [Fact]

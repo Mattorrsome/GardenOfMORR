@@ -614,6 +614,7 @@ export function NpcMakerBuilder({
                   name={saved.name || 'Unnamed NPC'}
                   formats={NPC_EXPORT_FORMATS}
                   urlFor={characterExportUrl(saved.id)}
+                  hasSpells={(previewData.spells?.length ?? 0) > 0}
                 />
               ) : null}
               {(

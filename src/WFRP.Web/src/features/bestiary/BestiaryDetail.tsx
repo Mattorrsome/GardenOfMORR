@@ -11,7 +11,6 @@ import { Tooltip } from '../shared/Tooltip';
 import type { NpcStartState } from '../npc-maker/NpcMakerStart';
 import { toStatBlockData } from './StatBlockAdapter';
 
-
 /** Reuses the story-11 `StatBlock` renderer unchanged (AD-12) via a pure adapter — no second renderer. */
 export function BestiaryDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -35,6 +34,7 @@ export function BestiaryDetail() {
               name={data.name}
               formats={NPC_EXPORT_FORMATS}
               urlFor={(ext, o) => `/api/statblocks/${encodeURIComponent(data.slug)}/export.${ext}?${descriptionQuery(o)}`}
+              hasSpells={data.spells.length > 0 || data.lores.length > 0}
             />
             {kind && (
               <Tooltip text={`Start an NPC from ${data.name}`}>

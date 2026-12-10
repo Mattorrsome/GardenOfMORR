@@ -281,6 +281,8 @@ export function CharacterBuilder({
                   name={saved.name || 'Unnamed Character'}
                   formats={CHARACTER_EXPORT_FORMATS}
                   urlFor={characterExportUrl(saved.id)}
+                  // Known once the preview's projection has loaded; until then the tick stays offered.
+                  hasSpells={previewQuery.data ? (previewQuery.data.spells?.length ?? 0) > 0 : undefined}
                 />
               ) : null}
               <Tooltip text={locked ? 'Save the new name' : 'Save this character to your account'}>

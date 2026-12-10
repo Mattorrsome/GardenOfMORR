@@ -48,7 +48,8 @@ function loadOpts(): Record<string, boolean> {
 }
 
 /**
- * Export via the server export endpoints (AD-12/AD-13: no client rendering). PDF is Download only.
+ * Export via the server export endpoints (AD-12/AD-13: no client rendering). PNG, Markdown and text
+ * can be copied or downloaded; the PDF (a PC's character sheet) is Download only and takes no ticks.
  * Nothing in the dialog moves: the format is a row of pills, the footer is always Cancel / Copy /
  * Download (Copy greys out for PDF rather than leaving), and the status line keeps its height.
  * `trigger="icon"` is the saved-list row's icon button; the default is the worded "Export".
@@ -88,7 +89,7 @@ export function ExportDialog({
   }
 
   // ponytail: no `books` param — BestiaryDetail's own fetch sends none (ruling R3); the session cookie covers signed-in users.
-  const url = urlFor(ext, opts);
+  const url = urlFor(ext, hasSpells ? opts : { ...opts, spells: false });
   const canWriteItem = () => typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
 
   /** Fetches the export; a failure rejects with the envelope message (429/503). */
