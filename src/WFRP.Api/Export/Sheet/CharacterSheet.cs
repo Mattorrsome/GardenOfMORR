@@ -73,7 +73,7 @@ public static class CharacterSheetProjection
             new SheetTrapping(t.Quantity > 1 ? $"{t.Name} ×{t.Quantity}" : t.Name,
                 rules.Trappings.TryGetValue(t.Slug, out var tr) ? tr.Encumbrance * t.Quantity : null)).ToList();
         var armour = dto.Armour.Select(a => new SheetArmour(
-            a.Type.Length > 0 ? a.Type : a.Name, LocationList(a.LocationsCovered),
+            a.Name, LocationList(a.LocationsCovered),
             rules.Armour.TryGetValue(a.Slug, out var ar) ? ar.Encumbrance : null, a.ArmourPoints)).ToList();
         var weaponEnc = dto.Weapons.Sum(w => rules.Weapons.TryGetValue(w.Slug, out var wr) ? wr.Encumbrance ?? 0 : 0);
 
@@ -97,11 +97,12 @@ public static class CharacterSheetProjection
             armour,
             new SheetArmourPoints(
                 At("Head"), At("Right Arm"), At("Left Arm"), At("Body"), At("Right Leg"), At("Left Leg")),
-            dto.Skills.FirstOrDefault(s => s.Name == "Dodge Blow" && s.Specialisation is null)?.EffectiveValue is int dodge ? $"{dodge}%" : null,
+            dto.Skills.FirstOrDefault(s => string.Equals(s.Name, "Dodge Blow", StringComparison.OrdinalIgnoreCase) && s.Specialisation is null)?.EffectiveValue is int dodge ? $"{dodge}%" : null,
             movement,
             c.W,
             new SheetCombatScores(c.WS, c.BS, c.Ag, c.SB, c.TB, c.FP),
             dto.Money,
+            // Bestiary Lores spells excluded: the sheet PDF is PC-only.
             [.. dto.Spells.Select(s => new SheetSpell(s.Name, s.CastingNumber, s.CastingTime, s.Ingredient, s.Description))]);
 
         int At(string location) => HitLocation.ArmourAt(location, pieces);

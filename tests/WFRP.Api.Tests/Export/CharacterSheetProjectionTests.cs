@@ -148,7 +148,7 @@ public class CharacterSheetProjectionTests
     [Fact]
     public void ArmourPoints_PerLocation()
     {
-        var jack = new Armour { Slug = "jack", Name = "Leather Jack", Type = "Leather", LocationsCovered = "[\"Arms\",\"Body\"]", ArmourPoints = 1, Encumbrance = 20 };
+        var jack = new Armour { Slug = "jack", Name = "Leather Jack", Type = "Light", LocationsCovered = "[\"Arms\",\"Body\"]", ArmourPoints = 1, Encumbrance = 20 };
         var cap = new Armour { Slug = "cap", Name = "Leather Cap", Type = "Leather", LocationsCovered = "[\"Head\"]", ArmourPoints = 1, Encumbrance = 10 };
         var a = new[]
         {
@@ -159,7 +159,7 @@ public class CharacterSheetProjectionTests
         var s = Sheet(dto: Dto(armour: a), rules: Rules(armour: new() { ["jack"] = jack, ["cap"] = cap }));
 
         Assert.Equal(new SheetArmourPoints(1, 1, 1, 1, 0, 0), s.ArmourPoints);
-        Assert.Equal(new SheetArmour("Leather", "Arms, Body", 20, 1), s.Armour[0]);
+        Assert.Equal(new SheetArmour("Leather Jack", "Arms, Body", 20, 1), s.Armour[0]);
     }
 
     [Fact]
