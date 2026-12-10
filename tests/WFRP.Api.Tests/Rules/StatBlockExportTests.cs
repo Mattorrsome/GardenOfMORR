@@ -151,6 +151,37 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.DoesNotContain("|", txt);
     }
 
+    [Fact]
+    public async Task ExportMd_ListsLoreSpells()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var d = await client.GetFromJsonAsync<JsonElement>("/api/statblocks/lahmian");
+        var md = await BodyAsync(client, "/api/statblocks/lahmian/export.md");
+
+        var spells = d.GetProperty("lores").EnumerateArray().SelectMany(l => l.GetProperty("spells").EnumerateArray()).ToList();
+        Assert.NotEmpty(spells);
+        Assert.All(spells, s => Assert.Contains(s.GetProperty("name").GetString()!, md));
+    }
+
+    [Fact]
+    public void Adapter_WeaponDamage_IsTheBareResolvedBonus_FormulaOnlyWhenUnresolved()
+    {
+        StatBlockWeaponDto W(int? dmg) => new(0, "w", "W", "Melee", "SB", null, null, false, null, null, [], dmg, null, "W");
+        var md = CompactCardWriter.Write(CompactCard.From(Block([W(0), W(-1), W(null)])), Off, plain: false);
+
+        Assert.Contains("W (WS **41**, Dmg **0**), W (WS **41**, Dmg **-1**), W (WS **41**, Dmg **1d10+SB**)", md);
+    }
+
+    [Fact]
+    public void Adapter_BestiaryIdentity_RaceAndCareer_OrNull()
+    {
+        var withBoth = Block([]) with { Race = new RaceRef("human", "Human"), Career = new CareerRef("watchman", CareerRef.Career) };
+
+        Assert.Equal("Human, Watchman", CompactCard.From(withBoth).Identity);
+        Assert.Equal("Human", CompactCard.From(withBoth with { Career = null }).Identity);
+        Assert.Null(CompactCard.From(Block([])).Identity);
+    }
+
     private static readonly ExportDescriptions Off = new(false, false, false);
 
     [Fact]
@@ -162,7 +193,7 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         var md = CompactCardWriter.Write(CompactCard.From(Block([shield])), new(false, true, false), plain: false);
 
         Assert.Contains("Special: Due to its size, a shield parries well.", md);
-        Assert.Contains("Shield (WS **41**, Dmg **1d10-1**; Special)", md);
+        Assert.Contains("Shield (WS **41**, Dmg **-1**; Special)", md);
         Assert.DoesNotContain("See the weapon description", md);
     }
 
@@ -173,7 +204,7 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
             null, "Sword", [], 3, null, "Hand Weapon (Sword)");
         var md = CompactCardWriter.Write(CompactCard.From(Block([sword])), Off, plain: false);
 
-        Assert.Contains("Hand Weapon (Sword) (WS **41**, Dmg **1d10+3**)", md);
+        Assert.Contains("Hand Weapon (Sword) (WS **41**, Dmg **3**)", md);
         Assert.DoesNotContain("etc.", md);
     }
 

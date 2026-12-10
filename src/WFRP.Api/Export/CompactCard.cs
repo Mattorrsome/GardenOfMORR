@@ -45,14 +45,15 @@ public sealed record CompactCard(
                 w.Craftsmanship == "Common" ? w.Name : $"{w.Name} ({w.Craftsmanship})", w.Class, d.Characteristics,
                 w.Damage, w.DamageFormula, w.Range, w.Reload, w.Qualities, w.SpecialRule))],
             armour, armour.Count == 0 ? null : Points(pieces),
-            [.. d.Spells.Select(s => new CardEntry(s.CastingNumber is int cn ? $"{s.Name} (CN {cn})" : s.Name, s.Description))],
+            [.. d.Spells.Select(s => new CardEntry(s.CastingNumber is int cn ? $"{s.Name} (CN {cn})" : s.Name, s.Description)),
+             .. d.Lores.SelectMany(l => l.Spells).Select(LoreSpell)],
             [.. d.Insanities.Select(i => i.Name)], [.. d.Injuries.Select(i => i.Name)],
             [.. d.Trappings.Select(t => t.Quantity > 1 ? $"{t.Name} ×{t.Quantity}" : t.Name)],
             $"{d.Money.Gc} gc, {d.Money.S} s, {d.Money.P} p");
     }
 
     public static CompactCard From(StatBlockDetailDto d) => new(
-        d.Name, null, d.Characteristics,
+        d.Name, CharacterStatBlockProjection.IdentityLine(d.Race?.Name, d.Career is null ? null : CharacterStatBlockProjection.TitleCase(d.Career.Slug), null, null), d.Characteristics,
         [.. d.Skills.Select(s => new CardSkill(SkillNames.SkillName(s.Name, s.Specialisation), s.EffectiveValue))],
         [.. d.Talents.Select(t => new CardEntry(t.Name, t.Description))],
         [.. d.SpecialRules.Select(r => new CardEntry(r.Name, r.Text))],
@@ -60,10 +61,12 @@ public sealed record CompactCard(
             w.DisplayName, w.Class, d.Characteristics, w.Damage, w.DamageFormula, w.Range, w.Reload, w.Qualities, w.SpecialRule))],
         [.. d.Armour.Select(a => a.ArmourText).Distinct()],
         d.Armour.Count == 0 ? null : Points([.. d.Armour.Select(a => new LocationArmour(a.APHead, a.APArms, a.APBody, a.APLegs))]),
-        [.. d.Spells.Select(s => new CardEntry($"{s.Name} (CN {s.CastingNumber})", s.Description))],
+        [.. d.Spells.Concat(d.Lores.SelectMany(l => l.Spells)).Select(LoreSpell)],
         [], [],
         [.. d.Trappings.Select(t => t.Quantity is int q && q > 1 ? $"{t.Text} ×{q}" : t.Text)],
         null);
+
+    private static CardEntry LoreSpell(StatBlockSpellDto s) => new($"{s.Name} (CN {s.CastingNumber})", s.Description);
 
     private static string Points(IReadOnlyList<LocationArmour> pieces) =>
         string.Join(" · ", new[] { "Head", "Arms", "Body", "Legs" }.Select(l => $"{l} {HitLocation.ArmourAt(l, pieces)}"));
@@ -74,7 +77,7 @@ public sealed record CompactCard(
     {
         var (label, value) = weaponClass switch { "Melee" => ("WS", c.WS), "Missile" => ("BS", c.BS), _ => default };
         return new(name, label is null ? null : $"{label} {(value is int n ? n : "–")}",
-            formula.Length > 0 ? DamageText(damage, formula) : null, range, reload,
+            damage is int dmg ? dmg.ToString() : formula.Length > 0 ? DamageText(null, formula) : null, range, reload,
             [.. qualities.Select(q => new CardEntry(q.Name, q.Slug == "special" && specialRule is not null ? specialRule : q.Description))]);
     }
 }

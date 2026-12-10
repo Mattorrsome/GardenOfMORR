@@ -128,6 +128,9 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         Assert.Contains("**Special Rules:**", md);
         Assert.All(entry.GetProperty("specialRules").EnumerateArray(),
             r => Assert.Contains($"{r.GetProperty("name").GetString()}: {r.GetProperty("text").GetString()}", md));
+        Assert.All(entry.GetProperty("lores").EnumerateArray().SelectMany(l => l.GetProperty("spells").EnumerateArray()),
+            s => Assert.Contains(s.GetProperty("name").GetString()!, md));
+        Assert.Contains("**Spells:**", md);
     }
 
     [Fact]
@@ -192,7 +195,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var body = await GetJsonAsync(client, $"/api/characters/{id}/statblock");
 
         Assert.Equal(4, body.GetProperty("weapons")[0].GetProperty("damage").GetInt32());
-        Assert.Contains("Dmg **1d10+4**", await client.GetStringAsync($"/api/characters/{id}/export.md"));
+        Assert.Contains("Dmg **4**", await client.GetStringAsync($"/api/characters/{id}/export.md"));
     }
 
 
