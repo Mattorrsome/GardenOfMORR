@@ -593,6 +593,7 @@ export const characterStatBlockSchema = z.object({
   specialRules: z.array(specialRuleSchema).default([]),
   lores: z.array(statBlockLoreSchema).default([]),
   career: z.string().nullable().optional(),
+  identity: z.string().nullable().optional(),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;
 

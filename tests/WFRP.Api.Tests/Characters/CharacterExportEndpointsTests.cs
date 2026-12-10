@@ -37,11 +37,13 @@ public sealed class FakeCharacterImageRenderer(ImageOutcome outcome) : ICharacte
 {
     public int Calls { get; private set; }
     public Guid? LastId { get; private set; }
+    public ExportDescriptions? LastShow { get; private set; }
 
-    public Task<ImageOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
+    public Task<ImageOutcome> RenderAsync(Guid characterId, ExportDescriptions show, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
     {
         Calls++;
         LastId = characterId;
+        LastShow = show;
         return Task.FromResult(outcome);
     }
 }
@@ -720,13 +722,14 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var (client, userId, db) = await SignInAsync(factory, "exp-png");
         var id = await InsertAsync(db, userId, ExportFixtures.Character("Grethe Vogel"));
 
-        var response = await client.GetAsync($"/api/characters/{id}/export.png");
+        var response = await client.GetAsync($"/api/characters/{id}/export.png?talents=true&spells=true");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
         Assert.Equal("grethe-vogel.png", response.Content.Headers.ContentDisposition!.FileName);
         Assert.Equal(FakePdf, await response.Content.ReadAsByteArrayAsync());
         Assert.Equal(id, renderer.LastId);
+        Assert.Equal(new ExportDescriptions(true, false, true), renderer.LastShow);
     }
 
     [Fact]
@@ -738,7 +741,7 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
         var (client, userId, db) = await SignInAsync(factory, "exp-png-503");
         var id = await InsertAsync(db, userId, ExportFixtures.Character());
 
-        var response = await client.GetAsync($"/api/characters/{id}/export.png");
+        var response = await client.GetAsync($"/api/characters/{id}/export.png?talents=true&spells=true");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var envelope = await response.Content.ReadFromJsonAsync<JsonElement>();

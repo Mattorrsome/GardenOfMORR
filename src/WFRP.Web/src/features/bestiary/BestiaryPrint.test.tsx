@@ -39,29 +39,35 @@ const detail = {
 const render = (query: string) =>
   renderWithProviders(<BestiaryPrint />, { route: `/bestiary/bandit/print${query}`, path: '/bestiary/:slug/print' });
 
-const expanded = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('aria-expanded');
-
 describe('BestiaryPrint', () => {
-  it('skills=1 opens skills; talents and weapons stay closed; special rules always open', async () => {
+  it('renders the compact card: no disclosures; special rule text always shown; descriptions off by default', async () => {
     stubFetch(detail);
-    const { container } = render('?skills=1');
+    const { container } = render('');
 
     await screen.findByRole('heading', { name: 'Bandit' });
-    expect(expanded(/Concealment/)).toBe('true');
-    expect(expanded(/Rover/)).toBe('false');
-    expect(expanded(/Hand Weapon/)).toBe('false');
-    expect(expanded(/Night Vision/)).toBe('true');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByText('Sees in the dark.')).toBeInTheDocument();
+    expect(screen.queryByText('Outdoor bonus.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Strikes first\./)).not.toBeInTheDocument();
     expect(container.querySelector('[data-export-root]')?.getAttribute('data-print-ready')).toBe('true');
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('talents=1 opens talents only', async () => {
+  it('passes the talents/qualities/spells params into descriptions', async () => {
     stubFetch(detail);
-    render('?talents=1');
+    render('?talents=1&qualities=1&spells=0');
 
     await screen.findByRole('heading', { name: 'Bandit' });
-    expect(expanded(/Concealment/)).toBe('false');
-    expect(expanded(/Rover/)).toBe('true');
+    expect(screen.getByText('Outdoor bonus.')).toBeInTheDocument();
+    expect(screen.getByText(/Fast: Strikes first\./)).toBeInTheDocument();
+  });
+
+  it('talents=0 keeps talents to one comma line', async () => {
+    stubFetch(detail);
+    render('?talents=0&qualities=1');
+
+    await screen.findByRole('heading', { name: 'Bandit' });
+    expect(screen.queryByText('Outdoor bonus.')).not.toBeInTheDocument();
   });
 
   it('forwards books to the data call', async () => {

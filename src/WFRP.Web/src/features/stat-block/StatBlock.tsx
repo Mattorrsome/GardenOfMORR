@@ -3,8 +3,9 @@ import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
 import { Disclosure } from './Disclosure';
 import { TestLineText } from './TestExpression';
-import type { Characteristic, EnrichedSkill, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
+import type { Characteristic, DescriptionTicks, EnrichedSkill, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 import { Tooltip } from '../shared/Tooltip';
+import { CompactCard } from './CompactCard';
 import { CollapseScrollIcon, ExpandScrollIcon } from '../shared/icons';
 
 export interface ProfileColumn {
@@ -297,6 +298,10 @@ export interface StatBlockProps {
   onSkillClick?: (skill: EnrichedSkill) => void;
   /** Makes each weapon's attack fragment a roll button. */
   onWeaponClick?: (weapon: EnrichedWeapon) => void;
+  /** `compact` is the image-export card (no disclosures); `full` is every other surface. */
+  variant?: 'full' | 'compact';
+  /** Compact only: which sections carry their descriptions. */
+  descriptions?: DescriptionTicks;
 }
 
 export function disclosableIds(data: StatBlockData): string[] {
@@ -318,7 +323,7 @@ export function disclosableIds(data: StatBlockData): string[] {
  * same component against enriched fixture/API data. Print is the same
  * markup, CSS-forced open — never a second implementation.
  */
-export function StatBlock({ data, showName = true, actions, initialOpenIds, resetKey, onSkillClick, onWeaponClick }: StatBlockProps) {
+export function StatBlock({ data, showName = true, actions, initialOpenIds, resetKey, onSkillClick, onWeaponClick, variant = 'full', descriptions }: StatBlockProps) {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(initialOpenIds));
   const [seenKey, setSeenKey] = useState(resetKey);
   if (seenKey !== resetKey) {
@@ -337,6 +342,8 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds, rese
       return next;
     });
   };
+
+  if (variant === 'compact') return <CompactCard data={data} descriptions={descriptions ?? { talents: false, qualities: false, spells: false }} />;
 
   const skillOf = (entry: DisclosableEntry) => data.skills.find((s) => entryId(s) === entryId(entry));
   const ids = disclosableIds(data);

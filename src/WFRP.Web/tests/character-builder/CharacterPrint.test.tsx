@@ -1,5 +1,4 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterPrint } from '../../src/features/character-builder/CharacterPrint';
@@ -20,15 +19,11 @@ function stubFetch(response: { ok: boolean; status: number; body: unknown } | Pr
 }
 
 let container: HTMLElement;
-const renderPrint = () => {
-  ({ container } = renderWithProviders(<CharacterPrint />, { route: '/characters/char-1/print', path: '/characters/:id/print' }));
+const renderPrint = (query = '') => {
+  ({ container } = renderWithProviders(<CharacterPrint />, { route: `/characters/char-1/print${query}`, path: '/characters/:id/print' }));
 };
 // The print root is the route's outermost element; it carries the attribute only once ready or failed.
 const readyRoot = () => container.firstElementChild;
-
-/** Tailwind `print:hidden` on the element or any ancestor. */
-const hiddenInPrint = (el: Element | null): boolean =>
-  el !== null && (el.classList.contains('print:hidden') || hiddenInPrint(el.parentElement));
 
 describe('CharacterPrint', () => {
   it('never shows the held hourglass together with the stat block or the ready mark', async () => {
@@ -59,10 +54,8 @@ describe('CharacterPrint', () => {
 
     expect(fetchMock).toHaveBeenCalledWith('/api/characters/char-1/statblock', expect.anything());
     expect(screen.getByRole('heading', { level: 3, name: 'Grethe Vogel' })).toBeInTheDocument();
-    expect(screen.getByText('Throw a dart of magical force.')).toBeInTheDocument();
     expect(screen.getByText('Injuries:')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Lost Arm' })).toHaveLength(2);
-    expect(screen.getAllByText('Cannot wield two-handed weapons.')).toHaveLength(2);
+    expect(screen.getByText('Lost Arm, Lost Arm')).toBeInTheDocument();
   });
 
   it('marks itself not-ready with a visible error when the projection fails to load', async () => {
@@ -82,28 +75,24 @@ describe('CharacterPrint', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
-  it('has no interactive chrome in print beyond the stat block itself: the Print button is print:hidden, no links', async () => {
+  it('renders compact and has no Print button, buttons or links', async () => {
     stubFetch({ ok: true, status: 200, body: casterStatBlock() });
     renderPrint();
     await waitFor(() => expect(readyRoot()).toHaveAttribute('data-print-ready', 'true'));
 
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
-    const chrome = screen.getAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded'));
-    expect(chrome.length).toBeGreaterThan(0);
-    for (const button of chrome) {
-      expect(hiddenInPrint(button)).toBe(true);
-    }
+    expect(screen.getAllByRole('table')).toHaveLength(1); // compact: one profile table
+    expect(screen.queryByText('Throw a dart of magical force.')).not.toBeInTheDocument();
   });
 
-  it('the Print button opens the browser print dialog', async () => {
+  it('spells=1 and talents=1 show those descriptions', async () => {
     stubFetch({ ok: true, status: 200, body: casterStatBlock() });
-    const print = vi.fn();
-    vi.stubGlobal('print', print);
-    renderPrint();
+    renderPrint('?talents=1&qualities=0&spells=1');
     await waitFor(() => expect(readyRoot()).toHaveAttribute('data-print-ready', 'true'));
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Print' }));
-
-    expect(print).toHaveBeenCalledOnce();
+    expect(screen.getByText('Throw a dart of magical force.')).toBeInTheDocument();
+    expect(screen.getByText('At home in the wild.')).toBeInTheDocument();
+    expect(screen.queryByText('Parries well.')).not.toBeInTheDocument();
   });
 });

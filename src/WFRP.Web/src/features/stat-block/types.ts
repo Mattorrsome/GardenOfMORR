@@ -111,6 +111,8 @@ export interface EnrichedDetailEntry extends DisabledBookFlag {
   name: string;
   description: string;
   details?: string;
+  /** A spell's casting number, for the compact card's `Name (CN n)`. */
+  castingNumber?: number;
 }
 
 export interface EnrichedTrapping extends DisabledBookFlag {
@@ -140,6 +142,8 @@ export interface StatBlockData {
   slaughterMargin?: string;
   /** The Career line under the name: current career, then earlier ones (server-built). */
   career?: string;
+  /** The compact card's italic line under the name (`Human, Watchman, Male`), server-built. */
+  identity?: string;
 
   // Saved-character sections (story 24). Optional so bestiary and combatant callers render unchanged.
   spells?: EnrichedDetailEntry[];
@@ -149,4 +153,11 @@ export interface StatBlockData {
   insanities?: EnrichedDetailEntry[];
   /** Story 30a: `details` carries `Location: <hit location>`. */
   injuries?: EnrichedDetailEntry[];
+}
+
+/** Which descriptions the compact card shows (the export ticks). Skills are never described; special rules always are. */
+export interface DescriptionTicks {
+  talents: boolean;
+  qualities: boolean;
+  spells: boolean;
 }

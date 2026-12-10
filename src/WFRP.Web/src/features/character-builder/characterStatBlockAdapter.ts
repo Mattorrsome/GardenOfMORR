@@ -75,6 +75,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
     slug: 'character',
     name: dto.name,
     career: dto.career ?? undefined,
+    identity: dto.identity ?? undefined,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
     skills: dto.skills.map((s) => ({
@@ -104,12 +105,14 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
         name: s.name,
         description: s.description,
         details: [s.lore, spellDetails(s)].join(' · '),
+        castingNumber: s.castingNumber,
       })),
       ...dto.spells.map((s) => ({
         slug: uid(s.slug),
         name: s.name,
         description: s.description,
         details: spellDetails(s),
+        castingNumber: s.castingNumber ?? undefined,
         ...flag(s.disabledBookCode),
       })),
     ],

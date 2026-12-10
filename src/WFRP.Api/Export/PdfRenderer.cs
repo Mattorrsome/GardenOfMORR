@@ -58,14 +58,14 @@ public interface IStatBlockImageRenderer
 {
     /// <param name="books">The caller's raw `?books=` query, forwarded so the headless page sees the same book filter.</param>
     /// <param name="sessionCookie">As for <see cref="IPdfRenderer"/>: a signed-in caller's book preference rides on it.</param>
-    Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+    Task<ImageOutcome> RenderAsync(string slug, ExportDescriptions show, string? books,
         KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
 }
 
 public interface ICharacterImageRenderer
 {
     /// <param name="sessionCookie">As for <see cref="IPdfRenderer"/>.</param>
-    Task<ImageOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
+    Task<ImageOutcome> RenderAsync(Guid characterId, ExportDescriptions show, KeyValuePair<string, string>? sessionCookie, CancellationToken ct);
 }
 
 /// <summary>
@@ -93,16 +93,22 @@ public class PdfRenderer(IOptions<ExportOptions> options, ILogger<PdfRenderer> l
         return pdf is null ? PdfOutcome.Fail(failure!) : PdfOutcome.Ok(pdf);
     }
 
-    public Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+    public Task<ImageOutcome> RenderAsync(string slug, ExportDescriptions show, string? books,
         KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
         ScreenshotAsync(
-            $"/bestiary/{Uri.EscapeDataString(slug)}/print?skills={(skills ? 1 : 0)}&talents={(talents ? 1 : 0)}"
-            + (books is null ? "" : $"&books={Uri.EscapeDataString(books)}"),
+            BestiaryImagePath(slug, show, books),
             sessionCookie, ct);
 
     // Explicit: same signature as the PDF overload, different result type. Shares the bestiary image slot and options.
-    Task<ImageOutcome> ICharacterImageRenderer.RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
-        ScreenshotAsync($"/characters/{characterId:D}/print", sessionCookie, ct);
+    Task<ImageOutcome> ICharacterImageRenderer.RenderAsync(Guid characterId, ExportDescriptions show, KeyValuePair<string, string>? sessionCookie, CancellationToken ct) =>
+        ScreenshotAsync(CharacterImagePath(characterId, show), sessionCookie, ct);
+
+    public static string CharacterImagePath(Guid characterId, ExportDescriptions show) => $"/characters/{characterId:D}/print?{Ticks(show)}";
+
+    public static string BestiaryImagePath(string slug, ExportDescriptions show, string? books) =>
+        $"/bestiary/{Uri.EscapeDataString(slug)}/print?{Ticks(show)}" + (books is null ? "" : $"&books={Uri.EscapeDataString(books)}");
+
+    private static string Ticks(ExportDescriptions s) => $"talents={(s.Talents ? 1 : 0)}&qualities={(s.Qualities ? 1 : 0)}&spells={(s.Spells ? 1 : 0)}";
 
     private async Task<ImageOutcome> ScreenshotAsync(string path, KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
     {

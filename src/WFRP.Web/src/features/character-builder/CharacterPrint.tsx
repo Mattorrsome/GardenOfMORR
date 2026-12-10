@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { usePageHeading } from '../../lib/usePageHeading';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode } from '../shared/errorCopy';
@@ -6,13 +6,10 @@ import { PageLoader } from '../shared/PageLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { StatBlock } from '../stat-block/StatBlock';
 import { useCharacterStatBlock } from './useCharacterStatBlock';
-import { Tooltip } from '../shared/Tooltip';
 
 /**
- * `/characters/:id/print`: the unmodified `StatBlock` from the saved character's projection, with
- * nothing else on the page but a `Print` button that is itself `print:hidden`. This is the exact
- * view a browser prints AND the view `export.pdf` renders through Playwright (one layout). The
- * `print:` variants on `StatBlock`/`Disclosure` force every disclosure open -- no JS clicks.
+ * `/characters/:id/print?talents=1&qualities=1&spells=1`: the compact `StatBlock` of the saved
+ * character's projection and nothing else -- the page `export.png` screenshots through Playwright.
  *
  * `data-print-ready` is the renderer's signal, never a timer: `"true"` once the projection has
  * loaded and passed its Zod boundary, `"false"` (plus a visible error) if it failed, absent while
@@ -20,6 +17,8 @@ import { Tooltip } from '../shared/Tooltip';
  */
 export function CharacterPrint() {
   const { id } = useParams<{ id: string }>();
+  const [search] = useSearchParams();
+  const ticks = { talents: search.get('talents') === '1', qualities: search.get('qualities') === '1', spells: search.get('spells') === '1' };
   const query = useCharacterStatBlock(id);
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Print character');
 
@@ -31,18 +30,6 @@ export function CharacterPrint() {
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {query.data?.name ?? 'Print character'}
       </h1>
-      <div className="mb-3 print:hidden">
-        <Tooltip text="Open the print dialog for this character sheet">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="btn"
-          >
-            Print
-          </button>
-        </Tooltip>
-      </div>
-
       {held ? <PageLoader /> : null}
       {!held && query.isError ? (
         <ErrorPanel
@@ -56,7 +43,7 @@ export function CharacterPrint() {
       {!held && query.isSuccess ? (
         <>
           <h2 className="sr-only">Stat block</h2>
-          <StatBlock data={query.data} />
+          <StatBlock data={query.data} variant="compact" descriptions={ticks} />
         </>
       ) : null}
     </div>

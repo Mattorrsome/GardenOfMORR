@@ -212,12 +212,12 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
     {
         private readonly Queue<ImageOutcome> _outcomes = new(outcomes);
 
-        public List<(string Slug, bool Skills, bool Talents, string? Books)> Calls { get; } = [];
+        public List<(string Slug, ExportDescriptions Show, string? Books)> Calls { get; } = [];
 
-        public Task<ImageOutcome> RenderAsync(string slug, bool skills, bool talents, string? books,
+        public Task<ImageOutcome> RenderAsync(string slug, ExportDescriptions show, string? books,
             KeyValuePair<string, string>? sessionCookie, CancellationToken ct)
         {
-            Calls.Add((slug, skills, talents, books));
+            Calls.Add((slug, show, books));
             return Task.FromResult(_outcomes.Dequeue());
         }
     }
@@ -265,13 +265,13 @@ public class StatBlockExportTests(PostgresFixture fixture) : IAsyncLifetime
         var renderer = new FakeImageRenderer(ImageOutcome.Ok(Png));
         var client = ImageClient(renderer);
 
-        var r = await client.GetAsync("/api/statblocks/skeleton/export.png?skills=true&books=WFRPCore,OWB");
+        var r = await client.GetAsync("/api/statblocks/skeleton/export.png?talents=true&spells=true&books=WFRPCore,OWB");
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal("image/png", r.Content.Headers.ContentType!.ToString());
         Assert.Equal("skeleton.png", r.Content.Headers.ContentDisposition!.FileName);
         Assert.Equal(Png, await r.Content.ReadAsByteArrayAsync());
-        Assert.Equal([("skeleton", true, false, (string?)"WFRPCore,OWB")], renderer.Calls);
+        Assert.Equal([("skeleton", new ExportDescriptions(true, false, true), (string?)"WFRPCore,OWB")], renderer.Calls);
     }
 
     [Fact]

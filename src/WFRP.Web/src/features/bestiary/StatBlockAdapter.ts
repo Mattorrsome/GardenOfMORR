@@ -70,6 +70,7 @@ export function entryContent(
     name: s.name,
     description: s.description,
     details: [s.lore, spellDetails(s)].join(' · '),
+    castingNumber: s.castingNumber,
   }));
 
   const armour: EnrichedArmour[] = dto.armour.map((a, i) => ({

@@ -73,7 +73,7 @@ public static class StatBlocksEndpoints
         // Anonymous like every rules route, so rate-limited per user or per IP.
         statBlocks.MapGet("/{slug}/export.png",
             async Task<Results<FileContentHttpResult, NotFound<ErrorEnvelope>, JsonHttpResult<ErrorEnvelope>>>
-            (string slug, bool? skills, bool? talents, string? books, HttpContext ctx, RulesDbContext db,
+            (string slug, bool? talents, bool? qualities, bool? spells, string? books, HttpContext ctx, RulesDbContext db,
                 IStatBlockImageRenderer renderer, IOptionsMonitor<CookieAuthenticationOptions> cookies, CancellationToken ct) =>
         {
             if (await LoadDetailAsync(db, slug, ct) is not { } d)
@@ -81,7 +81,7 @@ public static class StatBlocksEndpoints
                 return NotFound(slug);
             }
 
-            var outcome = await renderer.RenderAsync(d.Slug, skills == true, talents == true, books,
+            var outcome = await renderer.RenderAsync(d.Slug, new(talents == true, qualities == true, spells == true), books,
                 CharacterExportEndpoints.SessionCookie(ctx, cookies), ct);
             return outcome.Png is { } png
                 ? TypedResults.File(png, "image/png", CharacterExportEndpoints.FileName(d.Slug, "png"))

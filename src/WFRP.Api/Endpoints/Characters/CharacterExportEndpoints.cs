@@ -75,7 +75,7 @@ public static partial class CharacterExportEndpoints
 
         group.MapGet("/{id:guid}/export.png",
             async Task<Results<FileContentHttpResult, JsonHttpResult<ErrorEnvelope>, NotFound, UnauthorizedHttpResult>>
-            (Guid id, HttpContext ctx, AppDbContext appDb, ICharacterImageRenderer renderer,
+            (Guid id, bool? talents, bool? qualities, bool? spells, HttpContext ctx, AppDbContext appDb, ICharacterImageRenderer renderer,
                 IOptionsMonitor<CookieAuthenticationOptions> cookies, CancellationToken ct) =>
         {
             if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
@@ -90,7 +90,7 @@ public static partial class CharacterExportEndpoints
                 return TypedResults.NotFound();
             }
 
-            var outcome = await renderer.RenderAsync(id, SessionCookie(ctx, cookies), ct);
+            var outcome = await renderer.RenderAsync(id, new(talents == true, qualities == true, spells == true), SessionCookie(ctx, cookies), ct);
             return outcome.Png is { } png
                 ? TypedResults.File(png, "image/png", FileName(name, "png"))
                 : TypedResults.Json(new ErrorEnvelope("image_unavailable",

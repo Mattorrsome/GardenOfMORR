@@ -201,6 +201,7 @@ describe('toStatBlockData — lores and spells (story 30b)', () => {
       name: 'Hand of Dust',
       description: 'Hand of Dust text.',
       details: 'The Lore of Necromancy · CN 5 · Casting time Half action · Range 24 yards',
+      castingNumber: 5,
     });
     expect(data.spells?.[3].details?.startsWith('Lesser Magic · ')).toBe(true);
   });

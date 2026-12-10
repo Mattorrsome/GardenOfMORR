@@ -38,6 +38,16 @@ public class PdfRendererTests
         Assert.Equal(expected, PdfRenderer.IsSameOrigin(new Uri("http://localhost:8080"), url));
 
     [Fact]
+    public void ImagePaths_CarryTheThreeDescriptionTicks()
+    {
+        var id = Guid.NewGuid();
+        Assert.Equal($"/characters/{id:D}/print?talents=1&qualities=0&spells=1",
+            PdfRenderer.CharacterImagePath(id, new ExportDescriptions(true, false, true)));
+        Assert.Equal("/bestiary/skeleton/print?talents=0&qualities=1&spells=0&books=WFRPCore%2COWB",
+            PdfRenderer.BestiaryImagePath("skeleton", new ExportDescriptions(false, true, false), "WFRPCore,OWB"));
+    }
+
+    [Fact]
     public void ImageScale_DefaultsToTwo_AndBindsFromExportSection()
     {
         Assert.Equal(2, new ExportOptions().ImageScale);
@@ -104,7 +114,7 @@ public class PdfRendererTests
         var launched = false;
         var renderer = new StubRenderer(new ExportOptions(), _ => { launched = true; throw new InvalidOperationException(); });
 
-        var outcome = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", false, false, null, null, CancellationToken.None);
+        var outcome = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", new ExportDescriptions(false, false, false), null, null, CancellationToken.None);
 
         Assert.Null(outcome.Png);
         Assert.NotNull(outcome.FailureReason);
@@ -125,12 +135,12 @@ public class PdfRendererTests
                 throw new PlaywrightException("released");
             });
 
-        var image = ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", false, false, null, null, CancellationToken.None);
+        var image = ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", new ExportDescriptions(false, false, false), null, null, CancellationToken.None);
         await holding.Task; // the image render now owns the only image slot
 
         // A second image fails fast on the image slot; a PDF gets past its own slot (and only then
         // waits on the shared browser launch, here until its render timeout).
-        var secondImage = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", false, false, null, null, CancellationToken.None);
+        var secondImage = await ((IStatBlockImageRenderer)renderer).RenderAsync("skeleton", new ExportDescriptions(false, false, false), null, null, CancellationToken.None);
         Assert.Contains("Too many", secondImage.FailureReason);
         var pdf = await renderer.RenderAsync(Guid.NewGuid(), null, CancellationToken.None);
         Assert.Null(pdf.Pdf);
@@ -291,7 +301,7 @@ public class PdfChromiumTests(PostgresFixture fixture) : IAsyncLifetime
         await using var factory = Start(ChromiumFactAttribute.SpaDist, out var client, out _, out _, "png-real");
         using var http = client;
 
-        var response = await client.GetAsync("/api/statblocks/skeleton/export.png?skills=true&books=WFRPCore,OWB");
+        var response = await client.GetAsync("/api/statblocks/skeleton/export.png?talents=true&books=WFRPCore,OWB");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var bytes = await response.Content.ReadAsByteArrayAsync();

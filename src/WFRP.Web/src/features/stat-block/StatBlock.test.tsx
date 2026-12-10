@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { entryId, StatBlock } from './StatBlock';
+import type { StatBlockData } from './types';
 import { bandit } from './__fixtures__/bandit';
 import { skeleton, zombie } from './__fixtures__/skeleton-zombie';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
@@ -476,5 +477,112 @@ describe('roll hooks', () => {
     const { container } = render(<StatBlock data={weaponData({ description: 'Sharp.' })} onSkillClick={() => {}} onWeaponClick={() => {}} />);
     expect((await axe(container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(document.body);
+  });
+});
+
+describe('StatBlock — compact variant', () => {
+  const none = { talents: false, qualities: false, spells: false };
+  const all = { talents: true, qualities: true, spells: true };
+  const data: StatBlockData = {
+    ...bandit,
+    identity: 'Human, Watchman (ex-Bounty Hunter), Male',
+    specialRules: [{ slug: 'night-vision', name: 'Night Vision', description: 'Sees in the dark.' }],
+    weapons: [
+      {
+        slug: 'crossbow', name: 'Crossbow', class: 'Missile', damage: 4, damageFormula: 'SB+1', range: '30/60', reload: '1 Full',
+        qualities: [{ name: 'Impact', description: 'Roll two d10.' }],
+      },
+    ],
+    spells: [{ slug: 'dart', name: 'Magic Dart', castingNumber: 6, description: 'A dart of force.', details: 'CN 6' }],
+    trappings: [{ slug: 'rope', name: 'Rope', quantity: 2 }],
+    money: { gc: 3, s: 5, p: 0 },
+  };
+  const rowText = (label: string) => screen.getByText(`${label}:`).closest('p')!;
+
+  it('profile in one table with two header rows, values not bold', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={none} />);
+
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel', 'A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP',
+    ]);
+    expect(within(table).getAllByRole('cell')[0]).toHaveTextContent(/^33$/);
+    expect(table.querySelector('strong, b')).toBeNull();
+  });
+
+  it('identity line in italics under the name', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={none} />);
+
+    const identity = screen.getByText('Human, Watchman (ex-Bounty Hunter), Male');
+    expect(identity.tagName).toBe('I');
+    expect(screen.getByRole('heading', { level: 3, name: 'Bandit' })).toBeInTheDocument();
+  });
+
+  it('skills as one prose row with bold totals, no disclosure buttons', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={all} />);
+
+    const row = rowText('Skills');
+    expect(row).toHaveTextContent('Perception 30');
+    expect(within(row).getByText('30').tagName).toBe('STRONG');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByText('Notice details, spot ambushes, find what is out of place.')).not.toBeInTheDocument();
+  });
+
+  it('talents one comma line when descriptions.talents is false', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={none} />);
+
+    expect(rowText('Talents')).toHaveTextContent('Talents: Rover');
+    expect(screen.queryByText(/outdoors and not within a city/)).not.toBeInTheDocument();
+  });
+
+  it('talent descriptions one per line when descriptions.talents is true', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={{ ...none, talents: true }} />);
+
+    const item = screen.getByText('Rover').closest('li')!;
+    expect(item).toHaveTextContent(/^Rover\+10% to Concealment/);
+    expect(within(item).getByText(/outdoors and not within a city/)).toBeInTheDocument();
+  });
+
+  it('weapon line "Crossbow (BS 38, Dmg 4, 30/60, 1 Full; Impact)" with BS and Dmg values in <strong>', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={none} />);
+
+    const row = rowText('Weapons');
+    expect(row).toHaveTextContent('Weapons: Crossbow (BS 33, Dmg 4, 30/60, 1 Full; Impact)');
+    expect(within(row).getByText('33').tagName).toBe('STRONG');
+    expect(within(row).getByText('4').tagName).toBe('STRONG');
+    expect(screen.queryByText('Roll two d10.')).not.toBeInTheDocument();
+  });
+
+  it('weapon qualities are described one per line under the qualities tick', () => {
+    render(<StatBlock data={data} variant="compact" descriptions={{ ...none, qualities: true }} />);
+
+    expect(screen.getByText(/Impact: Roll two d10\./)).toBeInTheDocument();
+  });
+
+  it('special rules always show their text; spells only under the spells tick; rows follow the card order', () => {
+    const { rerender } = render(<StatBlock data={data} variant="compact" descriptions={none} />);
+
+    expect(screen.getByText('Sees in the dark.')).toBeInTheDocument();
+    expect(rowText('Spells')).toHaveTextContent('Spells: Magic Dart (CN 6)');
+    expect(screen.queryByText('A dart of force.')).not.toBeInTheDocument();
+    expect(rowText('Trappings')).toHaveTextContent('Trappings: Rope ×2');
+    expect(rowText('Money')).toHaveTextContent('Money: 3 gc, 5 s, 0 p');
+
+    rerender(<StatBlock data={data} variant="compact" descriptions={{ ...none, spells: true }} />);
+    expect(screen.getByText('A dart of force.')).toBeInTheDocument();
+  });
+
+  it('no Expand all button; no violations', async () => {
+    const { container } = render(<StatBlock data={data} variant="compact" descriptions={all} />);
+
+    expect(screen.queryByRole('button', { name: /expand all/i })).not.toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('full variant still has the Expand all button and disclosures', () => {
+    render(<StatBlock data={bandit} />);
+
+    expect(screen.getByRole('button', { name: /expand all/i })).toBeInTheDocument();
   });
 });
