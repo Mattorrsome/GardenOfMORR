@@ -26,6 +26,9 @@ public static class AdvanceKeys
     /// <summary>+5% for a Main Profile characteristic, +1 for Secondary.</summary>
     public static int StepFor(AdvanceKey key) => IsMainProfile(key) ? 5 : 1;
 
+    /// <summary>Advance boxes ticked for <paramref name="advancePoints"/> of advance.</summary>
+    public static int BoxesTaken(AdvanceKey key, int advancePoints) => advancePoints / StepFor(key);
+
     /// <summary>Prints e.g. "WS +10%" or "W +2" -- Main Profile advances carry a percent sign, Secondary do not.</summary>
     public static string Format(AdvanceKey key, int value) =>
         IsMainProfile(key) ? $"{key} +{value}%" : $"{key} +{value}";

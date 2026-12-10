@@ -7,6 +7,9 @@ namespace WFRP.Rules.Tests;
 /// including the worked scheme-ordering example in both orders.</summary>
 public class AdvancementTests
 {
+    [Fact] public void BoxesTaken_Main_10pts_Is2() => Assert.Equal(2, AdvanceKeys.BoxesTaken(AdvanceKey.WS, 10));
+    [Fact] public void BoxesTaken_Secondary_2pts_Is2() => Assert.Equal(2, AdvanceKeys.BoxesTaken(AdvanceKey.W, 2));
+
     private static readonly XpState AmpleXp = new(Total: 1000, Spent: 0);
 
     internal static CareerSummary Career(
