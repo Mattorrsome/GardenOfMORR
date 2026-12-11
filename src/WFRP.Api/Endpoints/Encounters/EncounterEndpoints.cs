@@ -27,6 +27,8 @@ public sealed record CreateEncounterRequest(string? Name);
 
 public sealed record AddCombatantRequest(EncounterRefRequest? Ref, string? Label, int? Count, int? Initiative = null);
 
+public sealed record AddCombatantsRequest(IReadOnlyList<AddCombatantRequest>? Items);
+
 public sealed record DamageRequest(string? CombatantId, int? Amount, string? Location, bool IgnoreArmour = false, bool Unarmed = false);
 
 public sealed record EncounterSummaryDto(Guid Id, string Name, int Round, int CombatantCount, DateTime UpdatedUtc, uint Version);
@@ -81,6 +83,7 @@ public static partial class EncounterEndpoints
         group.MapPut("/{id:guid}", PutAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapDelete("/{id:guid}", DeleteAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/combatants", AddCombatantAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
+        group.MapPost("/{id:guid}/combatants/batch", AddCombatantsAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/damage", DamageAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapEncounterInitiativeEndpoints();
     }
@@ -334,47 +337,166 @@ public static partial class EncounterEndpoints
             return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);
         }
 
-        var count = request.Count ?? 1;
+        var refused = await AppendResolvedAsync(
+            combatants, NextSlot, request, "", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
+        if (refused is not null)
+        {
+            return Refusal(refused);
+        }
+
+        return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);
+    }
+
+    private static Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>
+        Refusal(ErrorEnvelope error) =>
+        error.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(error) : TypedResults.BadRequest(error);
+
+    // ---- POST /{id}/combatants/batch ------------------------------------------------------------
+
+    // ponytail: sanity limit on one request, not a rule of the game; raise if a real table needs more.
+    private const int MaxBatchItems = 50;
+
+    private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
+        AddCombatantsAsync(Guid id, AddCombatantsRequest request, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb,
+            IBookFilter books, ILoggerFactory logs, CancellationToken ct)
+    {
+        if (!CharacterEndpoints.TryGetUserId(ctx, out var userId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var row = await appDb.Encounters.FirstOrDefaultAsync(e => e.Id == id && e.OwnerId == userId, ct);
+        if (row is null)
+        {
+            return TypedResults.NotFound(NotFoundError);
+        }
+
+        if (!TryRead(row, out var document, out var readError))
+        {
+            return Refusal(readError!);
+        }
+
+        if (request.Items is not { Count: >= 1 and <= MaxBatchItems } items)
+        {
+            return TypedResults.BadRequest(new ErrorEnvelope("invalid_batch", $"items holds 1-{MaxBatchItems} combatants to add.", "items"));
+        }
+
+        var combatants = document!["combatants"]!.AsArray();
+        var used = combatants.OfType<JsonObject>()
+            .Select(c => SlotId().Match(c["id"]?.GetValue<string>() ?? ""))
+            .Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
+
+        int NextSlot()
+        {
+            var slot = 1;
+            while (!used.Add(slot))
+            {
+                slot++;
+            }
+
+            return slot;
+        }
+
+        var log = logs.CreateLogger(nameof(EncounterEndpoints));
+        for (var i = 0; i < items.Count; i++)
+        {
+            var prefix = $"items[{i}].";
+            var item = items[i];
+            if (item is null || item.Ref?.Type == "manual")
+            {
+                return TypedResults.BadRequest(new ErrorEnvelope(
+                    "invalid_reference", "ref is { type: \"character\", id } or { type: \"statblock\", slug }; manual entries have their own route.", $"{prefix}ref"));
+            }
+
+            if (await AppendResolvedAsync(combatants, NextSlot, item, prefix, userId, appDb, rulesDb, books, log, ct) is { } refused)
+            {
+                return Refusal(refused);
+            }
+        }
+
+        return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);
+    }
+
+    /// <summary>
+    /// Resolves one non-manual add request (AD-11) and appends its <c>count</c> slots, or returns the refusal and
+    /// appends nothing. Copies continue the letters already in the encounter.
+    /// </summary>
+    private static async Task<ErrorEnvelope?> AppendResolvedAsync(
+        JsonArray combatants, Func<int> nextSlot, AddCombatantRequest item, string fieldPrefix, Guid userId,
+        AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books, ILogger log, CancellationToken ct)
+    {
+        var refField = $"{fieldPrefix}ref";
+        var count = item.Count ?? 1;
         if (count is < 1 or > MaxCount)
         {
-            return TypedResults.BadRequest(new ErrorEnvelope("invalid_count", $"count is 1-{MaxCount}; got {count}.", "count"));
+            return new ErrorEnvelope("invalid_count", $"count is 1-{MaxCount}; got {count}.", $"{fieldPrefix}count");
         }
 
-        var rollRef = ToRollRef(request.Ref);
+        var rollRef = ToRollRef(item.Ref);
         if (rollRef is null)
         {
-            return TypedResults.BadRequest(new ErrorEnvelope(
-                "invalid_reference", "ref is { type: \"character\", id }, { type: \"statblock\", slug } or { type: \"manual\" }.", "ref"));
+            return new ErrorEnvelope(
+                "invalid_reference", "ref is { type: \"character\", id }, { type: \"statblock\", slug } or { type: \"manual\" }.", refField);
         }
 
-        var (profile, resolveError) = await CombatantResolver.ResolveAsync(
-            rollRef, "ref", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
+        var (profile, resolveError) = await CombatantResolver.ResolveAsync(rollRef, refField, userId, appDb, rulesDb, books, log, ct);
         if (profile is null)
         {
-            return resolveError!.Code switch
-            {
-                "reference_unresolved" => TypedResults.BadRequest(new ErrorEnvelope("unresolved_reference", resolveError.Message, "ref")),
-                DocumentGuards.NewerVersionCode => TypedResults.Conflict(resolveError),
-                _ => TypedResults.BadRequest(resolveError),
-            };
+            return resolveError!.Code == "reference_unresolved"
+                ? new ErrorEnvelope("unresolved_reference", resolveError.Message, refField)
+                : resolveError;
         }
 
         if (profile.Characteristics.W is not { } max)
         {
-            return TypedResults.BadRequest(new ErrorEnvelope(
-                "absent-characteristic", $"{profile.Ref.Name} has no Wounds characteristic, so there is no maximum to track.", "ref"));
+            return new ErrorEnvelope(
+                "absent-characteristic", $"{profile.Ref.Name} has no Wounds characteristic, so there is no maximum to track.", refField);
         }
 
-        var baseLabel = string.IsNullOrWhiteSpace(request.Label) ? profile.Ref.Name : request.Label.Trim();
+        var stored = ToStoredRef(item.Ref!);
+        if (rollRef.Kind == "character")
+        {
+            var isNpc = await appDb.Characters.AsNoTracking().AnyAsync(c => c.Id == rollRef.Id && c.OwnerId == userId && c.Kind == "npc", ct);
+            var already = combatants.OfType<JsonObject>().Any(c =>
+                c["ref"] is JsonObject r && r["type"]?.GetValue<string>() == "character"
+                && string.Equals(r["id"]?.GetValue<string>(), stored["id"]!.GetValue<string>(), StringComparison.OrdinalIgnoreCase));
+            if (!isNpc && already)
+            {
+                return new ErrorEnvelope("already_in_encounter", $"{profile.Ref.Name} is already in this encounter.", refField);
+            }
+        }
+
+        var baseLabel = string.IsNullOrWhiteSpace(item.Label) ? profile.Ref.Name : item.Label.Trim();
+        var copy = new Regex($"^{Regex.Escape(baseLabel)}( [A-Z])?$");
+        var next = 0; // one past the highest letter in use; a bare label counts as A
+        foreach (var label in combatants.OfType<JsonObject>().Select(c => c["label"]?.GetValue<string>() ?? ""))
+        {
+            if (copy.Match(label) is { Success: true } m)
+            {
+                next = Math.Max(next, m.Groups[1].Success ? m.Groups[1].Value[1] - 'A' + 1 : 1);
+            }
+        }
 
         for (var n = 0; n < count; n++)
         {
+            string label;
+            if (next == 0 && count == 1)
+            {
+                label = baseLabel;
+            }
+            else
+            {
+                var index = next + n;
+                // ponytail: past Z the copy gets a number; 26+ copies of one name is not a real table.
+                label = index < 26 ? $"{baseLabel} {(char)('A' + index)}" : $"{baseLabel} {index + 1}";
+            }
+
             // Unset initiative sorts last, so a real combatant is appended; entering Run fills it in.
             combatants.Add(new JsonObject
             {
-                ["id"] = $"c{NextSlot()}",
-                ["label"] = count > 1 ? $"{baseLabel} {(char)('A' + n)}" : baseLabel,
-                ["ref"] = ToStoredRef(request.Ref!),
+                ["id"] = $"c{nextSlot()}",
+                ["label"] = label,
+                ["ref"] = ToStoredRef(item.Ref!),
                 ["wounds"] = new JsonObject { ["current"] = profile.State?.Wounds ?? max, ["max"] = max },
                 ["conditions"] = new JsonArray(),
                 ["criticalValue"] = 0,
@@ -383,7 +505,7 @@ public static partial class EncounterEndpoints
             });
         }
 
-        return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);
+        return null;
     }
 
     private static async Task<Results<Ok<EncounterResponseDto>, BadRequest<ErrorEnvelope>, Conflict<ErrorEnvelope>, NotFound<ErrorEnvelope>, UnauthorizedHttpResult>>
