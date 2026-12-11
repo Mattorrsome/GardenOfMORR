@@ -131,6 +131,19 @@ public class EncounterBatchAddTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Batch_PcWithCountAboveOne_Is400InvalidCount()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("batch-pc-count", Character("Hero"));
+        var id = await CreateEncounter(client);
+
+        var error = await BatchError(client, id, new { @ref = new { type = "character", id = ids[0] }, count = 2 });
+
+        Assert.Equal("invalid_count", error.GetProperty("code").GetString());
+        Assert.Equal("items[0].count", error.GetProperty("field").GetString());
+        Assert.Empty(Slots((await Get(client, $"/api/encounters/{id}")).GetProperty("document")));
+    }
+
+    [Fact]
     public async Task Batch_SamePcTwice_Is400AlreadyInEncounter()
     {
         var (client, ids) = await SignInWithCharactersAsync("batch-pc-twice", Character("Hero"));

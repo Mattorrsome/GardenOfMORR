@@ -465,6 +465,11 @@ public static partial class EncounterEndpoints
             {
                 return new ErrorEnvelope("already_in_encounter", $"{profile.Ref.Name} is already in this encounter.", refField);
             }
+
+            if (!isNpc && count > 1)
+            {
+                return new ErrorEnvelope("invalid_count", $"{profile.Ref.Name} is a player character and joins once; count must be 1.", $"{fieldPrefix}count");
+            }
         }
 
         var baseLabel = string.IsNullOrWhiteSpace(item.Label) ? profile.Ref.Name : item.Label.Trim();

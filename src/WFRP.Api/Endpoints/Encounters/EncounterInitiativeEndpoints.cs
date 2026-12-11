@@ -33,7 +33,7 @@ public static class EncounterInitiativeEndpoints
         group.MapPost("/{id:guid}/mode", ModeAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/start", StartAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/end", EndAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
-        group.MapPut("/{id:guid}/combatants/{combatantId}/initiative",SetInitiativeAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
+        group.MapPut("/{id:guid}/combatants/{combatantId}/initiative", SetInitiativeAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/combatants/{combatantId}/initiative/fortune", FortuneAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
     }
 
