@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Advancement mockups</title>
+<style>
+:root{--band:#1c140e;--parchment:#f5f2eb;--parchment-light:#faf7f0;--parchment-mid:#e3dac6;--parchment-shade:#d0c1a0;--ink:#231f20;--ink-muted:#4a3f30;--ink-faint:#6b5d45;--blood:#b72b2e;--blood-dark:#8e1a20;--button:#34508c;--button-edge:#22355e;--woodcut:#66552d;--rule:#9c8763}
+body{margin:0;background:#2a1d12;font-family:'EB Garamond',Georgia,serif;color:var(--ink);font-size:18px}
+.page{max-width:1000px;margin:20px auto;background:var(--parchment);padding:24px 32px;border:4px double var(--woodcut)}
+h1{font-family:'IM Fell English SC',Georgia,serif;color:var(--blood-dark);margin:0 0 4px}
+h2{font-family:'IM Fell English SC',Georgia,serif;color:var(--blood-dark);border-bottom:1px solid var(--rule);margin-top:36px}
+.note{color:var(--ink-muted);font-size:15px;margin:4px 0 12px}
+.row{display:flex;gap:24px;flex-wrap:wrap}
+.opt{flex:1;min-width:300px;border:2px solid var(--parchment-shade);padding:12px 16px;cursor:pointer;background:var(--parchment-light)}
+.opt.selected{border-color:var(--blood);box-shadow:0 0 0 2px var(--blood)}
+.opt h3{margin:0 0 8px;font-size:17px}
+.tag{font-size:13px;color:var(--ink-faint)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border-bottom:1px solid var(--rule);padding:4px 6px;text-align:center}
+th:first-child,td:first-child{text-align:left;font-variant-caps:all-small-caps}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--button);color:var(--parchment-light);border:1px solid var(--button-edge);font-family:inherit;cursor:pointer}
+.btn-sm{min-height:32px;min-width:32px;padding:0 8px;font-size:15px}
+.step{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.glyph{background:none;border:0;min-width:24px;min-height:24px;font-size:19px;line-height:1;color:var(--ink);cursor:pointer;font-family:inherit;font-weight:700}
+.glyph:hover{color:var(--blood-dark)}
+.box{min-width:22px;min-height:22px;padding:0;font-size:15px;background:var(--ink-muted);color:var(--parchment-light);border:1px solid var(--ink);cursor:pointer;font-weight:700}
+.val{min-width:26px;display:inline-block}
+.dim{opacity:.45}
+.x{background:none;border:0;color:var(--blood);font-size:20px;min-width:24px;min-height:24px;cursor:pointer;font-weight:700;line-height:1}
+.x:hover{color:var(--blood-dark)}
+.xc{background:none;border:1.5px solid var(--blood);border-radius:50%;color:var(--blood);font-size:13px;width:22px;height:22px;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.xc:hover{background:var(--blood);color:var(--parchment-light)}
+ul.list{list-style:none;padding:0;margin:0}
+ul.list li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding:3px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ink);padding:0 4px;margin:2px}
+.dlg{border:4px double var(--woodcut);background:var(--parchment);padding:16px 20px;width:420px;box-shadow:0 0 0 2000px rgba(35,31,32,.0),0 6px 24px rgba(0,0,0,.4)}
+.dlg h3{font-family:'IM Fell English SC',Georgia,serif;color:var(--blood-dark);margin:0 0 10px;font-size:20px}
+.backdrop{background:rgba(35,31,32,.5);padding:24px;display:flex;justify-content:center}
+.lbl{font-variant-caps:all-small-caps;margin-right:6px}
+input{font-family:inherit;font-size:16px;border:1px solid var(--parchment-shade);background:var(--parchment-light);padding:3px 6px}
+.pill{display:inline-flex;border:1px solid var(--ink-muted);padding:1px 8px;margin:2px;font-size:15px;background:var(--parchment-light);cursor:pointer}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.primary{background:var(--blood-dark);border-color:var(--woodcut);color:var(--parchment)}
+.res li{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid var(--rule)}
+.status{font-size:14px;color:var(--ink-muted);margin-top:6px}
+</style></head><body><div class="page">
+<h1>Advancement — mockups</h1>
+<p class="note">Same components serve Character Builder and NPC Maker. Click an option to pick it, then answer in the terminal.</p>
+
+<h2>1. Taken stepper — one line</h2>
+<p class="note">Today: value, then 32px "−" and "+" boxes stacked underneath (three rows per cell). Every option below keeps a ≥24px click target (WCAG 2.2 minimum) and the same tooltips ("Buy WS +5% for 100 XP", "Undo the last WS step").</p>
+<div class="row">
+ <div class="opt" data-choice="stepper-a" onclick="toggleSelect(this)">
+  <h3>A — bare glyphs <span class="tag">(my pick)</span></h3>
+  <table><tr><th></th><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th></tr>
+  <tr><td>Taken</td>
+   <td><span class="step"><button class="glyph">−</button><span class="val">10</span><button class="glyph">+</button></span></td>
+   <td><span class="step"><button class="glyph" style="visibility:hidden">−</button><span class="val">0</span><button class="glyph">+</button></span></td>
+   <td><span class="step"><button class="glyph">−</button><span class="val">20 ✓</span><button class="glyph" style="visibility:hidden">+</button></span></td>
+   <td><span class="step"><button class="glyph" style="visibility:hidden">−</button><span class="val">0</span><button class="glyph dim" title="Needs 100 XP">+</button></span></td>
+   <td><span class="step"><button class="glyph">−</button><span class="val">5</span><button class="glyph">+</button></span></td></tr></table>
+  <p class="tag">Light, reads as "− 5 +". Hidden slot keeps numbers aligned. Unaffordable = faded + tooltip says why.</p>
+ </div>
+ <div class="opt" data-choice="stepper-b" onclick="toggleSelect(this)">
+  <h3>B — small 22px boxes</h3>
+  <table><tr><th></th><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th></tr>
+  <tr><td>Taken</td>
+   <td><span class="step"><button class="box">−</button><span class="val">10</span><button class="box">+</button></span></td>
+   <td><span class="step"><button class="box" style="visibility:hidden">−</button><span class="val">0</span><button class="box">+</button></span></td>
+   <td><span class="step"><button class="box">−</button><span class="val">20 ✓</span><button class="box" style="visibility:hidden">+</button></span></td>
+   <td><span class="step"><button class="box" style="visibility:hidden">−</button><span class="val">0</span><button class="box dim" title="Needs 100 XP">+</button></span></td>
+   <td><span class="step"><button class="box">−</button><span class="val">5</span><button class="box">+</button></span></td></tr></table>
+  <p class="tag">Clearer "these are buttons"; heavier in a 10-column grid. Ink-muted fill like icon buttons.</p>
+ </div>
+</div>
+<p class="note">Phone layout (one characteristic per row) uses the same one-line stepper.</p>
+
+<h2>2. Red ✕ — everywhere a thing is removed or undone</h2>
+<p class="note">Applies to: trappings Remove, undo on taken skills/talents (career chips + Special Training), remove condition (encounters). Tooltip and screen-reader name unchanged ("Remove Hand Weapon", "Undo Dodge Blow").</p>
+<div class="row">
+ <div class="opt" data-choice="x-a" onclick="toggleSelect(this)">
+  <h3>A — bare red ✕ <span class="tag">(my pick)</span></h3>
+  <ul class="list"><li>Hand Weapon ×1 <button class="x">✕</button></li><li>Leather Jerkin <button class="x">✕</button></li><li>Lantern <button class="x">✕</button></li></ul>
+  <p style="margin-top:10px">Talents: <span class="chip">Dodge Blow <button class="x" style="font-size:15px">✕</button></span> <span class="chip">Strike Mighty Blow <button class="x" style="font-size:15px">✕</button></span></p>
+  <p>Conditions: <span class="chip">Stunned <button class="x" style="font-size:15px">✕</button></span> <span class="chip">Prone <button class="x" style="font-size:15px">✕</button></span></p>
+  <p class="tag">Blood on parchment ≈ 6:1 contrast. Hover: blood-dark. No box.</p>
+ </div>
+ <div class="opt" data-choice="x-b" onclick="toggleSelect(this)">
+  <h3>B — red ✕ in a thin ring</h3>
+  <ul class="list"><li>Hand Weapon ×1 <button class="xc">✕</button></li><li>Leather Jerkin <button class="xc">✕</button></li><li>Lantern <button class="xc">✕</button></li></ul>
+  <p style="margin-top:10px">Talents: <span class="chip">Dodge Blow <button class="xc">✕</button></span> <span class="chip">Strike Mighty Blow <button class="xc">✕</button></span></p>
+  <p>Conditions: <span class="chip">Stunned <button class="xc">✕</button></span> <span class="chip">Prone <button class="xc">✕</button></span></p>
+  <p class="tag">More obviously clickable; ring fills red on hover.</p>
+ </div>
+</div>
+
+<h2>3. Dialogs instead of drop-down panels</h2>
+<p class="note">Buttons become "Special Training…", "Add item…", "Add Soldier trappings…" (no caret). Each opens a modal; Escape or Close returns focus to the button.</p>
+<p><button class="btn btn-sm">Special Training…</button> &nbsp; <button class="btn btn-sm">Add item…</button> &nbsp; <button class="btn btn-sm">Add Soldier trappings…</button></p>
+
+<div class="row" style="margin-top:12px">
+<div class="backdrop" style="flex:1;min-width:440px"><div class="dlg">
+ <h3>Special Training</h3>
+ <p class="note" style="margin-top:0">Skills and talents from outside this career, at double cost.</p>
+ <label class="lbl">Search</label><input type="search" value="dod" style="width:240px">
+ <ul class="list res" style="margin-top:8px">
+  <li>Dodge Blow <span class="tag">talent · 200 XP</span><button class="btn btn-sm">Buy</button></li>
+  <li>Dodge Blow (taken) <button class="x">✕</button></li>
+ </ul>
+ <p class="status">Bought Dodge Blow (−200 XP). 150 XP left.</p>
+ <div class="foot"><button class="btn btn-sm">Close</button></div>
+ <p class="tag">Stays open so you can buy several. Results appear once you type (max 20).</p>
+</div></div>
+
+<div class="backdrop" style="flex:1;min-width:440px"><div class="dlg">
+ <h3>Add item</h3>
+ <label class="lbl">Quantity</label><input type="number" value="1" style="width:60px"><br><br>
+ <label class="lbl">Search</label><input type="search" value="lan" style="width:240px">
+ <p style="margin:8px 0"><span class="pill">Lantern</span><span class="pill">Lance</span><span class="pill">Lamp oil</span></p>
+ <label class="lbl">Or type anything</label><input type="text" placeholder="e.g. Lucky rabbit foot" style="width:200px">
+ <div class="foot"><button class="btn btn-sm">Cancel</button><button class="btn btn-sm primary">Add</button></div>
+ <p class="tag">Closes after Add; new line appears in Trappings.</p>
+</div></div>
+</div>
+
+<div class="backdrop" style="margin-top:12px"><div class="dlg">
+ <h3>Add Soldier trappings</h3>
+ <ul class="list"><li>Light Armour (Leather Jack) <input type="checkbox"></li><li>Shield <input type="checkbox"></li></ul>
+ <p style="margin:8px 0 2px"><span class="lbl">Choose one</span></p>
+ <p style="margin:0"><span class="pill">Hand Weapon</span><span class="pill">Spear</span></p>
+ <div class="foot"><button class="btn btn-sm">Cancel</button><button class="btn btn-sm primary">Add chosen</button></div>
+ <p class="tag">Same picks as today's panel, nothing preselected. Closes after Add.</p>
+</div></div>
+
+</div></body></html>

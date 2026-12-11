@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Advancement dialogs — mockup</title>
+<style>
+:root{--parchment:#f5f2eb;--parchment-light:#faf7f0;--parchment-mid:#e3dac6;--parchment-shade:#d0c1a0;--ink:#231f20;--ink-muted:#4a3f30;--ink-faint:#6b5d45;--blood:#b72b2e;--blood-dark:#8e1a20;--button:#34508c;--button-hover:#415fa4;--button-edge:#22355e;--woodcut:#66552d;--rule:#9c8763}
+*{box-sizing:border-box}
+body{margin:0;background:#2a1d12;font-family:'EB Garamond',Georgia,serif;color:var(--ink);font-size:18px}
+.page{max-width:900px;margin:20px auto;background:var(--parchment);padding:24px 32px;border:4px double var(--woodcut)}
+h1,h2,h3{font-family:'IM Fell English SC',Georgia,serif;color:var(--blood-dark)}
+h1{margin:0 0 4px}
+h2{border-bottom:1px solid var(--rule);margin-top:28px}
+.note{color:var(--ink-muted);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;min-width:32px;padding:0 10px;background:var(--button);color:var(--parchment-light);border:1px solid var(--button-edge);font-family:inherit;font-size:16px;cursor:pointer}
+.btn:hover:not([aria-disabled=true]){background:var(--button-hover)}
+.btn[aria-disabled=true]{opacity:.55;border-style:dashed;cursor:not-allowed}
+.btn-sm{min-height:28px;font-size:15px;padding:0 8px}
+.primary{background:var(--blood-dark);border-color:var(--woodcut);color:var(--parchment)}
+.pill{display:inline-flex;align-items:center;min-height:28px;border:1px solid var(--ink-muted);padding:0 10px;margin-right:4px;font-family:inherit;font-size:15px;background:var(--parchment-light);color:var(--ink);cursor:pointer}
+.pill[aria-checked=true]{background:var(--ink-muted);color:var(--parchment-light)}
+.pill[aria-checked=true]::before{content:"✓ "}
+.x{background:none;border:0;color:var(--blood);font-size:20px;min-width:24px;min-height:24px;cursor:pointer;font-weight:700;line-height:1}
+.x:hover{color:var(--blood-dark)}
+.lbl{font-variant-caps:all-small-caps;margin-right:6px}
+input{font-family:inherit;font-size:16px;border:1px solid var(--parchment-shade);background:var(--parchment-light);padding:3px 6px;min-height:32px}
+ul.list{list-style:none;padding:0;margin:0}
+ul.list li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding:3px 0}
+dialog{border:4px double var(--woodcut);background:var(--parchment);padding:16px 20px;width:520px;max-width:calc(100vw - 2rem);color:var(--ink)}
+dialog::backdrop{background:rgba(35,31,32,.5)}
+dialog h3{margin:0 0 6px;font-size:22px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.count{margin-left:auto;font-size:14px;color:var(--ink-muted)}
+.scroll{max-height:55vh;overflow-y:auto;border:1px solid var(--parchment-shade);background:var(--parchment-light);padding:0 8px}
+.scroll h4{position:sticky;top:0;margin:0;padding:4px 0;background:var(--parchment-mid);font-variant-caps:all-small-caps;font-size:15px;font-family:inherit;color:var(--ink-muted);border-bottom:1px solid var(--rule)}
+.scroll li{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--parchment-shade)}
+.scroll li .name{flex:1}
+.cost{font-size:14px;color:var(--ink-faint);min-width:60px;text-align:right}
+.empty{padding:16px 4px;color:var(--ink-muted);font-style:italic}
+.foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.status{flex:1;font-size:14px;color:var(--ink-muted)}
+.modes{display:flex;gap:12px;flex-wrap:wrap}
+.option{flex:1;min-width:260px;border:2px solid var(--parchment-shade);background:var(--parchment-light);padding:10px 14px;cursor:pointer}
+.option.selected{border-color:var(--blood);box-shadow:0 0 0 2px var(--blood)}
+.option h3{margin:0 0 4px;font-size:17px}
+.xp{font-weight:700}
+</style></head><body><div class="page">
+<h1>Advancement dialogs — mockup</h1>
+<p class="note">Clickable. Real names from the seed lists (48 skills, 126 talents, 59 weapons, 17 armour, 100 trappings). Pick how the list starts, then open each dialog.</p>
+
+<div class="modes">
+ <div class="option selected" data-choice="full-list" onclick="setMode('full',this)">
+  <h3>A — full list on open <span class="note">(my pick)</span></h3>
+  <p class="note" style="margin:0">Everything shows A–Z under headings. Type or use the pills to narrow.</p>
+ </div>
+ <div class="option" data-choice="type-first" onclick="setMode('type',this)">
+  <h3>B — nothing until you type</h3>
+  <p class="note" style="margin:0">Empty until a letter is typed; then every match (no 20 cap).</p>
+ </div>
+</div>
+
+<h2>Advancement</h2>
+<p>XP available: <span class="xp" id="xp">350</span></p>
+<p><button class="btn" aria-haspopup="dialog" onclick="openSt()">Special Training…</button></p>
+
+<h3>Trappings</h3>
+<ul class="list" id="trappings"></ul>
+<p style="margin-top:10px"><button class="btn" aria-haspopup="dialog" onclick="openAdd()">Add item…</button></p>
+</div>
+
+<dialog id="st" aria-labelledby="st-h">
+ <h3 id="st-h">Special Training</h3>
+ <p class="note" style="margin:0 0 6px">Skills and talents from outside this career, at double cost.</p>
+ <label class="lbl" for="st-q">Search</label><input id="st-q" type="search" style="width:260px" oninput="renderSt()">
+ <div class="bar" role="radiogroup" aria-label="Show">
+  <button class="pill" role="radio" aria-checked="true" data-k="all" onclick="pick('st',this)">All</button>
+  <button class="pill" role="radio" aria-checked="false" data-k="skill" onclick="pick('st',this)">Skills</button>
+  <button class="pill" role="radio" aria-checked="false" data-k="talent" onclick="pick('st',this)">Talents</button>
+  <span class="count" id="st-count" aria-live="polite"></span>
+ </div>
+ <div class="scroll" id="st-list"></div>
+ <div class="foot"><span class="status" id="st-status" aria-live="polite"></span><button class="btn" onclick="st.close()">Close</button></div>
+</dialog>
+
+<dialog id="add" aria-labelledby="add-h">
+ <h3 id="add-h">Add item</h3>
+ <label class="lbl" for="add-n">Quantity</label><input id="add-n" type="number" min="1" value="1" style="width:70px">
+ &nbsp; <label class="lbl" for="add-q">Search</label><input id="add-q" type="search" style="width:220px" oninput="renderAdd()">
+ <div class="bar" role="radiogroup" aria-label="Show">
+  <button class="pill" role="radio" aria-checked="true" data-k="all" onclick="pick('add',this)">All</button>
+  <button class="pill" role="radio" aria-checked="false" data-k="weapon" onclick="pick('add',this)">Weapons</button>
+  <button class="pill" role="radio" aria-checked="false" data-k="armour" onclick="pick('add',this)">Armour</button>
+  <button class="pill" role="radio" aria-checked="false" data-k="trapping" onclick="pick('add',this)">Trappings</button>
+  <span class="count" id="add-count" aria-live="polite"></span>
+ </div>
+ <div class="scroll" id="add-list"></div>
+ <div class="foot"><label class="lbl" for="add-t">Or type anything</label><input id="add-t" type="text" placeholder="e.g. Lucky rabbit foot" style="flex:1"><button class="btn primary" onclick="addFree()">Add</button></div>
+ <div class="foot"><span class="status"></span><button class="btn" onclick="add.close()">Cancel</button></div>
+</dialog>
+
+<script>
+const D = {"skill":["Academic Knowledge","Animal Care","Animal Training","Blather","Channelling","Charm","Charm Animal","Command","Common Knowledge","Concealment","Consume Alcohol","Disguise","Dodge Blow","Drive","Evaluate","Follow Trail","Gamble","Gossip","Haggle","Heal","Hypnotism","Intimidate","Lip Reading","Magical Sense","Navigation","Outdoor Survival","Perception","Performer","Pick Lock","Prepare Poison","Read/Write","Ride","Row","Sail","Scale Sheer Surface","Search","Secret Language","Secret Signs","Set Trap","Shadowing","Silent Move","Sleight of Hand","Speak Arcane Language","Speak Language","Swim","Torture","Trade","Ventriloquism"],"talent":["Acute Hearing","Aethyric Attunement","Alley Cat","Ambidextrous","Arcane Lore (Beasts)","Arcane Lore (Death)","Arcane Lore (Fire)","Arcane Lore (Life)","Arcane Lore (Light)","Arcane Lore (Metal)","Arcane Lore (Shadow)","Arcane Lore (the Heavens)","Armoured Casting","Artistic","Contortionist","Coolheaded","Daemonic Aura","Dark Lore (Chaos)","Dark Lore (Necromancy)","Dark Magic","Dealmaker","Disarm","Divine Lore (Manann)","Divine Lore (Morr)","Divine Lore (Myrmidia)","Divine Lore (Ranald)","Divine Lore (Shallya)","Divine Lore (Sigmar)","Divine Lore (Taal/Rhya)","Divine Lore (Ulric)","Divine Lore (Verena)","Dwarfcraft","Ethereal","Etiquette","Excellent Vision","Fast Hands","Fearless","Flee!","Fleet Footed","Flier","Focussed Strike","Frenzy","Frightening","Grudge-born Fury","Hardy","Hedge Magic","Hoverer","Keen Senses","Lesser Magic (Aethyric Armour)","Lesser Magic (Blessed Weapon)","Lesser Magic (Dispel)","Lesser Magic (Magic Alarm)","Lesser Magic (Magic Lock)","Lesser Magic (Move)","Lesser Magic (Shadowblood)","Lesser Magic (Silence)","Lesser Magic (Skywalk)","Lightning Parry","Lightning Reflexes","Linguistics","Luck","Marksman","Master Gunner","Master Orator","Meditation","Menacing","Mighty Missile","Mighty Shot","Mimic","Natural Weapons","Night Vision","Orientation","Petty Magic (Arcane)","Petty Magic (Divine)","Petty Magic (Hedge)","Public Speaking","Quick Draw","Rapid Reload","Resistance to Chaos","Resistance to Disease","Resistance to Magic","Resistance to Poison","Rover","Savvy","Scales","Schemer","Seasoned Traveller","Sharpshooter","Sixth Sense","Specialist Weapon Group (Cavalry)","Specialist Weapon Group (Crossbow)","Specialist Weapon Group (Engineer)","Specialist Weapon Group (Entangling)","Specialist Weapon Group (Fencing)","Specialist Weapon Group (Flail)","Specialist Weapon Group (Gunpowder)","Specialist Weapon Group (Longbow)","Specialist Weapon Group (Parrying)","Specialist Weapon Group (Sling)","Specialist Weapon Group (Throwing)","Specialist Weapon Group (Two-handed)","Stout-hearted","Street Fighting","Streetwise","Strike Mighty Blow","Strike to Injure","Strike to Stun","Strong-minded","Sturdy","Suave","Super Numerate","Sure Shot","Surgery","Swashbuckler","Terrifying","Trapfinder","Trick Riding","Tunnel Rat","Undead","Unsettling","Unstoppable Blows","Very Resilient","Very Strong","Warrior Born","Will of Iron","Wrestling"],"weapon":["Beak","Blunderbuss","Bola","Bow","Buckler","Choppa","Claws","Crossbow","Crossbow Pistol","Dagger","Decaying Limbs","Demilance (Cavalry Spear)","Elfbow","Fangs","Firearm","Fists","Flail","Foil","Gauntlet/Knuckle-duster","Great Weapon","Halberd","Hand Weapon (sword etc.)","Hochland Long Rifle","Hooves","Horn","Horns","Huge Horns","Javelin","Lance","Longbow","Main Gauche","Mandibles","Mighty Fists","Morning Star","Pincer Hand","Pistol","Quarter Staff","Rapier","Repeater Crossbow","Repeater Firearm","Repeater Pistol","Shield","Shortbow","Sling","Spear","Staff Sling","Sword-breaker","Tail","Teeth","Throwing Axe/Hammer","Throwing Dagger/Star","Tusks","Unarmed","Various Natural Weapons","Warplock Jezzail","Warplock Pistol","Whip","Wight Blade","Wings"],"armour":["Breastplate","Full Leather Armour","Full Mail Armour","Full Plate Armour","Helmet","Leather Jack","Leather Jerkin","Leather Leggings","Leather Skullcap","Mail Coat","Mail Coif","Mail Leggings","Mail Shirt","Plate Bracers","Plate Leggings","Sleeved Mail Coat","Sleeved Mail Shirt"],"trapping":["Abacus","Ale","Backpack","Beer","Best","Blanket","Boat, Rowing","Book, Illuminated","Book, Printed","Bugman's Ale","Candle, tallow","Candle, wax","Case, map or scroll","Chain, per yard","Cheap Pie","Chest","Cloak","Common","Cooking Pot","Costume/Entertainer","Crowbar","Cutlery, metal","Cutlery, silver","Cutlery, wooden","Deck of cards","Disguise Kit","Earring","Eye Patch","False Eye","False Leg","Firewood","Fish Hook and Line","Flask, leather","Flask, metal","Fodder per Day","Food per Day (Average)","Food per Day (Good)","Food per Day (Poor)","Gilded Nose","Gin Trap","Good","Grappling Hook","Harness","Hat, simple","Hat, wide-brimmed","Hood or Mask","Instrument","Jug","Keg of Ale or Beer","Kettle","Ladder","Lamp","Lantern","Lantern, Storm","Loaf of Bread","Lock Picks","Lock, average","Lock, quality","Manacles","Metal Ingot, Base","Mirror","Noble's Garb","Oil, lamp","Overcoat","Pick","Pole, Yard","Poor","Pouch","Purse","Rags","Rations (per Week)","Religious Symbol","Robes","Rope, 20 yards","Royal Garb","Sack","Saddle","Saddlebag","Side of Meat","Skull Plate","Sledge Hammer","Slingbag","Snare","Spade","Spike","Spirits, Bottle","Tankard, pewter","Tankard, wooden","Tattoo","Telescope","Tent","Tinderbox","Torch","Uniform","Veteran's Hand","Wine, Common","Wine, Quality","Wooden Teeth","Wooden Wedge","Writing Kit"]};
+let mode='full', xp=350;
+const filt={st:'all',add:'all'};
+const taken=new Set();
+const trappings=['Hand Weapon','Leather Jerkin','Lantern'];
+const LABEL={skill:'Skills',talent:'Talents',weapon:'Weapons',armour:'Armour',trapping:'Trappings'};
+const st=document.getElementById('st'), add=document.getElementById('add');
+function setMode(m,el){mode=m;document.querySelectorAll('.option').forEach(o=>o.classList.toggle('selected',o===el));if(window.toggleSelect){}}
+function pick(which,el){filt[which]=el.dataset.k;el.parentNode.querySelectorAll('.pill').forEach(p=>p.setAttribute('aria-checked',p===el));which==='st'?renderSt():renderAdd();}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function build(listEl,countEl,kinds,q,row){
+  q=q.trim().toLowerCase();
+  if(mode==='type'&&!q){listEl.innerHTML='<p class="empty">Type a few letters to search.</p>';countEl.textContent='';return;}
+  let html='',n=0;
+  for(const k of kinds){const items=D[k].filter(x=>x.toLowerCase().includes(q));if(!items.length)continue;n+=items.length;
+    html+=`<h4>${LABEL[k]} (${items.length})</h4><ul class="list">`+items.map(x=>row(k,x)).join('')+'</ul>';}
+  listEl.innerHTML=html||'<p class="empty">Nothing matches.</p>';countEl.textContent=`${n} ${n===1?'match':'matches'}`;
+}
+function renderSt(){
+  const kinds=filt.st==='all'?['skill','talent']:[filt.st];
+  build(document.getElementById('st-list'),document.getElementById('st-count'),kinds,document.getElementById('st-q').value,(k,x)=>{
+    const cost=200, id=k+':'+x;
+    if(taken.has(id)) return `<li><span class="name">${esc(x)} <span class="note">(taken)</span></span><span class="cost"></span><button class="x" title="Undo ${esc(x)} and refund its XP" aria-label="Undo ${esc(x)}" onclick="undo('${id.replace(/'/g,"\\'")}')">✕</button></li>`;
+    const poor=xp<cost;
+    return `<li><span class="name">${esc(x)}</span><span class="cost">${cost} XP</span><button class="btn btn-sm" ${poor?'aria-disabled="true"':''} title="${poor?`Needs ${cost} XP, ${xp} available`:`Buy ${esc(x)} for ${cost} XP`}" onclick="buy('${id.replace(/'/g,"\\'")}',${cost},${poor})">Buy</button></li>`;});
+}
+function buy(id,cost,poor){if(poor)return;xp-=cost;taken.add(id);document.getElementById('xp').textContent=xp;document.getElementById('st-status').textContent=`Bought ${id.split(':')[1]}. ${xp} XP left.`;renderSt();}
+function undo(id){xp+=200;taken.delete(id);document.getElementById('xp').textContent=xp;document.getElementById('st-status').textContent=`Undid ${id.split(':')[1]}. ${xp} XP left.`;renderSt();}
+function renderAdd(){
+  const kinds=filt.add==='all'?['weapon','armour','trapping']:[filt.add];
+  build(document.getElementById('add-list'),document.getElementById('add-count'),kinds,document.getElementById('add-q').value,(k,x)=>
+    `<li><span class="name">${esc(x)}</span><button class="btn btn-sm" title="Add ${esc(x)} to the trappings" onclick="addItem('${x.replace(/'/g,"\\'")}')">Add</button></li>`);
+}
+function addItem(x){const n=+document.getElementById('add-n').value||1;trappings.push(n>1?`${x} ×${n}`:x);renderTr();add.close();}
+function addFree(){const t=document.getElementById('add-t').value.trim();if(t){addItem(t);document.getElementById('add-t').value='';}}
+function renderTr(){document.getElementById('trappings').innerHTML=trappings.map((t,i)=>`<li>${esc(t)} <button class="x" title="Remove ${esc(t)} from the trappings" aria-label="Remove ${esc(t)}" onclick="trappings.splice(${i},1);renderTr()">✕</button></li>`).join('');}
+function openSt(){document.getElementById('st-q').value='';document.getElementById('st-status').textContent='';renderSt();st.showModal();document.getElementById('st-q').focus();}
+function openAdd(){document.getElementById('add-q').value='';document.getElementById('add-n').value=1;renderAdd();add.showModal();document.getElementById('add-q').focus();}
+renderTr();
+</script>
+</body></html>
