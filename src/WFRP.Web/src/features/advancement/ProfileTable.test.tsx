@@ -59,32 +59,46 @@ describe('ProfileTable', () => {
     expect(run.mock.lastCall![2]({ ...r, xpCost: -100 })).toBe('Undid WS +5%. 100 XP refunded.');
   });
 
-  it('Taken stacks its buttons under the number', () => {
-    renderTable();
-    const buy = within(main()).getByRole('button', { name: 'Buy BS +5%' });
-    const wrapper = buy.closest('.flex-col')!.parentElement!;
-    expect(wrapper).not.toBeNull();
-    const kids = Array.from(wrapper.children);
-    expect(kids[0].textContent).not.toBe('');
-    expect(kids[0].contains(buy)).toBe(false);
-    expect(kids[1].contains(buy)).toBe(true);
-  });
-
-  it('tables are table-fixed and Undo/Buy stack in a flex-col so the table fits its column', () => {
+  it('Taken is one line: − value +, in both tables', () => {
     renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 5, cost: 100, canBuy: true, affordable: true, undoIndex: 0, step: 5 }] });
     expect(main()).toHaveClass('table-fixed');
     expect(screen.getByRole('table', { name: 'Secondary' })).toHaveClass('table-fixed');
-    const undo = within(main()).getByRole('button', { name: 'Undo WS +5%' });
-    const buy = within(main()).getByRole('button', { name: 'Buy WS +5%' });
-    expect(undo.closest('.flex-col')).toBe(buy.closest('.flex-col'));
-    expect(undo.closest('.flex-col')).toHaveClass('flex-col');
+    const phone = screen.getByRole('table', { name: 'Profile' });
+    for (const table of [main(), phone]) {
+      const undo = within(table).getByRole('button', { name: 'Undo WS +5%' });
+      const buy = within(table).getByRole('button', { name: 'Buy WS +5%' });
+      const line = undo.closest('.flex-nowrap')!;
+      expect(line).toBe(buy.closest('.flex-nowrap'));
+      expect(line.closest('td')!.querySelector('.flex-col')).toBeNull();
+      const value = within(line as HTMLElement).getByText('5');
+      expect(undo.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(value.compareDocumentPosition(buy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
-  it('the phone per-row table keeps Taken on one row (number and buttons side by side)', () => {
+  it('stepper buttons are bare glyphs', () => {
     renderTable();
-    const phone = screen.getByRole('table', { name: 'Profile' });
-    const buy = within(phone).getAllByRole('button', { name: 'Buy BS +5%' })[0];
-    expect(buy.closest('.flex-col')).toBeNull();
+    const buy = within(main()).getByRole('button', { name: 'Buy BS +5%' });
+    expect(buy).toHaveClass('step-button');
+    expect(buy).not.toHaveClass('btn');
+    expect(buy).toHaveTextContent('+');
+    expect(within(main()).getByRole('button', { name: 'Undo WS +5%' })).toHaveTextContent('−');
+  });
+
+  it('a missing − or + keeps its slot', () => {
+    renderTable({
+      characteristics: [
+        { key: 'BS', ceiling: 10, taken: 0, cost: 100, canBuy: true, affordable: true, undoIndex: null, step: 5 },
+        { key: 'WS', ceiling: 10, taken: 10, cost: 100, canBuy: false, affordable: true, undoIndex: 1, step: 5 },
+      ],
+    });
+    const slot = (name: string) => within(main()).getByRole('button', { name }).closest('.flex-nowrap')!;
+    const first = slot('Buy BS +5%').firstElementChild!;
+    expect(first).toHaveAttribute('aria-hidden', 'true');
+    expect(first).toHaveClass('invisible');
+    const last = slot('Undo WS +5%').lastElementChild!;
+    expect(last).toHaveAttribute('aria-hidden', 'true');
+    expect(last).toHaveClass('invisible');
   });
 
   it('marks a characteristic at its ceiling', () => {

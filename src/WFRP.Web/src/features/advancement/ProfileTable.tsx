@@ -26,18 +26,27 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
   const byKey = new Map(rows.map((r) => [r.key, r]));
 
   const button = (label: string, glyph: string, tooltip: string, unusable: string | null, onRun: () => void) => (
-    <ActionButton label={label} tooltip={tooltip} unusable={unusable} buy={buy!} onRun={onRun}>
+    <ActionButton label={label} tooltip={tooltip} unusable={unusable} buy={buy!} onRun={onRun} glyph="step">
       {glyph}
     </ActionButton>
   );
 
-  const taken = (key: string, stack: boolean): ReactNode => {
+  const taken = (key: string): ReactNode => {
     const row = byKey.get(key);
     const c = buy?.characteristics.find((x) => x.key === key);
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
+    const gap = (glyph: string) => (
+      <span aria-hidden="true" className="invisible min-w-6">
+        {glyph}
+      </span>
+    );
     return (
-      <span className={stack ? 'flex flex-col items-center' : 'flex flex-wrap items-center justify-center gap-1'}>
+      <span className="inline-flex flex-nowrap items-center gap-0.5 whitespace-nowrap">
+        {c.undoIndex !== null
+          ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
+              buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
+          : gap('−')}
         <span>
           {show(row?.taken ?? null)}
           {c.taken >= c.ceiling ? (
@@ -47,26 +56,18 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
             </>
           ) : null}
         </span>
-        {c.undoIndex !== null || c.canBuy ? (
-          <span className={`flex items-center gap-1${stack ? ' flex-col' : ''}`}>
-            {c.undoIndex !== null
-              ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
-                  buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
-              : null}
-            {c.canBuy
-              ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
-                  c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
-                  () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
-              : null}
-          </span>
-        ) : null}
+        {c.canBuy
+          ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
+              c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
+              () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
+          : gap('+')}
       </span>
     );
   };
 
-  const cell = (key: string, field: (typeof ROWS)[number], stack = true): ReactNode => {
+  const cell = (key: string, field: (typeof ROWS)[number]): ReactNode => {
     const row = byKey.get(key);
-    if (field === 'Taken') return taken(key, stack);
+    if (field === 'Taken') return taken(key);
     if (field === 'Starting' && row?.startingNote) {
       return (
         <Tooltip text={row.startingNote}>
@@ -145,7 +146,7 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
               </th>
               {ROWS.map((field) => (
                 <td key={field} className={TD}>
-                  {cell(k, field, false)}
+                  {cell(k, field)}
                 </td>
               ))}
             </tr>
