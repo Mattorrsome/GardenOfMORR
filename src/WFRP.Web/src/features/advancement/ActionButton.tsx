@@ -6,7 +6,7 @@ export type RunAction = (path: string, body: object, message: (r: AdvancementAct
 
 /** What every buy/undo control needs from the tab. `blocked` (the dirty note, or open Creation
  * choices) and `pending` disable them all; the caller decides `blocked`, the server everything else. */
-export type BuyProps = { blocked: string | null; pending: boolean; run: RunAction; xpAvailable: number | null };
+export type BuyProps = { blocked: string | null; pending: boolean; run: RunAction; xpAvailable: number | null; message?: string; error?: unknown };
 
 /** A buy/undo button: `aria-disabled` (never `disabled`, so it keeps focus and its tooltip) while
  * blocked, pending or `unusable`, and then its click does nothing. */

@@ -47,7 +47,7 @@ export function AdvancementTab({ id, saved, draftProfile, race, dirty, active, o
 
 function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictReload }: Omit<Props, 'draftProfile' | 'id' | 'saved'> & { id: string; saved: CharacterResponse }) {
   const query = useAdvancement(id);
-  const { announce, region } = useAnnouncer();
+  const { message, announce, region } = useAnnouncer();
   const done = (_: unknown, message: string) => {
     onWrite();
     announce(message);
@@ -70,7 +70,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
   }
 
   const blocked = dirty ? SAVE_FIRST : advancement.creationChoicesOpen ? CREATION_CHOICES_OPEN : null;
-  const buy: BuyProps = { blocked, pending, run: action.run, xpAvailable: advancement.xp?.available ?? null };
+  const buy: BuyProps = { blocked, pending, run: action.run, xpAvailable: advancement.xp?.available ?? null, message, error: action.error };
   const doc = saved.document;
   const skills = (doc.skills as { skillSlug: string; spec: string | null }[] | undefined) ?? [];
   const talents = (doc.talents as { talentSlug: string; times: number }[] | undefined) ?? [];

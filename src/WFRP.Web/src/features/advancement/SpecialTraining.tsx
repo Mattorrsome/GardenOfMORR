@@ -1,49 +1,81 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema } from '../../lib/schemas';
-import { Tooltip } from '../shared/Tooltip';
+import { InlineError } from '../shared/InlineError';
 import { ActionButton, SpecPrompt, type BuyProps } from './ActionButton';
+import { FilteredList, ListDialog } from './ListDialog';
 import { boughtMessage, undidMessage } from './messages';
 import type { Advancement } from './schemas';
 
 const skillsSchema = rulesListSchema(z.object({ slug: z.string(), name: z.string(), characteristic: z.string(), isGrouped: z.boolean() }));
 const talentsSchema = rulesListSchema(z.object({ slug: z.string(), name: z.string(), maxTimes: z.number().nullable() }));
 
-// ponytail: results capped at 20 and shown only once something is typed; a paged list if the cap bites.
-const LIMIT = 20;
-
 type Known = { skills: { slug: string; spec: string | null }[]; talents: Record<string, number> };
-type Result = { kind: 'skill' | 'talent'; slug: string; name: string; characteristic: string | null; isGrouped: boolean };
+type Result = { kind: 'skill' | 'talent'; key: string; slug: string; name: string; characteristic: string | null; isGrouped: boolean };
 
-/** Special Training (closed disclosure): a skill or talent from outside the current career for 200 XP.
- * The search only shortens the list -- the server still judges every purchase (AD-13). */
+// Same keys in the section and the dialog body: one fetch, shared cache.
+function useLists(enabled: boolean) {
+  const skills = useQuery({ queryKey: ['special-training', 'skills'], queryFn: () => apiGet('/api/skills', skillsSchema), staleTime: Infinity, enabled });
+  const talents = useQuery({ queryKey: ['special-training', 'talents'], queryFn: () => apiGet('/api/talents', talentsSchema), staleTime: Infinity, enabled });
+  return { skills: skills.data?.items ?? [], talents: talents.data?.items ?? [] };
+}
+
+/** Special Training: the bought chips sit on the page; the full list of skills and talents from
+ * outside the current career opens in a dialog for 200 XP each. The list only shortens the
+ * choice -- the server still judges every purchase (AD-13). */
 export function SpecialTraining({ purchases, known, buy }: { purchases: Advancement['specialTraining']; known: Known; buy?: BuyProps }) {
-  const panelId = useId();
-  const searchId = useId();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [asking, setAsking] = useState<string | null>(null);
-
-  const skills = useQuery({ queryKey: ['special-training', 'skills'], queryFn: () => apiGet('/api/skills', skillsSchema), staleTime: Infinity, enabled: open });
-  const talents = useQuery({ queryKey: ['special-training', 'talents'], queryFn: () => apiGet('/api/talents', talentsSchema), staleTime: Infinity, enabled: open });
-
+  // Chip names need the lists too, but only once something has been bought.
+  const lists = useLists(purchases.length > 0);
   const names = new Map<string, string>([
-    ...(skills.data?.items ?? []).map((s) => [`skill:${s.slug}`, s.name] as const),
-    ...(talents.data?.items ?? []).map((t) => [`talent:${t.slug}`, t.name] as const),
+    ...lists.skills.map((s) => [`skill:${s.slug}`, s.name] as const),
+    ...lists.talents.map((t) => [`talent:${t.slug}`, t.name] as const),
   ]);
 
-  const q = query.trim().toLowerCase();
-  const results: Result[] = q === '' ? [] : [
-    ...(skills.data?.items ?? [])
-      .filter((s) => s.name.toLowerCase().includes(q) && (s.isGrouped || !known.skills.some((k) => k.slug === s.slug)))
-      .map((s) => ({ kind: 'skill' as const, slug: s.slug, name: s.name, characteristic: s.characteristic, isGrouped: s.isGrouped })),
+  return (
+    <section className="mb-3">
+      {purchases.length > 0 ? (
+        <ul className="mb-2 flex flex-wrap gap-2">
+          {purchases.map((p) => {
+            const kind = p.kind === 'specialTrainingTalent' ? 'talent' : 'skill';
+            const name = names.get(`${kind}:${p.target}`) ?? p.target;
+            const label = p.spec ? `${name} (${p.spec})` : name;
+            return (
+              <li key={p.index} className="inline-flex items-center gap-1 border border-woodcut bg-parchment-light px-2 py-1">
+                <span>{label}</span>
+                {buy ? (
+                  <ActionButton glyph="remove" label={`Undo ${label}`} tooltip="Bought as Special Training: outside this career, 200 XP" buy={buy}
+                    onRun={() => buy.run(`/purchases/${p.index}/undo`, {}, undidMessage(label))}>
+                    <span aria-hidden="true">✕</span>
+                  </ActionButton>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <ListDialog trigger="Special Training…" tooltip="Skills and talents from outside this career, 200 XP each" title="Special Training">
+        {() => <Picker known={known} buy={buy} />}
+      </ListDialog>
+    </section>
+  );
+}
+
+function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
+  const lists = useLists(true);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [messageAtOpen] = useState(buy?.message);
+
+  const items: Result[] = [
+    ...lists.skills
+      .filter((s) => s.isGrouped || !known.skills.some((k) => k.slug === s.slug))
+      .map((s) => ({ kind: 'skill' as const, key: `skill:${s.slug}`, slug: s.slug, name: s.name, characteristic: s.characteristic, isGrouped: s.isGrouped })),
     // A talent is taken once unless it says otherwise (the engine refuses a second time).
-    ...(talents.data?.items ?? [])
-      .filter((t) => t.name.toLowerCase().includes(q) && (known.talents[t.slug] ?? 0) < (t.maxTimes ?? 1))
-      .map((t) => ({ kind: 'talent' as const, slug: t.slug, name: t.name, characteristic: null, isGrouped: false })),
-  ].slice(0, LIMIT);
+    ...lists.talents
+      .filter((t) => (known.talents[t.slug] ?? 0) < (t.maxTimes ?? 1))
+      .map((t) => ({ kind: 'talent' as const, key: `talent:${t.slug}`, slug: t.slug, name: t.name, characteristic: null, isGrouped: false })),
+  ];
 
   const purchase = (r: Result, spec: string | null) => {
     const body = r.kind === 'skill'
@@ -54,60 +86,28 @@ export function SpecialTraining({ purchases, known, buy }: { purchases: Advancem
   };
 
   return (
-    <section className="mb-3">
-      <Tooltip text={open ? 'Hide Special Training' : 'Show Special Training: skills and talents from outside this career'}>
-        <button type="button" className="btn" aria-expanded={open} aria-controls={panelId} data-state={open ? 'open' : 'closed'} onClick={() => setOpen(!open)}>
-          Special Training <span aria-hidden="true" className="caret ml-1" />
-        </button>
-      </Tooltip>
-      {open ? (
-        <div id={panelId} className="mt-2">
-          {purchases.length > 0 ? (
-            <ul className="mb-2 flex flex-wrap gap-2">
-              {purchases.map((p) => {
-                const kind = p.kind === 'specialTrainingTalent' ? 'talent' : 'skill';
-                const name = names.get(`${kind}:${p.target}`) ?? p.target;
-                const label = p.spec ? `${name} (${p.spec})` : name;
-                return (
-                  <li key={p.index} className="inline-flex items-center gap-1 border border-woodcut bg-parchment-light px-2 py-1">
-                    <span>{label}</span>
-                    {buy ? (
-                      <ActionButton glyph="remove" label={`Undo ${label}`} tooltip="Bought as Special Training: outside this career, 200 XP" buy={buy}
-                        onRun={() => buy.run(`/purchases/${p.index}/undo`, {}, undidMessage(label))}>
-                        <span aria-hidden="true">✕</span>
-                      </ActionButton>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-          <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
-            Search skills and talents
-          </label>
-          <input id={searchId} type="search" className="control-h" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <ul className="mt-2">
-            {results.map((r) => {
-              const key = `${r.kind}:${r.slug}`;
-              return (
-                <li key={key} className="flex flex-wrap items-center gap-2 border-b border-table-rule py-1">
-                  <span className="font-semibold">{r.name}</span>
-                  {r.characteristic ? <span className="text-ink-muted">{r.characteristic}</span> : null}
-                  <span>200 XP</span>
-                  {buy ? (
-                    <ActionButton label={`Buy ${r.name} as Special Training`} tooltip={`Buy ${r.name} as Special Training for 200 XP`} buy={buy}
-                      expanded={r.isGrouped ? asking === key : undefined}
-                      onRun={() => (r.isGrouped ? setAsking(asking === key ? null : key) : purchase(r, null))}>
-                      Buy
-                    </ActionButton>
-                  ) : null}
-                  {buy && asking === key ? <SpecPrompt buy={buy} onBuy={(spec) => purchase(r, spec)} /> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-    </section>
+    <>
+      <FilteredList
+        searchLabel="Search skills and talents"
+        kinds={[{ kind: 'skill', label: 'Skills' }, { kind: 'talent', label: 'Talents' }]}
+        items={items}
+        row={(r) => (
+          <span className="ml-2 inline-flex flex-wrap items-center gap-2">
+            {r.characteristic ? <span className="text-ink-muted">{r.characteristic}</span> : null}
+            <span>200 XP</span>
+            {buy ? (
+              <ActionButton label={`Buy ${r.name} as Special Training`} tooltip={`Buy ${r.name} as Special Training for 200 XP`} buy={buy}
+                expanded={r.isGrouped ? asking === r.key : undefined}
+                onRun={() => (r.isGrouped ? setAsking(asking === r.key ? null : r.key) : purchase(r, null))}>
+                Buy
+              </ActionButton>
+            ) : null}
+            {buy && asking === r.key ? <SpecPrompt buy={buy} onBuy={(spec) => purchase(r, spec)} /> : null}
+          </span>
+        )}
+      />
+      <p role="status" className="mt-2">{buy?.message !== messageAtOpen ? buy?.message : null}</p>
+      <InlineError error={buy?.error} action="buy" />
+    </>
   );
 }

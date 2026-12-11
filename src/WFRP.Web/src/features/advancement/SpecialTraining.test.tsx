@@ -1,11 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { SpecialTraining } from './SpecialTraining';
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 const skills = [
   { slug: 'gossip', name: 'Gossip', characteristic: 'Fel', type: 'Basic', description: '', isGrouped: false, book: 'WFRPCore' },
@@ -27,87 +37,34 @@ function stubLists() {
   return calls;
 }
 
-function renderPanel(props: Partial<ComponentProps<typeof SpecialTraining>> = {}) {
+type Props = ComponentProps<typeof SpecialTraining>;
+const baseBuy = { blocked: null, pending: false, xpAvailable: 900 };
+
+function renderPanel(props: Partial<Props> = {}) {
   const run = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const utils = render(
+  const ui = (p: Partial<Props>) => (
     <QueryClientProvider client={client}>
-      <SpecialTraining
-        purchases={[]}
-        known={{ skills: [{ slug: 'gossip', spec: null }], talents: { savvy: 1 } }}
-        buy={{ blocked: null, pending: false, run, xpAvailable: 900 }}
-        {...props}
-      />
-    </QueryClientProvider>,
+      <SpecialTraining purchases={[]} known={{ skills: [{ slug: 'gossip', spec: null }], talents: { savvy: 1 } }} buy={{ ...baseBuy, run }} {...p} />
+    </QueryClientProvider>
   );
-  return { run, ...utils };
+  const utils = render(ui(props));
+  return { run, ...utils, update: (p: Partial<Props>) => utils.rerender(ui({ ...props, ...p })) };
 }
 
 const open = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: /Special Training/ }));
+  await user.click(screen.getByRole('button', { name: 'Special Training…' }));
+  return screen.findByRole('dialog', { name: 'Special Training' });
 };
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('SpecialTraining', () => {
-  it('closed by default and fetches nothing until opened', async () => {
-    const calls = stubLists();
-    const user = userEvent.setup();
-    renderPanel();
-    expect(screen.getByRole('button', { name: /Special Training/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(calls).toEqual([]);
-
-    await open(user);
-    expect(await screen.findByRole('searchbox', { name: 'Search skills and talents' })).toBeInTheDocument();
-    expect(calls.some((c) => c.includes('/api/skills'))).toBe(true);
-    expect(calls.some((c) => c.includes('/api/talents'))).toBe(true);
-  });
-
-  it('search excludes a known skill and a maxed talent', async () => {
-    stubLists();
-    const user = userEvent.setup();
-    renderPanel();
-    await open(user);
-    const search = await screen.findByRole('searchbox', { name: 'Search skills and talents' });
-
-    await user.type(search, 'g');
-    expect(await screen.findByText('Gamble')).toBeInTheDocument();
-    expect(screen.queryByText('Gossip')).toBeNull(); // known, not grouped
-    expect(screen.getByText('Speak Language')).toBeInTheDocument(); // grouped: another specialisation
-    await user.clear(search);
-    await user.type(search, 's');
-    expect(await screen.findByText('Sixth Sense')).toBeInTheDocument();
-    expect(screen.queryByText('Savvy')).toBeNull(); // held once, the most a talent is taken
-  });
-
-  it('Buy sends a specialTraining purchase', async () => {
-    stubLists();
-    const user = userEvent.setup();
-    const { run } = renderPanel();
-    await open(user);
-    await user.type(await screen.findByRole('searchbox', { name: 'Search skills and talents' }), 'gam');
-    await user.click(await screen.findByRole('button', { name: 'Buy Gamble as Special Training' }));
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'specialTraining', specialTrainingKind: 'skill', skillSlug: 'gamble', spec: null }, expect.any(Function));
-
-    await user.clear(screen.getByRole('searchbox', { name: 'Search skills and talents' }));
-    await user.type(screen.getByRole('searchbox', { name: 'Search skills and talents' }), 'speak');
-    await user.click(await screen.findByRole('button', { name: 'Buy Speak Language as Special Training' }));
-    await user.type(screen.getByRole('textbox', { name: 'Specialisation' }), 'Breton');
-    await user.click(screen.getByRole('button', { name: 'Buy' }));
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'specialTraining', specialTrainingKind: 'skill', skillSlug: 'speak-language', spec: 'Breton' }, expect.any(Function));
-
-    await user.clear(screen.getByRole('searchbox', { name: 'Search skills and talents' }));
-    await user.type(screen.getByRole('searchbox', { name: 'Search skills and talents' }), 'sixth');
-    await user.click(await screen.findByRole('button', { name: 'Buy Sixth Sense as Special Training' }));
-    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'specialTraining', specialTrainingKind: 'talent', talentSlug: 'sixth-sense' }, expect.any(Function));
-  });
-
-  it('bought items show as undoable chips', async () => {
+  it('bought items show on the page, each with an undo ✕', async () => {
     stubLists();
     const user = userEvent.setup();
     const { run } = renderPanel({ purchases: [{ index: 3, kind: 'specialTrainingSkill', target: 'gamble', spec: null, xp: 200 }] });
-    await open(user);
+    expect(screen.getByRole('button', { name: 'Special Training…' })).toBeInTheDocument();
     const undo = await screen.findByRole('button', { name: 'Undo Gamble' });
     expect(undo).toHaveClass('remove-button'); expect(undo).not.toHaveClass('btn'); expect(undo).toHaveTextContent('✕');
     await user.hover(undo);
@@ -116,13 +73,79 @@ describe('SpecialTraining', () => {
     expect(run).toHaveBeenLastCalledWith('/purchases/3/undo', {}, expect.any(Function));
   });
 
+  it('fetches nothing until the dialog opens', async () => {
+    const calls = stubLists();
+    const user = userEvent.setup();
+    renderPanel();
+    expect(calls).toEqual([]);
+    await open(user);
+    expect(await screen.findByRole('searchbox', { name: 'Search skills and talents' })).toBeInTheDocument();
+    expect(calls.some((c) => c.includes('/api/skills'))).toBe(true);
+    expect(calls.some((c) => c.includes('/api/talents'))).toBe(true);
+  });
+
+  it('lists every skill and talent on open, minus known skills and maxed talents', async () => {
+    stubLists();
+    const user = userEvent.setup();
+    renderPanel();
+    const dialog = await open(user);
+    expect(await within(dialog).findByText('Gamble')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Gossip')).toBeNull(); // known, not grouped
+    expect(within(dialog).getByText('Speak Language')).toBeInTheDocument(); // grouped: another specialisation
+    expect(within(dialog).getByText('Sixth Sense')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Savvy')).toBeNull(); // held once, the most a talent is taken
+  });
+
+  it('Buy sends a specialTraining purchase and the dialog stays open', async () => {
+    stubLists();
+    const user = userEvent.setup();
+    const { run } = renderPanel();
+    const dialog = await open(user);
+    await user.click(await within(dialog).findByRole('button', { name: 'Buy Gamble as Special Training' }));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'specialTraining', specialTrainingKind: 'skill', skillSlug: 'gamble', spec: null }, expect.any(Function));
+    await user.click(within(dialog).getByRole('button', { name: 'Buy Sixth Sense as Special Training' }));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'specialTraining', specialTrainingKind: 'talent', talentSlug: 'sixth-sense' }, expect.any(Function));
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('a grouped skill asks for its specialisation in the row', async () => {
+    stubLists();
+    const user = userEvent.setup();
+    const { run } = renderPanel();
+    const dialog = await open(user);
+    await user.click(await within(dialog).findByRole('button', { name: 'Buy Speak Language as Special Training' }));
+    const row = within(dialog).getByRole('textbox', { name: 'Specialisation' }).closest('li')!;
+    expect(row).toHaveTextContent('Speak Language');
+    const buy = within(row).getByRole('button', { name: 'Buy' });
+    expect(buy).toHaveAttribute('aria-disabled', 'true');
+    await user.click(buy);
+    expect(run).not.toHaveBeenCalled();
+    await user.type(within(row).getByRole('textbox', { name: 'Specialisation' }), 'Breton');
+    await user.click(within(row).getByRole('button', { name: 'Buy' }));
+    expect(run).toHaveBeenLastCalledWith('/advance', { kind: 'specialTraining', specialTrainingKind: 'skill', skillSlug: 'speak-language', spec: 'Breton' }, expect.any(Function));
+  });
+
+  it('shows the result and a refusal inside the dialog', async () => {
+    stubLists();
+    const user = userEvent.setup();
+    const { update } = renderPanel({ buy: { ...baseBuy, run: vi.fn(), message: 'Earlier note' } });
+    const dialog = await open(user);
+    await within(dialog).findByText('Gamble');
+    expect(within(dialog).queryByText('Earlier note')).toBeNull();
+
+    update({ buy: { ...baseBuy, run: vi.fn(), message: 'Bought Swim for 200 XP' } });
+    expect(within(within(dialog).getByRole('status')).getByText('Bought Swim for 200 XP')).toBeInTheDocument();
+
+    update({ buy: { ...baseBuy, run: vi.fn(), message: 'Bought Swim for 200 XP', error: new Error('Not enough XP') } });
+    expect(within(dialog).getByText(/Not enough XP/)).toBeInTheDocument();
+  });
+
   it('is axe clean and every button has a tooltip', async () => {
     stubLists();
     const user = userEvent.setup();
     const { container } = renderPanel({ purchases: [{ index: 3, kind: 'specialTrainingTalent', target: 'sixth-sense', spec: null, xp: 200 }] });
-    await open(user);
-    await user.type(await screen.findByRole('searchbox', { name: 'Search skills and talents' }), 'g');
-    await screen.findByText('Gamble');
+    const dialog = await open(user);
+    await within(dialog).findByText('Gamble');
     expect((await axe(container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(container);
   });
