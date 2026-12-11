@@ -87,7 +87,7 @@ describe('SpecialTraining', () => {
   it('lists every skill and talent on open, minus known skills and maxed talents', async () => {
     stubLists();
     const user = userEvent.setup();
-    renderPanel();
+    renderPanel({ known: { skills: [{ slug: 'gossip', spec: null }, { slug: 'speak-language', spec: null }], talents: { savvy: 1 } } });
     const dialog = await open(user);
     expect(await within(dialog).findByText('Gamble')).toBeInTheDocument();
     expect(within(dialog).queryByText('Gossip')).toBeNull(); // known, not grouped
@@ -138,6 +138,18 @@ describe('SpecialTraining', () => {
 
     update({ buy: { ...baseBuy, run: vi.fn(), message: 'Bought Swim for 200 XP', error: new Error('Not enough XP') } });
     expect(within(dialog).getByText(/Not enough XP/)).toBeInTheDocument();
+  });
+
+  it('ignores an error from before the dialog opened', async () => {
+    stubLists();
+    const user = userEvent.setup();
+    const { update } = renderPanel({ buy: { ...baseBuy, run: vi.fn(), error: new Error('Old failure') } });
+    const dialog = await open(user);
+    await within(dialog).findByText('Gamble');
+    expect(within(dialog).queryByText(/Old failure/)).toBeNull();
+
+    update({ buy: { ...baseBuy, run: vi.fn(), error: new Error('New failure') } });
+    expect(within(dialog).getByText(/New failure/)).toBeInTheDocument();
   });
 
   it('is axe clean and every button has a tooltip', async () => {

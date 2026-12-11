@@ -66,6 +66,7 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
   const lists = useLists(true);
   const [asking, setAsking] = useState<string | null>(null);
   const [messageAtOpen] = useState(buy?.message);
+  const [errorAtOpen] = useState(buy?.error);
 
   const items: Result[] = [
     ...lists.skills
@@ -107,7 +108,7 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
         )}
       />
       <p role="status" className="mt-2">{buy?.message !== messageAtOpen ? buy?.message : null}</p>
-      <InlineError error={buy?.error} action="buy" />
+      <InlineError error={buy?.error !== errorAtOpen ? buy?.error : null} action="buy" />
     </>
   );
 }
