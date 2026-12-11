@@ -173,7 +173,7 @@ function stubApi(options: {
     if (url.endsWith('/initiative/fortune') && options.fortuneError) return refuse(options.fortuneError);
     if (url.endsWith('/initiative') && options.initiativeError) return refuse(options.initiativeError);
     if (/\/combatants\/[^/]+\/initiative$/.test(url) && options.initiativeDoc) return ok(encounter(options.initiativeDoc, options.resolutions));
-    if (/\/api\/encounters\/e1\/(mode|start|combatants\/[^/]+\/initiative(\/fortune)?)$/.test(url)) return ok(encounter(options.doc, options.resolutions));
+    if (/\/api\/encounters\/e1\/(mode|start|end|combatants\/[^/]+\/initiative(\/fortune)?)$/.test(url)) return ok(encounter(options.doc, options.resolutions));
     if (url.endsWith('/api/encounters/e1')) {
       const e = encounter(options.doc, options.resolutions);
       if (options.empty) {
@@ -336,6 +336,118 @@ describe('EncounterRunner', () => {
     expect(put.combatants.find((c) => c.id === 'c4')!.wounds.current).toBe(1);
   });
 
+  describe('header, round line and shortcuts', () => {
+    const endButton = () => screen.getByRole('button', { name: 'End combat' });
+    const END_TITLE = 'End combat? Wounds, initiative and conditions reset for everyone.';
+
+    it('End combat is on the header line, enabled only in run+combat', async () => {
+      stubApi();
+      stubMatchMedia(true);
+      const view = renderRunner();
+      const heading = await screen.findByRole('heading', { name: 'Ambush' });
+      expect(heading.parentElement).toContainElement(endButton());
+      expect(heading.parentElement).toContainElement(screen.getByRole('button', { name: 'Edit' }));
+      expect(endButton()).toBeEnabled();
+      view.unmount();
+      stubApi({ doc: { phase: 'setup' } });
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      expect(endButton()).toBeDisabled();
+    });
+
+    it('End combat is disabled in edit mode', async () => {
+      stubApi({ doc: { mode: 'edit' } });
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      expect(endButton()).toBeDisabled();
+    });
+
+    it('End combat confirms with the exact text; confirm calls end(); Cancel does nothing', async () => {
+      const user = userEvent.setup();
+      const calls = stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.click(endButton());
+      await user.click(within(screen.getByRole('dialog', { name: END_TITLE })).getByRole('button', { name: 'Cancel' }));
+      expect(calls.some((c) => c.url.endsWith('/end'))).toBe(false);
+      await user.click(endButton());
+      await user.click(within(screen.getByRole('dialog', { name: END_TITLE })).getByRole('button', { name: 'End combat' }));
+      await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/api/encounters/e1/end'))).toHaveLength(1));
+    });
+
+    it('round line reads "Round 2 · Active turn: Bandit A" with Next turn', async () => {
+      stubApi({ doc: { round: 2 } });
+      stubMatchMedia(true);
+      renderRunner();
+      const line = await screen.findByText('Round 2 · Active turn: Bandit A');
+      expect(line.parentElement).toContainElement(screen.getByRole('button', { name: 'Next turn' }));
+    });
+
+    it('no Keys line', async () => {
+      stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      expect(screen.queryByText(/^Keys:/)).not.toBeInTheDocument();
+    });
+
+    it('n advances, d opens Roll damage, w opens the wounds edit, / opens the log box focused', async () => {
+      const user = userEvent.setup();
+      const calls = stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.keyboard('d');
+      expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
+      await user.click(within(screen.getByRole('dialog', { name: 'Roll damage' })).getByRole('button', { name: 'Cancel' }));
+      (document.activeElement as HTMLElement).blur();
+      await user.keyboard('w');
+      expect(screen.getByLabelText('Wounds for Bandit A')).toHaveFocus();
+      (document.activeElement as HTMLElement).blur();
+      await user.keyboard('/');
+      expect(screen.getByLabelText('Log entry')).toHaveFocus();
+      (document.activeElement as HTMLElement).blur();
+      await user.keyboard('n');
+      await waitFor(() => expect(putCount(calls)).toBe(1));
+    });
+
+    it('shortcuts are ignored inside a dialog and while typing', async () => {
+      const user = userEvent.setup();
+      const calls = stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.click(endButton());
+      await user.keyboard('n');
+      await user.keyboard('d');
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+      expect(putCount(calls)).toBe(0);
+      await user.click(within(screen.getByRole('dialog', { name: END_TITLE })).getByRole('button', { name: 'Cancel' }));
+      await user.click(screen.getByLabelText('Log entry'));
+      await user.keyboard('nd');
+      expect(screen.getByLabelText('Log entry')).toHaveValue('nd');
+      expect(putCount(calls)).toBe(0);
+    });
+
+    it('button tooltips name their shortcut', async () => {
+      const user = userEvent.setup();
+      stubApi();
+      stubMatchMedia(true);
+      renderRunner();
+      await screen.findByRole('heading', { name: 'Ambush' });
+      await user.hover(screen.getByRole('button', { name: 'Next turn' }));
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Next turn (n)');
+      await user.unhover(screen.getByRole('button', { name: 'Next turn' }));
+      await user.hover(screen.getAllByRole('button', { name: 'Roll damage' })[0]);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Roll damage (d)');
+      await user.unhover(screen.getAllByRole('button', { name: 'Roll damage' })[0]);
+      await user.hover(screen.getByRole('button', { name: 'Edit wounds' }));
+      expect(await screen.findByText('Edit wounds (w)')).toBeInTheDocument();
+    });
+  });
+
   it('n advances the turn; r, d, w and / move focus; typing in a field ignores them', async () => {
     const user = userEvent.setup();
     const calls = stubApi();
@@ -343,7 +455,6 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
 
-    expect(screen.getByText('Keys: n next turn, r roll, d damage, w edit wounds, / log entry.')).toBeInTheDocument();
     await user.keyboard('d');
     expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
     screen.getByLabelText('Raw damage').focus();
@@ -720,7 +831,7 @@ describe('EncounterRunner', () => {
     await viewRow(user, 'Bandit C');
     expect(panel('Bandit C')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Roll damage' })).toBeInTheDocument();
-    expect(screen.getByText(/Active turn: Bandit A\./)).toBeInTheDocument();
+    expect(screen.getByText(/Round 1 · Active turn: Bandit A/)).toBeInTheDocument();
     expect(putCount(calls)).toBe(0);
   });
 
@@ -840,7 +951,7 @@ describe('EncounterRunner', () => {
 
       await user.click(within(alert).getByRole('button', { name: 'Reload' }));
 
-      expect(await screen.findByText(/Round 5\./)).toBeInTheDocument();
+      expect(await screen.findByText(/Round 5 · Active turn/)).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 

@@ -57,7 +57,7 @@ function WoundsEdit({ combatant, onChange }: { combatant: Combatant; onChange: (
       <span className="tabular-nums font-bold">
         {current} / {max}
       </span>
-      <Tooltip text="Edit current wounds (w)" announce={false}>
+      <Tooltip text="Edit wounds (w)" announce={false}>
         <button
           type="button"
           data-wounds-edit

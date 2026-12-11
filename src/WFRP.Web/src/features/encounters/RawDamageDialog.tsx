@@ -20,7 +20,7 @@ export function RawDamageDialog({
 
   return (
     <>
-      <Tooltip text="Apply raw damage to this combatant">
+      <Tooltip text="Roll damage (d)">
         <button ref={trigger} type="button" data-damage-trigger aria-haspopup="dialog" aria-label="Roll damage" className="icon-button" onClick={() => dialog.current?.showModal()}>
           <RawDamageIcon />
         </button>

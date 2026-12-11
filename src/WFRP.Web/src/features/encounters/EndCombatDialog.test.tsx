@@ -1,0 +1,55 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { EndCombatDialog } from './EndCombatDialog';
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+const TITLE = 'End combat? Wounds, initiative and conditions reset for everyone.';
+const setup = (onConfirm: () => Promise<unknown>) => {
+  render(
+    <EndCombatDialog
+      onConfirm={onConfirm}
+      trigger={(open) => (
+        <button type="button" onClick={open}>
+          End combat
+        </button>
+      )}
+    />,
+  );
+  return userEvent.setup();
+};
+
+describe('EndCombatDialog', () => {
+  it('confirms with the exact text; confirm calls onConfirm and closes; Cancel does nothing', async () => {
+    const onConfirm = vi.fn(() => Promise.resolve());
+    const user = setup(onConfirm);
+    await user.click(screen.getByRole('button', { name: 'End combat' }));
+    const dialog = screen.getByRole('dialog', { name: TITLE });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'End combat' }));
+    await user.click(within(screen.getByRole('dialog', { name: TITLE })).getByRole('button', { name: 'End combat' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('a refusal shows inline and keeps the dialog open', async () => {
+    const user = setup(() => Promise.reject(new Error('Combat is not running.')));
+    await user.click(screen.getByRole('button', { name: 'End combat' }));
+    const dialog = screen.getByRole('dialog', { name: TITLE });
+    await user.click(within(dialog).getByRole('button', { name: 'End combat' }));
+    expect(await within(dialog).findByText('Combat is not running.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: TITLE })).toBeInTheDocument();
+  });
+});

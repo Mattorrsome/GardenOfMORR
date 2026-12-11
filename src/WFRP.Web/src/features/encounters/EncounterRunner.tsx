@@ -8,6 +8,7 @@ import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { AddCombatantsDialog } from './AddCombatantsDialog';
 import { CombatantPanel } from './CombatantPanel';
 import { CriticalOffer } from './CriticalOffer';
+import { EndCombatDialog } from './EndCombatDialog';
 import { EncounterLog } from './EncounterLog';
 import { InitiativeDialog } from './InitiativeDialog';
 import { InitiativeList } from './InitiativeList';
@@ -319,15 +320,27 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             Run
           </button>
         </Tooltip>
-        <p className="m-0">
-          {setup
-            ? 'Setting initiative before round 1.'
-            : `Round ${doc.round}.${active ? ` Active turn: ${active.label}.` : ' Nobody has joined yet.'}`}
-        </p>
+        <div className="ml-auto">
+          <EndCombatDialog
+            onConfirm={() => writer.end()}
+            trigger={(open) => (
+              <Tooltip text="End the combat and reset everyone">
+                <button type="button" className="btn border-blood text-blood" disabled={!running} onClick={open}>
+                  End combat
+                </button>
+              </Tooltip>
+            )}
+          />
+        </div>
       </div>
       {doc.mode === 'run' ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Tooltip text="Move to the next combatant in the turn order">
+          <p className="m-0">
+            {setup
+              ? 'Setting initiative before round 1.'
+              : `Round ${doc.round}${active ? ` · Active turn: ${active.label}` : ' · Nobody has joined yet'}`}
+          </p>
+          <Tooltip text="Next turn (n)">
             <button type="button" className="btn" disabled={!running || doc.combatants.length === 0} onClick={advance}>
               Next turn
             </button>
@@ -389,9 +402,6 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       !(writer.error instanceof ApiError && writer.error.code === 'initiative_required') ? (
         <InlineError error={writer.error} action="save that change" />
       ) : null}
-      <p className="text-[length:var(--fs-small)]">
-        {running ? 'Keys: n next turn, r roll, d damage, w edit wounds, / log entry.' : 'Keys: w edit wounds, / log entry.'}
-      </p>
 
       <div className="grid gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]">
         <div className="flex flex-col items-start gap-2">
