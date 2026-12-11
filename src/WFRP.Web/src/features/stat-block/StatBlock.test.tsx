@@ -672,12 +672,12 @@ describe('StatBlock — compact variant', () => {
       const { rerender } = render(<StatBlock {...props} />);
 
       const expand = screen.getByRole('button', { name: 'Describe all talents and special rules' });
-      expect(expand).toHaveAttribute('aria-pressed', 'false');
+      expect(expand).not.toHaveAttribute('aria-pressed');
       const expandMarkup = expand.innerHTML;
 
       rerender(<StatBlock {...props} openDescriptions={new Set(['talent:rover', 'rule:Night Vision'])} />);
       const collapse = screen.getByRole('button', { name: 'Hide all descriptions' });
-      expect(collapse).toHaveAttribute('aria-pressed', 'true');
+      expect(collapse).not.toHaveAttribute('aria-pressed');
       expect(collapse.innerHTML).not.toBe(expandMarkup);
     });
 

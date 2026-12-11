@@ -223,7 +223,7 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
           {data.identity ? <i>{data.identity}</i> : <span />}
           {onToggleAll && allKeys.length > 0 ? (
             <Tooltip text={describeAll} announce={false}>
-              <button type="button" className="icon-button" aria-label={describeAll} aria-pressed={allOpen} onClick={onToggleAll}>
+              <button type="button" className="icon-button" aria-label={describeAll} onClick={onToggleAll}>
                 {allOpen ? <CollapseScrollIcon /> : <ExpandScrollIcon />}
               </button>
             </Tooltip>

@@ -174,6 +174,7 @@ describe('InitiativeList', () => {
       await userEvent.type(screen.getByLabelText('Entry name'), 'Wolves{Enter}');
       expect(props.onAddManual).not.toHaveBeenCalled();
       expect(screen.getByRole('alert')).toHaveTextContent('whole number from 0 to 999');
+      expect(screen.getByLabelText('Entry initiative')).toHaveFocus();
     });
 
     it('row-click selection still works while the add row is open', async () => {
