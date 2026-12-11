@@ -121,10 +121,10 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
       <table className="mb-3 w-full table-fixed border-collapse sm:hidden">
         <caption className="text-left [font-variant-caps:all-small-caps]">Profile</caption>
         <colgroup>
-          <col className="w-[18%]" />
-          <col className="w-[17%]" />
-          <col className="w-[17%]" />
-          <col className="w-[26%]" />
+          <col className="w-[16%]" />
+          <col className="w-[15%]" />
+          <col className="w-[15%]" />
+          <col className="w-[32%]" />
           <col className="w-[22%]" />
         </colgroup>
         <thead>
