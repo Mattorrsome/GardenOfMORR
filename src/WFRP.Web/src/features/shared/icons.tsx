@@ -86,3 +86,23 @@ export function PickIcon() {
     </svg>
   );
 }
+
+/** A blood drop with a minus: raw damage. Coloured from tokens, so it keeps its colour on the slab. */
+export function RawDamageIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2.5C8 8.5 5.5 12 5.5 15.3a6.5 6.5 0 0 0 13 0C18.5 12 16 8.5 12 2.5z" className="fill-blood stroke-blood-dark" strokeWidth="1.6" />
+      <path d="M9 15.5h6" className="stroke-parchment-light" strokeWidth="2.2" />
+    </svg>
+  );
+}
+
+/** A standing figure: the hit-location table. */
+export function AnatomyIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="4.5" r="2.3" />
+      <path d="M12 7v7 M6 9.5h12 M12 14l-3.5 7.5 M12 14l3.5 7.5" />
+    </svg>
+  );
+}

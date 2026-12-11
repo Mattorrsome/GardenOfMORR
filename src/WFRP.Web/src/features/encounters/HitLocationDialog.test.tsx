@@ -27,7 +27,6 @@ const biped: HitLocationRow[] = [
 function setup() {
   return render(
     <HitLocationDialog
-      label="Goblin 1"
       rows={biped}
       trigger={(open) => (
         <button type="button" onClick={open}>
@@ -51,12 +50,19 @@ describe('HitLocationDialog', () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole('button', { name: 'Hit locations' }));
-    const dialog = screen.getByRole('dialog', { name: 'Goblin 1: hit locations' });
+    const dialog = screen.getByRole('dialog', { name: 'Hit locations' });
     expect(within(dialog).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Roll', 'Location', 'AP']);
     const rows = within(dialog).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(6);
     expect(within(rows[3]).getAllByRole('cell').map((c) => c.textContent)).toEqual(['56–80', 'Body', '1']);
     expect(within(rows[5]).getAllByRole('cell')[0]).toHaveTextContent('91–00');
+  });
+
+  it('heading text is exactly "Hit locations"', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Hit locations' }));
+    expect(within(screen.getByRole('dialog')).getByRole('heading')).toHaveTextContent(/^Hit locations$/);
   });
 
   it('close returns focus to the trigger', async () => {

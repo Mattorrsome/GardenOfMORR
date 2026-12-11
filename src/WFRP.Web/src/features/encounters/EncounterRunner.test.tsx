@@ -241,6 +241,7 @@ describe('EncounterRunner', () => {
     await screen.findByRole('heading', { name: 'Ambush' });
     expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'Roll damage' }));
     await user.type(screen.getByLabelText('Raw damage'), '11');
     await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
     await user.click(screen.getByRole('button', { name: 'Apply damage' }));
@@ -259,6 +260,7 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
 
+    await user.click(screen.getByRole('button', { name: 'Roll damage' }));
     await user.type(screen.getByLabelText('Raw damage'), '11');
     await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
     await user.click(screen.getByRole('button', { name: 'Apply damage' }));
@@ -278,6 +280,7 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
 
+    await user.click(screen.getByRole('button', { name: 'Roll damage' }));
     await user.type(screen.getByLabelText('Raw damage'), '11');
     await user.selectOptions(screen.getByLabelText('Hit location'), 'Left Leg');
     await user.click(screen.getByRole('button', { name: 'Apply damage' }));
@@ -292,9 +295,11 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
+    await user.click(screen.getByRole('button', { name: 'Roll damage' }));
     await user.type(screen.getByLabelText('Raw damage'), '7');
     await user.selectOptions(screen.getByLabelText('Hit location'), 'Body');
     await viewRow(user, 'Bandit B');
+    await user.click(within(panel('Bandit B')).getByRole('button', { name: 'Roll damage' }));
     const form = within(panel('Bandit B')).getByRole('form', { name: 'Apply raw damage to Bandit B' });
     expect(within(form).getByLabelText('Raw damage')).toHaveValue('');
     expect(within(form).getByLabelText('Hit location')).toHaveValue('');
@@ -312,11 +317,11 @@ describe('EncounterRunner', () => {
 
     expect(within(ghost).getByText(/rolls and\s+damage are unavailable for it/)).toBeInTheDocument();
     expect(within(ghost).getByText(/gone-id/)).toBeInTheDocument();
-    expect(within(ghost).getByRole('button', { name: 'Unarmed attack' })).toBeDisabled();
+    await user.click(within(ghost).getByRole('button', { name: 'Roll dice' }));
     expect(within(ghost).getByRole('button', { name: 'Fear test' })).toBeDisabled();
     expect(within(ghost).getByRole('button', { name: 'Terror test' })).toBeDisabled();
     expect(within(ghost).queryByRole('button', { name: /^(Test |Attack with )/ })).not.toBeInTheDocument();
-    expect(within(ghost).queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
+    expect(within(ghost).queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
 
     const wounds = within(ghost).getByLabelText('Wounds for Ghost');
     await user.clear(wounds);
@@ -336,11 +341,12 @@ describe('EncounterRunner', () => {
 
     expect(screen.getByText('Keys: n next turn, r roll, d damage, w edit wounds, / log entry.')).toBeInTheDocument();
     await user.keyboard('d');
-    expect(within(panel('Bandit A')).getByRole('form', { name: 'Apply raw damage to Bandit A' })).toContainElement(document.activeElement as HTMLElement);
-    expect(screen.getByLabelText('Raw damage')).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
+    screen.getByLabelText('Raw damage').focus();
     await user.keyboard('1'); // typing target: shortcuts must not fire
     await user.keyboard('n');
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+    await user.click(within(screen.getByRole('dialog', { name: 'Roll damage' })).getByRole('button', { name: 'Cancel' }));
     (document.activeElement as HTMLElement).blur();
 
     await user.keyboard('r');
@@ -396,11 +402,11 @@ describe('EncounterRunner', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     };
 
-    it('no RollPanel: the raw damage form is in the panel', async () => {
+    it('no RollPanel: the Roll damage button is in the panel', async () => {
       await load();
       expect(screen.queryByRole('button', { name: 'Roll attack' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
-      expect(within(panel('Bandit A')).getByRole('form', { name: 'Apply raw damage to Bandit A' })).toBeInTheDocument();
+      expect(within(panel('Bandit A')).getByRole('button', { name: 'Roll damage' })).toBeInTheDocument();
     });
 
     it('clicking a skill opens the Skill test dialog; Roll posts, closes, announces and logs', async () => {
@@ -524,15 +530,6 @@ describe('EncounterRunner', () => {
       await attack(user, 'c3');
       await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
       expect(within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Target' })).toHaveValue('c3');
-    });
-
-    it('Unarmed attack opens the Attack dialog with no weapon', async () => {
-      const { user, calls } = await load();
-      await user.click(within(panel('Bandit A')).getByRole('button', { name: 'Unarmed attack' }));
-      const dialog = screen.getByRole('dialog', { name: 'Bandit A attacks with Unarmed' });
-      await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
-      await waitFor(() => expect(of(calls, '/api/roll/attack')).toHaveLength(1));
-      expect(of(calls, '/api/roll/attack')[0]!.body).toMatchObject({ weaponSlug: null });
     });
 
     it.each([
@@ -708,7 +705,7 @@ describe('EncounterRunner', () => {
 
     await viewRow(user, 'Bandit C');
     expect(panel('Bandit C')).toBeInTheDocument();
-    expect(screen.getByRole('form', { name: 'Apply raw damage to Bandit C' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Roll damage' })).toBeInTheDocument();
     expect(screen.getByText(/Active turn: Bandit A\./)).toBeInTheDocument();
     expect(putCount(calls)).toBe(0);
   });
@@ -957,7 +954,7 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Drop Bandit A' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Next turn' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
 
       await user.keyboard('n');
       expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
@@ -991,7 +988,7 @@ describe('EncounterRunner', () => {
 
     it('setup: a row initiative commits through the initiative route', async () => {
       const { user, calls } = await load({ doc: setupDoc() });
-      expect(screen.queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
       const input = screen.getByLabelText('Initiative for Bandit B');
       await user.clear(input);
       await user.type(input, '23{Enter}');
@@ -1141,7 +1138,7 @@ describe('EncounterRunner', () => {
       expect(within(view).queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
       expect(within(view).queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('form', { name: /Apply raw damage to/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
     });
 
     const characterReads = (calls: { method: string; url: string; body?: unknown }[]) => calls.filter((c) => c.method === 'GET' && c.url.endsWith('/api/characters/ch1'));

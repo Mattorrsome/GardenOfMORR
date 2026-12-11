@@ -85,7 +85,7 @@ describe('CombatantPanel', () => {
   it('the hit-location button opens the dialog for this combatant', async () => {
     render(<CombatantPanel {...base()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Hit locations for Bandit A' }));
-    expect(screen.getByRole('dialog', { name: 'Bandit A: hit locations' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Hit locations' })).toBeInTheDocument();
   });
 
   it('no hit-location button without a table', () => {

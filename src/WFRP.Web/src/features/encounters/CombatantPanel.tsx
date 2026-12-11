@@ -184,7 +184,6 @@ export function CombatantPanel(props: CombatantPanelProps) {
         {manual ? null : <WoundsReadout combatant={combatant} state={state} />}
         {table ? (
           <HitLocationDialog
-            label={combatant.label}
             rows={table}
             trigger={(open) => (
               <Tooltip text={`Show the hit locations and armour for ${combatant.label}`} announce={false}>

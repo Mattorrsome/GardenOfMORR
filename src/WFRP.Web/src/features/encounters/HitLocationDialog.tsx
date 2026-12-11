@@ -14,11 +14,9 @@ export function rollRange(min: number, max: number): string {
  * padding is formatted here. Same opener/focus-return pattern as ConfirmDialog.
  */
 export function HitLocationDialog({
-  label,
   rows,
   trigger,
 }: {
-  label: string;
   rows: HitLocationRow[];
   trigger: (open: () => void) => ReactElement;
 }) {
@@ -39,7 +37,7 @@ export function HitLocationDialog({
         onClose={() => (opener.current as HTMLElement | null)?.focus()}
       >
         <h2 id={titleId} className="mb-3">
-          {label}: hit locations
+          Hit locations
         </h2>
         <table className="mb-3 w-full text-left">
           <thead>

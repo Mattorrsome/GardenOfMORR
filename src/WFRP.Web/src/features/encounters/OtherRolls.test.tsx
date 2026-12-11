@@ -29,37 +29,35 @@ describe('OtherRolls', () => {
   it('Fear test posts /api/roll/fear with the rollRef and reports the text', async () => {
     const calls = stub();
     const onResult = vi.fn();
-    render(<OtherRolls rollRef={rollRef} label="Bandit A" onResult={onResult} onUnarmed={vi.fn()} />);
+    render(<OtherRolls rollRef={rollRef} label="Bandit A" onResult={onResult} />);
     await userEvent.click(screen.getByRole('button', { name: 'Fear test' }));
     await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('Bandit A fear test (target 40): rolled 12, passed.'));
     expect(calls[0]).toMatchObject({ url: '/api/roll/fear', body: { targetRef: rollRef, kind: 'fear' } });
   });
 
-  it('Unarmed attack calls onUnarmed', async () => {
-    const onUnarmed = vi.fn();
-    render(<OtherRolls rollRef={rollRef} label="X" onResult={vi.fn()} onUnarmed={onUnarmed} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Unarmed attack' }));
-    expect(onUnarmed).toHaveBeenCalledTimes(1);
-  });
-
-  it('with no rollRef, Fear, Terror and Unarmed are disabled; Roll dice still works', async () => {
+  it('with no rollRef, Fear and Terror are disabled; Roll dice still works', async () => {
     stub();
     const onResult = vi.fn();
-    render(<OtherRolls rollRef={null} label="X" onResult={onResult} onUnarmed={vi.fn()} />);
-    for (const name of ['Fear test', 'Terror test', 'Unarmed attack']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    render(<OtherRolls rollRef={null} label="X" onResult={onResult} />);
+    for (const name of ['Fear test', 'Terror test']) expect(screen.getByRole('button', { name })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('X rolls 1d10: dice 4, total 4.'));
   });
 
   it('a failing roll shows "Couldn\'t roll: …" inside an alert', async () => {
     stub(true);
-    render(<OtherRolls rollRef={rollRef} label="X" onResult={vi.fn()} onUnarmed={vi.fn()} />);
+    render(<OtherRolls rollRef={rollRef} label="X" onResult={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't roll: Bad dice.");
   });
 
+  it('has no Unarmed attack button', () => {
+    render(<OtherRolls rollRef={rollRef} label="X" onResult={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Unarmed attack' })).not.toBeInTheDocument();
+  });
+
   it('is axe clean and every button has a tooltip', async () => {
-    const { container } = render(<OtherRolls rollRef={rollRef} label="X" onResult={vi.fn()} onUnarmed={vi.fn()} />);
+    const { container } = render(<OtherRolls rollRef={rollRef} label="X" onResult={vi.fn()} />);
     expect((await axe(container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(container);
   });

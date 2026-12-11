@@ -12,17 +12,15 @@ export function describeFear(r: FearRoll, label: string): string {
   }`;
 }
 
-/** Rolls that are not skill tests or weapon attacks: Fear, Terror, a typed dice expression, and an Unarmed attack. */
+/** Rolls that are not skill tests or weapon attacks: Fear, Terror, a typed dice expression. */
 export function OtherRolls({
   rollRef,
   label,
   onResult,
-  onUnarmed,
 }: {
   rollRef: RollRef | null;
   label: string;
   onResult: (text: string) => void;
-  onUnarmed: () => void;
 }) {
   const [expression, setExpression] = useState('1d10');
   const [error, setError] = useState<unknown>(null);
@@ -47,11 +45,6 @@ export function OtherRolls({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <Tooltip text="Attack without a weapon">
-        <button type="button" disabled={!rollRef} className="btn" onClick={onUnarmed}>
-          Unarmed attack
-        </button>
-      </Tooltip>
       <Tooltip text="Roll a Fear test for the target">
         <button type="button" disabled={!rollRef} className="btn" onClick={() => void doFear('fear')}>
           Fear test

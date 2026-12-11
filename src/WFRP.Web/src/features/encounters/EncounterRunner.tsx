@@ -15,8 +15,9 @@ import { appendLog, dropCombatant, nextTurn, patchCombatant } from './encounterO
 import { AttackDialog } from './AttackDialog';
 import { FortuneControl } from './FortuneControl';
 import { LastRoll } from './LastRoll';
-import { OtherRolls } from './OtherRolls';
-import { RawDamageForm, type ApplyDamageRequest } from './RawDamageForm';
+import { RollDiceDialog } from './RollDiceDialog';
+import type { ApplyDamageRequest } from './RawDamageForm';
+import { RawDamageDialog } from './RawDamageDialog';
 import { SkillTestDialog } from './SkillTestDialog';
 import { canRetarget, describeRoll, failed, sendRoll, type RollChoice, type RollOutcome, type SkillPick, type WeaponPick } from './rolls';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
@@ -242,7 +243,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           )?.focus();
           break;
         case 'd':
-          focus('[data-damage-amount]');
+          document.querySelector<HTMLElement>('[data-damage-trigger]')?.click(); // opens the Roll damage dialog
           break;
         case 'w':
           focus('input[data-wounds-input]'); // only the viewed combatant's is rendered
@@ -428,17 +429,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                     busy={applying.includes(last)}
                   />
                 ) : null}
-                <OtherRolls
+                <RollDiceDialog
                   key={`other-${selected.id}`}
                   rollRef={selectedResolution?.rollRef ?? null}
                   label={selected.label}
                   onResult={report}
-                  onUnarmed={() =>
-                    setRollDialog({ kind: 'attack', attackerId: selected.id, pick: { weaponSlug: null, name: 'Unarmed', melee: true } })
-                  }
                 />
                 {selectedResolution?.status === 'resolved' ? (
-                  <RawDamageForm
+                  <RawDamageDialog
                     key={`raw-${selected.id}`}
                     combatant={selected}
                     locations={selectedResolution.hitLocations ?? []}

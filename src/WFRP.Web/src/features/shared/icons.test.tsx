@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BackIcon, CloseIcon, CollapseScrollIcon, DeleteIcon, DiceIcon, EditIcon, ExpandScrollIcon, ExportIcon, PickIcon } from './icons';
+import { AnatomyIcon, RawDamageIcon, BackIcon, CloseIcon, CollapseScrollIcon, DeleteIcon, DiceIcon, EditIcon, ExpandScrollIcon, ExportIcon, PickIcon } from './icons';
 
 describe('shared icons', () => {
   it.each([
@@ -19,13 +19,15 @@ describe('shared icons', () => {
     ['ExpandScrollIcon', ExpandScrollIcon],
     ['CollapseScrollIcon', CollapseScrollIcon],
     ['PickIcon', PickIcon],
+    ['RawDamageIcon', RawDamageIcon],
+    ['AnatomyIcon', AnatomyIcon],
   ])('%s is hidden from assistive tech (its button carries the name)', (_, Icon) => {
     const { container } = render(<Icon />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('every icon draws in currentColor so hover can recolour it', () => {
-    for (const Icon of [DiceIcon, ExpandScrollIcon, CollapseScrollIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, CloseIcon, PickIcon]) {
+    for (const Icon of [DiceIcon, ExpandScrollIcon, CollapseScrollIcon, EditIcon, ExportIcon, DeleteIcon, BackIcon, CloseIcon, PickIcon, AnatomyIcon]) {
       const { container, unmount } = render(<Icon />);
       for (const el of container.querySelectorAll('svg, svg *')) {
         for (const attr of ['fill', 'stroke']) {
@@ -35,6 +37,15 @@ describe('shared icons', () => {
       }
       unmount();
     }
+  });
+
+  it('RawDamageIcon is a token-coloured drop with a minus, no literal colours', () => {
+    const { container } = render(<RawDamageIcon />);
+    const paths = container.querySelectorAll('path');
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toHaveClass('fill-blood', 'stroke-blood-dark');
+    expect(paths[1]).toHaveClass('stroke-parchment-light');
+    expect(container.innerHTML).not.toMatch(/#|rgb|hsl/);
   });
 
   it('DiceIcon is a line-art d10 in currentColor', () => {
