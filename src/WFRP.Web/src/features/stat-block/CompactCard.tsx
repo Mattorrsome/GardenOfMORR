@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
 import { damageText } from './damageText';
 import { skillDisplayName } from './skillDisplayName';
-import type { Characteristic, DescriptionTicks, EnrichedWeapon, StatBlockData } from './types';
+import type { Characteristic, DescriptionTicks, EnrichedSkill, EnrichedWeapon, StatBlockData } from './types';
+import { Tooltip } from '../shared/Tooltip';
+import { CollapseScrollIcon, ExpandScrollIcon } from '../shared/icons';
 
 const CELL = 'border border-table-rule px-1 text-center tabular-nums';
 const dash = (v: Characteristic) => (v === null ? '–' : String(v));
@@ -67,7 +69,68 @@ const joined = (nodes: ReactNode[], sep: string) =>
     </Fragment>
   ));
 
-function weaponLine(w: EnrichedWeapon, d: StatBlockData['mainProfile']): ReactNode {
+/** Opt-in extras only the encounter turns on; absent, the card is the PNG export's. */
+export interface CompactExtras {
+  onSkillClick?: (skill: EnrichedSkill) => void;
+  onWeaponClick?: (weapon: EnrichedWeapon) => void;
+  /** Appended last to Weapons; the number is the server's (AD-13). A button only with `onUnarmedClick`. */
+  unarmed?: { characteristic: number | null; damage: number } | null;
+  onUnarmedClick?: () => void;
+  /** Keys `talent:{slug}` / `rule:{name}`. */
+  openDescriptions?: ReadonlySet<string>;
+  onToggleDescription?: (key: string) => void;
+  onToggleAll?: () => void;
+  headerAction?: ReactNode;
+}
+
+function InlineButton({ tip, label, onClick, expanded, children }: { tip: string; label?: string; onClick: () => void; expanded?: boolean; children: ReactNode }) {
+  return (
+    <Tooltip text={tip} announce={false}>
+      <button type="button" className="btn btn-sm" aria-label={label} aria-expanded={expanded} onClick={onClick}>
+        {children}
+      </button>
+    </Tooltip>
+  );
+}
+
+/** Talents / special rules whose names toggle their description: closed ones stay in the comma list, open ones move to their own line. */
+function DescribedEntries({
+  label,
+  entries,
+  open,
+  onToggle,
+}: {
+  label: string;
+  entries: (Entry & { key: string })[];
+  open: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+}) {
+  if (entries.length === 0) return null;
+  const button = (e: Entry & { key: string }) => (
+    <InlineButton tip={open.has(e.key) ? `Hide ${e.name}` : `Describe ${e.name}`} expanded={open.has(e.key)} onClick={() => onToggle(e.key)}>
+      {e.name}
+    </InlineButton>
+  );
+  const closed = entries.filter((e) => !open.has(e.key));
+  return (
+    <>
+      {closed.length > 0 ? (
+        <p>
+          <b>{label}:</b> {joined(closed.map((e) => <Fragment key={e.key}>{button(e)}</Fragment>), ', ')}
+        </p>
+      ) : null}
+      {entries
+        .filter((e) => open.has(e.key))
+        .map((e) => (
+          <p key={e.key}>
+            <b>{button(e)}</b>: {e.description}
+          </p>
+        ))}
+    </>
+  );
+}
+
+function weaponLine(w: EnrichedWeapon, d: StatBlockData['mainProfile'], name: ReactNode = w.name): ReactNode {
   const attack = w.class === 'Melee' ? (['WS', d.ws] as const) : w.class === 'Missile' ? (['BS', d.bs] as const) : null;
   // The bare resolved damage; the formula only when the server could not resolve it.
   const dmg = w.damage ?? (w.damageFormula ? damageText(null, w.damageFormula) : null);
@@ -83,7 +146,7 @@ function weaponLine(w: EnrichedWeapon, d: StatBlockData['mainProfile']): ReactNo
   if (qualities) parts.push(qualities);
   return (
     <>
-      {w.name}
+      {name}
       {parts.length > 0 ? <> ({joined(parts, '; ')})</> : null}
     </>
   );
@@ -94,19 +157,61 @@ function weaponLine(w: EnrichedWeapon, d: StatBlockData['mainProfile']): ReactNo
  * order and wording of the server's Markdown/text card. No disclosures -- descriptions are ticked
  * per section; skills never, special rules always.
  */
-export function CompactCard({ data, descriptions }: { data: StatBlockData; descriptions: DescriptionTicks }) {
+export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlockData; descriptions: DescriptionTicks; extras?: CompactExtras }) {
+  const { onSkillClick, onWeaponClick, unarmed, onUnarmedClick, openDescriptions, onToggleDescription, onToggleAll, headerAction } = extras;
   const p = data.mainProfile;
   const s = data.secondaryProfile;
   const weapons = data.weapons;
   const armourLine = [[...new Set(data.armour.map((a) => a.name))].join(', '), data.armourPoints].filter(Boolean).join(' · ');
-  const skills = data.skills.map((k) => ({ name: skillDisplayName(k.name, k.specialisation), total: k.effectiveValue }));
+  const skills = data.skills.map((k) => ({ skill: k, name: skillDisplayName(k.name, k.specialisation), total: k.effectiveValue }));
+  const open = openDescriptions ?? new Set<string>();
+  const talentKeys = data.talents.map((t) => `talent:${t.slug}`);
+  const ruleKeys = data.specialRules.map((r) => `rule:${r.name}`);
+  const allKeys = [...talentKeys, ...ruleKeys];
+  const allOpen = allKeys.length > 0 && allKeys.every((k) => open.has(k));
+  const describeAll = allOpen ? 'Hide all descriptions' : 'Describe all talents and special rules';
+  // The Unarmed entry rides last in Weapons, in both the comma and the per-line layouts.
+  const unarmedNode = unarmed ? (
+    <>
+      {onUnarmedClick ? (
+        <InlineButton tip="Roll an Unarmed attack" label="Attack Unarmed" onClick={onUnarmedClick}>Unarmed</InlineButton>
+      ) : (
+        'Unarmed'
+      )}{' '}
+      ({unarmed.characteristic === null ? null : <>WS <strong>{unarmed.characteristic}</strong>, </>}Dmg <strong>{unarmed.damage}</strong>)
+    </>
+  ) : null;
+  const weaponName = (w: EnrichedWeapon): ReactNode =>
+    onWeaponClick ? (
+      <InlineButton tip={`Roll an attack with ${w.name}`} label={`Attack with ${w.name}`} onClick={() => onWeaponClick(w)}>{w.name}</InlineButton>
+    ) : (
+      w.name
+    );
   return (
     <section
       aria-label={data.name}
       className="w-[780px] max-w-full p-3 font-body text-[length:var(--fs-body)] leading-[var(--lh-body)] text-ink [&_p]:my-[3px]"
     >
-      <h3 className="m-0 font-display text-[length:var(--fs-h3)] text-blood">{data.name}</h3>
-      {data.identity ? <p className="mb-2 mt-0 text-ink-muted"><i>{data.identity}</i></p> : null}
+      {headerAction ? (
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="m-0 font-display text-[length:var(--fs-h3)] text-blood">{data.name}</h3>
+          {headerAction}
+        </div>
+      ) : (
+        <h3 className="m-0 font-display text-[length:var(--fs-h3)] text-blood">{data.name}</h3>
+      )}
+      {data.identity || onToggleAll ? (
+        <p className={`mb-2 mt-0 text-ink-muted${onToggleAll ? ' flex items-center justify-between gap-2' : ''}`}>
+          {data.identity ? <i>{data.identity}</i> : <span />}
+          {onToggleAll ? (
+            <Tooltip text={describeAll} announce={false}>
+              <button type="button" className="icon-button" aria-label={describeAll} aria-pressed={allOpen} onClick={onToggleAll}>
+                {allOpen ? <CollapseScrollIcon /> : <ExpandScrollIcon />}
+              </button>
+            </Tooltip>
+          ) : null}
+        </p>
+      ) : null}
       <table className="my-1 w-full border-collapse text-[length:var(--fs-small)]">
         <tbody>
           <ProfileRows labels={['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel']} values={[p.ws, p.bs, p.s, p.t, p.ag, p.int, p.wp, p.fel]} />
@@ -118,27 +223,56 @@ export function CompactCard({ data, descriptions }: { data: StatBlockData; descr
           <b>Skills:</b>{' '}
           {skills.map((k, i) => (
             <span key={`${k.name}-${i}`}>
-              {k.name}
-              {k.total === undefined ? null : <> <strong>{k.total}</strong></>}
+              {onSkillClick ? (
+                <InlineButton tip={`Roll a ${k.name} test`} label={`Test ${k.name}`} onClick={() => onSkillClick(k.skill)}>
+                  {k.name}
+                  {k.total === undefined ? null : <> <strong>{k.total}</strong></>}
+                </InlineButton>
+              ) : (
+                <>
+                  {k.name}
+                  {k.total === undefined ? null : <> <strong>{k.total}</strong></>}
+                </>
+              )}
               {i < skills.length - 1 ? ', ' : ''}
             </span>
           ))}
         </p>
       ) : null}
-      <Entries label="Talents" entries={data.talents} describe={descriptions.talents} />
-      <Entries label="Special Rules" entries={data.specialRules} describe />
-      {weapons.length > 0 && !descriptions.qualities ? (
+      {onToggleDescription ? (
+        <>
+          <DescribedEntries
+            label="Talents"
+            entries={data.talents.map((t, i) => ({ key: talentKeys[i]!, name: t.name, description: t.description }))}
+            open={open}
+            onToggle={onToggleDescription}
+          />
+          <DescribedEntries
+            label="Special Rules"
+            entries={data.specialRules.map((r, i) => ({ key: ruleKeys[i]!, name: r.name, description: r.description }))}
+            open={open}
+            onToggle={onToggleDescription}
+          />
+        </>
+      ) : (
+        <>
+          <Entries label="Talents" entries={data.talents} describe={descriptions.talents} />
+          <Entries label="Special Rules" entries={data.specialRules} describe />
+        </>
+      )}
+      {(weapons.length > 0 || unarmedNode) && !descriptions.qualities ? (
         <p>
           <b>Weapons:</b>{' '}
           {weapons.map((w, i) => (
             <span key={`${w.slug}-${i}`}>
-              {weaponLine(w, p)}
-              {i < weapons.length - 1 ? ', ' : ''}
+              {weaponLine(w, p, weaponName(w))}
+              {i < weapons.length - 1 || unarmedNode ? ', ' : ''}
             </span>
           ))}
+          {unarmedNode}
         </p>
       ) : null}
-      {weapons.length > 0 && descriptions.qualities ? (
+      {(weapons.length > 0 || unarmedNode) && descriptions.qualities ? (
         <>
           <p>
             <b>Weapons:</b>
@@ -146,7 +280,7 @@ export function CompactCard({ data, descriptions }: { data: StatBlockData; descr
           <ul className="my-0.5 list-none pl-4">
             {weapons.map((w, i) => (
               <li key={`${w.slug}-${i}`}>
-                {weaponLine(w, p)}
+                {weaponLine(w, p, weaponName(w))}
                 {(w.qualities ?? []).map((q) => (
                   <span key={q.name} className="ml-3 block text-[length:var(--fs-small)] text-ink-muted">
                     {q.name}: {q.name === 'Special' && w.specialRule ? w.specialRule : q.description}
@@ -154,6 +288,7 @@ export function CompactCard({ data, descriptions }: { data: StatBlockData; descr
                 ))}
               </li>
             ))}
+            {unarmedNode ? <li>{unarmedNode}</li> : null}
           </ul>
         </>
       ) : null}

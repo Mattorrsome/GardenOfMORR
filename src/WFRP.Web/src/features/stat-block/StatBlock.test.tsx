@@ -593,6 +593,121 @@ describe('StatBlock — compact variant', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  describe('interactive extras', () => {
+    const rover = { ...data.talents[0]!, slug: 'rover' };
+    const idata: StatBlockData = { ...data, talents: [rover] };
+    const base = { data: idata, variant: 'compact' as const, descriptions: none };
+
+    it('compact without interactive props renders exactly as before', () => {
+      render(<StatBlock {...base} data={data} />);
+
+      expect(rowText('Skills')).toHaveTextContent('Skills: Concealment: +10% 43, Perception 30, Silent Move: +10% 43');
+      expect(rowText('Talents')).toHaveTextContent('Talents: Rover');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+
+    it('skill and weapon names are buttons that call the handlers', async () => {
+      const user = userEvent.setup();
+      const onSkillClick = vi.fn();
+      const onWeaponClick = vi.fn();
+      render(<StatBlock {...base} onSkillClick={onSkillClick} onWeaponClick={onWeaponClick} />);
+
+      await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+      await user.click(screen.getByRole('button', { name: 'Attack with Crossbow' }));
+
+      expect(onSkillClick).toHaveBeenCalledWith(expect.objectContaining({ name: 'Perception' }));
+      expect(onWeaponClick).toHaveBeenCalledWith(expect.objectContaining({ slug: 'crossbow' }));
+    });
+
+    it('Unarmed appears last in Weapons and calls onUnarmedClick', async () => {
+      const user = userEvent.setup();
+      const onUnarmedClick = vi.fn();
+      render(<StatBlock {...base} unarmed={{ characteristic: 33, damage: -1 }} onUnarmedClick={onUnarmedClick} />);
+
+      expect(rowText('Weapons')).toHaveTextContent(/Crossbow .*, Unarmed \(WS 33, Dmg -1\)$/);
+      await user.click(screen.getByRole('button', { name: 'Attack Unarmed' }));
+      expect(onUnarmedClick).toHaveBeenCalledOnce();
+    });
+
+    it('Unarmed without a characteristic shows damage only, and is plain text without a handler', () => {
+      render(<StatBlock {...base} unarmed={{ characteristic: null, damage: 0 }} />);
+
+      expect(rowText('Weapons')).toHaveTextContent('Unarmed (Dmg 0)');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('a talent name click calls onToggleDescription("talent:rover")', async () => {
+      const user = userEvent.setup();
+      const onToggleDescription = vi.fn();
+      render(<StatBlock {...base} onToggleDescription={onToggleDescription} />);
+
+      const btn = screen.getByRole('button', { name: 'Rover' });
+      expect(btn).toHaveAttribute('aria-expanded', 'false');
+      await user.click(btn);
+      expect(onToggleDescription).toHaveBeenCalledWith('talent:rover');
+    });
+
+    it('an open talent leaves the comma list and shows "Rover: description" on its own line', () => {
+      render(<StatBlock {...base} openDescriptions={new Set(['talent:rover'])} onToggleDescription={() => {}} />);
+
+      expect(screen.queryByText('Talents:')).not.toBeInTheDocument();
+      const line = screen.getByText(/outdoors and not within a city/).closest('p')!;
+      expect(line).toHaveTextContent(/^Rover: \+10% to Concealment/);
+      const btn = within(line).getByRole('button', { name: 'Rover' });
+      expect(btn).toHaveAttribute('aria-expanded', 'true');
+      expect(btn.closest('b')).not.toBeNull();
+    });
+
+    it('special rules show names only until opened', () => {
+      const { rerender } = render(<StatBlock {...base} onToggleDescription={() => {}} />);
+
+      expect(rowText('Special Rules')).toHaveTextContent('Special Rules: Night Vision');
+      expect(screen.queryByText('Sees in the dark.')).not.toBeInTheDocument();
+
+      rerender(<StatBlock {...base} openDescriptions={new Set(['rule:Night Vision'])} onToggleDescription={() => {}} />);
+      expect(screen.getByText(/Sees in the dark\./)).toBeInTheDocument();
+    });
+
+    it('describe-all button shows ExpandScrollIcon when none open, CollapseScrollIcon when all open, with the exact names', () => {
+      const props = { ...base, onToggleAll: () => {}, onToggleDescription: () => {} };
+      const { rerender } = render(<StatBlock {...props} />);
+
+      const expand = screen.getByRole('button', { name: 'Describe all talents and special rules' });
+      expect(expand).toHaveAttribute('aria-pressed', 'false');
+      const expandMarkup = expand.innerHTML;
+
+      rerender(<StatBlock {...props} openDescriptions={new Set(['talent:rover', 'rule:Night Vision'])} />);
+      const collapse = screen.getByRole('button', { name: 'Hide all descriptions' });
+      expect(collapse).toHaveAttribute('aria-pressed', 'true');
+      expect(collapse.innerHTML).not.toBe(expandMarkup);
+    });
+
+    it('headerAction renders on the name line', () => {
+      render(<StatBlock {...base} headerAction={<span>Hit locations</span>} />);
+
+      const heading = screen.getByRole('heading', { level: 3, name: 'Bandit' });
+      expect(heading.parentElement).toContainElement(screen.getByText('Hit locations'));
+    });
+
+    it('axe-clean with interactive props, every button in a tooltip', async () => {
+      const { container } = render(
+        <StatBlock
+          {...base}
+          unarmed={{ characteristic: 33, damage: 0 }}
+          onUnarmedClick={() => {}}
+          onSkillClick={() => {}}
+          onWeaponClick={() => {}}
+          onToggleDescription={() => {}}
+          onToggleAll={() => {}}
+          openDescriptions={new Set(['talent:rover'])}
+        />,
+      );
+
+      expect((await axe(container)).violations).toEqual([]);
+      expectEveryButtonHasTooltip(container);
+    });
+  });
+
   it('full variant still has the Expand all button and disclosures', () => {
     render(<StatBlock data={bandit} />);
 

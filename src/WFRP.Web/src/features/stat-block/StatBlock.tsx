@@ -5,7 +5,7 @@ import { Disclosure } from './Disclosure';
 import { TestLineText } from './TestExpression';
 import type { Characteristic, DescriptionTicks, EnrichedSkill, EnrichedWeapon, MainProfile, SecondaryProfile, StatBlockData, TestLine } from './types';
 import { Tooltip } from '../shared/Tooltip';
-import { CompactCard } from './CompactCard';
+import { CompactCard, type CompactExtras } from './CompactCard';
 import { CollapseScrollIcon, ExpandScrollIcon } from '../shared/icons';
 
 export interface ProfileColumn {
@@ -284,7 +284,7 @@ function WeaponRows({
   );
 }
 
-export interface StatBlockProps {
+export interface StatBlockProps extends CompactExtras {
   data: StatBlockData;
   /** False when the page already titles the block with the same name (bestiary detail). */
   showName?: boolean;
@@ -323,7 +323,7 @@ export function disclosableIds(data: StatBlockData): string[] {
  * same component against enriched fixture/API data. Print is the same
  * markup, CSS-forced open — never a second implementation.
  */
-export function StatBlock({ data, showName = true, actions, initialOpenIds, resetKey, onSkillClick, onWeaponClick, variant = 'full', descriptions }: StatBlockProps) {
+export function StatBlock({ data, showName = true, actions, initialOpenIds, resetKey, onSkillClick, onWeaponClick, variant = 'full', descriptions, ...extras }: StatBlockProps) {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(initialOpenIds));
   const [seenKey, setSeenKey] = useState(resetKey);
   if (seenKey !== resetKey) {
@@ -343,7 +343,9 @@ export function StatBlock({ data, showName = true, actions, initialOpenIds, rese
     });
   };
 
-  if (variant === 'compact') return <CompactCard data={data} descriptions={descriptions ?? { talents: false, qualities: false, spells: false }} />;
+  if (variant === 'compact') {
+    return <CompactCard data={data} descriptions={descriptions ?? { talents: false, qualities: false, spells: false }} extras={{ ...extras, onSkillClick, onWeaponClick }} />;
+  }
 
   const skillOf = (entry: DisclosableEntry) => data.skills.find((s) => entryId(s) === entryId(entry));
   const ids = disclosableIds(data);
