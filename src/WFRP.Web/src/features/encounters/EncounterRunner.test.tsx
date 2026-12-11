@@ -182,8 +182,8 @@ function stubApi(options: {
       }
       return ok(e);
     }
-    if (url.endsWith('/api/characters')) return ok([]);
-    if (url.endsWith('/api/encounters/e1/combatants')) return ok(encounter(options.doc, options.resolutions));
+    if (url.endsWith('/api/characters') || url.includes('/api/characters?kind=')) return ok([]);
+    if (url.endsWith('/api/encounters/e1/combatants') || url.endsWith('/combatants/batch')) return ok(encounter(options.doc, options.resolutions));
     if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
     const served = (next: object) => ('code' in next ? refuse(next) : ok(next));
     if (url.includes('/api/roll/') && options.rollGate) await options.rollGate;
@@ -796,7 +796,7 @@ describe('EncounterRunner', () => {
           const theirs = encounter();
           return ok({ ...theirs, version: 8, document: { ...theirs.document, round: 5 } });
         }
-        if (url.endsWith('/api/characters')) return ok([]);
+        if (url.endsWith('/api/characters') || url.includes('/api/characters?kind=')) return ok([]);
         if (url.includes('/api/statblocks')) return ok({ items: [], booksExplicitlyEmpty: false });
         throw new Error(`unexpected fetch: ${method} ${url}`);
       }));
@@ -852,26 +852,24 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const add = screen.getByRole('heading', { name: 'Add combatants' });
+    const add = screen.getByRole('button', { name: 'Add combatants…' });
     const log = screen.getByRole('heading', { name: 'Log' });
     expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
-  it('adding the first combatant keeps the add panel and its typed text in place', async () => {
+  it('Add combatants commits through the batch route and announces it', async () => {
     const user = userEvent.setup();
-    stubApi({ empty: true, statblocks: true, doc: { mode: 'edit' } });
+    const calls = stubApi({ statblocks: true, doc: { mode: 'edit' } });
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const search = screen.getByLabelText('Search stat blocks');
-    await user.type(search, 'ban');
-    await user.click(await screen.findByRole('button', { name: 'Add Bandit' }));
-    await screen.findByRole('button', { name: 'Drop Bandit A' });
-    expect(screen.getByLabelText('Search stat blocks')).toBe(search);
-    expect(search).toHaveValue('ban');
-    const add = screen.getByRole('heading', { name: 'Add combatants' });
-    expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Add combatants…' }));
+    await screen.findByRole('option', { name: /Bandit/ });
+    await user.keyboard('{ArrowDown}{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Add 1' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/combatants/batch'))).toHaveLength(1));
+    await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Added 1 combatant.'));
   });
 
   it('shortcuts do nothing while a dialog is open', async () => {
@@ -893,7 +891,7 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const add = screen.getByRole('heading', { name: 'Add combatants' });
+    const add = screen.getByRole('button', { name: 'Add combatants…' });
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -955,7 +953,7 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByLabelText('Encounter name')).toHaveValue('Ambush');
-      expect(screen.getByRole('heading', { name: 'Add combatants' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add combatants…' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Drop Bandit A' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Next turn' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
@@ -979,7 +977,7 @@ describe('EncounterRunner', () => {
       const { user, calls } = await load();
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.queryByLabelText('Encounter name')).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Add combatants' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add combatants…' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Drop Bandit A' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next turn' })).toBeInTheDocument();
       expect(screen.getByLabelText('Initiative for Bandit A')).toHaveValue(10);

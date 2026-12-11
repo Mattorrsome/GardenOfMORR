@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPut } from '../../lib/api-client';
+import type { AddCombatantItem } from './AddCombatantsDialog';
 import { characterResponseSchema } from '../../lib/schemas';
 import {
   damageResultSchema,
@@ -56,8 +57,8 @@ export function useEncounterWriter(id: string) {
       })
       .catch(() => undefined);
 
-  const addCombatant = (body: unknown) =>
-    mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/combatants`, body, encounterResponseSchema));
+  const addCombatants = (items: AddCombatantItem[]) =>
+    mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/combatants/batch`, { items }, encounterResponseSchema)) as Promise<EncounterResponse>;
 
   const post = (path: string, body: unknown) =>
     mutation.mutateAsync((current) =>
@@ -94,5 +95,5 @@ export function useEncounterWriter(id: string) {
     return qc.refetchQueries({ queryKey: key });
   };
 
-  return { edit, addCombatant, setMode, start, setInitiative, fortuneInitiative, addManual, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
+  return { edit, addCombatants, setMode, start, setInitiative, fortuneInitiative, addManual, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
 }

@@ -70,6 +70,16 @@ describe('useEncounterWriter v2 calls', () => {
     await expect(act(() => result.current.writer.setMode('run'))).rejects.toMatchObject({ code: 'initiative_required', field: 'c3,c5' });
   });
 
+  it('addCombatants posts the items to /combatants/batch', async () => {
+    const calls = stub();
+    const { result } = await setup();
+    const items = [{ ref: { type: 'statblock' as const, slug: 'bandit' }, count: 2 }];
+    await act(() => result.current.writer.addCombatants(items));
+    const call = calls.find((c) => c.url.endsWith('/api/encounters/e1/combatants/batch'))!;
+    expect(call.method).toBe('POST');
+    expect(call.body).toEqual({ items });
+  });
+
   it('start, fortune and addManual hit their routes; setInitiative PUTs', async () => {
     const calls = stub();
     const { result } = await setup();

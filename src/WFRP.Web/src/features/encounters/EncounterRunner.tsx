@@ -5,7 +5,7 @@ import { usePageHeading } from '../../lib/usePageHeading';
 import { BackButton } from '../shared/BuilderBar';
 import { ConflictBanner } from '../shared/ConflictBanner';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
-import { AddCombatantPanel } from './AddCombatantPanel';
+import { AddCombatantsDialog } from './AddCombatantsDialog';
 import { CombatantPanel } from './CombatantPanel';
 import { CriticalOffer } from './CriticalOffer';
 import { EncounterLog } from './EncounterLog';
@@ -290,8 +290,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
   // An encounter that starts empty needs combatants before anything else, so the panel leads; otherwise it trails the play areas.
   const addPanel = (
-    <AddCombatantPanel
-      onAdd={(body) => void writer.addCombatant(body).catch((e: unknown) => announce(e instanceof Error ? e.message : 'Could not add'))}
+    <AddCombatantsDialog
+      heldCharacterIds={doc.combatants.flatMap((c) => (c.ref.type === 'character' ? [c.ref.id] : []))}
+      onAdd={(items) =>
+        writer.addCombatants(items).then(() => {
+          const n = items.reduce((sum, i) => sum + i.count, 0);
+          announce(n === 1 ? 'Added 1 combatant.' : `Added ${n} combatants.`);
+        })
+      }
     />
   );
 
