@@ -1,9 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema } from '../../lib/schemas';
 import { InlineError } from '../shared/InlineError';
+import { LocalLoader } from '../shared/LocalLoader';
 import { ActionButton, type RunAction } from './ActionButton';
 import { FilteredList, ListDialog } from './ListDialog';
 import { trappingsAddedMessage } from './messages';
@@ -53,6 +54,14 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
   document: Doc; names: ItemNames | null; onSave: (edit: (doc: Doc) => Doc) => void; addStarting?: AddStarting; pending?: boolean;
 }) {
   const panelId = useId();
+  const addItem = useRef<HTMLDivElement>(null);
+  // Stable, so its cleanup runs only when the starting-trappings button unmounts.
+  const startingGone = useCallback(
+    () => () => {
+      if (document.activeElement === document.body) addItem.current?.querySelector('button')?.focus();
+    },
+    [],
+  );
   const equipment = equipmentOf(document);
   const nameOf = (kind: Kind, slug: string) => names?.[kind].find((n) => n.slug === slug)?.name ?? slug;
 
@@ -90,10 +99,17 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
         <p className="mb-2 text-ink-muted">Carries nothing yet.</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <ListDialog trigger="Add item…" tooltip="Add a weapon, armour, trapping or anything else" title="Add item">
-          {(close) => <AddBody onSave={onSave} pending={pending} close={close} />}
-        </ListDialog>
-        {addStarting ? <StartingTrappings add={addStarting} /> : null}
+        <div ref={addItem}>
+          <ListDialog trigger="Add item…" tooltip="Add a weapon, armour, trapping or anything else" title="Add item">
+            {(close) => <AddBody onSave={onSave} pending={pending} close={close} />}
+          </ListDialog>
+        </div>
+        {/* Once added the starting trappings' button goes away, taking focus with it: hand it to Add item. */}
+        {addStarting ? (
+          <div ref={startingGone}>
+            <StartingTrappings add={addStarting} />
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -128,20 +144,22 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
         <input id={quantityId} type="number" min={1} step={1} className="control-h w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       </div>
       {SOURCES.map((s, i) => <InlineError key={s.kind} error={queries[i].error} action={`load the ${s.kind}`} />)}
+      <LocalLoader busy={queries.some((q) => q.isPending)}>
       <FilteredList
         searchLabel="Search items"
         kinds={[{ kind: 'weapons', label: 'Weapons' }, { kind: 'armour', label: 'Armour' }, { kind: 'trappings', label: 'Trappings' }]}
         items={items}
         row={(r) => (
-          <span className="ml-2">
+          <>
             <ActionButton variant="btn-sm" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
               unusable={r.kind === 'trappings' && !quantityOk ? 'Type a quantity of 1 or more first' : null}
               onRun={() => add(r.kind, r.slug)}>
               Add
             </ActionButton>
-          </span>
+          </>
         )}
       />
+      </LocalLoader>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label htmlFor={textId} className="[font-variant-caps:all-small-caps]">
           Text trapping

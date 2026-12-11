@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema } from '../../lib/schemas';
 import { InlineError } from '../shared/InlineError';
+import { LocalLoader } from '../shared/LocalLoader';
 import { ActionButton, SpecPrompt, type BuyProps } from './ActionButton';
 import { FilteredList, ListDialog } from './ListDialog';
 import { boughtMessage, undidMessage } from './messages';
@@ -19,7 +20,7 @@ type Result = { kind: 'skill' | 'talent'; key: string; slug: string; name: strin
 function useLists(enabled: boolean) {
   const skills = useQuery({ queryKey: ['special-training', 'skills'], queryFn: () => apiGet('/api/skills', skillsSchema), staleTime: Infinity, enabled });
   const talents = useQuery({ queryKey: ['special-training', 'talents'], queryFn: () => apiGet('/api/talents', talentsSchema), staleTime: Infinity, enabled });
-  return { skills: skills.data?.items ?? [], talents: talents.data?.items ?? [] };
+  return { skills: skills.data?.items ?? [], talents: talents.data?.items ?? [], error: skills.error ?? talents.error, pending: skills.isPending || talents.isPending };
 }
 
 /** Special Training: the bought chips sit on the page; the full list of skills and talents from
@@ -88,12 +89,14 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
 
   return (
     <>
-      <FilteredList
+      <InlineError error={lists.error} action="load the skills and talents" />
+      <LocalLoader busy={lists.pending}>
+      {lists.error ? null : <FilteredList
         searchLabel="Search skills and talents"
         kinds={[{ kind: 'skill', label: 'Skills' }, { kind: 'talent', label: 'Talents' }]}
         items={items}
         row={(r) => (
-          <span className="ml-2 inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-2">
             {r.characteristic ? <span className="text-ink-muted">{r.characteristic}</span> : null}
             <span>200 XP</span>
             {buy ? (
@@ -106,7 +109,8 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
             {buy && asking === r.key ? <SpecPrompt buy={buy} onBuy={(spec) => purchase(r, spec)} /> : null}
           </span>
         )}
-      />
+      />}
+      </LocalLoader>
       <p role="status" className="mt-2">{buy?.message !== messageAtOpen ? buy?.message : null}</p>
       <InlineError error={buy?.error !== errorAtOpen ? buy?.error : null} action="buy" />
     </>

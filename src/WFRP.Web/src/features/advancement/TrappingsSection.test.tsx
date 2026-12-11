@@ -154,6 +154,8 @@ describe('TrappingsSection', () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Add Lantern' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: 'Add text trapping' })).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(screen.getByRole('button', { name: 'Add Lantern' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Type a quantity of 1 or more first');
     expect(screen.getByRole('button', { name: 'Add Dagger' })).not.toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('button', { name: 'Add Dagger' }));
     expect(saved().equipment.weapons).toHaveLength(2);
@@ -185,6 +187,31 @@ describe('TrappingsSection', () => {
     expect(screen.getByRole('dialog', { name: 'Add Outlaw trappings' })).toBeInTheDocument();
     run.mock.calls[0][3]();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('focus goes to Add item when the starting trappings button goes away', async () => {
+    const user = userEvent.setup();
+    stubFetch(groupsStub);
+    const run = vi.fn();
+    const { rerenderWith } = renderSection({ addStarting: starting(run as unknown as RunAction) });
+    await user.click(screen.getByRole('button', { name: 'Add Outlaw trappings…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Outlaw trappings' });
+    await user.click(await within(dialog).findByRole('radio', { name: 'Rope' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add trappings' }));
+    run.mock.calls[0][3]();
+    rerenderWith({ addStarting: undefined });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add item…' })).toHaveFocus());
+  });
+
+  it('a failing source shows its error inside the Add item dialog', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      url.endsWith('/api/armour')
+        ? { ok: false, status: 500, json: async () => ({}) }
+        : { ok: true, status: 200, json: async () => ({ items: [], booksExplicitlyEmpty: false }) }));
+    renderSection();
+    const dialog = await openAdd(user);
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
   });
 
   it('a refused add stays open and shows the error', async () => {

@@ -152,6 +152,15 @@ describe('SpecialTraining', () => {
     expect(within(dialog).getByText(/New failure/)).toBeInTheDocument();
   });
 
+  it('a failed load shows its error in the dialog, not "Nothing matches."', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })));
+    const user = userEvent.setup();
+    renderPanel();
+    const dialog = await open(user);
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Nothing matches.')).toBeNull();
+  });
+
   it('is axe clean and every button has a tooltip', async () => {
     stubLists();
     const user = userEvent.setup();

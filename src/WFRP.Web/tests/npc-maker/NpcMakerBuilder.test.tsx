@@ -396,6 +396,14 @@ function stubPickerFetch(draftResponse: unknown = EMPTY_NPC_DRAFT, options: unkn
 const precedes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('NpcMakerBuilder -- an unlocked saved NPC mid-write', () => {
+  // jsdom has no <dialog> modal API (the Add item dialog opens and closes).
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
   const npcId = 'open-npc-id';
   const document = {
     schemaVersion: 4, name: 'Grethe Vogel', kind: 'npc', race: 'human', sex: 'female',
