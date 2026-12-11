@@ -20,8 +20,8 @@ describe('site-wide base styles (2026-11-09 feedback)', () => {
   // WCAG 1.4.1: a button's state is never colour alone (2026-11-15 button scheme).
   it('gives every button state a second cue: inverted selected pill, ticked On button, dashed disabled', () => {
     // The chosen pill inverts (dark fill, light text) instead of the old text stroke (user's call
-    // 2026-12-02). Never font-weight: a bolder font widens the pill and nudges its neighbours.
-    expect(css).toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*bg-blood-dark text-parchment-light/);
+    // 2026-12-02; ink-muted fill per 2026-12-09 feedback). Never font-weight: a bolder font widens the pill and nudges its neighbours.
+    expect(css).toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*bg-ink-muted text-parchment-light/);
     expect(css).not.toMatch(/\.pill\[aria-checked='true'\]\s*\{[^}]*font-bold/);
     // Forced colours drop both fills, leaving only a hairline stroke: the chosen pill takes the
     // system Highlight instead (final review 2026-11-17).

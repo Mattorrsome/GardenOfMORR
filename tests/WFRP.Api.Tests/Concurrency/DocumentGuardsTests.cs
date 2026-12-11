@@ -229,7 +229,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
         var created = await SendOk(client, HttpMethod.Post, "/api/encounters", new { name = "Ambush" }, HttpStatusCode.Created);
         var id = created.GetProperty("id").GetGuid();
         var doc = JsonNode.Parse(created.GetProperty("document").GetRawText())!.AsObject();
-        await RewriteEncounter(id, row => row.SchemaVersion = 2);
+        await RewriteEncounter(id, row => row.SchemaVersion = EncounterSchemaValidator.CurrentVersion + 1);
 
         await AssertError(await Send(client, HttpMethod.Get, $"/api/encounters/{id}", null), HttpStatusCode.Conflict, "document_from_newer_version");
         await AssertError(await Send(client, HttpMethod.Get, "/api/encounters", null), HttpStatusCode.Conflict, "document_from_newer_version");
@@ -238,7 +238,7 @@ public class DocumentGuardsTests(PostgresFixture fixture) : IAsyncLifetime
             await Send(client, HttpMethod.Post, $"/api/encounters/{id}/combatants", new { @ref = new { type = "statblock", slug = "bandit" } }),
             HttpStatusCode.Conflict, "document_from_newer_version");
 
-        Assert.Equal(2, (await EncounterRow(id)).SchemaVersion);
+        Assert.Equal(EncounterSchemaValidator.CurrentVersion + 1, (await EncounterRow(id)).SchemaVersion);
     }
 
     // ---- version seam: a stale row whose migration fails ---------------------------------------
