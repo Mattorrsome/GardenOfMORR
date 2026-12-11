@@ -63,7 +63,7 @@ End_ResetsEveryCombatant_KeepsLabelsNotesLog()
 // log keeps old lines and ends with text "Combat ended after round 3. Combatants reset."
 End_OutsideCombat_Is400NotInCombat()      // edit mode, and run+setup: 400 code "not_in_combat", document unchanged
 End_OtherUsersEncounter_Is404()
-End_StaleIfMatch_Is412()                   // same version check as /start
+End_StaleIfMatch_Is409()                   // same version check as /start (InitiativeRoutes_StaleIfMatch_Is409 pattern)
 ```
 - [ ] **Step 2:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~EncounterInitiativeTests"` — FAIL.
 - [ ] **Step 3: Implement.** `EndAsync`: refuse unless `mode == "run" && phase == "combat"` with `ErrorEnvelope("not_in_combat", "Combat isn't running.", "phase")`; else `EncounterInitiative.End(document)` (reset per test; log through the existing private `Log(document, text, "rolled")`). Map with `AntiforgeryEndpointFilter`.
