@@ -460,7 +460,9 @@ button:disabled {
 
   .btn:focus-visible,
   .icon-button:focus-visible,
-  .pill:focus-visible {
+  .pill:focus-visible,
+  .step-button:focus-visible,
+  .remove-button:focus-visible {
     outline: 2px solid var(--blood);
     outline-offset: 2px;
   }
