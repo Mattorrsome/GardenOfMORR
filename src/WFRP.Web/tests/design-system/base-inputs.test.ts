@@ -30,6 +30,13 @@ describe('site-wide base styles (2026-11-09 feedback)', () => {
     expect(css).toMatch(/\.icon-button\[aria-disabled='true'\]\s*\{[^}]*border-dashed/);
   });
 
+  it('glyph buttons: bare, 24px target, red remove, faded when unusable', () => {
+    expect(css).toMatch(/\.step-button,\s*\.remove-button\s*\{[^}]*min-h-6[^}]*min-w-6/);
+    expect(css).toMatch(/\.remove-button\s*\{[^}]*text-blood\b/);
+    expect(css).toMatch(/\.remove-button:not\(\[aria-disabled='true'\]\):hover\s*\{[^}]*text-blood-dark/);
+    expect(css).toMatch(/\.step-button\[aria-disabled='true'\],\s*\.remove-button\[aria-disabled='true'\]\s*\{[^}]*opacity-50[^}]*cursor-not-allowed/);
+  });
+
   it('keeps scrollbars thin (2026-11-12 feedback): 6px in Chromium, which ignores ::-webkit-scrollbar once scrollbar-width is set', () => {
     expect(css).toMatch(/::-webkit-scrollbar\s*\{\s*width:\s*6px;\s*height:\s*6px;/);
     expect(css).toMatch(/@supports not selector\(::-webkit-scrollbar\)\s*\{[^}]*scrollbar-width:\s*thin/);

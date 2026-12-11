@@ -360,6 +360,7 @@ button:disabled {
  * it is not colour alone), `disabled` / `aria-disabled="true"` the disabled one (dashed border).
  * `.pill` is the pick-one-of-several control (`aria-checked`). An icon button still grows on hover
  * and twists on click unless the reader asked for less motion.
+ * `.step-button` (ink) and `.remove-button` (blood red) are bare 24px glyph buttons (the - / + stepper, the X); unusable ones fade.
  * tests/design-system/button-scheme.test.ts keeps hand-written button looks out. */
 @layer components {
   /* Tooltip box opened by hover alone: hidden, then revealed after 500 ms (see Tooltip.tsx). */
@@ -388,6 +389,27 @@ button:disabled {
   }
   .icon-button:not(:disabled, [aria-disabled='true']):hover {
     @apply bg-ink;
+  }
+
+  .step-button,
+  .remove-button {
+    @apply inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0 font-bold leading-none;
+  }
+  .step-button {
+    @apply text-ink;
+  }
+  .step-button:not([aria-disabled='true']):hover {
+    @apply text-blood-dark;
+  }
+  .remove-button {
+    @apply text-blood;
+  }
+  .remove-button:not([aria-disabled='true']):hover {
+    @apply text-blood-dark;
+  }
+  .step-button[aria-disabled='true'],
+  .remove-button[aria-disabled='true'] {
+    @apply opacity-50 cursor-not-allowed;
   }
 
   .btn-primary {

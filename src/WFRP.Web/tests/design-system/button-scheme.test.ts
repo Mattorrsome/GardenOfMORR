@@ -20,7 +20,7 @@ function collectFiles(dir: string, extensions: string[], out: string[] = []): st
 }
 
 /** A scheme class written in the button's own class string (tailwind.css `@layer components`). */
-const SCHEME = /["'`\s](btn|icon-button|pill)["'`\s]/;
+const SCHEME = /["'`\s](btn|icon-button|pill|step-button|remove-button)["'`\s]/;
 /** A caret disclosure: the trigger holds a `.caret` glyph. */
 const CARET = /className="caret/;
 /** Buttons that are deliberately not scheme buttons: a whole card is the target, or it is the

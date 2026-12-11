@@ -10,9 +10,9 @@ export type BuyProps = { blocked: string | null; pending: boolean; run: RunActio
 
 /** A buy/undo button: `aria-disabled` (never `disabled`, so it keeps focus and its tooltip) while
  * blocked, pending or `unusable`, and then its click does nothing. */
-export function ActionButton({ label, children, tooltip, unusable = null, buy, onRun, expanded, id, variant = 'btn-sm min-w-8' }: {
+export function ActionButton({ label, children, tooltip, unusable = null, buy, onRun, expanded, id, variant = 'btn-sm min-w-8', glyph }: {
   label: string; children: ReactNode; tooltip: string; unusable?: string | null; buy: Pick<BuyProps, 'blocked' | 'pending'>; onRun: () => void;
-  expanded?: boolean; id?: string; variant?: string;
+  expanded?: boolean; id?: string; variant?: string; glyph?: 'step' | 'remove';
 }) {
   const reason = buy.blocked ?? unusable;
   const disabled = reason !== null || buy.pending;
@@ -21,7 +21,7 @@ export function ActionButton({ label, children, tooltip, unusable = null, buy, o
       <button
         type="button"
         id={id}
-        className={`btn ${variant}`}
+        className={glyph === 'remove' ? 'remove-button' : glyph === 'step' ? 'step-button' : `btn ${variant}`}
         aria-label={label}
         aria-disabled={disabled || undefined}
         aria-expanded={expanded}
