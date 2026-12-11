@@ -103,6 +103,15 @@ describe('ListDialog', () => {
     expect(screen.getByRole('radio', { name: 'All' })).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('each row is a flex line with the name taking the slack', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Special Training…' }));
+    const li = within(screen.getByRole('list', { name: 'Skills' })).getAllByRole('listitem')[0];
+    expect(li).toHaveClass('flex', 'items-center', 'gap-2', 'border-b', 'border-table-rule', 'py-1');
+    expect(li.firstElementChild).toHaveClass('flex-1');
+  });
+
   it('list scrolls inside the dialog', async () => {
     const user = userEvent.setup();
     setup();

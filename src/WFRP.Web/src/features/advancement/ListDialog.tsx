@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Tooltip } from '../shared/Tooltip';
 
 /**
@@ -21,16 +22,20 @@ export function ListDialog({
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (open) dialog.current?.showModal();
-  }, [open]);
+  // flushSync mounts the body first, so the search box exists to take focus (showModal alone
+  // would focus the first focusable, e.g. Quantity). No effect needed, as in CareerDialogs.
+  const show = () => {
+    flushSync(() => setOpen(true));
+    dialog.current?.showModal();
+    dialog.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  };
 
   const close = () => dialog.current?.close();
 
   return (
     <>
       <Tooltip text={tooltip}>
-        <button ref={opener} type="button" className="btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <button ref={opener} type="button" className="btn" aria-haspopup="dialog" onClick={show}>
           {trigger}
         </button>
       </Tooltip>
@@ -87,7 +92,6 @@ export function FilteredList<T extends ListItem>({
       <input
         type="search"
         aria-label={searchLabel}
-        autoFocus
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className="mb-2 w-full border border-woodcut bg-parchment px-2 py-1 text-ink"
@@ -119,8 +123,8 @@ export function FilteredList<T extends ListItem>({
             </h3>
             <ul aria-label={g.label}>
               {g.items.map((item) => (
-                <li key={item.key}>
-                  {item.name}
+                <li key={item.key} className="flex items-center gap-2 border-b border-table-rule py-1">
+                  <span className="flex-1">{item.name}</span>
                   {row(item)}
                 </li>
               ))}
