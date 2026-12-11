@@ -142,6 +142,11 @@ body {
   margin: 0;
 }
 
+/* An open modal dialog owns scrolling: the page behind it loses its scroll bars. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 /* Title: gold fill, thin blood outline (stroke is painted under the fill, so half shows), and
    a blood rule beneath. */
 h1 {

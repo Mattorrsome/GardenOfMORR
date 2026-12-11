@@ -134,7 +134,7 @@ drop with minus; Add entry as an inline turn-row; Add combatants as the slice-4 
   verbatim, trigger under the turn-order bar), then the layout. The dialog's preview is
   plain `variant="compact"` with no click handlers.
 - **End combat server rules**: owner-only, anti-forgery, same version/ETag check as `/mode`
-  and `/start`; outside Run with `phase === 'combat'` it refuses with 409 `not_in_combat`.
+  and `/start`; outside Run with `phase === 'combat'` it refuses with 400 `not_in_combat` (the `ErrorEnvelope` shape `/start` uses for `already_started`).
   It resets exactly what Goal 11 lists plus whatever `/mode` and `/start` already reset
   (active turn). `criticalValue` is the only critical state the encounter holds. Every
   combatant returns to full wounds, including those at or below 0.
