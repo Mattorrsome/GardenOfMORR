@@ -47,6 +47,15 @@ describe('loaders', () => {
     expect(screen.getByRole('status').parentElement).toHaveClass('bg-parchment-light');
   });
 
+  it('LocalLoader with nothing to keep centres the star, its label beneath', () => {
+    const { container } = render(<LocalLoader busy label="Loading…">{null}</LocalLoader>);
+    advance(200);
+    expect(container.firstElementChild).toHaveClass('flex-col', 'items-center');
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Loading…');
+    expect(status.previousElementSibling?.tagName.toLowerCase()).toBe('svg');
+  });
+
   it('LocalLoader is axe clean', async () => {
     const { container } = render(<LocalLoader busy>rows here</LocalLoader>);
     advance(200);

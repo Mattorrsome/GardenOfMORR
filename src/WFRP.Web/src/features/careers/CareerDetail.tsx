@@ -9,6 +9,7 @@ import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { titleCase } from '../npc-maker/npcDraftAdapter';
 import { Disclosure } from '../stat-block/Disclosure';
 import { entryId, ProfileTable } from '../stat-block/StatBlock';
+import { PreviewPill, useCareerPreview, type OpenPreview } from './CareerPreview';
 
 /** Section headings get room above and below (2026-11-12 feedback). */
 const H2 = 'mt-6 mb-2';
@@ -89,7 +90,8 @@ function describeTalentOption(o: {
   return 'Unknown';
 }
 
-function CareerLinks({ title, careers }: { title: string; careers: { slug: string; name: string }[] }) {
+/** Each career previews in a dialog (2026-12-10 feedback); the dialog's Entry button opens its page. */
+function CareerLinks({ title, careers, onOpen }: { title: string; careers: { slug: string; name: string }[]; onOpen: OpenPreview }) {
   const id = `career-${title.toLowerCase()}`;
   return (
     <div>
@@ -97,10 +99,10 @@ function CareerLinks({ title, careers }: { title: string; careers: { slug: strin
       {careers.length === 0 ? (
         <p>None.</p>
       ) : (
-        <ul aria-labelledby={id}>
+        <ul aria-labelledby={id} className="flex flex-wrap gap-2">
           {careers.map((c) => (
             <li key={c.slug}>
-              <Link to={`/careers/${encodeURIComponent(c.slug)}`} className="text-terracotta underline underline-offset-[0.15em]">{c.name}</Link>
+              <PreviewPill career={c} onOpen={onOpen} />
             </li>
           ))}
         </ul>
@@ -137,6 +139,7 @@ function CareerDetailBody({ slug }: { slug: string | undefined }) {
   );
   const headingRef = usePageHeading<HTMLHeadingElement>(query.data?.name ?? 'Career');
   const navigate = useNavigate();
+  const [preview, previewDialog] = useCareerPreview();
 
   return (
     <RulesQueryBoundary query={query} title="Career">
@@ -152,7 +155,7 @@ function CareerDetailBody({ slug }: { slug: string | undefined }) {
               {career.name}
             </h1>
           </div>
-          <p>{career.description}</p>
+          <p className="italic text-button-edge">{career.description}</p>
           {career.note ? <p>{career.note}</p> : null}
           <p>
             <b>Type:</b> {career.type} &middot; <b>Book:</b> {career.book}
@@ -180,11 +183,12 @@ function CareerDetailBody({ slug }: { slug: string | undefined }) {
           <ChoiceGroups title="Trappings" groups={career.trappings} render={(o) => o.text} />
 
           <div className="grid gap-x-6 sm:grid-cols-2">
-            <CareerLinks title="Entries" careers={career.entries} />
-            <CareerLinks title="Exits" careers={career.exits} />
+            <CareerLinks title="Entries" careers={career.entries} onOpen={preview} />
+            <CareerLinks title="Exits" careers={career.exits} onOpen={preview} />
           </div>
-          <p className="mt-4">
-            <Link to={`/careers?tab=graph&career=${encodeURIComponent(career.slug)}`} className="text-terracotta underline underline-offset-[0.15em]">
+          {previewDialog}
+          <p className="mt-4 flex justify-end">
+            <Link to={`/careers?tab=graph&career=${encodeURIComponent(career.slug)}`} className="btn">
               See in exit graph
             </Link>
           </p>

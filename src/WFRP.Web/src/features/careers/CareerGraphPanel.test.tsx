@@ -72,18 +72,44 @@ function mockApi({ graphBody = graph as unknown, pathBody }: { graphBody?: unkno
 
 const renderAt = (route: string) => renderWithProviders(<CareerGraphPanel />, { route, path: '/careers' });
 
-const names = (list: HTMLElement) => within(list).getAllByRole('link').map((a) => a.textContent);
+const names = (list: HTMLElement) => within(list).getAllByRole('button').map((a) => a.textContent);
 
 describe('CareerGraphPanel', () => {
-  it('lists the selected career between its entries and exits, marked current', async () => {
+  it('lists the selected career as a centred pill between its entry and exit pills, marked current', async () => {
     mockApi();
     renderAt('/careers?career=outlaw');
 
     const entries = await screen.findByRole('list', { name: 'Entries' });
     expect(names(entries)).toEqual(['Peasant']);
     expect(names(screen.getByRole('list', { name: 'Exits' }))).toEqual(['Soldier', 'Thief']);
-    expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Outlaw');
-    expect(within(entries).getByRole('link', { name: 'Peasant' })).toHaveAttribute('href', '/careers?career=peasant');
+    const current = screen.getByRole('listitem', { current: true });
+    expect(within(current).getByRole('button', { name: 'Outlaw' })).toHaveClass('pill');
+    expect(current.closest('div')).toHaveClass('items-center', 'text-center');
+  });
+
+  it('entry, current and exit pills open a preview: Entry, Select career (others only), Close', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw&to=soldier');
+
+    const entry = within(await screen.findByRole('list', { name: 'Entries' })).getByRole('button', { name: 'Peasant' });
+    await user.click(entry);
+    const dialog = screen.getByRole('dialog', { name: 'Peasant' });
+    expect(await within(dialog).findByRole('heading', { level: 4, name: 'Peasant' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Entry' })).toHaveAttribute('href', '/careers/peasant');
+    // A new career drops "Path to".
+    expect(within(dialog).getByRole('link', { name: 'Select career' })).toHaveAttribute('href', '/careers?career=peasant');
+    expect(within(dialog).queryByRole('link', { name: /Open the full/ })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(entry).toHaveFocus();
+
+    await user.click(within(screen.getByRole('listitem', { current: true })).getByRole('button', { name: 'Outlaw' }));
+    expect(await within(screen.getByRole('dialog', { name: 'Outlaw' })).findByRole('heading', { level: 4, name: 'Outlaw' })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog', { name: 'Outlaw' })).queryByRole('link', { name: 'Select career' })).not.toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog', { name: 'Outlaw' })).getByRole('button', { name: 'Close' }));
+
+    await user.click(within(screen.getByRole('list', { name: 'Exits' })).getByRole('button', { name: 'Soldier' }));
+    expect(await within(screen.getByRole('dialog', { name: 'Soldier' })).findByRole('heading', { level: 4, name: 'Soldier' })).toBeInTheDocument();
   });
 
   it('states "None." for a career with no entries and for one with no exits', async () => {
@@ -198,7 +224,7 @@ describe('CareerGraphPanel', () => {
     expect(screen.getByRole('button', { name: 'Path to: Thief' })).toHaveFocus();
   });
 
-  it('the snapshot shows the scheme, bold section headings, choices joined by "or", and a link to the full entry', async () => {
+  it('the snapshot shows the scheme, bold section headings, choices joined by "or", and a link to the Entry', async () => {
     mockApi();
     const user = userEvent.setup();
     renderAt('/careers?career=outlaw');
@@ -264,6 +290,16 @@ describe('CareerGraphPanel', () => {
     expect(screen.getByRole('button', { name: 'Career: Outlaw' })).toHaveFocus();
   });
 
+  it('picking a new career clears Path to', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderAt('/careers?career=outlaw&to=soldier');
+
+    await user.click(await screen.findByRole('button', { name: 'Career: Outlaw' }));
+    await user.keyboard('peasant{Enter}');
+    expect(await screen.findByRole('button', { name: 'Path to: Choose a destination' })).toBeInTheDocument();
+  });
+
   it('reports "No path from X to Y." as an ordinary status, never an alert', async () => {
     mockApi({
       pathBody: {
@@ -325,7 +361,7 @@ describe('CareerGraphPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('ResponseShapeError');
   });
 
-  it('is keyboard operable: pick a career, then re-select through an entry link', async () => {
+  it('is keyboard operable: pick a career, then re-select through an entry pill\'s preview', async () => {
     mockApi();
     const user = userEvent.setup();
     renderAt('/careers');
@@ -338,8 +374,11 @@ describe('CareerGraphPanel', () => {
     expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Outlaw');
 
     await user.tab(); // the "Path to" button
-    await user.tab(); // first entry link
-    expect(screen.getByRole('link', { name: 'Peasant' })).toHaveFocus();
+    await user.tab(); // first entry pill
+    expect(screen.getByRole('button', { name: 'Peasant' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    const select = within(screen.getByRole('dialog', { name: 'Peasant' })).getByRole('link', { name: 'Select career' });
+    select.focus();
     await user.keyboard('{Enter}');
 
     expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Peasant');

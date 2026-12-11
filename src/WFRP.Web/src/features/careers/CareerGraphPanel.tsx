@@ -1,13 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
 import type { z } from 'zod';
 import { Link, useSearchParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { careerGraphSchema, careerPathSchema, type CareerGraphNode } from '../../lib/schemas';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
-import { Tooltip } from '../shared/Tooltip';
-import { CareerPicker, onBackdrop } from './CareerPicker';
-import { CareerSnapshot } from './CareerSnapshot';
+import { CareerPicker } from './CareerPicker';
+import { PreviewPill, useCareerPreview, type OpenPreview, type SelectHref } from './CareerPreview';
 
 const linkClass = 'text-terracotta underline underline-offset-[0.15em]';
 
@@ -19,20 +17,21 @@ function NoBooks() {
   );
 }
 
-/** One labelled column of the neighbourhood view. Each career re-selects via the URL. */
-function Neighbours({ title, careers, hrefFor }: {
+
+/** One labelled column of the neighbourhood view, its careers as preview pills. */
+function Neighbours({ title, careers, onOpen }: {
   title: string;
   careers: CareerGraphNode[];
-  hrefFor: (slug: string) => string;
+  onOpen: OpenPreview;
 }) {
   const id = `exit-graph-${title.toLowerCase()}`;
   return (
     <div className="border border-table-rule bg-parchment-light p-3">
       <h3 id={id}>{title}</h3>
-      <ul aria-labelledby={id}>
+      <ul aria-labelledby={id} className="flex flex-wrap gap-2">
         {careers.length === 0 ? <li>None.</li> : careers.map((c) => (
           <li key={c.slug}>
-            <Link to={hrefFor(c.slug)} className={linkClass}>{c.name}</Link>
+            <PreviewPill career={c} onOpen={onOpen} />
           </li>
         ))}
       </ul>
@@ -40,70 +39,54 @@ function Neighbours({ title, careers, hrefFor }: {
   );
 }
 
-/** The served path as unselected pills; a click previews that career's entry in a dialog (2026-12-09 feedback). */
-function PathChain({ path, fromName, toName }: { path: CareerGraphNode[]; fromName?: string; toName?: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const [preview, setPreview] = useState<CareerGraphNode | null>(null);
-  const backdropPress = useRef(false);
+/** The served path as unselected preview pills. */
+function PathChain({ path, fromName, toName, selectedSlug, hrefFor }: {
+  path: CareerGraphNode[]; fromName?: string; toName?: string; selectedSlug: string; hrefFor: SelectHref;
+}) {
+  const [open, dialog] = useCareerPreview({ current: selectedSlug, hrefFor });
   return (
     <>
       <div role="status">
-      <ol aria-label={`Path from ${fromName} to ${toName}`} className="flex flex-wrap items-center gap-2">
-        {path.map((step, i) => (
-          <li key={step.slug} className="flex items-center gap-2">
-            {i > 0 ? <span aria-hidden="true">→</span> : null}
-            <Tooltip text={`Preview ${step.name}`} announce={false}>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                className="pill"
-                onClick={(e) => {
-                  opener.current = e.currentTarget;
-                  setPreview(step);
-                  dialog.current?.showModal();
-                }}
-              >
-                {step.name}
-              </button>
-            </Tooltip>
-          </li>
-        ))}
-      </ol>
+        <ol aria-label={`Path from ${fromName} to ${toName}`} className="flex flex-wrap items-center gap-2">
+          {path.map((step, i) => (
+            <li key={step.slug} className="flex items-center gap-2">
+              {i > 0 ? <span aria-hidden="true">→</span> : null}
+              <PreviewPill career={step} onOpen={open} />
+            </li>
+          ))}
+        </ol>
       </div>
-      <dialog
-        ref={dialog}
-        aria-label={preview?.name}
-        onMouseDown={(e) => {
-          backdropPress.current = onBackdrop(e);
-        }}
-        onClick={(e) => {
-          // Press and release both on the backdrop, so a selection dragged out of the box keeps it open.
-          if (backdropPress.current && onBackdrop(e)) dialog.current?.close();
-          backdropPress.current = false;
-        }}
-        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
-        onClose={() => {
-          setPreview(null);
-          opener.current?.focus();
-        }}
-      >
-        <div className="max-h-[60vh] overflow-auto border border-table-rule bg-parchment-light px-4 py-3">
-          {preview ? <CareerSnapshot slug={preview.slug} /> : null}
-        </div>
-        <div className="mt-4 flex justify-end">
-          <Tooltip text="Close this preview">
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Close
-            </button>
-          </Tooltip>
-        </div>
-      </dialog>
+      {dialog}
     </>
   );
 }
 
-function pathContent(result: z.infer<typeof careerPathSchema>) {
+/** Entries → selected career → exits, every career a preview pill; the selected one centred. */
+function Neighbourhood({ selected, entries, exits, hrefFor }: {
+  selected: CareerGraphNode;
+  entries: CareerGraphNode[];
+  exits: CareerGraphNode[];
+  hrefFor: SelectHref;
+}) {
+  const [open, dialog] = useCareerPreview({ current: selected.slug, hrefFor });
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Neighbours title="Entries" careers={entries} onOpen={open} />
+      <div className="flex flex-col items-center border-2 border-ink bg-parchment-light p-3 text-center">
+        <h3 id="exit-graph-selected">Selected career</h3>
+        <ul aria-labelledby="exit-graph-selected" className="flex flex-1 items-center">
+          <li aria-current="true">
+            <PreviewPill career={selected} onOpen={open} />
+          </li>
+        </ul>
+      </div>
+      <Neighbours title="Exits" careers={exits} onOpen={open} />
+      {dialog}
+    </div>
+  );
+}
+
+function pathContent(result: z.infer<typeof careerPathSchema>, selectedSlug: string, hrefFor: SelectHref) {
   if (result.booksExplicitlyEmpty) {
     return <div role="status"><NoBooks /></div>;
   }
@@ -115,10 +98,10 @@ function pathContent(result: z.infer<typeof careerPathSchema>) {
   if (result.path.length === 1) {
     return <div role="status"><p>Already at {fromName}: no exits needed.</p></div>;
   }
-  return <PathChain path={result.path} fromName={fromName} toName={toName} />;
+  return <PathChain path={result.path} fromName={fromName} toName={toName} selectedSlug={selectedSlug} hrefFor={hrefFor} />;
 }
 
-function PathResult({ from, to }: { from: string; to: string }) {
+function PathResult({ from, to, hrefFor }: { from: string; to: string; hrefFor: SelectHref }) {
   const query = useQuery({
     queryKey: ['career-path', from, to],
     placeholderData: keepPreviousData,
@@ -130,7 +113,7 @@ function PathResult({ from, to }: { from: string; to: string }) {
   // loader's own status is never nested in one.
   return (
     <RulesQueryBoundary query={query} local>
-      {pathContent}
+      {(result) => pathContent(result, from, hrefFor)}
     </RulesQueryBoundary>
   );
 }
@@ -156,7 +139,13 @@ export function CareerGraphPanel() {
     }
     return next;
   };
-  const hrefFor = (slug: string) => `/careers?${withParam('career', slug)}`;
+  // A new career drops "Path to": the destination was chosen for the old one.
+  const selecting = (slug: string) => {
+    const next = withParam('career', slug);
+    next.delete('to');
+    return next;
+  };
+  const hrefFor = (slug: string) => `/careers?${selecting(slug)}`;
 
   return (
     <section aria-labelledby="exit-graph-heading" className="mx-auto max-w-4xl">
@@ -182,7 +171,7 @@ export function CareerGraphPanel() {
                   placeholder="Pick a career"
                   careers={graph.nodes}
                   value={selected?.slug ?? null}
-                  onPick={(slug) => setParams(withParam('career', slug))}
+                  onPick={(slug) => setParams(selecting(slug))}
                 />
                 {selected ? (
                   <CareerPicker
@@ -199,31 +188,15 @@ export function CareerGraphPanel() {
 
               {selected ? (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Neighbours
-                      title="Entries"
-                      careers={graph.nodes.filter((n) => entrySlugs.has(n.slug))}
-                      hrefFor={hrefFor}
-                    />
-                    <div className="border-2 border-ink bg-parchment-light p-3">
-                      <h3 id="exit-graph-selected">Selected career</h3>
-                      <ul aria-labelledby="exit-graph-selected">
-                        <li aria-current="true">
-                          <Link to={`/careers/${encodeURIComponent(selected.slug)}`} className={linkClass}>
-                            {selected.name}
-                          </Link>
-                        </li>
-                      </ul>
-                    </div>
-                    <Neighbours
-                      title="Exits"
-                      careers={graph.nodes.filter((n) => exitSlugs.has(n.slug))}
-                      hrefFor={hrefFor}
-                    />
-                  </div>
+                  <Neighbourhood
+                    selected={selected}
+                    entries={graph.nodes.filter((n) => entrySlugs.has(n.slug))}
+                    exits={graph.nodes.filter((n) => exitSlugs.has(n.slug))}
+                    hrefFor={hrefFor}
+                  />
                   {/* Always rendered at one result line's height, so picking a destination never shifts the page. */}
                   <div data-testid="path-slot" className="mt-4 min-h-10">
-                    {destination ? <PathResult from={selected.slug} to={destination.slug} /> : null}
+                    {destination ? <PathResult from={selected.slug} to={destination.slug} hrefFor={hrefFor} /> : null}
                   </div>
                 </>
               ) : (

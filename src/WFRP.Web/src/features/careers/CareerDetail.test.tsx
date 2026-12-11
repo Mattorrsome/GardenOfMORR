@@ -1,10 +1,20 @@
 import { screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { CareerDetail } from './CareerDetail';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -66,9 +76,24 @@ describe('CareerDetail', () => {
     expect(screen.getByRole('button', { name: 'Rover' })).toBeInTheDocument();
     expect(screen.getByText('Hand weapon')).toBeInTheDocument();
     const exits = screen.getByRole('list', { name: 'Exits' });
-    expect(within(exits).getByRole('link', { name: 'Soldier' })).toHaveAttribute('href', '/careers/soldier');
+    expect(within(exits).getByRole('button', { name: 'Soldier' })).toHaveAttribute('aria-haspopup', 'dialog');
     const entries = screen.getByRole('list', { name: 'Entries' });
-    expect(within(entries).getByRole('link', { name: 'Peasant' })).toHaveAttribute('href', '/careers/peasant');
+    expect(within(entries).getByRole('button', { name: 'Peasant' })).toHaveAttribute('aria-haspopup', 'dialog');
+  });
+
+  it('an entry or exit opens a preview with Entry and Close, never Select career', async () => {
+    mockFetchOnce(detail);
+    const user = userEvent.setup();
+    renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
+
+    const exit = within(await screen.findByRole('list', { name: 'Exits' })).getByRole('button', { name: 'Soldier' });
+    await user.click(exit);
+    const dialog = screen.getByRole('dialog', { name: 'Soldier' });
+    expect(within(dialog).getByRole('link', { name: 'Entry' })).toHaveAttribute('href', '/careers/soldier');
+    expect(within(dialog).queryByRole('link', { name: 'Select career' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(dialog).not.toHaveAttribute('open');
+    expect(exit).toHaveFocus();
   });
 
   it('offers a Back button on the h1 row that returns to the careers list', async () => {
@@ -119,12 +144,12 @@ describe('CareerDetail', () => {
     expect(await screen.findByText('Dwarf, Wood Elf')).toBeInTheDocument();
   });
 
-  it('styles entries and exits as links', async () => {
+  it('shows entries and exits as pills (they open a preview)', async () => {
     mockFetchOnce(detail);
     renderWithProviders(<CareerDetail />, { route: '/careers/outlaw', path: '/careers/:slug' });
 
-    expect(await screen.findByRole('link', { name: 'Soldier' })).toHaveClass('text-terracotta', 'underline');
-    expect(screen.getByRole('link', { name: 'Peasant' })).toHaveClass('text-terracotta', 'underline');
+    expect(await screen.findByRole('button', { name: 'Soldier' })).toHaveClass('pill');
+    expect(screen.getByRole('button', { name: 'Peasant' })).toHaveClass('pill');
   });
 
   it('spaces every section heading above and below', async () => {

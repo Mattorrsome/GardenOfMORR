@@ -3,6 +3,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { apiGet } from '../../lib/api-client';
 import { InlineError } from '../shared/InlineError';
+import { LocalLoader } from '../shared/LocalLoader';
 import { Tooltip } from '../shared/Tooltip';
 import { ActionButton, type BuyProps } from './ActionButton';
 import { CREATION_CHOICES_OPEN, enteredMessage, finishedMessage, resetMessage } from './messages';
@@ -153,6 +154,7 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
           </>
         ) : null}
         <InlineError error={groups.error} action="load the career's choices" />
+        {groups.isPending ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
         {groups.data && groups.data.length > 0 ? <PickGroups groups={groups.data} value={picks} onChange={setPicks} /> : null}
         <InlineError error={action.error} action="change career" />
         <div className="mt-4 flex flex-wrap justify-between gap-2">
@@ -178,6 +180,7 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
       </label>
       <input id={searchId} type="search" className="mb-3 control-h" value={search} onChange={(e) => setSearch(e.target.value)} />
       <InlineError error={options.error} action="load the careers" />
+      {options.isPending ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
       {(['exit', 'basic', 'creature'] as const).map((group) => {
         const inGroup = shown.filter((o) => o.group === group);
         if (inGroup.length === 0) return null;

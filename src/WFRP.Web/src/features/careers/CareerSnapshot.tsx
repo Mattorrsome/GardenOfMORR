@@ -45,7 +45,8 @@ const names = (careers: { name: string }[]) =>
   careers.length ? <p>{careers.map((c) => c.name).join(', ')}</p> : <p className="italic text-ink-muted">None.</p>;
 
 /** The picker's side pane: a career's entry in brief, fetched as the list's active option moves. */
-export function CareerSnapshot({ slug }: { slug: string }) {
+/** `fullEntryLink={false}` when the host dialog offers its own Entry button. */
+export function CareerSnapshot({ slug, fullEntryLink = true }: { slug: string; fullEntryLink?: boolean }) {
   // The previous career stays (dimmed by the local loader) until the next one arrives.
   const query = useQuery({ ...careerQuery(slug), placeholderData: keepPreviousData });
   return (
@@ -78,11 +79,11 @@ export function CareerSnapshot({ slug }: { slug: string }) {
               <Section title="Exits">{names(c.exits)}</Section>
             </div>
           </div>
-          <p className="mt-2">
+          {fullEntryLink ? <p className="mt-2">
             <Link to={`/careers/${encodeURIComponent(c.slug)}`} className="text-terracotta underline underline-offset-[0.15em]">
               Open the full {c.name} entry
             </Link>
-          </p>
+          </p> : null}
         </div>
       )}
     </RulesQueryBoundary>
