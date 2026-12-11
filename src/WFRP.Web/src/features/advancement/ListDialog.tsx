@@ -1,0 +1,133 @@
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Tooltip } from '../shared/Tooltip';
+
+/**
+ * A button that opens a modal holding a long pick list. `children` mounts only while open, so
+ * reopening always starts clean; closing (Close, Escape) puts focus back on the trigger.
+ */
+export function ListDialog({
+  trigger,
+  tooltip,
+  title,
+  children,
+}: {
+  trigger: string;
+  tooltip: string;
+  title: string;
+  children: (close: () => void) => ReactNode;
+}): ReactElement {
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+  }, [open]);
+
+  const close = () => dialog.current?.close();
+
+  return (
+    <>
+      <Tooltip text={tooltip}>
+        <button ref={opener} type="button" className="btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          {trigger}
+        </button>
+      </Tooltip>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        className="m-auto w-[34rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        onClose={() => {
+          setOpen(false);
+          opener.current?.focus();
+        }}
+      >
+        <h2 id={titleId} className="mb-3">
+          {title}
+        </h2>
+        {open && children(close)}
+        <div className="mt-3 flex justify-end">
+          <Tooltip text="Close this dialog">
+            <button type="button" className="btn" onClick={close}>
+              Close
+            </button>
+          </Tooltip>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+export type ListItem = { kind: string; key: string; name: string };
+
+/** Search box + kind pills over a list shown in full, A-Z under one sticky heading per kind. */
+export function FilteredList<T extends ListItem>({
+  searchLabel,
+  kinds,
+  items,
+  row,
+}: {
+  searchLabel: string;
+  kinds: { kind: string; label: string }[];
+  items: T[];
+  row: (item: T) => ReactNode;
+}): ReactElement {
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<string | null>(null);
+
+  const needle = query.trim().toLowerCase();
+  const shown = items.filter((i) => (kind === null || i.kind === kind) && i.name.toLowerCase().includes(needle));
+  const groups = kinds
+    .map((k) => ({ ...k, items: shown.filter((i) => i.kind === k.kind).sort((a, b) => a.name.localeCompare(b.name)) }))
+    .filter((g) => g.items.length > 0);
+
+  return (
+    <div>
+      <input
+        type="search"
+        aria-label={searchLabel}
+        autoFocus
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className="mb-2 w-full border border-woodcut bg-parchment px-2 py-1 text-ink"
+      />
+      <div role="radiogroup" aria-label="Show" className="mb-2 flex flex-wrap gap-1">
+        {[{ kind: null, label: 'All' }, ...kinds].map((k) => (
+          <Tooltip key={k.kind ?? 'all'} text={k.kind === null ? 'Show everything' : `Show only ${k.label.toLowerCase()}`}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={kind === k.kind}
+            className="pill"
+            onClick={() => setKind(k.kind)}
+          >
+            {k.label}
+          </button>
+          </Tooltip>
+        ))}
+      </div>
+      <p aria-live="polite" className="mb-1 text-sm">
+        {shown.length} {shown.length === 1 ? 'match' : 'matches'}
+      </p>
+      <div className="max-h-[55vh] overflow-y-auto">
+        {groups.length === 0 && <p>Nothing matches.</p>}
+        {groups.map((g) => (
+          <section key={g.kind}>
+            <h3 className="sticky top-0 bg-parchment">
+              {g.label} ({g.items.length})
+            </h3>
+            <ul aria-label={g.label}>
+              {g.items.map((item) => (
+                <li key={item.key}>
+                  {item.name}
+                  {row(item)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
