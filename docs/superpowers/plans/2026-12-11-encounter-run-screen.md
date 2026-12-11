@@ -58,7 +58,7 @@ Execute slice-4 plan **Task 3** exactly as written (writer `addCombatants`, runn
 ```csharp
 End_ResetsEveryCombatant_KeepsLabelsNotesLog()
 // run+combat, round 3; combatant A wounds 0/12, conditions ["Prone"], criticalValue 4, initiative 41, notes "x"
-// after POST /end: mode "edit", phase "setup", round 0, activeIndex 0;
+// after POST /end: mode "edit", phase "setup", round 1 (schema minimum; a new encounter's value), activeIndex 0;
 // A: wounds {12,12}, conditions [], criticalValue 0, initiative null, label/notes/ref unchanged;
 // log keeps old lines and ends with text "Combat ended after round 3. Combatants reset."
 End_OutsideCombat_Is400NotInCombat()      // edit mode, and run+setup: 400 code "not_in_combat", document unchanged

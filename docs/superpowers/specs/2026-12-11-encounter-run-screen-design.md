@@ -60,7 +60,7 @@ same feedback: options and searches open in dialogs).
     bare expand icon (no button background).
 11. **End combat** (enabled only in Run with `phase === 'combat'`): confirm dialog
     "End combat? Wounds, initiative and conditions reset for everyone." [End combat] [Cancel].
-    On confirm the server: sets mode Edit, round 0, phase setup; for every combatant clears
+    On confirm the server: sets mode Edit, round 1 and phase setup (the state a new encounter starts in; the schema requires round >= 1); for every combatant clears
     initiative (`null`), sets `wounds.current = wounds.max`, clears `conditions` and sets
     `criticalValue = 0`; keeps labels, notes, refs and the log; appends the log line
     `Combat ended after round N. Combatants reset.` Fortune and Insanity already written to
