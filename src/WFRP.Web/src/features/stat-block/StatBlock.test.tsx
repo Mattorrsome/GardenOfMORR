@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { entryId, StatBlock } from './StatBlock';
+import { describableKeys } from './CompactCard';
 import type { StatBlockData } from './types';
 import { bandit } from './__fixtures__/bandit';
 import { skeleton, zombie } from './__fixtures__/skeleton-zombie';
@@ -594,9 +595,7 @@ describe('StatBlock — compact variant', () => {
   });
 
   describe('interactive extras', () => {
-    const rover = { ...data.talents[0]!, slug: 'rover' };
-    const idata: StatBlockData = { ...data, talents: [rover] };
-    const base = { data: idata, variant: 'compact' as const, descriptions: none };
+    const base = { data, variant: 'compact' as const, descriptions: none };
 
     it('compact without interactive props renders exactly as before', () => {
       render(<StatBlock {...base} data={data} />);
@@ -680,6 +679,34 @@ describe('StatBlock — compact variant', () => {
       const collapse = screen.getByRole('button', { name: 'Hide all descriptions' });
       expect(collapse).toHaveAttribute('aria-pressed', 'true');
       expect(collapse.innerHTML).not.toBe(expandMarkup);
+    });
+
+    it('describableKeys are unique and match what clicking each name passes to onToggleDescription', async () => {
+      const user = userEvent.setup();
+      const dup = {
+        ...data,
+        talents: [...data.talents, { ...data.talents[0]!, name: 'Rover (again)' }],
+        specialRules: [...data.specialRules, { ...data.specialRules[0]! }],
+      };
+      const keys = describableKeys(dup);
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(keys[0]).toBe('talent:rover');
+
+      const onToggleDescription = vi.fn();
+      render(<StatBlock {...base} data={dup} onToggleDescription={onToggleDescription} />);
+      for (const btn of screen.getAllByRole('button')) await user.click(btn);
+      expect(onToggleDescription.mock.calls.map((c) => c[0])).toEqual(keys);
+    });
+
+    it('an open entry with no description shows the bare name, no colon; describe-all is hidden with nothing to describe', () => {
+      const bare = { ...data, talents: [{ ...data.talents[0]!, description: '' }], specialRules: [] };
+      const { rerender } = render(
+        <StatBlock {...base} data={bare} openDescriptions={new Set(['talent:rover'])} onToggleDescription={() => {}} onToggleAll={() => {}} />,
+      );
+      expect(screen.getByRole('button', { name: 'Rover' }).closest('p')).toHaveTextContent(/^Rover$/);
+
+      rerender(<StatBlock {...base} data={{ ...bare, talents: [] }} onToggleAll={() => {}} />);
+      expect(screen.queryByRole('button', { name: /all/i })).not.toBeInTheDocument();
     });
 
     it('headerAction renders on the name line', () => {

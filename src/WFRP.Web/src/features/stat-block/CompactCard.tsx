@@ -76,12 +76,29 @@ export interface CompactExtras {
   /** Appended last to Weapons; the number is the server's (AD-13). A button only with `onUnarmedClick`. */
   unarmed?: { characteristic: number | null; damage: number } | null;
   onUnarmedClick?: () => void;
-  /** Keys `talent:{slug}` / `rule:{name}`. */
+  /** Keys from `describableKeys(data)`. */
   openDescriptions?: ReadonlySet<string>;
   onToggleDescription?: (key: string) => void;
   onToggleAll?: () => void;
   headerAction?: ReactNode;
 }
+
+/** One key per rendered entry: the slug (already `talent:…`/`rule:…` prefixed in real data) or the rule name, `#n`-suffixed on a repeat. */
+function uniqueKeys(prefix: string, ids: string[]): string[] {
+  const seen = new Map<string, number>();
+  return ids.map((id) => {
+    const base = id.startsWith(`${prefix}:`) ? id : `${prefix}:${id}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n === 0 ? base : `${base}#${n}`;
+  });
+}
+
+const talentKeysOf = (d: StatBlockData) => uniqueKeys('talent', d.talents.map((t) => t.slug));
+const ruleKeysOf = (d: StatBlockData) => uniqueKeys('rule', d.specialRules.map((r) => r.name));
+
+/** Every key the card's talent and special-rule name buttons pass to `onToggleDescription`, in render order. Toggle-all and reset use this. */
+export const describableKeys = (d: StatBlockData): string[] => [...talentKeysOf(d), ...ruleKeysOf(d)];
 
 function InlineButton({ tip, label, onClick, expanded, children }: { tip: string; label?: string; onClick: () => void; expanded?: boolean; children: ReactNode }) {
   return (
@@ -123,7 +140,8 @@ function DescribedEntries({
         .filter((e) => open.has(e.key))
         .map((e) => (
           <p key={e.key}>
-            <b>{button(e)}</b>: {e.description}
+            <b>{button(e)}</b>
+            {e.description ? <>: {e.description}</> : null}
           </p>
         ))}
     </>
@@ -165,8 +183,8 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
   const armourLine = [[...new Set(data.armour.map((a) => a.name))].join(', '), data.armourPoints].filter(Boolean).join(' · ');
   const skills = data.skills.map((k) => ({ skill: k, name: skillDisplayName(k.name, k.specialisation), total: k.effectiveValue }));
   const open = openDescriptions ?? new Set<string>();
-  const talentKeys = data.talents.map((t) => `talent:${t.slug}`);
-  const ruleKeys = data.specialRules.map((r) => `rule:${r.name}`);
+  const talentKeys = talentKeysOf(data);
+  const ruleKeys = ruleKeysOf(data);
   const allKeys = [...talentKeys, ...ruleKeys];
   const allOpen = allKeys.length > 0 && allKeys.every((k) => open.has(k));
   const describeAll = allOpen ? 'Hide all descriptions' : 'Describe all talents and special rules';
@@ -200,10 +218,10 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
       ) : (
         <h3 className="m-0 font-display text-[length:var(--fs-h3)] text-blood">{data.name}</h3>
       )}
-      {data.identity || onToggleAll ? (
-        <p className={`mb-2 mt-0 text-ink-muted${onToggleAll ? ' flex items-center justify-between gap-2' : ''}`}>
+      {data.identity || (onToggleAll && allKeys.length > 0) ? (
+        <p className={`mb-2 mt-0 text-ink-muted${onToggleAll && allKeys.length > 0 ? ' flex items-center justify-between gap-2' : ''}`}>
           {data.identity ? <i>{data.identity}</i> : <span />}
-          {onToggleAll ? (
+          {onToggleAll && allKeys.length > 0 ? (
             <Tooltip text={describeAll} announce={false}>
               <button type="button" className="icon-button" aria-label={describeAll} aria-pressed={allOpen} onClick={onToggleAll}>
                 {allOpen ? <CollapseScrollIcon /> : <ExpandScrollIcon />}
