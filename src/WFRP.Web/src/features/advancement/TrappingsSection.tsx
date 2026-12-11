@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { apiGet } from '../../lib/api-client';
 import { rulesListSchema } from '../../lib/schemas';
 import { InlineError } from '../shared/InlineError';
-import { Tooltip } from '../shared/Tooltip';
 import { ActionButton, type RunAction } from './ActionButton';
 import { FilteredList, ListDialog } from './ListDialog';
 import { trappingsAddedMessage } from './messages';
@@ -24,7 +23,7 @@ type Kind = 'weapons' | 'armour' | 'trappings';
 export type ItemNames = Record<Kind, { slug: string; name: string }[]>;
 
 /** Adding the starting career's trappings late (Plan 2 decided 7): its trapping picks, then the POST. */
-export type AddStarting = { careerName: string; careerSlug: string; characterId: string; run: RunAction; pending: boolean };
+export type AddStarting = { careerName: string; careerSlug: string; characterId: string; run: RunAction; pending: boolean; error?: unknown };
 
 const itemList = rulesListSchema(z.object({ slug: z.string(), name: z.string() }));
 const SOURCES: { kind: Kind; path: string }[] = [
@@ -162,38 +161,37 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
   );
 }
 
-/** "Add {Career} trappings": a caret panel with the career's trapping picks (none preselected, AD-16). */
+/** "Add {Career} trappings": a dialog with the career's trapping picks (none preselected, AD-16). */
 function StartingTrappings({ add }: { add: AddStarting }) {
-  const panelId = useId();
-  const [open, setOpen] = useState(false);
+  return (
+    <ListDialog trigger={`Add ${add.careerName} trappings…`} tooltip={`Add the trappings ${add.careerName} starts with`} title={`Add ${add.careerName} trappings`}>
+      {(close) => <StartingBody add={add} close={close} />}
+    </ListDialog>
+  );
+}
+
+function StartingBody({ add, close }: { add: AddStarting; close: () => void }) {
   const [picks, setPicks] = useState<Picks>({});
+  // Only a refusal that arrived after the dialog opened is shown, not one left over from before.
+  const [errorAtOpen] = useState(add.error);
   const groups = useQuery({
     queryKey: ['career-entry-groups', add.characterId, add.careerSlug],
     queryFn: () => apiGet(`/api/characters/${add.characterId}/career-options/${add.careerSlug}/groups`, z.array(entryGroupSchema)),
-    enabled: open,
     staleTime: 0,
   });
   const trappingGroups = (groups.data ?? []).filter((g) => g.key.startsWith('trapping:'));
   return (
     <>
-      <Tooltip text={open ? 'Hide the starting trappings' : `Add the trappings ${add.careerName} starts with`}>
-        <button type="button" className="btn" aria-expanded={open} aria-controls={panelId} data-state={open ? 'open' : 'closed'} onClick={() => setOpen(!open)}>
-          Add {add.careerName} trappings <span aria-hidden="true" className="caret ml-1" />
-        </button>
-      </Tooltip>
-      {open ? (
-        <div id={panelId} className="mt-2 w-full border border-woodcut bg-parchment-light p-3">
-          <InlineError error={groups.error} action="load the career's choices" />
-          {trappingGroups.length > 0 ? <PickGroups groups={trappingGroups} value={picks} onChange={setPicks} /> : null}
-          <div className="mt-2 flex justify-end">
-            <ActionButton variant="btn-primary" label="Add trappings" tooltip={`Add the trappings ${add.careerName} starts with`}
-              buy={{ blocked: null, pending: add.pending }} unusable={groups.isPending ? 'Loading the career’s choices' : null}
-              onRun={() => add.run('/career/trappings', { picks }, trappingsAddedMessage(add.careerName))}>
-              Add trappings
-            </ActionButton>
-          </div>
-        </div>
-      ) : null}
+      <InlineError error={groups.error} action="load the career's choices" />
+      {trappingGroups.length > 0 ? <PickGroups groups={trappingGroups} value={picks} onChange={setPicks} /> : null}
+      <InlineError error={add.error === errorAtOpen ? null : add.error} action="add the trappings" />
+      <div className="mt-2 flex justify-end">
+        <ActionButton variant="btn-primary" label="Add trappings" tooltip={`Add the trappings ${add.careerName} starts with`}
+          buy={{ blocked: null, pending: add.pending }} unusable={groups.isPending ? 'Loading the career’s choices' : null}
+          onRun={() => add.run('/career/trappings', { picks }, trappingsAddedMessage(add.careerName), close)}>
+          Add trappings
+        </ActionButton>
+      </div>
     </>
   );
 }

@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
+import type { RunAction } from './ActionButton';
 import { TrappingsSection } from './TrappingsSection';
 
 beforeAll(() => {
@@ -55,14 +56,16 @@ function stubFetch(extra: Record<string, unknown> = {}) {
 function renderSection(props: Partial<ComponentProps<typeof TrappingsSection>> = {}) {
   const onSave = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const utils = render(
+  const tree = (p: typeof props) => (
     <QueryClientProvider client={client}>
-      <TrappingsSection document={doc()} names={names} onSave={onSave} {...props} />
-    </QueryClientProvider>,
+      <TrappingsSection document={doc()} names={names} onSave={onSave} {...p} />
+    </QueryClientProvider>
   );
+  const utils = render(tree(props));
+  const rerenderWith = (p: typeof props) => utils.rerender(tree(p));
   // What the saved document becomes after the one edit the section asked for.
   const saved = () => (onSave.mock.calls[0][0] as (d: Record<string, unknown>) => ReturnType<typeof doc>)(doc());
-  return { onSave, saved, ...utils };
+  return { onSave, saved, rerenderWith, ...utils };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -149,26 +152,63 @@ describe('TrappingsSection', () => {
     await user.click(await screen.findByRole('button', { name: 'Add Lantern' }));
     await user.click(screen.getByRole('button', { name: 'Add text trapping' }));
     expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Add Lantern' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Add text trapping' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Add Dagger' })).not.toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('button', { name: 'Add Dagger' }));
     expect(saved().equipment.weapons).toHaveLength(2);
   });
 
-  it('Add {Career} trappings posts the picks', async () => {
+  const groupsStub = {
+    '/api/characters/c1/career-options/outlaw/groups': [
+      { key: 'trapping:0', needed: 1, options: [
+        { slug: 'trapping:lantern', spec: null, label: 'Lantern', needsSpec: false },
+        { slug: 'trapping:rope', spec: null, label: 'Rope', needsSpec: false },
+      ] },
+    ],
+  };
+  const starting = (run: RunAction, error?: unknown) =>
+    ({ careerName: 'Outlaw', careerSlug: 'outlaw', characterId: 'c1', run, pending: false, error });
+
+  it('Add {Career} trappings opens a dialog, posts the picks and closes on success', async () => {
     const user = userEvent.setup();
-    stubFetch({
-      '/api/characters/c1/career-options/outrider/groups': [
-        { key: 'trapping:0', needed: 1, options: [
-          { slug: 'trapping:lantern', spec: null, label: 'Lantern', needsSpec: false },
-          { slug: 'trapping:rope', spec: null, label: 'Rope', needsSpec: false },
-        ] },
-      ],
-    });
+    stubFetch(groupsStub);
     const run = vi.fn();
-    renderSection({ addStarting: { careerName: 'Outrider', careerSlug: 'outrider', characterId: 'c1', run, pending: false } });
-    await user.click(screen.getByRole('button', { name: /^Add Outrider trappings/ }));
-    await user.click(await screen.findByRole('radio', { name: 'Rope' }));
-    await user.click(screen.getByRole('button', { name: 'Add trappings' }));
-    expect(run).toHaveBeenCalledWith('/career/trappings', { picks: { 'trapping:0': [{ slug: 'trapping:rope', spec: null }] } }, expect.any(Function));
+    renderSection({ addStarting: starting(run as unknown as RunAction) });
+    await user.click(screen.getByRole('button', { name: 'Add Outlaw trappings…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Outlaw trappings' });
+    const rope = await within(dialog).findByRole('radio', { name: 'Rope' });
+    expect(within(dialog).getAllByRole('radio').every((r) => !(r as HTMLInputElement).checked)).toBe(true);
+    await user.click(rope);
+    await user.click(within(dialog).getByRole('button', { name: 'Add trappings' }));
+    expect(run).toHaveBeenCalledWith('/career/trappings', { picks: { 'trapping:0': [{ slug: 'trapping:rope', spec: null }] } }, expect.any(Function), expect.any(Function));
+    expect(screen.getByRole('dialog', { name: 'Add Outlaw trappings' })).toBeInTheDocument();
+    run.mock.calls[0][3]();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('a refused add stays open and shows the error', async () => {
+    const user = userEvent.setup();
+    stubFetch(groupsStub);
+    const run = vi.fn() as unknown as RunAction;
+    const { rerenderWith } = renderSection({ addStarting: starting(run) });
+    await user.click(screen.getByRole('button', { name: 'Add Outlaw trappings…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Outlaw trappings' });
+    await within(dialog).findByRole('radio', { name: 'Rope' });
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    rerenderWith({ addStarting: starting(run, new Error('Refused: nothing to add')) });
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add Outlaw trappings' })).toBeInTheDocument();
+  });
+
+  it('an error from before the dialog opened is not shown', async () => {
+    const user = userEvent.setup();
+    stubFetch(groupsStub);
+    renderSection({ addStarting: starting(vi.fn() as unknown as RunAction, new Error('old failure')) });
+    await user.click(screen.getByRole('button', { name: 'Add Outlaw trappings…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Outlaw trappings' });
+    await within(dialog).findByRole('radio', { name: 'Rope' });
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('axe clean with the dialog open', async () => {

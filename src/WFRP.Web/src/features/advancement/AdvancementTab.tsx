@@ -107,7 +107,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
         onSave={trappingsPut.save}
         pending={pending}
         addStarting={advancement.startingTrappingsMissing && starting
-          ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run: action.run, pending }
+          ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run: action.run, pending, error: action.error }
           : undefined}
       />
       {trappingsPut.error instanceof ConflictError ? null : <InlineError error={trappingsPut.error} action="save the trappings" />}
