@@ -28,12 +28,13 @@ function WoundsEdit({ combatant, onChange }: { combatant: Combatant; onChange: (
   const { current, max } = combatant.wounds;
   const save = (raw: string) => {
     const value = Number(raw);
-    if (raw.trim() !== '' && Number.isInteger(value) && value >= 0 && value !== current) onChange({ wounds: { ...combatant.wounds, current: value } });
+    if (raw.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= max && value !== current) onChange({ wounds: { ...combatant.wounds, current: value } });
   };
   return editing ? (
     <input
       type="number"
       min={0}
+      max={max}
       step={1}
       aria-label={`Wounds for ${combatant.label}`}
       data-wounds-input={combatant.id}

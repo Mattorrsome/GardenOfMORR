@@ -172,6 +172,12 @@ describe('CombatantPanel', () => {
       expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
       expect(props.onChange).toHaveBeenCalledTimes(1);
       expect(screen.getByText('5 / 12')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit wounds' }));
+      expect(screen.getByLabelText('Wounds for Bandit A')).toHaveAttribute('max', '12');
+      await userEvent.clear(screen.getByLabelText('Wounds for Bandit A'));
+      await userEvent.type(screen.getByLabelText('Wounds for Bandit A'), '13{Enter}');
+      expect(props.onChange).toHaveBeenCalledTimes(1);
     });
   });
 
