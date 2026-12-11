@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { EndCombatDialog } from './EndCombatDialog';
 
@@ -28,7 +29,33 @@ const setup = (onConfirm: () => Promise<unknown>) => {
   return userEvent.setup();
 };
 
+function Harness({ onConfirm }: { onConfirm: () => Promise<unknown> }) {
+  const [over, setOver] = useState(false);
+  return (
+    <>
+      <h1 tabIndex={-1}>Fallback</h1>
+      <EndCombatDialog
+        onConfirm={() => onConfirm().then(() => setOver(true))}
+        fallbackFocus={() => document.querySelector<HTMLElement>('h1')}
+        trigger={(open) => (
+          <button type="button" disabled={over} onClick={open}>
+            End combat
+          </button>
+        )}
+      />
+    </>
+  );
+}
+
 describe('EndCombatDialog', () => {
+  it('focus falls back when the opener is disabled once combat ends', async () => {
+    render(<Harness onConfirm={() => Promise.resolve()} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'End combat' }));
+    await user.click(within(screen.getByRole('dialog', { name: TITLE })).getByRole('button', { name: 'End combat' }));
+    await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'Fallback' })).toHaveFocus());
+  });
+
   it('confirms with the exact text; confirm calls onConfirm and closes; Cancel does nothing', async () => {
     const onConfirm = vi.fn(() => Promise.resolve());
     const user = setup(onConfirm);

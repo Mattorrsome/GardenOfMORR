@@ -348,6 +348,7 @@ describe('EncounterRunner', () => {
       expect(heading.parentElement).toContainElement(endButton());
       expect(heading.parentElement).toContainElement(screen.getByRole('button', { name: 'Edit' }));
       expect(endButton()).toBeEnabled();
+      expect(endButton()).toHaveClass('btn-danger'); // contrast: jsdom cannot compute it
       view.unmount();
       stubApi({ doc: { phase: 'setup' } });
       renderRunner();
@@ -375,6 +376,8 @@ describe('EncounterRunner', () => {
       await user.click(endButton());
       await user.click(within(screen.getByRole('dialog', { name: END_TITLE })).getByRole('button', { name: 'End combat' }));
       await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/api/encounters/e1/end'))).toHaveLength(1));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(document.activeElement).not.toBe(document.body);
     });
 
     it('round line reads "Round 2 · Active turn: Bandit A" with Next turn', async () => {

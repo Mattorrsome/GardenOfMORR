@@ -323,9 +323,10 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         <div className="ml-auto">
           <EndCombatDialog
             onConfirm={() => writer.end()}
+            fallbackFocus={() => document.querySelector<HTMLElement>('h1')}
             trigger={(open) => (
               <Tooltip text="End the combat and reset everyone">
-                <button type="button" className="btn border-blood text-blood" disabled={!running} onClick={open}>
+                <button type="button" className="btn btn-danger" disabled={!running} onClick={open}>
                   End combat
                 </button>
               </Tooltip>
