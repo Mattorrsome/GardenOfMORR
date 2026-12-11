@@ -73,6 +73,16 @@ describe('SpecialTraining', () => {
     expect(run).toHaveBeenLastCalledWith('/purchases/3/undo', {}, expect.any(Function));
   });
 
+  it('while the lists load the dialog shows only the loader, not "Nothing matches."', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const user = userEvent.setup();
+    renderPanel();
+    const dialog = await open(user);
+    expect(await within(dialog).findByText('Loading…')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Nothing matches/)).toBeNull();
+    expect(within(dialog).queryByRole('searchbox')).toBeNull();
+  });
+
   it('fetches nothing until the dialog opens', async () => {
     const calls = stubLists();
     const user = userEvent.setup();

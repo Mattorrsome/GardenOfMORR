@@ -203,6 +203,25 @@ describe('TrappingsSection', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add item…' })).toHaveFocus());
   });
 
+  it('while the lists load the Add item dialog shows only the loader, not "Nothing matches."', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const user = userEvent.setup();
+    renderSection();
+    const dialog = await openAdd(user);
+    expect(await within(dialog).findByText('Loading…')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Nothing matches/)).toBeNull();
+    expect(within(dialog).queryByRole('searchbox')).toBeNull();
+  });
+
+  it('focus stays put when the starting trappings button goes away while focus is elsewhere', async () => {
+    stubFetch(groupsStub);
+    const { rerenderWith } = renderSection({ addStarting: starting(vi.fn() as unknown as RunAction) });
+    const other = screen.getByRole('button', { name: 'Remove Sword' });
+    other.focus();
+    rerenderWith({ addStarting: undefined });
+    expect(other).toHaveFocus();
+  });
+
   it('a failing source shows its error inside the Add item dialog', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>

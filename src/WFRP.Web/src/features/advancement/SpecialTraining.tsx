@@ -90,8 +90,8 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
   return (
     <>
       <InlineError error={lists.error} action="load the skills and talents" />
-      <LocalLoader busy={lists.pending}>
-      {lists.error ? null : <FilteredList
+      {lists.pending ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
+      {lists.pending || lists.error ? null : <FilteredList
         searchLabel="Search skills and talents"
         kinds={[{ kind: 'skill', label: 'Skills' }, { kind: 'talent', label: 'Talents' }]}
         items={items}
@@ -110,7 +110,6 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
           </span>
         )}
       />}
-      </LocalLoader>
       <p role="status" className="mt-2">{buy?.message !== messageAtOpen ? buy?.message : null}</p>
       <InlineError error={buy?.error !== errorAtOpen ? buy?.error : null} action="buy" />
     </>

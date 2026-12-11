@@ -57,8 +57,10 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
   const addItem = useRef<HTMLDivElement>(null);
   // Stable, so its cleanup runs only when the starting-trappings button unmounts.
   const startingGone = useCallback(
-    () => () => {
-      if (document.activeElement === document.body) addItem.current?.querySelector('button')?.focus();
+    (area: HTMLDivElement) => () => {
+      // `document` is the prop here; the page is globalThis.document. Only take focus if it was lost or inside the area.
+      const { activeElement, body } = globalThis.document;
+      if (activeElement === body || area.contains(activeElement)) addItem.current?.querySelector('button')?.focus();
     },
     [],
   );
@@ -144,8 +146,8 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
         <input id={quantityId} type="number" min={1} step={1} className="control-h w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       </div>
       {SOURCES.map((s, i) => <InlineError key={s.kind} error={queries[i].error} action={`load the ${s.kind}`} />)}
-      <LocalLoader busy={queries.some((q) => q.isPending)}>
-      <FilteredList
+      {queries.some((q) => q.isPending) ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
+      {queries.some((q) => q.isPending) || queries.every((q) => q.isError) ? null : <FilteredList
         searchLabel="Search items"
         kinds={[{ kind: 'weapons', label: 'Weapons' }, { kind: 'armour', label: 'Armour' }, { kind: 'trappings', label: 'Trappings' }]}
         items={items}
@@ -158,8 +160,7 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
             </ActionButton>
           </>
         )}
-      />
-      </LocalLoader>
+      />}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label htmlFor={textId} className="[font-variant-caps:all-small-caps]">
           Text trapping
