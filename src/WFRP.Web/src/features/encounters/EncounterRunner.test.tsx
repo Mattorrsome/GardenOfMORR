@@ -646,6 +646,18 @@ describe('EncounterRunner', () => {
       expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
     });
 
+    it('End combat clears the Last roll and the critical offer', async () => {
+      const { user } = await load({ damage: damageResult(true) });
+      await attack(user);
+      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'End combat' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End combat' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.queryByRole('region', { name: 'Last roll' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+    });
+
     it('an attack with No target shows the working but no Apply damage and no critical offer', async () => {
       const { user, calls } = await load({ damage: damageResult(true) });
       await attack(user, '');

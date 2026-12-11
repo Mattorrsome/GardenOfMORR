@@ -324,7 +324,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         </Tooltip>
         <div className="ml-auto">
           <EndCombatDialog
-            onConfirm={() => writer.end()}
+            onConfirm={() =>
+              writer.end().then(() => {
+                // The rematch starts clean: no stale roll to apply, no critical to accept.
+                setRolls({});
+                setOffer(null);
+                setSelectedId(null);
+              })
+            }
             fallbackFocus={() => document.querySelector<HTMLElement>('h1')}
             trigger={(open) => (
               <Tooltip text="End the combat and reset everyone">
