@@ -32,7 +32,8 @@ public static class EncounterInitiativeEndpoints
     {
         group.MapPost("/{id:guid}/mode", ModeAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/start", StartAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
-        group.MapPut("/{id:guid}/combatants/{combatantId}/initiative", SetInitiativeAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
+        group.MapPost("/{id:guid}/end", EndAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
+        group.MapPut("/{id:guid}/combatants/{combatantId}/initiative",SetInitiativeAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
         group.MapPost("/{id:guid}/combatants/{combatantId}/initiative/fortune", FortuneAsync).AddEndpointFilter<AntiforgeryEndpointFilter>();
     }
 
@@ -105,6 +106,19 @@ public static class EncounterInitiativeEndpoints
             }
 
             EncounterInitiative.Start(document);
+            return Task.FromResult<Reply?>(null);
+        });
+
+    private static Task<Reply> EndAsync(Guid id, HttpContext ctx, AppDbContext appDb, RulesDbContext rulesDb,
+        IBookFilter books, ILoggerFactory logs, CancellationToken ct) =>
+        MutateAsync(id, ctx, appDb, rulesDb, books, logs, ct, (document, _) =>
+        {
+            if (document["mode"]!.GetValue<string>() != "run" || document["phase"]!.GetValue<string>() != "combat")
+            {
+                return Task.FromResult<Reply?>(TypedResults.BadRequest(new ErrorEnvelope("not_in_combat", "Combat isn't running.", "phase")));
+            }
+
+            EncounterInitiative.End(document);
             return Task.FromResult<Reply?>(null);
         });
 

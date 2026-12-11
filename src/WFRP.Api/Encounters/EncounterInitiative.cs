@@ -60,6 +60,26 @@ public static class EncounterInitiative
         Log(document, "Round 1 begins", "rolled");
     }
 
+    /// <summary>Resets the encounter for a rematch: back to Edit/setup, every combatant at full wounds with no
+    /// conditions, critical value or initiative. Labels, notes, refs and the log stay.</summary>
+    public static void End(JsonObject document)
+    {
+        var round = document["round"]!.GetValue<int>();
+        document["mode"] = "edit";
+        document["phase"] = "setup";
+        document["round"] = 1; // the schema floors round at 1, a fresh encounter's value
+        document["activeIndex"] = 0;
+        foreach (var slot in document["combatants"]!.AsArray().OfType<JsonObject>())
+        {
+            slot["wounds"]!["current"] = slot["wounds"]!["max"]!.GetValue<int>();
+            slot["conditions"] = new JsonArray();
+            slot["criticalValue"] = 0;
+            slot["initiative"] = null;
+        }
+
+        Log(document, $"Combat ended after round {round}. Combatants reset.", "rolled");
+    }
+
     /// <summary>Ids of combatants still without an initiative, in order.</summary>
     public static List<string> Unset(JsonObject document) =>
         [.. document["combatants"]!.AsArray().OfType<JsonObject>().Where(c => c["initiative"] is null).Select(IdOf)];

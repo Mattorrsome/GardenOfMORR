@@ -68,6 +68,7 @@ export function useEncounterWriter(id: string) {
   /** Rejects with an ApiError coded `initiative_required` (field: the PC ids) when combat needs values. */
   const setMode = (mode: 'edit' | 'run', initiatives?: Record<string, number>) => post('/mode', { mode, initiatives });
   const start = () => post('/start', undefined);
+  const end = () => post('/end', undefined);
   const setInitiative = (combatantId: string, initiative: number) =>
     mutation.mutateAsync((current) =>
       apiPut(`/api/encounters/${id}/combatants/${combatantId}/initiative`, { initiative }, { ifMatch: current.version }, encounterResponseSchema),
@@ -95,5 +96,5 @@ export function useEncounterWriter(id: string) {
     return qc.refetchQueries({ queryKey: key });
   };
 
-  return { edit, addCombatants, setMode, start, setInitiative, fortuneInitiative, addManual, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
+  return { edit, addCombatants, setMode, start, end, setInitiative, fortuneInitiative, addManual, applyDamage, writeCharacterState, reload, error: mutation.error, isPending: mutation.isPending };
 }

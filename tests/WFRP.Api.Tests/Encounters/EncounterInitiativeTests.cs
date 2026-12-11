@@ -196,6 +196,99 @@ public class EncounterInitiativeTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal("already_started", error.GetProperty("code").GetString());
     }
 
+    // ---- POST /end --------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task End_ResetsEveryCombatant_KeepsLabelsNotesLog()
+    {
+        Dice(5, 3);
+        var client = await SignInAsync("end-ok");
+        var id = await EncounterWith(client, Bandit, Bandit);
+        await Mode(client, id, "run");
+        var combat = Doc(await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/start", null));
+        combat["round"] = 3;
+        var a = combat["combatants"]![0]!;
+        a["wounds"] = new JsonObject { ["current"] = 0, ["max"] = 12 };
+        a["conditions"] = new JsonArray("Prone");
+        a["criticalValue"] = 4;
+        a["initiative"] = 41;
+        a["notes"] = "x";
+        var before = Doc(await Put(client, id, combat));
+
+        var doc = Doc(await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/end", null));
+
+        Assert.Equal("edit", doc["mode"]!.GetValue<string>());
+        Assert.Equal("setup", doc["phase"]!.GetValue<string>());
+        Assert.Equal(1, doc["round"]!.GetValue<int>()); // schema floors round at 1
+        Assert.Equal(0, doc["activeIndex"]!.GetValue<int>());
+        foreach (var c in doc["combatants"]!.AsArray())
+        {
+            Assert.Equal(c!["wounds"]!["max"]!.GetValue<int>(), c["wounds"]!["current"]!.GetValue<int>());
+            Assert.Empty(c["conditions"]!.AsArray());
+            Assert.Equal(0, c["criticalValue"]!.GetValue<int>());
+            Assert.Null(c["initiative"]);
+        }
+
+        var first = doc["combatants"]![0]!;
+        var was = before["combatants"]![0]!;
+        Assert.Equal(12, first["wounds"]!["current"]!.GetValue<int>());
+        Assert.Equal("x", first["notes"]!.GetValue<string>());
+        Assert.Equal(was["label"]!.GetValue<string>(), first["label"]!.GetValue<string>());
+        Assert.True(JsonNode.DeepEquals(was["ref"], first["ref"]));
+        var log = doc["log"]!.AsArray();
+        Assert.Equal(before["log"]!.AsArray().Count + 1, log.Count);
+        Assert.Equal("Combat ended after round 3. Combatants reset.", log.Last()!["text"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task End_OutsideCombat_Is400NotInCombat()
+    {
+        Dice(5);
+        var client = await SignInAsync("end-not-combat");
+        var id = await EncounterWith(client, Bandit);
+        var edit = (await Get(client, $"/api/encounters/{id}")).GetProperty("document").GetRawText();
+
+        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/end", null, HttpStatusCode.BadRequest);
+        Assert.Equal("not_in_combat", error.GetProperty("code").GetString());
+        Assert.Equal(edit, (await Get(client, $"/api/encounters/{id}")).GetProperty("document").GetRawText());
+
+        await Mode(client, id, "run"); // run + setup
+        var setup = (await Get(client, $"/api/encounters/{id}")).GetProperty("document").GetRawText();
+        error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/end", null, HttpStatusCode.BadRequest);
+        Assert.Equal("not_in_combat", error.GetProperty("code").GetString());
+        Assert.Equal(setup, (await Get(client, $"/api/encounters/{id}")).GetProperty("document").GetRawText());
+    }
+
+    [Fact]
+    public async Task End_OtherUsersEncounter_Is404()
+    {
+        Dice(5);
+        var owner = await SignInAsync("end-owner");
+        var id = await EncounterWith(owner, Bandit);
+        await Mode(owner, id, "run");
+        await SendOk(owner, HttpMethod.Post, $"/api/encounters/{id}/start", null);
+        var other = await SignInAsync("end-other");
+
+        var error = await SendError(other, HttpMethod.Post, $"/api/encounters/{id}/end", null, HttpStatusCode.NotFound);
+
+        Assert.Equal("encounter_not_found", error.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task End_StaleIfMatch_Is409()
+    {
+        Dice(5);
+        var client = await SignInAsync("end-stale");
+        var id = await EncounterWith(client, Bandit);
+        await Mode(client, id, "run");
+        var stale = (await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/start", null)).GetProperty("version").GetUInt32();
+        await SetInitiative(client, id, "c1", 41); // moves the version on
+
+        var response = await Send(client, HttpMethod.Post, $"/api/encounters/{id}/end", null, stale);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
     // ---- PUT /combatants/{id}/initiative ----------------------------------------------------------
 
     [Fact]

@@ -80,6 +80,13 @@ describe('useEncounterWriter v2 calls', () => {
     expect(call.body).toEqual({ items });
   });
 
+  it('end POSTs /end', async () => {
+    const calls = stub();
+    const { result } = await setup();
+    await act(() => result.current.writer.end());
+    expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/api/encounters/e1/end'))).toBeDefined();
+  });
+
   it('start, fortune and addManual hit their routes; setInitiative PUTs', async () => {
     const calls = stub();
     const { result } = await setup();
