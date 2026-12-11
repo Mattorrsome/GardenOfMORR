@@ -59,7 +59,7 @@ internal static class CombatantResolver
                 return (new CombatProfile(
                     new CombatantDto("character", id.ToString(), row.Name), sheet.Characteristics,
                     [.. sheet.Weapons.Where(w => w.Class != "")
-                        .Select(w => new CombatWeapon(w.Slug, w.Name, w.Class, w.DamageFormula, [.. w.Qualities.Select(q => q.Name)]))],
+                        .Select(w => new CombatWeapon(w.Slug, w.Name, w.Class, w.DamageFormula, [.. w.Qualities.Select(q => q.Name)], w.Natural))],
                     [.. sheet.Armour.Where(a => a.LocationsCovered != "")
                         .Select(a => LocationArmour.FromCoverage(
                             JsonSerializer.Deserialize<string[]>(a.LocationsCovered) ?? [], a.ArmourPoints ?? 0))],

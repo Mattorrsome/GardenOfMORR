@@ -539,6 +539,7 @@ export const characterStatBlockSchema = z.object({
       equipped: z.boolean(),
       qualities: z.array(weaponQualitySchema),
       disabledBookCode: disabledBook,
+      natural: z.boolean().optional(),
     }),
   ),
   armour: z.array(

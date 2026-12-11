@@ -18,7 +18,7 @@ public sealed record CharacterTalentDto(
 public sealed record CharacterWeaponDto(
     string Slug, string Name, string Class, string DamageFormula, string? Range, string? Reload,
     bool TwoHanded, string Craftsmanship, bool Equipped,
-    IReadOnlyList<WeaponQualityDto> Qualities, string? DisabledBookCode, int? Damage, string? SpecialRule);
+    IReadOnlyList<WeaponQualityDto> Qualities, string? DisabledBookCode, int? Damage, string? SpecialRule, bool Natural = false);
 
 public sealed record CharacterArmourDto(
     string Slug, string Name, string Type, string LocationsCovered, int? ArmourPoints,
@@ -76,7 +76,7 @@ public static class CharacterStatBlockProjection
             row is null ? [] : [.. row.QualityLinks.Select(l => l.Quality.ToDto()).OrderBy(q => q.Slug, StringComparer.Ordinal)],
             disabledBookCode,
             row is null || strengthBonus is not int sb ? null : Damage.EvaluateDamageFormula(row.DamageFormula, sb),
-            row?.SpecialRule);
+            row?.SpecialRule, row?.Natural ?? false);
 
     /// <summary>An armour row as the stat block shows it (see <see cref="WeaponDto"/>).</summary>
     public static CharacterArmourDto ArmourDto(string slug, Data.Rules.Entities.Armour? row, string craftsmanship, string? disabledBookCode) =>

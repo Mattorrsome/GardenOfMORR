@@ -333,6 +333,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var r = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
 
+        Assert.Equal(3, r.GetProperty("character").GetProperty("characteristics").GetProperty("sb").GetInt32()); // fixture S 30
         Assert.Equal(-1, r.GetProperty("unarmedDamage").GetInt32());
         Assert.False(r.GetProperty("hasNaturalWeapon").GetBoolean());
     }
@@ -343,6 +344,20 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var client = await SignInAsync("unarmed-natural");
         var id = await CreateEncounter(client);
         await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bestigor" } }); // horns (Natural) + hand weapon
+
+        var r = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.True(r.GetProperty("hasNaturalWeapon").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Resolution_SavedCharacterWithNaturalWeaponSlug_HasNaturalWeapon()
+    {
+        var hero = Character("Biter", wounds: 12);
+        hero["equipment"]!["weapons"]!.AsArray().Add(new JsonObject { ["weaponSlug"] = "teeth", ["craftsmanship"] = "Common", ["equipped"] = true });
+        var (client, ids) = await SignInWithCharactersAsync("unarmed-pc-natural", hero);
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
 
         var r = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
 
