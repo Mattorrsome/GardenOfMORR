@@ -325,6 +325,49 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Resolution_Character_UnarmedDamageIsSbMinus4()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("unarmed-pc", Character("Hero", wounds: 12));
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
+
+        var r = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.Equal(-1, r.GetProperty("unarmedDamage").GetInt32());
+        Assert.False(r.GetProperty("hasNaturalWeapon").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Resolution_NaturalWeapon_SuppressesUnarmed()
+    {
+        var client = await SignInAsync("unarmed-natural");
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bestigor" } }); // horns (Natural) + hand weapon
+
+        var r = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions").GetProperty("c1");
+
+        Assert.True(r.GetProperty("hasNaturalWeapon").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Resolution_UnresolvedOrManual_UnarmedNull()
+    {
+        var client = await SignInAsync("unarmed-null");
+        var manualId = await CreateEncounter(client);
+        await AddCombatant(client, manualId, new { @ref = new { type = "manual" }, label = "Ogre", initiative = 12 });
+        var danglingId = await CreateEncounter(client);
+        await AddCombatant(client, danglingId, new { @ref = new { type = "statblock", slug = "bandit" } });
+        await RewriteRefDirectly(danglingId, new JsonObject { ["type"] = "statblock", ["slug"] = "gone-beast" });
+
+        foreach (var encounter in new[] { manualId, danglingId })
+        {
+            var r = (await Get(client, $"/api/encounters/{encounter}")).GetProperty("resolutions").GetProperty("c1");
+            Assert.Equal(JsonValueKind.Null, r.GetProperty("unarmedDamage").ValueKind);
+            Assert.False(r.GetProperty("hasNaturalWeapon").GetBoolean());
+        }
+    }
+
+    [Fact]
     public async Task Get_ManualSlot_ResolvesAsManual()
     {
         var client = await SignInAsync("manual-get");

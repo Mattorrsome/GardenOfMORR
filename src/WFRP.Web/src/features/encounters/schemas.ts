@@ -71,6 +71,8 @@ export const resolutionSchema = z.object({
   hitLocations: z.array(z.string()).nullable(),
   hitLocationTableCode: z.string().nullable(),
   hitLocationTable: z.array(hitLocationRowSchema).nullable(),
+  unarmedDamage: z.number().nullable().optional(),
+  hasNaturalWeapon: z.boolean().optional(),
 });
 export type Resolution = z.infer<typeof resolutionSchema>;
 

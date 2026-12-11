@@ -46,7 +46,8 @@ public sealed record CombatantResolutionDto(
     CharacterStatBlockDto? Character, StatBlockDetailDto? StatBlock, string? DisabledBookCode,
     CharacterStateDto? CharacterState, string WoundState, string? MissingId,
     IReadOnlyList<string>? HitLocations = null,
-    string? HitLocationTableCode = null, IReadOnlyList<HitLocationRowDto>? HitLocationTable = null);
+    string? HitLocationTableCode = null, IReadOnlyList<HitLocationRowDto>? HitLocationTable = null,
+    int? UnarmedDamage = null, bool HasNaturalWeapon = false);
 
 /// <summary>One row of a combatant's hit-location table; <c>ArmourPoints</c> is the server-derived AP there (AD-13).</summary>
 public sealed record HitLocationRowDto(int RollMin, int RollMax, string Location, int ArmourPoints);
@@ -713,7 +714,9 @@ public static partial class EncounterEndpoints
                 "resolved", profile.Ref.Kind, profile.Ref.Name, rollRef, profile.Sheet, detail,
                 detail is not null && !books.IsUnrestricted && !books.BookCodes.Contains(detail.Book) ? detail.Book : null,
                 profile.State is { } s ? new CharacterStateDto(s.Fortune, s.Fate, s.Insanity) : null,
-                woundState, null, hitLocations, profile.HitLocationTableCode, hitLocationTable);
+                woundState, null, hitLocations, profile.HitLocationTableCode, hitLocationTable,
+                profile.Characteristics.SB is { } sb ? AttackDamage.UnarmedDamage(sb) : null,
+                profile.Weapons.Any(w => w.Natural));
         }
 
         return new EncounterResponseDto(row.Id, row.SchemaVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc, row.Version);
