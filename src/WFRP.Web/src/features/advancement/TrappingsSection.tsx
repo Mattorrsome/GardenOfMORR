@@ -82,8 +82,8 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
             return (
               <li key={r.key} className="flex items-center justify-between gap-2 border-b border-table-rule py-1">
                 <span>{r.label}</span>
-                <ActionButton variant="btn-sm" label={`Remove ${name}`} tooltip={`Remove ${name} from the trappings`} buy={{ blocked: null, pending }} onRun={() => onSave(r.remove)}>
-                  Remove
+                <ActionButton glyph="remove" label={`Remove ${name}`} tooltip={`Remove ${name} from the trappings`} buy={{ blocked: null, pending }} onRun={() => onSave(r.remove)}>
+                  <span aria-hidden="true">✕</span>
                 </ActionButton>
               </li>
             );

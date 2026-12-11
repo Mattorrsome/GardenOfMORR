@@ -109,6 +109,7 @@ describe('SpecialTraining', () => {
     const { run } = renderPanel({ purchases: [{ index: 3, kind: 'specialTrainingSkill', target: 'gamble', spec: null, xp: 200 }] });
     await open(user);
     const undo = await screen.findByRole('button', { name: 'Undo Gamble' });
+    expect(undo).toHaveClass('remove-button'); expect(undo).not.toHaveClass('btn'); expect(undo).toHaveTextContent('✕');
     await user.hover(undo);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Bought as Special Training: outside this career, 200 XP');
     await user.click(undo);

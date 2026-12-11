@@ -46,9 +46,9 @@ export function GroupChips({ heading, groups, buy }: { heading: 'Skills' | 'Tale
           <span className="inline-flex items-center gap-1">
             <span>{o.label}</span>
             {buy && o.undoIndex !== null ? (
-              <ActionButton label={`Undo ${o.label}`} tooltip={`Undo ${o.label} and refund its XP`} buy={buy}
+              <ActionButton glyph="remove" label={`Undo ${o.label}`} tooltip={`Undo ${o.label} and refund its XP`} buy={buy}
                 onRun={() => buy.run(`/purchases/${o.undoIndex}/undo`, {}, undidMessage(o.label))}>
-                ×
+                <span aria-hidden="true">✕</span>
               </ActionButton>
             ) : null}
           </span>

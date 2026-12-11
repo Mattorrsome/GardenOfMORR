@@ -36,6 +36,7 @@ describe('GroupChips', () => {
     expect(screen.queryByRole('button', { name: /Dodge Blow/ })).toBeNull();
     expect(screen.getByText('Gossip').closest('li')).toHaveTextContent('or');
     expect(screen.getByRole('button', { name: 'Undo Gossip' })).toBeInTheDocument();
+    { const b = screen.getByRole('button', { name: 'Undo Gossip' }); expect(b).toHaveClass('remove-button'); expect(b).not.toHaveClass('btn'); expect(b).toHaveTextContent('✕'); }
     expect(screen.queryByRole('button', { name: /Haggle/ })).toBeNull();
     await user.hover(screen.getByText('Haggle'));
     expect(screen.getByRole('tooltip')).toHaveTextContent('Another option of this group is taken');

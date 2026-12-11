@@ -67,6 +67,7 @@ describe('TrappingsSection', () => {
     expect(list).toHaveTextContent('Leather Jack');
     expect(list).toHaveTextContent('Rope ×2');
     expect(list).toHaveTextContent('A lucky charm');
+    { const b = screen.getByRole('button', { name: 'Remove Rope' }); expect(b).toHaveClass('remove-button'); expect(b).not.toHaveClass('btn'); expect(b).toHaveTextContent('✕'); }
     await user.click(screen.getByRole('button', { name: 'Remove Rope' }));
     expect(saved().equipment.trappings).toEqual([]);
     expect(saved().equipment.weapons).toHaveLength(1);

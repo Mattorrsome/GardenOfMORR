@@ -269,6 +269,7 @@ describe('CombatantPanel', () => {
   it('conditions add and remove', async () => {
     const props = base({ combatant: mk({ conditions: ['Prone'] }) });
     render(<CombatantPanel {...props} />);
+    { const b = screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' }); expect(b).toHaveClass('remove-button'); expect(b).not.toHaveClass('btn'); expect(b).toHaveTextContent('✕'); }
     await userEvent.click(screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' }));
     expect(props.onChange).toHaveBeenCalledWith({ conditions: [] });
     await userEvent.type(screen.getByLabelText('Add condition to Bandit A'), 'Stunned');

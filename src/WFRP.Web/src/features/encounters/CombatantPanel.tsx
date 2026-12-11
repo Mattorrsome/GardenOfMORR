@@ -108,11 +108,11 @@ function Conditions({ combatant, onChange }: { combatant: Combatant; onChange: (
           <Tooltip text={`Remove condition ${c} from ${combatant.label}`} announce={false}>
             <button
               type="button"
-              className="btn btn-sm"
+              className="remove-button"
               aria-label={`Remove condition ${c} from ${combatant.label}`}
               onClick={() => onChange({ conditions: combatant.conditions.filter((x) => x !== c) })}
             >
-              ×
+              <span aria-hidden="true">✕</span>
             </button>
           </Tooltip>
         </span>

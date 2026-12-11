@@ -72,9 +72,9 @@ export function SpecialTraining({ purchases, known, buy }: { purchases: Advancem
                   <li key={p.index} className="inline-flex items-center gap-1 border border-woodcut bg-parchment-light px-2 py-1">
                     <span>{label}</span>
                     {buy ? (
-                      <ActionButton label={`Undo ${label}`} tooltip="Bought as Special Training: outside this career, 200 XP" buy={buy}
+                      <ActionButton glyph="remove" label={`Undo ${label}`} tooltip="Bought as Special Training: outside this career, 200 XP" buy={buy}
                         onRun={() => buy.run(`/purchases/${p.index}/undo`, {}, undidMessage(label))}>
-                        ×
+                        <span aria-hidden="true">✕</span>
                       </ActionButton>
                     ) : null}
                   </li>
