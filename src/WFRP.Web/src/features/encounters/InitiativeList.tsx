@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Combatant } from './schemas';
-import { ManualEntryForm } from './ManualEntryForm';
 import { Tooltip } from '../shared/Tooltip';
+import { CloseIcon } from '../shared/icons';
+
+/** Mirrors the server's `EncounterInitiativeEndpoints.MaxInitiative`. */
+export const MaxInitiative = 999;
 
 export interface InitiativeListProps {
   /** Server order, rendered as-is (AD-13: the client never sorts). */
@@ -83,34 +86,93 @@ const rowClass =
   'border-b border-l-4 border-parchment-shade border-l-transparent px-2 py-1 data-[active=true]:border-l-ink not-data-[selected=true]:data-[active=true]:bg-slab-light ' +
   'data-[selected=true]:bg-gold data-[selected=true]:text-ink data-[selected=true]:outline-2 data-[selected=true]:outline-ink data-[selected=true]:-outline-offset-2';
 
+/** A GM-entered slot in the order (an event, a trap, reinforcements), laid out like a turn row. The server places it. */
+function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: number) => Promise<boolean>; onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const initiative = useRef<HTMLInputElement>(null);
+  const name = useRef<HTMLInputElement>(null);
+  useEffect(() => initiative.current?.focus(), []);
+
+  const submit = async () => {
+    const raw = initiative.current?.value.trim() ?? '';
+    const label = name.current?.value.trim() ?? '';
+    const value = Number(raw);
+    // A blank box is missing, never Number('') = 0.
+    if (raw === '' || !Number.isInteger(value) || value < 0 || value > MaxInitiative) {
+      setError(`Initiative must be a whole number from 0 to ${MaxInitiative}.`);
+      initiative.current?.focus();
+    } else if (!label) {
+      setError('Give the entry a name.');
+      name.current?.focus();
+    } else if (await onAdd(label, value)) onDone();
+  };
+
+  return (
+    <div
+      className="flex flex-wrap items-center gap-2 border-b border-parchment-shade px-2 py-1"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          void submit();
+        } else if (e.key === 'Escape') onDone();
+      }}
+    >
+      <input
+        ref={initiative}
+        aria-label="Entry initiative"
+        inputMode="numeric"
+        className="control-h w-16 border border-ink bg-parchment-light px-1"
+      />
+      <input ref={name} aria-label="Entry name" className="control-h min-w-0 flex-1 border border-ink bg-parchment-light px-1" />
+      <Tooltip text="Put this entry into the turn order">
+        <button type="button" className="icon-button" aria-label="Add entry" onClick={() => void submit()}>
+          <span aria-hidden="true">✓</span>
+        </button>
+      </Tooltip>
+      <Tooltip text="Discard this entry">
+        <button type="button" className="icon-button" aria-label="Cancel entry" onClick={onDone}>
+          <CloseIcon />
+        </button>
+      </Tooltip>
+      {error ? (
+        <p role="alert" className="m-0 w-full text-[length:var(--fs-small)] text-blood-dark">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function InitiativeList({ combatants, mode, activeId, selectedId, narrow, onSelect, onInitiative, onAddManual }: InitiativeListProps) {
   const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const done = () => {
+    setAdding(false);
+    addButton.current?.focus();
+  };
 
+  const addRow = adding ? <AddEntryRow onAdd={onAddManual} onDone={done} /> : null;
   const addEntry =
-    mode === 'run' ? (
-      <div>
-        <Tooltip text="Show or hide the form that adds a manual entry to the order">
-          <button
-            type="button"
-            aria-expanded={adding}
-            aria-controls="initiative-add-entry"
-            data-state={adding ? 'open' : 'closed'}
-            className="btn"
-            onClick={() => setAdding((a) => !a)}
-          >
-            <span aria-hidden="true" className="caret" />
-            Add entry…
-          </button>
-        </Tooltip>
-        <div id="initiative-add-entry" hidden={!adding}>
-          {adding ? <ManualEntryForm onAdd={onAddManual} /> : null}
-        </div>
-      </div>
+    mode === 'edit' ? (
+      <Tooltip text="Add a manual entry (an event, a trap, reinforcements) to the turn order">
+        <button ref={addButton} type="button" className="btn w-full" onClick={() => setAdding(true)}>
+          + Add entry
+        </button>
+      </Tooltip>
     ) : null;
 
+  const bar = (children: React.ReactNode) => (
+    <div className="border-2 border-table-rule bg-slab">
+      <h2 className="m-0 border-b-2 border-table-rule bg-table-header-bg px-2 py-1 font-display text-[length:var(--fs-label)] font-normal tracking-[0.03em] text-table-header-fg">
+        Turn order
+      </h2>
+      {children}
+    </div>
+  );
+
   if (narrow) {
-    return (
-      <div>
+    return bar(
+      <div className="p-2">
         <label className="flex flex-wrap items-center gap-2">
           <span>Combatant</span>
           <select className="control-h border border-ink bg-parchment-light px-1" value={selectedId ?? ''} onChange={(e) => onSelect(e.target.value)}>
@@ -123,33 +185,32 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
             ))}
           </select>
         </label>
+        {addRow}
         {addEntry}
-      </div>
+      </div>,
     );
   }
 
-  return (
-    <div>
+  return bar(
+    <>
       <ol aria-label="Turn order" className="m-0 list-none p-0">
         {combatants.map((c) => {
           const manual = c.ref.type === 'manual';
           const active = c.id === activeId;
           const selected = c.id === selectedId;
           return (
+            // The whole row selects; the inner button is the keyboard route (its click bubbles here).
             <li
               key={c.id}
               aria-current={active ? 'true' : undefined}
               data-active={active}
               data-selected={selected}
-              className={`${rowClass} ${manual ? 'bg-parchment-mid italic' : ''} flex items-center gap-2`}
+              onClick={() => onSelect(c.id)}
+              className={`${rowClass} ${manual ? 'bg-parchment-mid italic' : ''} flex cursor-pointer items-center gap-2`}
             >
               <InitiativeField compact combatant={c} mode={mode} onInitiative={(v) => onInitiative(c.id, v)} />
               <Tooltip text={`View ${c.label}`}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(c.id)}
-                  className="btn flex-1 flex-col items-start border-transparent bg-transparent text-left text-ink hover:bg-parchment-shade"
-                >
+                <button type="button" className="btn flex-1 flex-col items-start border-transparent bg-transparent text-left text-ink hover:bg-parchment-shade">
                   <span>
                     {active ? <span className="sr-only">Active turn: </span> : null}
                     {c.label}
@@ -163,8 +224,9 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
             </li>
           );
         })}
+        {addRow ? <li className="list-none">{addRow}</li> : null}
       </ol>
-      {addEntry}
-    </div>
+      {addEntry ? <div className="p-2">{addEntry}</div> : null}
+    </>,
   );
 }

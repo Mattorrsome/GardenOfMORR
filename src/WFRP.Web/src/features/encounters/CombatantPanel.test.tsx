@@ -58,7 +58,7 @@ describe('CombatantPanel', () => {
   it('shows the stat block open, with no stat-block disclosure', () => {
     render(<CombatantPanel {...base()} />);
     expect(screen.queryByRole('button', { name: /^Stat block for/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Main Profile')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Bandit' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Bandit A' })).toBeInTheDocument();
   });
 
@@ -84,21 +84,21 @@ describe('CombatantPanel', () => {
 
   it('the hit-location button opens the dialog for this combatant', async () => {
     render(<CombatantPanel {...base()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Hit locations for Bandit A' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hit locations' }));
     expect(screen.getByRole('dialog', { name: 'Hit locations' })).toBeInTheDocument();
   });
 
   it('no hit-location button without a table', () => {
     render(<CombatantPanel {...base({ resolution: resolved({ hitLocationTable: null }) })} />);
-    expect(screen.queryByRole('button', { name: /Hit locations for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
   });
 
   it('unresolved: explains, no hit-location button, wounds editable', () => {
     render(<CombatantPanel {...base({ resolution: unresolved })} />);
     expect(screen.getByText(/no longer exists/)).toHaveTextContent('referent (gone)');
-    expect(screen.queryByRole('button', { name: /Hit locations for/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Main Profile')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Wounds for Bandit A')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit wounds' })).toBeEnabled();
   });
 
   it('manual: name, notes and Remove only', () => {
@@ -107,8 +107,8 @@ describe('CombatantPanel', () => {
     expect(screen.getByLabelText('Notes for Trap')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Drop Trap' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Hit locations for/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Main Profile')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
   });
 
   it('passes onSkillClick and onWeaponClick through to the stat block', async () => {
@@ -116,6 +116,86 @@ describe('CombatantPanel', () => {
     render(<CombatantPanel {...base({ onSkillClick, onWeaponClick: vi.fn() })} />);
     await userEvent.click(screen.getByRole('button', { name: /^Test / }));
     expect(onSkillClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('profile is the compact card; clicking a skill opens the Skill test dialog callback', async () => {
+    const onSkillClick = vi.fn();
+    render(<CombatantPanel {...base({ onSkillClick })} />);
+    expect(screen.queryByText('Main Profile')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Bandit' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Test Concealment' }));
+    expect(onSkillClick).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Unarmed', () => {
+    const unarmedRes = (extra: Partial<Resolution> = {}) => resolved({ unarmedDamage: -1, hasNaturalWeapon: false, ...extra } as Partial<Resolution>);
+
+    it('shows Unarmed with the server damage and opens the Attack dialog callback; absent when hasNaturalWeapon', async () => {
+      const onUnarmedClick = vi.fn();
+      const { rerender } = render(<CombatantPanel {...base({ resolution: unarmedRes(), onUnarmedClick })} />);
+      expect(screen.getByText(/Dmg/, { selector: 'li, p, span' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Attack Unarmed' }));
+      expect(onUnarmedClick).toHaveBeenCalledTimes(1);
+      rerender(<CombatantPanel {...base({ resolution: unarmedRes({ hasNaturalWeapon: true }), onUnarmedClick })} />);
+      expect(screen.queryByRole('button', { name: 'Attack Unarmed' })).not.toBeInTheDocument();
+      rerender(<CombatantPanel {...base({ resolution: resolved({ unarmedDamage: null } as Partial<Resolution>), onUnarmedClick })} />);
+      expect(screen.queryByRole('button', { name: 'Attack Unarmed' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Edit wounds', () => {
+    it('the pencil swaps to an input; Enter saves 7; Esc restores', async () => {
+      const props = base();
+      render(<CombatantPanel {...props} />);
+      expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Edit wounds' }));
+      const input = screen.getByLabelText('Wounds for Bandit A');
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('data-wounds-input', 'c1');
+      await userEvent.clear(input);
+      await userEvent.type(input, '7{Enter}');
+      expect(props.onChange).toHaveBeenCalledWith({ wounds: { current: 7, max: 12 } });
+      expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit wounds' }));
+      await userEvent.type(screen.getByLabelText('Wounds for Bandit A'), '9{Escape}');
+      expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
+      expect(props.onChange).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('5 / 12')).toBeInTheDocument();
+    });
+  });
+
+  it('Roll dice and Roll damage tools render together under Wounds', () => {
+    render(<CombatantPanel {...base({ rollTools: <button type="button" aria-label="Roll dice">x</button> })} />);
+    const wounds = screen.getByText('5 / 12');
+    expect(wounds.compareDocumentPosition(screen.getByRole('button', { name: 'Roll dice' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Hit locations button is on the card name line', () => {
+    render(<CombatantPanel {...base()} />);
+    const name = screen.getByRole('heading', { level: 3, name: 'Bandit' });
+    expect(within(name.parentElement!).getByRole('button', { name: 'Hit locations' })).toBeInTheDocument();
+  });
+
+  describe('descriptions', () => {
+    const withTalent = () =>
+      resolved({ statBlock: { ...banditBlock, talents: [{ groupIndex: 0, slug: 'hardy', name: 'Hardy', description: 'Tough as nails.', parameter: null, lines: [] }] } } as Partial<Resolution>);
+
+    it('open descriptions reset when another combatant is selected', async () => {
+      const { rerender } = render(<CombatantPanel {...base({ resolution: withTalent() })} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Hardy' }));
+      expect(screen.getByText(/Tough as nails/)).toBeInTheDocument();
+      rerender(<CombatantPanel {...base({ combatant: mk({ id: 'c2', label: 'Bandit B' }), resolution: withTalent() })} />);
+      expect(screen.queryByText(/Tough as nails/)).not.toBeInTheDocument();
+    });
+
+    it('describe-all opens every one, then hides them', async () => {
+      render(<CombatantPanel {...base({ resolution: withTalent() })} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Describe all talents and special rules' }));
+      expect(screen.getByText(/Tough as nails/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Hide all descriptions' }));
+      expect(screen.queryByText(/Tough as nails/)).not.toBeInTheDocument();
+    });
   });
 
   describe('roll picks', () => {
@@ -170,14 +250,9 @@ describe('CombatantPanel', () => {
     expect(screen.getByLabelText(/Initiative for Bandit A/)).toBeInTheDocument();
   });
 
-  it('wounds edit commits on blur; conditions add and remove', async () => {
+  it('conditions add and remove', async () => {
     const props = base({ combatant: mk({ conditions: ['Prone'] }) });
     render(<CombatantPanel {...props} />);
-    const wounds = screen.getByLabelText('Wounds for Bandit A');
-    await userEvent.clear(wounds);
-    await userEvent.type(wounds, '3');
-    await userEvent.tab();
-    expect(props.onChange).toHaveBeenCalledWith({ wounds: { current: 3, max: 12 } });
     await userEvent.click(screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' }));
     expect(props.onChange).toHaveBeenCalledWith({ conditions: [] });
     await userEvent.type(screen.getByLabelText('Add condition to Bandit A'), 'Stunned');

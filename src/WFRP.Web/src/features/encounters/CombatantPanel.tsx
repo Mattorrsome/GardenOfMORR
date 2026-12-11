@@ -1,5 +1,7 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { StatBlock } from '../stat-block/StatBlock';
+import { describableKeys } from '../stat-block/CompactCard';
+import { AnatomyIcon, EditIcon } from '../shared/icons';
 import type { StatBlockData } from '../stat-block/types';
 import { skillDisplayName } from '../stat-block/skillDisplayName';
 import { toStatBlockData } from '../bestiary/StatBlockAdapter';
@@ -19,15 +21,66 @@ const woundStateDisplay: Record<WoundState, { label: string; icon: string }> = {
   AtZero: { label: 'At 0 wounds', icon: '✕' },
 };
 
-function WoundsReadout({ combatant, state }: { combatant: Combatant; state: WoundState }) {
-  const display = woundStateDisplay[state];
+/** Absolute current wounds, edited in place: Enter saves, Esc cancels (a blur saves too, so a typed value is not lost). */
+function WoundsEdit({ combatant, onChange }: { combatant: Combatant; onChange: (patch: Partial<Combatant>) => void }) {
+  const [editing, setEditing] = useState(false);
+  const cancelled = useRef(false);
   const { current, max } = combatant.wounds;
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2 text-blood-dark">
+  const save = (raw: string) => {
+    const value = Number(raw);
+    if (raw.trim() !== '' && Number.isInteger(value) && value >= 0 && value !== current) onChange({ wounds: { ...combatant.wounds, current: value } });
+  };
+  return editing ? (
+    <input
+      type="number"
+      min={0}
+      step={1}
+      aria-label={`Wounds for ${combatant.label}`}
+      data-wounds-input={combatant.id}
+      defaultValue={current}
+      ref={(el) => el?.focus()}
+      className="control-h w-16 border border-ink bg-parchment-light px-1"
+      onBlur={(e) => {
+        if (!cancelled.current) save(e.currentTarget.value);
+        setEditing(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        else if (e.key === 'Escape') {
+          cancelled.current = true;
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  ) : (
+    <>
       <span className="tabular-nums font-bold">
-        <span className="sr-only">Wounds </span>
         {current} / {max}
       </span>
+      <Tooltip text="Edit current wounds (w)" announce={false}>
+        <button
+          type="button"
+          data-wounds-edit
+          className="icon-button"
+          aria-label="Edit wounds"
+          onClick={() => {
+            cancelled.current = false;
+            setEditing(true);
+          }}
+        >
+          <EditIcon />
+        </button>
+      </Tooltip>
+    </>
+  );
+}
+
+function WoundsReadout({ combatant, state, onChange }: { combatant: Combatant; state: WoundState; onChange: (patch: Partial<Combatant>) => void }) {
+  const display = woundStateDisplay[state];
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 text-blood-dark">
+      <span>Wounds</span>
+      <WoundsEdit key={combatant.id} combatant={combatant} onChange={onChange} />
       <span>
         <span aria-hidden="true">{display.icon} </span>
         {display.label}
@@ -99,12 +152,16 @@ export interface CombatantPanelProps {
   onDrop: () => void;
   onSkillClick?: (pick: SkillPick) => void;
   onWeaponClick?: (pick: WeaponPick) => void;
+  /** Opens the Unarmed attack; the entry itself comes from the resolution. */
+  onUnarmedClick?: () => void;
+  /** The Roll dice and Roll damage icon buttons, shown together under Wounds. */
+  rollTools?: ReactNode;
   /** Run-mode tools under the stat block. */
   children?: ReactNode;
 }
 
 export function CombatantPanel(props: CombatantPanelProps) {
-  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onDrop, onSkillClick, onWeaponClick, children } = props;
+  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onDrop, onSkillClick, onWeaponClick, onUnarmedClick, rollTools, children } = props;
   const headingId = useId();
   const manual = combatant.ref.type === 'manual';
   const unresolved = resolution?.status === 'unresolved';
@@ -139,6 +196,20 @@ export function CombatantPanel(props: CombatantPanelProps) {
         onWeaponClick({ weaponSlug: row.slug === 'unarmed' ? null : row.slug, name: weapon.name, melee: row.class !== 'Missile' });
       }
     : undefined;
+
+  // Open talent / special-rule descriptions belong to the viewed combatant: another selection starts closed.
+  const [openDescriptions, setOpenDescriptions] = useState<ReadonlySet<string>>(new Set());
+  const [descriptionsFor, setDescriptionsFor] = useState(combatant.id);
+  if (descriptionsFor !== combatant.id) {
+    setDescriptionsFor(combatant.id);
+    setOpenDescriptions(new Set());
+  }
+  const describable = statBlock ? describableKeys(statBlock) : [];
+  // AD-13: the damage and the natural-weapon flag come from the server; the card only shows them.
+  const unarmed =
+    statBlock && resolution?.unarmedDamage != null && !resolution.hasNaturalWeapon
+      ? { characteristic: statBlock.mainProfile.ws, damage: resolution.unarmedDamage }
+      : null;
 
   const initiative = showInitiative ? (
     <InitiativeField combatant={combatant} mode={mode} onInitiative={onInitiative} />
@@ -181,19 +252,6 @@ export function CombatantPanel(props: CombatantPanelProps) {
           {combatant.label}
           {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
         </h2>
-        {manual ? null : <WoundsReadout combatant={combatant} state={state} />}
-        {table ? (
-          <HitLocationDialog
-            rows={table}
-            trigger={(open) => (
-              <Tooltip text={`Show the hit locations and armour for ${combatant.label}`} announce={false}>
-                <button type="button" className="icon-button" aria-label={`Hit locations for ${combatant.label}`} onClick={open}>
-                  <span aria-hidden="true">⌖</span>
-                </button>
-              </Tooltip>
-            )}
-          />
-        ) : null}
       </div>
       {initiative}
 
@@ -215,30 +273,42 @@ export function CombatantPanel(props: CombatantPanelProps) {
 
           {statBlock ? (
             <div data-roll-area>
-              <StatBlock data={statBlock} resetKey={combatant.id} showName={false} onSkillClick={pickSkill} onWeaponClick={pickWeapon} />
+              <StatBlock
+                data={statBlock}
+                variant="compact"
+                onSkillClick={pickSkill}
+                onWeaponClick={pickWeapon}
+                unarmed={unarmed}
+                onUnarmedClick={onUnarmedClick}
+                openDescriptions={openDescriptions}
+                onToggleDescription={(key) =>
+                  setOpenDescriptions((open) => {
+                    const next = new Set(open);
+                    if (!next.delete(key)) next.add(key);
+                    return next;
+                  })
+                }
+                onToggleAll={() => setOpenDescriptions(describable.every((k) => openDescriptions.has(k)) ? new Set() : new Set(describable))}
+                headerAction={
+                  table ? (
+                    <HitLocationDialog
+                      rows={table}
+                      trigger={(open) => (
+                        <Tooltip text={`Show the hit locations and armour for ${combatant.label}`} announce={false}>
+                          <button type="button" className="icon-button" aria-label="Hit locations" onClick={open}>
+                            <AnatomyIcon />
+                          </button>
+                        </Tooltip>
+                      )}
+                    />
+                  ) : undefined
+                }
+              />
             </div>
           ) : null}
 
-          <label className="inline-flex items-center gap-1">
-            <span>Wounds for {combatant.label}</span>
-            <input
-              type="number"
-              min={0}
-              data-wounds-input={combatant.id}
-              defaultValue={combatant.wounds.current}
-              key={`${combatant.id}-${combatant.wounds.current}`}
-              className="w-16 border border-ink bg-parchment-light px-1"
-              onBlur={(e) => {
-                const value = Number(e.currentTarget.value);
-                if (Number.isInteger(value) && value >= 0 && value !== combatant.wounds.current) {
-                  onChange({ wounds: { ...combatant.wounds, current: value } });
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur();
-              }}
-            />
-          </label>
+          <WoundsReadout combatant={combatant} state={state} onChange={onChange} />
+          {rollTools ? <div className="flex items-center gap-2">{rollTools}</div> : null}
 
           <Conditions key={combatant.id} combatant={combatant} onChange={onChange} />
 

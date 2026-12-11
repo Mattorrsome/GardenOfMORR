@@ -211,6 +211,13 @@ const viewRow = (user: ReturnType<typeof userEvent.setup>, label: string) =>
   user.click(within(screen.getByRole('list', { name: 'Turn order' })).getByRole('button', { name: named(label) }));
 /** The combatant panel, found by its heading. */
 const panel = (label: string) => screen.getByRole('region', { name: named(label) });
+/** Opens the Edit wounds pencil in a scope, types an absolute value and presses Enter. */
+const setWounds = async (user: ReturnType<typeof userEvent.setup>, scope: HTMLElement, label: string, value: string) => {
+  await user.click(within(scope).getByRole('button', { name: 'Edit wounds' }));
+  const input = within(scope).getByLabelText(`Wounds for ${label}`);
+  await user.clear(input);
+  await user.type(input, `${value}{Enter}`);
+};
 const putCount = (calls: { method: string }[]) => calls.filter((c) => c.method === 'PUT').length;
 
 describe('EncounterRunner', () => {
@@ -323,10 +330,7 @@ describe('EncounterRunner', () => {
     expect(within(ghost).queryByRole('button', { name: /^(Test |Attack with )/ })).not.toBeInTheDocument();
     expect(within(ghost).queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
 
-    const wounds = within(ghost).getByLabelText('Wounds for Ghost');
-    await user.clear(wounds);
-    await user.type(wounds, '1');
-    await user.tab();
+    await setWounds(user, ghost, 'Ghost', '1');
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1'))).toBe(true));
     const put = calls.find((c) => c.method === 'PUT')!.body as { combatants: { id: string; wounds: { current: number } }[] };
     expect(put.combatants.find((c) => c.id === 'c4')!.wounds.current).toBe(1);
@@ -445,6 +449,19 @@ describe('EncounterRunner', () => {
       const target = within(dialog).getByRole('combobox', { name: 'Target' });
       expect(within(target).getAllByRole('option').map((o) => o.textContent)).toEqual(['No target', 'Bandit B', 'Bandit C']);
       expect(target).toHaveValue('c2');
+    });
+
+    it('Unarmed opens the Attack dialog and the attack posts weaponSlug null; absent with a natural weapon', async () => {
+      const unarmedRes = (extra: object) => ({ c1: resolved('Unhurt', { unarmedDamage: -1, hasNaturalWeapon: false, ...extra }) });
+      const { user, calls, view } = await load({ resolutions: unarmedRes({}) });
+      await user.click(within(panel('Bandit A')).getByRole('button', { name: 'Attack Unarmed' }));
+      const dialog = screen.getByRole('dialog', { name: 'Bandit A attacks with Unarmed' });
+      await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      await waitFor(() => expect(of(calls, '/api/roll/attack')).toHaveLength(1));
+      expect(of(calls, '/api/roll/attack')[0]!.body).toMatchObject({ weaponSlug: null });
+      view.unmount();
+      await load({ resolutions: unarmedRes({ hasNaturalWeapon: true }) });
+      expect(screen.queryByRole('button', { name: 'Attack Unarmed' })).not.toBeInTheDocument();
     });
 
     it('a hit shows Last roll with Apply damage; nothing is applied until it is pressed', async () => {
@@ -569,10 +586,7 @@ describe('EncounterRunner', () => {
 
         // Bandit B's wounds change before the re-roll: the re-roll sends the current value.
         await viewRow(user, 'Bandit B');
-        const wounds = screen.getByLabelText('Wounds for Bandit B');
-        await user.clear(wounds);
-        await user.type(wounds, '3');
-        await user.tab();
+        await setWounds(user, panel('Bandit B'), 'Bandit B', '3');
         await waitFor(() => expect(panel('Bandit B')).toHaveTextContent('3 / 12'));
         await viewRow(user, 'Hans');
 
@@ -844,7 +858,7 @@ describe('EncounterRunner', () => {
     });
   });
 
-  it('an empty encounter puts Add Combatant first', async () => {
+  it('an empty encounter offers Add combatants under the empty turn order', async () => {
     stubApi({ empty: true, doc: { mode: 'edit' } });
     stubMatchMedia(true);
     renderRunner();
@@ -852,7 +866,7 @@ describe('EncounterRunner', () => {
     const add = screen.getByRole('button', { name: 'Add combatants…' });
     const log = screen.getByRole('heading', { name: 'Log' });
     expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Add combatants commits through the batch route and announces it', async () => {
@@ -881,6 +895,25 @@ describe('EncounterRunner', () => {
     screen.getByRole('dialog', { name: 'Remove Reinforcements?' });
     await user.keyboard('n');
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+  });
+
+  it('Add combatants… sits after the turn-order bar in Edit, and keeps focus after the first add', async () => {
+    const user = userEvent.setup();
+    stubApi({ statblocks: true, empty: true, doc: { mode: 'edit' } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    const bar = screen.getByRole('heading', { name: 'Turn order' }).parentElement!;
+    const trigger = screen.getByRole('button', { name: 'Add combatants…' });
+    expect(bar.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar.contains(trigger)).toBe(false);
+    await user.click(trigger);
+    await screen.findByRole('option', { name: /Bandit/ });
+    await user.keyboard('{ArrowDown}{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Add 1' }));
+    await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Added 1 combatant.'));
+    expect(screen.getByRole('button', { name: 'Add combatants…' })).toBe(trigger);
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('with combatants Add Combatant stays below the turn order', async () => {
@@ -978,8 +1011,7 @@ describe('EncounterRunner', () => {
       expect(screen.queryByRole('button', { name: 'Drop Bandit A' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next turn' })).toBeInTheDocument();
       expect(screen.getByLabelText('Initiative for Bandit A')).toHaveValue(10);
-      await user.click(screen.getByRole('button', { name: 'Add entry…' }));
-      expect(screen.getByRole('form', { name: 'Add a manual entry' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '+ Add entry' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Edit' }));
       await waitFor(() => expect(posts(calls, '/mode')).toHaveLength(1));
@@ -1106,21 +1138,19 @@ describe('EncounterRunner', () => {
     });
 
     it('a blank manual initiative is missing, never sent as 0', async () => {
-      const { user, calls } = await load({ doc: setupDoc() });
-      await user.click(screen.getByRole('button', { name: 'Add entry…' }));
-      const form = screen.getByRole('form', { name: 'Add a manual entry' });
-      await user.type(within(form).getByLabelText('Entry name'), 'Trap springs');
-      await user.click(within(form).getByRole('button', { name: 'Add entry' }));
+      const { user, calls } = await load({ doc: { ...setupDoc(), mode: 'edit', round: 1 } });
+      await user.click(screen.getByRole('button', { name: '+ Add entry' }));
+      await user.type(screen.getByLabelText('Entry name'), 'Trap springs');
+      await user.click(screen.getByRole('button', { name: 'Add entry' }));
       expect(posts(calls, '/combatants')).toHaveLength(0);
     });
 
     it('a manual entry posts the manual ref, label and initiative', async () => {
-      const { user, calls } = await load({ doc: setupDoc() });
-      await user.click(screen.getByRole('button', { name: 'Add entry…' }));
-      const form = screen.getByRole('form', { name: 'Add a manual entry' });
-      await user.type(within(form).getByLabelText('Entry name'), 'Trap springs');
-      await user.type(within(form).getByLabelText('Entry initiative'), '12');
-      await user.click(within(form).getByRole('button', { name: 'Add entry' }));
+      const { user, calls } = await load({ doc: { ...setupDoc(), mode: 'edit', round: 1 } });
+      await user.click(screen.getByRole('button', { name: '+ Add entry' }));
+      await user.type(screen.getByLabelText('Entry name'), 'Trap springs');
+      await user.type(screen.getByLabelText('Entry initiative'), '12');
+      await user.click(screen.getByRole('button', { name: 'Add entry' }));
       await waitFor(() => expect(posts(calls, '/combatants')).toHaveLength(1));
       expect(posts(calls, '/combatants')[0]!.body).toEqual({ ref: { type: 'manual' }, label: 'Trap springs', initiative: 12 });
     });
@@ -1217,9 +1247,7 @@ describe('EncounterRunner', () => {
     });
 
     it('initiative inputs cap at 999', async () => {
-      const { user } = await load({ doc: setupDoc() });
-      await user.click(screen.getByRole('button', { name: 'Add entry…' }));
-      expect(screen.getByLabelText('Entry initiative')).toHaveAttribute('max', '999');
+      await load({ doc: setupDoc() });
       expect(screen.getByLabelText('Initiative for Bandit A')).toHaveAttribute('max', '999');
     });
 

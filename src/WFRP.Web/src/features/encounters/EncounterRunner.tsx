@@ -65,8 +65,6 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const doc = encounter.document;
   const wide = useIsTablet();
   const [announcement, setAnnouncement] = useState('');
-  // Decided once per visit so adding the first combatant doesn't move (and remount) the panel.
-  const [addFirst] = useState(encounter.document.combatants.length === 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offer, setOffer] = useState<DamageResult | null>(null);
   // Each combatant's last roll, keyed by the roller's id: kept across views, so Apply and Fortune follow the roll.
@@ -246,7 +244,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           document.querySelector<HTMLElement>('[data-damage-trigger]')?.click(); // opens the Roll damage dialog
           break;
         case 'w':
-          focus('input[data-wounds-input]'); // only the viewed combatant's is rendered
+          // The pencil swaps in the input, which focuses itself; only the viewed combatant's is rendered.
+          if (document.querySelector('input[data-wounds-input]')) focus('input[data-wounds-input]');
+          else document.querySelector<HTMLElement>('[data-wounds-edit]')?.click();
           break;
         case '/':
           e.preventDefault();
@@ -289,7 +289,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
   const dialogAttacker = rollDialog ? doc.combatants.find((c) => c.id === rollDialog.attackerId) : undefined;
 
-  // An encounter that starts empty needs combatants before anything else, so the panel leads; otherwise it trails the play areas.
+  // One stable position (under the turn-order bar) whether or not anyone has joined, so it never remounts and keeps focus after an add.
   const addPanel = (
     <AddCombatantsDialog
       heldCharacterIds={doc.combatants.flatMap((c) => (c.ref.type === 'character' ? [c.ref.id] : []))}
@@ -392,19 +392,23 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       <p className="text-[length:var(--fs-small)]">
         {running ? 'Keys: n next turn, r roll, d damage, w edit wounds, / log entry.' : 'Keys: w edit wounds, / log entry.'}
       </p>
-      {editing && addFirst ? addPanel : null}
 
       <div className="grid gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]">
-        <InitiativeList
-          combatants={doc.combatants}
-          mode={doc.mode}
-          activeId={doc.phase === 'combat' ? (active?.id ?? null) : null}
-          selectedId={selected?.id ?? null}
-          narrow={!wide}
-          onSelect={setSelectedId}
-          onInitiative={(id, v) => attempt(writer.setInitiative(id, v))}
-          onAddManual={(l, i) => attempt(writer.addManual(l, i))}
-        />
+        <div className="flex flex-col items-start gap-2">
+          <div className="w-full">
+            <InitiativeList
+              combatants={doc.combatants}
+              mode={doc.mode}
+              activeId={doc.phase === 'combat' ? (active?.id ?? null) : null}
+              selectedId={selected?.id ?? null}
+              narrow={!wide}
+              onSelect={setSelectedId}
+              onInitiative={(id, v) => attempt(writer.setInitiative(id, v))}
+              onAddManual={(l, i) => attempt(writer.addManual(l, i))}
+            />
+          </div>
+          {editing ? addPanel : null}
+        </div>
         {selected ? (
           <CombatantPanel
             combatant={selected}
@@ -417,6 +421,31 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             onDrop={() => void writer.edit((d) => dropCombatant(d, selected.id))}
             onSkillClick={running ? (pick) => setRollDialog({ kind: 'skill', attackerId: selected.id, pick }) : undefined}
             onWeaponClick={running ? (pick) => setRollDialog({ kind: 'attack', attackerId: selected.id, pick }) : undefined}
+            onUnarmedClick={
+              running
+                ? () => setRollDialog({ kind: 'attack', attackerId: selected.id, pick: { weaponSlug: null, name: 'Unarmed', melee: true } })
+                : undefined
+            }
+            rollTools={
+              running && selected.ref.type !== 'manual' ? (
+                <>
+                  <RollDiceDialog
+                    key={`other-${selected.id}`}
+                    rollRef={selectedResolution?.rollRef ?? null}
+                    label={selected.label}
+                    onResult={report}
+                  />
+                  {selectedResolution?.status === 'resolved' ? (
+                    <RawDamageDialog
+                      key={`raw-${selected.id}`}
+                      combatant={selected}
+                      locations={selectedResolution.hitLocations ?? []}
+                      onApply={applyDamage}
+                    />
+                  ) : null}
+                </>
+              ) : null
+            }
           >
             {running && selected.ref.type !== 'manual' ? (
               <>
@@ -427,20 +456,6 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                     apply={lastApply}
                     applied={last.applied}
                     busy={applying.includes(last)}
-                  />
-                ) : null}
-                <RollDiceDialog
-                  key={`other-${selected.id}`}
-                  rollRef={selectedResolution?.rollRef ?? null}
-                  label={selected.label}
-                  onResult={report}
-                />
-                {selectedResolution?.status === 'resolved' ? (
-                  <RawDamageDialog
-                    key={`raw-${selected.id}`}
-                    combatant={selected}
-                    locations={selectedResolution.hitLocations ?? []}
-                    onApply={applyDamage}
                   />
                 ) : null}
                 {selectedResolution?.characterState ? (
@@ -485,7 +500,6 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
         ) : null}
       </div>
 
-      {editing && !addFirst ? addPanel : null}
       {rollDialog && dialogAttacker ? (
         rollDialog.kind === 'skill' ? (
           <SkillTestDialog
