@@ -58,8 +58,8 @@ describe('CombatantPanel', () => {
   it('shows the stat block open, with no stat-block disclosure', () => {
     render(<CombatantPanel {...base()} />);
     expect(screen.queryByRole('button', { name: /^Stat block for/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Bandit' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Bandit A' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Bandit A' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Bandit A' })).toHaveClass('sr-only');
   });
 
   it('wounds are red text with state label and icon', () => {
@@ -97,7 +97,7 @@ describe('CombatantPanel', () => {
     render(<CombatantPanel {...base({ resolution: unresolved })} />);
     expect(screen.getByText(/no longer exists/)).toHaveTextContent('referent (gone)');
     expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit wounds' })).toBeEnabled();
   });
 
@@ -108,7 +108,7 @@ describe('CombatantPanel', () => {
     expect(screen.getByRole('button', { name: 'Drop Trap' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
   });
 
   it('passes onSkillClick and onWeaponClick through to the stat block', async () => {
@@ -122,7 +122,7 @@ describe('CombatantPanel', () => {
     const onSkillClick = vi.fn();
     render(<CombatantPanel {...base({ onSkillClick })} />);
     expect(screen.queryByText('Main Profile')).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Bandit' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Bandit A' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Test Concealment' }));
     expect(onSkillClick).toHaveBeenCalledTimes(1);
   });
@@ -141,6 +141,16 @@ describe('CombatantPanel', () => {
       rerender(<CombatantPanel {...base({ resolution: resolved({ unarmedDamage: null } as Partial<Resolution>), onUnarmedClick })} />);
       expect(screen.queryByRole('button', { name: 'Attack Unarmed' })).not.toBeInTheDocument();
     });
+  });
+
+  it('a stat block that already lists an unarmed weapon row shows exactly one Unarmed entry', () => {
+    const row = {
+      groupIndex: 0, slug: 'unarmed', name: 'Unarmed', class: 'Melee', damageFormula: 'SB-3', damage: -1, specialRule: null, range: null,
+      reload: null, twoHanded: false, quantity: null, note: null, qualities: [], displayName: 'Unarmed',
+    };
+    const res = resolved({ unarmedDamage: -1, hasNaturalWeapon: false, statBlock: { ...banditBlock, weapons: [row] } } as Partial<Resolution>);
+    render(<CombatantPanel {...base({ resolution: res, onWeaponClick: vi.fn(), onUnarmedClick: vi.fn() })} />);
+    expect(screen.getAllByText('Unarmed')).toHaveLength(1);
   });
 
   describe('Edit wounds', () => {
@@ -173,7 +183,7 @@ describe('CombatantPanel', () => {
 
   it('Hit locations button is on the card name line', () => {
     render(<CombatantPanel {...base()} />);
-    const name = screen.getByRole('heading', { level: 3, name: 'Bandit' });
+    const name = screen.getByRole('heading', { level: 3, name: 'Bandit A' });
     expect(within(name.parentElement!).getByRole('button', { name: 'Hit locations' })).toBeInTheDocument();
   });
 

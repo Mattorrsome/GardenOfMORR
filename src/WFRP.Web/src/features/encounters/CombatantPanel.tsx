@@ -205,9 +205,10 @@ export function CombatantPanel(props: CombatantPanelProps) {
     setOpenDescriptions(new Set());
   }
   const describable = statBlock ? describableKeys(statBlock) : [];
+  // A stat block that already lists an `unarmed` weapon row keeps that (clickable) row; no second entry.
   // AD-13: the damage and the natural-weapon flag come from the server; the card only shows them.
   const unarmed =
-    statBlock && resolution?.unarmedDamage != null && !resolution.hasNaturalWeapon
+    statBlock && resolution?.unarmedDamage != null && !resolution.hasNaturalWeapon && !statBlock.weapons.some((w) => w.slug === 'unarmed')
       ? { characteristic: statBlock.mainProfile.ws, damage: resolution.unarmedDamage }
       : null;
 
@@ -245,9 +246,9 @@ export function CombatantPanel(props: CombatantPanelProps) {
     ) : null;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id={headingId} className="m-0 text-[length:var(--fs-h3)]">
+        <h2 id={headingId} className={statBlock ? 'sr-only' : 'm-0 text-[length:var(--fs-h3)]'}>
           {isActive ? <span className="text-[length:var(--fs-small)]">Active turn: </span> : null}
           {combatant.label}
           {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
@@ -274,7 +275,7 @@ export function CombatantPanel(props: CombatantPanelProps) {
           {statBlock ? (
             <div data-roll-area>
               <StatBlock
-                data={statBlock}
+                data={{ ...statBlock, name: combatant.label }}
                 variant="compact"
                 onSkillClick={pickSkill}
                 onWeaponClick={pickWeapon}

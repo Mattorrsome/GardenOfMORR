@@ -158,6 +158,16 @@ describe('InitiativeList', () => {
       expect(screen.queryByLabelText('Entry name')).toBeNull();
     });
 
+    it('Enter on Cancel entry cancels: no addManual call, the row closes', async () => {
+      const props = await open();
+      await userEvent.type(screen.getByLabelText('Entry initiative'), '5');
+      await userEvent.type(screen.getByLabelText('Entry name'), 'Wolves');
+      screen.getByRole('button', { name: 'Cancel entry' }).focus();
+      await userEvent.keyboard('{Enter}');
+      expect(props.onAddManual).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText('Entry name')).toBeNull();
+    });
+
     it.each(['x', '-1', '1000', '1.5', ''])('rejects initiative %j: no call, a message', async (value) => {
       const props = await open();
       if (value) await userEvent.type(screen.getByLabelText('Entry initiative'), value);

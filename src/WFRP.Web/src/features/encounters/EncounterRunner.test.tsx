@@ -210,7 +210,7 @@ const named = (label: string) => new RegExp(`^(Active turn: ?)?${label}`);
 const viewRow = (user: ReturnType<typeof userEvent.setup>, label: string) =>
   user.click(within(screen.getByRole('list', { name: 'Turn order' })).getByRole('button', { name: named(label) }));
 /** The combatant panel, found by its heading. */
-const panel = (label: string) => screen.getByRole('region', { name: named(label) });
+const panel = (label: string) => screen.getByRole('group', { name: named(label) });
 /** Opens the Edit wounds pencil in a scope, types an absolute value and presses Enter. */
 const setWounds = async (user: ReturnType<typeof userEvent.setup>, scope: HTMLElement, label: string, value: string) => {
   await user.click(within(scope).getByRole('button', { name: 'Edit wounds' }));
@@ -696,7 +696,7 @@ describe('EncounterRunner', () => {
     expect(within(panel('Bandit A')).getByLabelText('Initiative for Bandit A')).toHaveValue(10);
     await user.selectOptions(select, 'c2');
     expect(panel('Bandit B')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: named('Bandit A') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: named('Bandit A') })).not.toBeInTheDocument();
   });
 
   it("shows the active combatant's stat block by default", async () => {
@@ -705,7 +705,7 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
 
-    expect(within(panel('Bandit A')).getByRole('region', { name: 'Bandit' })).toBeInTheDocument();
+    expect(within(panel('Bandit A')).getByRole('region', { name: 'Bandit A' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Stat block for/ })).not.toBeInTheDocument();
     expectEveryButtonHasTooltip(document.body);
   });
@@ -737,8 +737,8 @@ describe('EncounterRunner', () => {
     await viewRow(user, 'Bandit C');
     (document.activeElement as HTMLElement).blur();
     await advance(user);
-    expect(await screen.findByRole('region', { name: /^Active turn: ?Bandit B/ })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: named('Bandit C') })).not.toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: /^Active turn: ?Bandit B/ })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: named('Bandit C') })).not.toBeInTheDocument();
   });
 
   it('dropping the viewed combatant shows the active one', async () => {
@@ -751,8 +751,8 @@ describe('EncounterRunner', () => {
     await viewRow(user, 'Bandit B');
     await user.click(within(panel('Bandit B')).getByRole('button', { name: 'Drop Bandit B' }));
     await user.click(within(screen.getByRole('dialog', { name: 'Remove Bandit B?' })).getByRole('button', { name: 'Remove' }));
-    expect(await screen.findByRole('region', { name: named('Bandit A') })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: named('Bandit B') })).not.toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: named('Bandit A') })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: named('Bandit B') })).not.toBeInTheDocument();
   });
 
   it('a re-sort keeps the viewed combatant', async () => {
@@ -772,7 +772,7 @@ describe('EncounterRunner', () => {
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/combatants/c2/initiative'))).toBe(true));
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Turn order' })).getAllByRole('listitem')[0]).toHaveTextContent('Bandit B'));
     expect(panel('Bandit B')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: named('Bandit A') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: named('Bandit A') })).not.toBeInTheDocument();
   });
 
   it('empty encounter: list empty, no panel, log bar present', async () => {
@@ -1166,7 +1166,7 @@ describe('EncounterRunner', () => {
       expect(within(view).getByLabelText('Notes for Reinforcements')).toHaveValue('From the north');
       expect(within(view).getByRole('button', { name: 'Drop Reinforcements' })).toBeInTheDocument();
       expect(within(view).queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
-      expect(within(view).queryByRole('region', { name: 'Bandit' })).not.toBeInTheDocument();
+      expect(within(view).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
     });

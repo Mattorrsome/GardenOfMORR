@@ -111,7 +111,8 @@ function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: num
     <div
       className="flex flex-wrap items-center gap-2 border-b border-parchment-shade px-2 py-1"
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        // Enter on the ✓ / ✕ buttons keeps its button meaning.
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
           e.preventDefault();
           void submit();
         } else if (e.key === 'Escape') onDone();
@@ -120,10 +121,11 @@ function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: num
       <input
         ref={initiative}
         aria-label="Entry initiative"
+        placeholder="Init"
         inputMode="numeric"
         className="control-h w-16 border border-ink bg-parchment-light px-1"
       />
-      <input ref={name} aria-label="Entry name" className="control-h min-w-0 flex-1 border border-ink bg-parchment-light px-1" />
+      <input ref={name} aria-label="Entry name" placeholder="Name" className="control-h min-w-0 flex-1 border border-ink bg-parchment-light px-1" />
       <Tooltip text="Put this entry into the turn order">
         <button type="button" className="icon-button" aria-label="Add entry" onClick={() => void submit()}>
           <span aria-hidden="true">✓</span>
