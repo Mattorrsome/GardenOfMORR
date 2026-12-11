@@ -1,11 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { TrappingsSection } from './TrappingsSection';
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 const doc = () => ({
   name: 'Ilse',
@@ -73,42 +83,74 @@ describe('TrappingsSection', () => {
     expect(saved().equipment.weapons).toHaveLength(1);
   });
 
-  it('adds a picked weapon', async () => {
+  const openAdd = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Add item…' }));
+    return screen.findByRole('dialog', { name: 'Add item' });
+  };
+
+  it('Add item lists every weapon, armour and trapping on open', async () => {
     const user = userEvent.setup();
     const calls = stubFetch();
-    const { saved } = renderSection();
+    renderSection();
     expect(calls).toEqual([]);
-    await user.click(screen.getByRole('button', { name: /^Add item/ }));
-    await user.type(screen.getByLabelText('Search items'), 'dag');
+    const dialog = await openAdd(user);
+    expect(await within(dialog).findByRole('heading', { name: 'Weapons (2)' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Armour (1)' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Trappings (1)' })).toBeInTheDocument();
+  });
+
+  it('adds a picked weapon and closes', async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    const { saved } = renderSection();
+    await openAdd(user);
     await user.click(await screen.findByRole('button', { name: 'Add Dagger' }));
     expect(saved().equipment.weapons).toEqual([
       { weaponSlug: 'sword', craftsmanship: 'Common', equipped: true },
       { weaponSlug: 'dagger', craftsmanship: 'Common', equipped: false },
     ]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add item…' })).toHaveFocus();
   });
 
   it('adds a picked trapping with the typed quantity', async () => {
     const user = userEvent.setup();
     stubFetch();
     const { saved } = renderSection();
-    await user.click(screen.getByRole('button', { name: /^Add item/ }));
+    await openAdd(user);
     await user.clear(screen.getByLabelText('Quantity'));
     await user.type(screen.getByLabelText('Quantity'), '3');
-    await user.type(screen.getByLabelText('Search items'), 'lant');
     await user.click(await screen.findByRole('button', { name: 'Add Lantern' }));
     expect(saved().equipment.trappings).toContainEqual({ trappingSlug: 'lantern', quantity: 3 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('adds a text trapping with quantity', async () => {
     const user = userEvent.setup();
     stubFetch();
     const { saved } = renderSection();
-    await user.click(screen.getByRole('button', { name: /^Add item/ }));
+    await openAdd(user);
     await user.type(screen.getByLabelText('Text trapping'), 'Bag of marbles');
     await user.clear(screen.getByLabelText('Quantity'));
     await user.type(screen.getByLabelText('Quantity'), '3');
     await user.click(screen.getByRole('button', { name: 'Add text trapping' }));
     expect(saved().textTrappings).toContainEqual({ text: 'Bag of marbles', quantity: 3 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('quantity 0 makes trapping and text Add unusable; weapons still add', async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    const { saved, onSave } = renderSection();
+    await openAdd(user);
+    await user.type(screen.getByLabelText('Text trapping'), 'Marbles');
+    await user.clear(screen.getByLabelText('Quantity'));
+    await user.type(screen.getByLabelText('Quantity'), '0');
+    await user.click(await screen.findByRole('button', { name: 'Add Lantern' }));
+    await user.click(screen.getByRole('button', { name: 'Add text trapping' }));
+    expect(onSave).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Add Dagger' }));
+    expect(saved().equipment.weapons).toHaveLength(2);
   });
 
   it('Add {Career} trappings posts the picks', async () => {
@@ -129,15 +171,13 @@ describe('TrappingsSection', () => {
     expect(run).toHaveBeenCalledWith('/career/trappings', { picks: { 'trapping:0': [{ slug: 'trapping:rope', spec: null }] } }, expect.any(Function));
   });
 
-  it('axe clean with the panels open', async () => {
+  it('axe clean with the dialog open', async () => {
     const user = userEvent.setup();
-    stubFetch({ '/api/characters/c1/career-options/outrider/groups': [] });
-    const { container } = renderSection({ addStarting: { careerName: 'Outrider', careerSlug: 'outrider', characterId: 'c1', run: vi.fn(), pending: false } });
-    await user.click(screen.getByRole('button', { name: /^Add item/ }));
-    await user.click(screen.getByRole('button', { name: /^Add Outrider trappings/ }));
-    await user.type(screen.getByLabelText('Search items'), 'a');
+    stubFetch();
+    const { container } = renderSection();
+    const dialog = await openAdd(user);
     await screen.findByRole('button', { name: 'Add Dagger' });
     expectEveryButtonHasTooltip(container);
-    expect((await axe(container)).violations).toEqual([]);
+    expect((await axe(dialog)).violations).toEqual([]);
   });
 });

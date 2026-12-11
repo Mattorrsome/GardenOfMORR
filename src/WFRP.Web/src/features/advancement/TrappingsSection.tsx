@@ -6,6 +6,7 @@ import { rulesListSchema } from '../../lib/schemas';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 import { ActionButton, type RunAction } from './ActionButton';
+import { FilteredList, ListDialog } from './ListDialog';
 import { trappingsAddedMessage } from './messages';
 import { PickGroups, type Picks } from './PickGroups';
 import { entryGroupSchema } from './schemas';
@@ -31,8 +32,6 @@ const SOURCES: { kind: Kind; path: string }[] = [
   { kind: 'armour', path: '/api/armour' },
   { kind: 'trappings', path: '/api/trappings' },
 ];
-// ponytail: results capped at 20 and shown only once something is typed; a paged list if the cap bites.
-const LIMIT = 20;
 
 const equipmentOf = (doc: Doc) => {
   const e = (doc.equipment ?? {}) as Partial<Equipment>;
@@ -50,12 +49,11 @@ function editList<K extends Kind>(doc: Doc, kind: K, change: (rows: Equipment[K]
 const withQuantity = (name: string, quantity: number) => (quantity > 1 ? `${name} ×${quantity}` : name);
 
 /** Everything the character carries, one list; every change saves at once through `onSave` (locked or
- * not, never blocked). Add searches the three item lists or takes free text. */
+ * not, never blocked). Add opens a dialog with the three item lists in full, or takes free text. */
 export function TrappingsSection({ document, names, onSave, addStarting, pending = false }: {
   document: Doc; names: ItemNames | null; onSave: (edit: (doc: Doc) => Doc) => void; addStarting?: AddStarting; pending?: boolean;
 }) {
   const panelId = useId();
-  const [open, setOpen] = useState(false);
   const equipment = equipmentOf(document);
   const nameOf = (kind: Kind, slug: string) => names?.[kind].find((n) => n.slug === slug)?.name ?? slug;
 
@@ -93,69 +91,59 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
         <p className="mb-2 text-ink-muted">Carries nothing yet.</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Tooltip text={open ? 'Hide the add panel' : 'Add a weapon, armour, trapping or anything else'}>
-          <button type="button" className="btn" aria-expanded={open} aria-controls={panelId} data-state={open ? 'open' : 'closed'} onClick={() => setOpen(!open)}>
-            Add item <span aria-hidden="true" className="caret ml-1" />
-          </button>
-        </Tooltip>
+        <ListDialog trigger="Add item…" tooltip="Add a weapon, armour, trapping or anything else" title="Add item">
+          {(close) => <AddBody onSave={onSave} pending={pending} close={close} />}
+        </ListDialog>
         {addStarting ? <StartingTrappings add={addStarting} /> : null}
       </div>
-      {open ? <AddPanel id={panelId} onSave={onSave} pending={pending} /> : null}
     </section>
   );
 }
 
-function AddPanel({ id, onSave, pending }: { id: string; onSave: (edit: (doc: Doc) => Doc) => void; pending: boolean }) {
-  const searchId = useId();
+function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc) => void; pending: boolean; close: () => void }) {
   const textId = useId();
   const quantityId = useId();
-  const [query, setQuery] = useState('');
   const [text, setText] = useState('');
   const [quantity, setQuantity] = useState('1');
   const queries = useQueries({ queries: SOURCES.map((s) => ({ queryKey: ['rules', s.path], queryFn: () => apiGet(s.path, itemList), staleTime: Infinity })) });
-  const lists = SOURCES.map((s, i) => ({ kind: s.kind, query: queries[i] }));
   const count = Number(quantity);
   const quantityOk = Number.isInteger(count) && count >= 1;
 
-  const q = query.trim().toLowerCase();
-  const results = q === '' ? [] : lists
-    .flatMap((l) => (l.query.data?.items ?? []).filter((i) => i.name.toLowerCase().includes(q)).map((i) => ({ ...i, kind: l.kind })))
-    .slice(0, LIMIT);
+  const items = SOURCES.flatMap((s, i) => (queries[i].data?.items ?? []).map((n) => ({ kind: s.kind, key: `${s.kind}:${n.slug}`, slug: n.slug, name: n.name })));
   const KIND_LABEL: Record<Kind, string> = { weapons: 'weapon', armour: 'armour', trappings: 'trapping' };
 
-  const add = (kind: Kind, slug: string) =>
+  const add = (kind: Kind, slug: string) => {
     onSave((d) =>
       kind === 'weapons' ? editList(d, 'weapons', (r) => [...r, { weaponSlug: slug, craftsmanship: 'Common', equipped: false }])
         : kind === 'armour' ? editList(d, 'armour', (r) => [...r, { armourSlug: slug, craftsmanship: 'Common' }])
           : editList(d, 'trappings', (r) => [...r, { trappingSlug: slug, quantity: count }]));
+    close();
+  };
 
   return (
-    <div id={id} className="mt-2 border border-woodcut bg-parchment-light p-3">
+    <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <label htmlFor={quantityId} className="[font-variant-caps:all-small-caps]">
           Quantity
         </label>
         <input id={quantityId} type="number" min={1} step={1} className="control-h w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       </div>
-      <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
-        Search items
-      </label>
-      <input id={searchId} type="search" className="mb-2 control-h" value={query} onChange={(e) => setQuery(e.target.value)} />
-      {lists.map((l) => <InlineError key={l.kind} error={l.query.error} action={`load the ${l.kind}`} />)}
-      {results.length > 0 ? (
-        <ul className="mb-2 flex flex-wrap gap-2">
-          {results.map((r) => (
-            <li key={`${r.kind}:${r.slug}`}>
-              <ActionButton variant="btn-sm" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
-                unusable={r.kind === 'trappings' && !quantityOk ? 'Type a quantity of 1 or more first' : null}
-                onRun={() => add(r.kind, r.slug)}>
-                {r.name}
-              </ActionButton>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
+      {SOURCES.map((s, i) => <InlineError key={s.kind} error={queries[i].error} action={`load the ${s.kind}`} />)}
+      <FilteredList
+        searchLabel="Search items"
+        kinds={[{ kind: 'weapons', label: 'Weapons' }, { kind: 'armour', label: 'Armour' }, { kind: 'trappings', label: 'Trappings' }]}
+        items={items}
+        row={(r) => (
+          <span className="ml-2">
+            <ActionButton variant="btn-sm" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
+              unusable={r.kind === 'trappings' && !quantityOk ? 'Type a quantity of 1 or more first' : null}
+              onRun={() => add(r.kind, r.slug)}>
+              Add
+            </ActionButton>
+          </span>
+        )}
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <label htmlFor={textId} className="[font-variant-caps:all-small-caps]">
           Text trapping
         </label>
@@ -165,12 +153,12 @@ function AddPanel({ id, onSave, pending }: { id: string; onSave: (edit: (doc: Do
           onRun={() => {
             const entry = { text: text.trim(), quantity: count };
             onSave((d) => ({ ...d, textTrappings: [...textsOf(d), entry] }));
-            setText('');
+            close();
           }}>
           Add text
         </ActionButton>
       </div>
-    </div>
+    </>
   );
 }
 
