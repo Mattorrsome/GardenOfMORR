@@ -13,7 +13,14 @@ const log: LogLine[] = [
 ] as LogLine[];
 
 describe('EncounterLog', () => {
-  it('collapsed shows only the latest line and the entry input', () => {
+  it('is a dark band named "Encounter log" with no heading', () => {
+    render(<EncounterLog log={log} onAdd={vi.fn()} />);
+    const region = screen.getByRole('region', { name: 'Encounter log' });
+    expect(region).toHaveClass('bg-band', 'text-band-ink');
+    expect(within(region).queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('collapsed shows only the latest line; the entry box is hidden', () => {
     render(<EncounterLog log={log} onAdd={vi.fn()} />);
     const toggle = screen.getByRole('button', { name: 'Show history' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -21,7 +28,8 @@ describe('EncounterLog', () => {
     expect(shown).toBeVisible();
     expect(inPanel).not.toBeVisible();
     expect(screen.getByText('first line')).not.toBeVisible();
-    expect(screen.getByLabelText('Log entry')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add to log' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByLabelText('Log entry')).not.toBeInTheDocument();
   });
 
   it('empty log says No log entries yet.', () => {
@@ -29,11 +37,12 @@ describe('EncounterLog', () => {
     expect(screen.getByText('No log entries yet.')).toBeVisible();
   });
 
-  it('Show history expands newest first and flips the label', async () => {
+  it('history toggle is a bare caret button: expands newest first', async () => {
     render(<EncounterLog log={log} onAdd={vi.fn()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Show history' }));
-    const hide = screen.getByRole('button', { name: 'Hide history' });
-    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    const toggle = screen.getByRole('button', { name: 'Show history' });
+    expect(toggle).not.toHaveClass('btn');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const region = screen.getByLabelText('Log history');
     expect(region).toHaveAttribute('tabindex', '0');
     const items = within(region)
@@ -51,36 +60,41 @@ describe('EncounterLog', () => {
     expect(screen.getAllByText('manual')).toHaveLength(2);
   });
 
-  it('adds a trimmed entry and clears the input; blank adds nothing', async () => {
+  it('Add to log shows a focused entry box; Enter adds trimmed and clears; blank adds nothing', async () => {
     const onAdd = vi.fn();
     render(<EncounterLog log={log} onAdd={onAdd} />);
+    const toggle = screen.getByRole('button', { name: 'Add to log' });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     const input = screen.getByLabelText('Log entry');
-    await userEvent.type(input, '   ');
-    await userEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+    expect(input).toHaveFocus();
+    await userEvent.type(input, '   {Enter}');
     expect(onAdd).not.toHaveBeenCalled();
     await userEvent.clear(input);
-    await userEvent.type(input, '  hello  ');
-    await userEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+    await userEvent.type(input, '  hello  {Enter}');
     expect(onAdd).toHaveBeenCalledWith('hello');
     expect(input).toHaveValue('');
+    await userEvent.click(toggle);
+    expect(screen.queryByLabelText('Log entry')).not.toBeInTheDocument();
   });
 
   it('is sticky at the bottom', () => {
-    const { container } = render(<EncounterLog log={log} onAdd={vi.fn()} />);
-    expect(container.querySelector('section')).toHaveClass('sticky', 'bottom-0');
+    render(<EncounterLog log={log} onAdd={vi.fn()} />);
+    expect(screen.getByRole('region', { name: 'Encounter log' })).toHaveClass('sticky', 'bottom-0');
   });
 
-  it('is axe clean collapsed and expanded', async () => {
+  it('is axe clean collapsed, expanded and with the entry box', async () => {
     const { container } = render(<EncounterLog log={log} onAdd={vi.fn()} />);
     expect((await axe(container)).violations).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Show history' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add to log' }));
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('every button has a tooltip', async () => {
+  it('every button has a tooltip; Add to log names its shortcut', async () => {
     const { container } = render(<EncounterLog log={log} onAdd={vi.fn()} />);
     expectEveryButtonHasTooltip(container);
-    await userEvent.click(screen.getByRole('button', { name: 'Show history' }));
-    expectEveryButtonHasTooltip(container);
+    await userEvent.hover(screen.getByRole('button', { name: 'Add to log' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Add to log (/)');
   });
 });

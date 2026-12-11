@@ -251,7 +251,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           break;
         case '/':
           e.preventDefault();
-          focus('[data-log-input]');
+          // The entry box mounts only while Add to log is pressed, and focuses itself.
+          if (document.querySelector('[data-log-input]')) focus('[data-log-input]');
+          else document.querySelector<HTMLElement>('[data-log-toggle]')?.click();
           break;
       }
     };

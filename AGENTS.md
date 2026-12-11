@@ -124,6 +124,8 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   for every foreground/background pair except the display-only `--gold` title fill
   exception; never convey wound/critical state by color alone (encounter runner, story
   27). Axe-clean per this repo's ponytail rule in `CLAUDE.md`.
+- No search or picker drops a long inline list of options — open a dialog (2026-12-10
+  feedback; Add combatants, Roll dice and Roll damage follow it).
 - `DESIGN.md`/`EXPERIENCE.md` in
   `docs/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/` are the UX
   contract per story; `tokens.css` and the parchment-style skill supersede `Sources/Style.md`

@@ -477,3 +477,10 @@ html:has(.encounter-log-bar) {
 html:has(.encounter-log-bar [aria-expanded="true"]) {
   scroll-padding-bottom: calc(8rem + 40vh);
 }
+/* On the dark band blood is under 3:1: the caret and every focus ring take band-ink. */
+.encounter-log-bar .caret {
+  background-color: currentColor;
+}
+.encounter-log-bar :focus-visible {
+  outline-color: var(--band-ink) !important; /* beats the unlayered input and layered button rings */
+}

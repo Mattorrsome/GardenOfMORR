@@ -37,4 +37,4 @@ Capitalise statements, statuses and notifications (`Applied — Human`, `Resolve
 
 Ordinary buttons (`.btn`, `.icon-button`) are blue `--button` (hover `--button-hover`, edge `--button-edge`) with `parchment-light` text; primary and danger stay blood.
 
-WCAG AA 4.5:1 for every text pair — add new pairs to `tests/design-system/contrast.test.ts`. Disclosures are buttons with `aria-expanded`. Print strips the scroll and the colours (`@media print` in `tailwind.css`).
+WCAG AA 4.5:1 for every text pair — add new pairs to `tests/design-system/contrast.test.ts`. Disclosures are buttons with `aria-expanded`. No search or picker drops a long inline list of options — open a dialog. Print strips the scroll and the colours (`@media print` in `tailwind.css`).

@@ -428,7 +428,7 @@ describe('EncounterRunner', () => {
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
       expect(putCount(calls)).toBe(0);
       await user.click(within(screen.getByRole('dialog', { name: END_TITLE })).getByRole('button', { name: 'Cancel' }));
-      await user.click(screen.getByLabelText('Log entry'));
+      await user.click(screen.getByRole('button', { name: 'Add to log' }));
       await user.keyboard('nd');
       expect(screen.getByLabelText('Log entry')).toHaveValue('nd');
       expect(putCount(calls)).toBe(0);
@@ -898,7 +898,7 @@ describe('EncounterRunner', () => {
     expect(within(screen.getByRole('list', { name: 'Turn order' })).queryAllByRole('listitem')).toHaveLength(0);
     expect(screen.queryByLabelText(/^Wounds for/)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Log' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Encounter log' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next turn' })).toBeDisabled();
   });
 
@@ -978,7 +978,7 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
     const add = screen.getByRole('button', { name: 'Add combatants…' });
-    const log = screen.getByRole('heading', { name: 'Log' });
+    const log = screen.getByRole('region', { name: 'Encounter log' });
     expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
