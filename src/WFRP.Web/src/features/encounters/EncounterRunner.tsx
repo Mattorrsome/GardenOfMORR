@@ -80,12 +80,16 @@ function EncounterNameHeading({
       <input
         aria-label="Encounter name"
         defaultValue={name}
-        style={{ width: `${Math.max(length, 8) + 2}ch` }}
+        style={{ width: `${Math.max(length, 8) * 2 + 2}ch` }}
         className="heading-input"
         onChange={(e) => setLength(e.currentTarget.value.length)}
         onBlur={(e) => {
           const next = e.currentTarget.value.trim();
           if (next && next !== name) onRename(next);
+          else if (!next) {
+            e.currentTarget.value = name;
+            setLength(name.length);
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();

@@ -1181,6 +1181,15 @@ describe('EncounterRunner', () => {
       expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
     });
 
+    it('blanking the name and leaving restores the stored name without saving', async () => {
+      const { user, calls } = await load({ doc: { mode: 'edit' } });
+      const input = screen.getByLabelText('Encounter name');
+      await user.clear(input);
+      await user.tab();
+      expect(input).toHaveValue('Ambush');
+      expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+    });
+
     it('Edit, Run and End combat share one header row with the back button and title', async () => {
       await load();
       const row = screen.getByRole('heading', { level: 1 }).parentElement!;
