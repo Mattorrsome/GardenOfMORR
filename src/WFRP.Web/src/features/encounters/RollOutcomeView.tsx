@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
 
 /** A roll's working inside its dialog, with the one Apply button for a hit and the Fortune re-roll for a failure. */
@@ -9,7 +10,7 @@ export function RollOutcomeView({
   applied = false,
 }: {
   text: string;
-  apply: { targetLabel: string; amount: number; onApply: () => Promise<boolean> } | null;
+  apply: { targetLabel: string; amount: number; onApply: () => Promise<string | null> } | null;
   fortune: { left: number; onReroll: () => Promise<boolean> } | null;
   /** This result was already applied (the view remounts while a later roll spins). */
   applied?: boolean;
@@ -17,6 +18,7 @@ export function RollOutcomeView({
   const [done, setDone] = useState(applied);
   const [pending, setPending] = useState(false);
   const [rerolling, setRerolling] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const busy = useRef(false);
   const note = useRef<HTMLParagraphElement>(null);
   const pressed = useRef(false);
@@ -51,13 +53,19 @@ export function RollOutcomeView({
             disabled={pending || rerolling}
             onClick={() => {
               pressed.current = true;
-              void run(apply.onApply, setPending).then((ok) => ok && setDone(true));
+              setRefusal(null);
+              void run(async () => {
+                const message = await apply.onApply();
+                setRefusal(message);
+                return message === null;
+              }, setPending).then((ok) => ok && setDone(true));
             }}
           >
             Apply {apply.amount} damage to {apply.targetLabel}
           </button>
         </Tooltip>
       ) : null}
+      <NoMatchStatus text={refusal} />
       {fortune && fortune.left > 0 ? (
         <Tooltip text="Spend one Fortune Point to re-roll this failed test">
           <button type="button" className="btn mt-2" disabled={pending || rerolling} onClick={() => void run(fortune.onReroll, setRerolling)}>

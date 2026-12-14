@@ -48,7 +48,7 @@ export type RollChoice = SkillChoice | AttackChoice;
 export type RollOutcome = { kind: 'skill'; result: SkillTestRoll } | { kind: 'attack'; result: AttackRoll };
 
 /** A roll as sent and as it came back, with its working: what a roll dialog shows and acts on. */
-export type RolledOutcome = { choice: RollChoice; outcome: RollOutcome; text: string };
+export type RolledOutcome = { choice: RollChoice; outcome: RollOutcome; text: string; /** Set on a Fortune re-roll: a test is re-rolled with Fortune once. */ rerolled?: true };
 
 /** Fortune's re-roll for a shown result: `left` points remain; `onReroll` sends the same choice again and spends a point only once the server accepts it. */
 export type FortuneOffer = { left: number; onReroll: () => Promise<RolledOutcome> };

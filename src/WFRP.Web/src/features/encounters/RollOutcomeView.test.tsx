@@ -7,22 +7,23 @@ import { RollOutcomeView } from './RollOutcomeView';
 
 describe('RollOutcomeView', () => {
   it('apply sends once and then says Damage applied', async () => {
-    let finish!: (ok: boolean) => void;
-    const onApply = vi.fn(() => new Promise<boolean>((r) => (finish = r)));
+    let finish!: (m: string | null) => void;
+    const onApply = vi.fn(() => new Promise<string | null>((r) => (finish = r)));
     render(<RollOutcomeView text="X hits." apply={{ targetLabel: 'Bandit', amount: 7, onApply }} fortune={null} />);
     const button = screen.getByRole('button', { name: 'Apply 7 damage to Bandit' });
     await userEvent.dblClick(button);
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(button).toBeDisabled();
-    await act(async () => finish(true));
+    await act(async () => finish(null));
     expect(screen.getByText('Damage applied.')).toHaveFocus();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('a refused apply keeps the button', async () => {
-    render(<RollOutcomeView text="X hits." apply={{ targetLabel: 'Bandit', amount: 7, onApply: async () => false }} fortune={null} />);
+    render(<RollOutcomeView text="X hits." apply={{ targetLabel: 'Bandit', amount: 7, onApply: async () => 'Bandit is gone.' }} fortune={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Apply 7 damage to Bandit' }));
-    expect(await screen.findByRole('button', { name: 'Apply 7 damage to Bandit' })).toBeEnabled();
+    expect(await screen.findByText(/Bandit is gone\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply 7 damage to Bandit' })).toBeEnabled();
   });
 
   it('no Fortune button when left is 0', () => {
@@ -40,7 +41,7 @@ describe('RollOutcomeView', () => {
 
   it('is axe clean and every button has a tooltip', async () => {
     const { container } = render(
-      <RollOutcomeView text="X hits." apply={{ targetLabel: 'Bandit', amount: 7, onApply: async () => true }} fortune={{ left: 1, onReroll: async () => true }} />,
+      <RollOutcomeView text="X hits." apply={{ targetLabel: 'Bandit', amount: 7, onApply: async () => null }} fortune={{ left: 1, onReroll: async () => true }} />,
     );
     expect((await axe(container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(container);

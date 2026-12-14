@@ -29,9 +29,9 @@ const targets: AttackTarget[] = [
   { id: 'c3', label: 'Beast', locations: ['Head', 'Body', 'Tail'] },
 ];
 
-function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTargetId?: string | null; onRoll?: (c: unknown) => Promise<RolledOutcome>; onApply?: (r: RolledOutcome) => Promise<boolean> } = {}) {
+function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTargetId?: string | null; onRoll?: (c: unknown) => Promise<RolledOutcome>; onApply?: (r: RolledOutcome) => Promise<string | null> } = {}) {
   const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve(hit)));
-  const onApply = vi.fn(over.onApply ?? (() => Promise.resolve(true)));
+  const onApply = vi.fn(over.onApply ?? (() => Promise.resolve(null)));
   const onClose = vi.fn();
   const view = render(
     <AttackDialog

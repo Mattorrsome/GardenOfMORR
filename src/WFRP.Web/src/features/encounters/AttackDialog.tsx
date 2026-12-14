@@ -22,8 +22,8 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
   initialTargetId: string | null;
   /** Rejects with the refusal (an Error whose message is the rule text). */
   onRoll: (choice: Omit<AttackChoice, 'kind' | 'attackerId' | 'weaponSlug'>) => Promise<RolledOutcome>;
-  /** Applies this hit's damage to its target; resolves whether it landed. */
-  onApply: (rolled: RolledOutcome) => Promise<boolean>;
+  /** Applies this hit's damage to its target; resolves null when applied, else the refusal. */
+  onApply: (rolled: RolledOutcome) => Promise<string | null>;
   fortuneFor: (rolled: RolledOutcome) => FortuneOffer | null;
   onClose: () => void;
 }) {
@@ -39,12 +39,12 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
   const applied = useRef(new WeakSet<RolledOutcome>());
   const applying = useRef(new WeakSet<RolledOutcome>());
   const apply = async (rolled: RolledOutcome) => {
-    if (applying.current.has(rolled)) return false;
+    if (applying.current.has(rolled)) return 'That damage is already being applied.';
     applying.current.add(rolled);
     try {
-      const ok = await onApply(rolled);
-      if (ok) applied.current.add(rolled);
-      return ok;
+      const refusal = await onApply(rolled);
+      if (refusal === null) applied.current.add(rolled);
+      return refusal;
     } finally {
       applying.current.delete(rolled);
     }

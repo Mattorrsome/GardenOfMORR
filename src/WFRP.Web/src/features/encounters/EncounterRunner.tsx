@@ -151,27 +151,26 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
     const again = await roll(rolled.choice, 're-rolls with Fortune: ');
     const attacker = doc.combatants.find((c) => c.id === rolled.choice.attackerId);
     if (attacker) spendFortune(attacker, 'Re-roll a failed test', false);
-    return again;
+    return { ...again, rerolled: true };
   };
 
   const fortuneFor = (rolled: RolledOutcome): FortuneOffer | null => {
     const left = encounter.resolutions[rolled.choice.attackerId]?.characterState?.fortune;
-    if (left === undefined || !failed(rolled.outcome) || !canRetarget(rolled.choice, encounter)) return null;
+    if (left === undefined || rolled.rerolled || !failed(rolled.outcome) || !canRetarget(rolled.choice, encounter)) return null;
     return { left: Number(left), onReroll: () => fortuneReroll(rolled) };
   };
 
   /** Applies a shown hit to the target it was rolled at. */
-  const applyRolled = async (rolled: RolledOutcome): Promise<boolean> => {
+  const applyRolled = async (rolled: RolledOutcome): Promise<string | null> => {
     const hit = rolled.outcome.kind === 'attack' ? rolled.outcome.result.hitResult : null;
-    if (!hit || rolled.choice.kind !== 'attack' || !rolled.choice.targetId) return false;
-    const refusal = await applyDamage({
+    if (!hit || rolled.choice.kind !== 'attack' || !rolled.choice.targetId) return 'There is no hit to apply.';
+    return applyDamage({
       combatantId: rolled.choice.targetId,
       amount: hit.damageBeforeReduction,
       location: hit.location,
       unarmed: hit.unarmed,
       ignoreArmour: false,
     });
-    return refusal === null;
   };
 
   /** Other non-manual, resolved combatants, in turn order. */

@@ -633,7 +633,7 @@ describe('EncounterRunner', () => {
       const { user, calls } = await load({ damageError: { code: 'unknown_combatant', message, field: 'combatantId' } });
       const dialog = await attackInDialog(user);
       await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' }));
-      await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent(message));
+      expect(await within(dialog).findByText(new RegExp(message))).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' })).toBeEnabled();
       expect(within(dialog).queryByText('Damage applied.')).not.toBeInTheDocument();
       expect(of(calls, '/damage')).toHaveLength(1);
@@ -801,6 +801,18 @@ describe('EncounterRunner', () => {
         release();
         await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
         expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
+      });
+
+      it('a test is re-rolled once: no further re-roll is offered after a failed one; Roll again is fresh', async () => {
+        const { user, calls } = await load({ ...hansDoc, persist: true, skillTests: [skillTest(false), skillTest(false), skillTest(false)] });
+        const dialog = await rollSkill(user);
+        await user.click(reroll());
+        await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Roll again' })).toBeEnabled());
+        expect(within(dialog).queryByRole('button', { name: /^Spend Fortune: re-roll/ })).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: 'Roll again' }));
+        await waitFor(() => expect(of(calls, '/api/roll/skill-test')).toHaveLength(3));
+        expect(await within(dialog).findByRole('button', { name: /^Spend Fortune: re-roll/ })).toBeEnabled();
       });
 
       it('a refused re-roll spends no Fortune Point, shows the refusal and keeps the result', async () => {
