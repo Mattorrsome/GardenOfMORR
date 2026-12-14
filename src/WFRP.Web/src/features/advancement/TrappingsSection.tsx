@@ -203,7 +203,7 @@ function StartingBody({ add, close }: { add: AddStarting; close: () => void }) {
   return (
     <>
       <InlineError error={groups.error} action="load the career's choices" />
-      {trappingGroups.length > 0 ? <PickGroups groups={trappingGroups} value={picks} onChange={setPicks} /> : null}
+      {trappingGroups.length > 0 ? <div className="min-h-0 overflow-y-auto"><PickGroups groups={trappingGroups} value={picks} onChange={setPicks} /></div> : null}
       <InlineError error={add.error === errorAtOpen ? null : add.error} action="add the trappings" />
       <div className="mt-2 flex justify-end gap-2">
         <Tooltip text="Close this dialog">

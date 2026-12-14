@@ -204,6 +204,18 @@ describe('TrappingsSection', () => {
     expect(close.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('Starting trappings: pick groups scroll, the footer row stays outside the scroller', async () => {
+    const user = userEvent.setup();
+    stubFetch(groupsStub);
+    renderSection({ addStarting: starting(vi.fn() as unknown as RunAction) });
+    await user.click(screen.getByRole('button', { name: 'Add Outlaw trappings…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Outlaw trappings' });
+    const rope = await within(dialog).findByRole('radio', { name: 'Rope' });
+    const scroller = rope.closest('.overflow-y-auto')!;
+    expect(scroller).toHaveClass('min-h-0');
+    expect(scroller.contains(within(dialog).getByRole('button', { name: 'Add trappings' }))).toBe(false);
+  });
+
   it('focus goes to Add item when the starting trappings button goes away', async () => {
     const user = userEvent.setup();
     stubFetch(groupsStub);
