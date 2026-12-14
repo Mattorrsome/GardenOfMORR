@@ -59,7 +59,7 @@ function WoundsEdit({ combatant, onChange }: { combatant: Combatant; onChange: (
         type="button"
         data-wounds-edit
         className="text-button tabular-nums"
-        aria-label="Edit wounds"
+        aria-label={`Edit wounds, ${current} / ${max}`}
         onClick={() => {
           cancelled.current = false;
           setEditing(true);

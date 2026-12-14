@@ -218,7 +218,7 @@ const editInitiative = async (user: ReturnType<typeof userEvent.setup>, label: s
 const panel = (label: string) => screen.getByRole('group', { name: named(label) });
 /** Opens the Edit wounds pencil in a scope, types an absolute value and presses Enter. */
 const setWounds = async (user: ReturnType<typeof userEvent.setup>, scope: HTMLElement, label: string, value: string) => {
-  await user.click(within(scope).getByRole('button', { name: 'Edit wounds' }));
+  await user.click(within(scope).getByRole('button', { name: /^Edit wounds/ }));
   const input = within(scope).getByLabelText(`Wounds for ${label}`);
   await user.clear(input);
   await user.type(input, `${value}{Enter}`);
@@ -451,7 +451,7 @@ describe('EncounterRunner', () => {
       await user.hover(screen.getAllByRole('button', { name: 'Roll damage' })[0]);
       expect(await screen.findByRole('tooltip')).toHaveTextContent('Roll damage (d)');
       await user.unhover(screen.getAllByRole('button', { name: 'Roll damage' })[0]);
-      await user.hover(screen.getByRole('button', { name: 'Edit wounds' }));
+      await user.hover(screen.getByRole('button', { name: /^Edit wounds/ }));
       expect(await screen.findByText('Edit wounds (w)')).toBeInTheDocument();
     });
   });

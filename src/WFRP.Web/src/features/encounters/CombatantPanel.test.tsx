@@ -98,7 +98,7 @@ describe('CombatantPanel', () => {
     expect(screen.getByText(/no longer exists/)).toHaveTextContent('referent (gone)');
     expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit wounds' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Edit wounds/ })).toBeEnabled();
   });
 
   it('manual: name and notes only', () => {
@@ -157,7 +157,7 @@ describe('CombatantPanel', () => {
       const props = base();
       render(<CombatantPanel {...props} />);
       expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
-      const value = screen.getByRole('button', { name: 'Edit wounds' });
+      const value = screen.getByRole('button', { name: /^Edit wounds/ });
       expect(value).toHaveTextContent('5 / 12');
       expect(value).toHaveClass('text-button');
       expect(value).toHaveAttribute('data-wounds-edit');
@@ -170,13 +170,13 @@ describe('CombatantPanel', () => {
       expect(props.onChange).toHaveBeenCalledWith({ wounds: { current: 7, max: 12 } });
       expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Edit wounds' }));
+      await userEvent.click(screen.getByRole('button', { name: /^Edit wounds/ }));
       await userEvent.type(screen.getByLabelText('Wounds for Bandit A'), '9{Escape}');
       expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
       expect(props.onChange).toHaveBeenCalledTimes(1);
       expect(screen.getByText('5 / 12')).toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Edit wounds' }));
+      await userEvent.click(screen.getByRole('button', { name: /^Edit wounds/ }));
       expect(screen.getByLabelText('Wounds for Bandit A')).toHaveAttribute('max', '12');
       await userEvent.clear(screen.getByLabelText('Wounds for Bandit A'));
       await userEvent.type(screen.getByLabelText('Wounds for Bandit A'), '13{Enter}');
@@ -185,14 +185,14 @@ describe('CombatantPanel', () => {
 
     it('has no Edit-wounds pencil: the only Edit wounds button is the value', () => {
       render(<CombatantPanel {...base()} />);
-      expect(screen.getAllByRole('button', { name: 'Edit wounds' })).toHaveLength(1);
-      expect(screen.getByRole('button', { name: 'Edit wounds' }).querySelector('svg')).toBeNull();
+      expect(screen.getAllByRole('button', { name: /^Edit wounds/ })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: /^Edit wounds/ }).querySelector('svg')).toBeNull();
     });
   });
 
   it('Roll damage sits in the wounds row, after the value and before the state text', () => {
     render(<CombatantPanel {...base({ damageTool: <button type="button" aria-label="Roll damage">x</button> })} />);
-    const value = screen.getByRole('button', { name: 'Edit wounds' });
+    const value = screen.getByRole('button', { name: /^Edit wounds/ });
     const damage = screen.getByRole('button', { name: 'Roll damage' });
     const state = screen.getByText('Lightly Wounded');
     expect(value.compareDocumentPosition(damage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
