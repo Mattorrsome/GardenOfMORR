@@ -18,12 +18,12 @@ export function RollDiceDialog({ rollRef, label, onResult }: { rollRef: RollRef 
     const r = await apiPost('/api/roll', { expression }, expressionRollSchema);
     onResult(`${label} rolls ${r.expression}: dice ${r.dice.join(', ')}, total ${r.total}.`);
     const modifier = r.total - r.dice.reduce((a, b) => a + b, 0); // display only: total minus the dice shown
-    return `${r.expression} · ${r.dice.join(' + ')}${modifier ? ` ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)}` : ''} = ${r.total}`;
+    return { text: `${r.expression} · ${r.dice.join(' + ')}${modifier ? ` ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)}` : ''} = ${r.total}`, dice: true };
   };
   const rollTest = async (kind: 'fear' | 'terror') => {
     const text = describeFear(await apiPost('/api/roll/fear', { targetRef: rollRef, kind }, fearRollSchema), label);
     onResult(text);
-    return text;
+    return { text, dice: false };
   };
 
   return (
@@ -34,15 +34,16 @@ export function RollDiceDialog({ rollRef, label, onResult }: { rollRef: RollRef 
         </button>
       </Tooltip>
       {open ? (
-        <RollDialog<string>
+        <RollDialog<{ text: string; dice: boolean }>
           heading="Roll dice"
           rollLabel={`Roll ${expression}`}
           rollTooltip="Roll the dice"
+          again={(r) => r.dice}
           onSubmit={rollDice}
-          renderResult={(text) => <p>{text}</p>}
+          renderResult={(r) => <p>{r.text}</p>}
           onClose={() => setOpen(false)}
         >
-          {(send) => <OtherRolls canTest={rollRef !== null} dice={dice} onDice={setDice} onTest={(kind) => send(() => rollTest(kind))} />}
+          {(send, pending) => <OtherRolls canTest={rollRef !== null} pending={pending} dice={dice} onDice={setDice} onTest={(kind) => send(() => rollTest(kind))} />}
         </RollDialog>
       ) : null}
     </>

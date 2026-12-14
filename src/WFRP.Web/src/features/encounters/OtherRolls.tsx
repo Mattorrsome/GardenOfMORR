@@ -14,8 +14,9 @@ export function describeFear(r: FearRoll, label: string): string {
 export type DiceChoice = { sides: 10 | 100; count: number; modifier: string };
 
 /** The Roll dice body: Fear/Terror buttons and the d10/d100, count, modifier row. The dialog owns the state and the Roll button. */
-export function OtherRolls({ canTest, dice, onDice, onTest }: {
+export function OtherRolls({ canTest, pending, dice, onDice, onTest }: {
   canTest: boolean;
+  pending: boolean;
   dice: DiceChoice;
   onDice: (next: DiceChoice) => void;
   onTest: (kind: 'fear' | 'terror') => void;
@@ -24,12 +25,12 @@ export function OtherRolls({ canTest, dice, onDice, onTest }: {
     <div className="mb-3 flex flex-col gap-3">
       <div className="flex gap-3">
         <Tooltip text="Roll a Fear test for the target">
-          <button type="button" disabled={!canTest} className="btn" onClick={() => onTest('fear')}>
+          <button type="button" disabled={!canTest || pending} className="btn" onClick={() => onTest('fear')}>
             Fear test
           </button>
         </Tooltip>
         <Tooltip text="Roll a Terror test for the target">
-          <button type="button" disabled={!canTest} className="btn" onClick={() => onTest('terror')}>
+          <button type="button" disabled={!canTest || pending} className="btn" onClick={() => onTest('terror')}>
             Terror test
           </button>
         </Tooltip>

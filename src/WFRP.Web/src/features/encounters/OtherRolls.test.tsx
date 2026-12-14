@@ -7,7 +7,7 @@ import { OtherRolls, type DiceChoice } from './OtherRolls';
 
 const dice: DiceChoice = { sides: 10, count: 2, modifier: '-3' };
 const setup = (over: Partial<Parameters<typeof OtherRolls>[0]> = {}) => {
-  const props = { canTest: true, dice, onDice: vi.fn(), onTest: vi.fn(), ...over };
+  const props = { canTest: true, pending: false, dice, onDice: vi.fn(), onTest: vi.fn(), ...over };
   return { props, ...render(<OtherRolls {...props} />) };
 };
 

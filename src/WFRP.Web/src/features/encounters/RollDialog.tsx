@@ -12,13 +12,15 @@ import { RollResultArea, useMinSpin } from './rollResult';
  * open after a roll and shows `renderResult`; a rejection's message is shown (AD-3) and the
  * previous result kept. It closes only by Cancel, the corner close, Escape or the backdrop.
  */
-export function RollDialog<T>({ heading, rollTooltip, rollLabel = 'Roll', children, onSubmit, renderResult, onClose }: {
+export function RollDialog<T>({ heading, rollTooltip, rollLabel = 'Roll', again = () => true, children, onSubmit, renderResult, onClose }: {
   heading: string;
   rollTooltip: string;
   /** First-roll label of the footer button; it reads "Roll again" afterwards. */
   rollLabel?: string;
+  /** Whether "Roll again" replaces the Roll label after this result (default yes). */
+  again?: (value: T) => boolean;
   /** A function receives `send`, so a control in the body (Fear test) can roll into the same result area. */
-  children: ReactNode | ((send: (p: () => Promise<T>) => void) => ReactNode);
+  children: ReactNode | ((send: (p: () => Promise<T>) => void, pending: boolean) => ReactNode);
   onSubmit: () => Promise<T> | string;
   renderResult: (value: T, actions: { reroll: (p: () => Promise<T>) => void }) => ReactNode;
   onClose: () => void;
@@ -38,7 +40,7 @@ export function RollDialog<T>({ heading, rollTooltip, rollLabel = 'Roll', childr
     setWarning(null);
     spin.run(p).then(
       (v) => {
-        if (v !== undefined) setRolled(true);
+        if (v !== undefined) setRolled(again(v));
         rollButton.current?.focus();
       },
       (err: unknown) => {
@@ -83,7 +85,7 @@ export function RollDialog<T>({ heading, rollTooltip, rollLabel = 'Roll', childr
         }}
       >
         <h3 id={titleId} className="mb-3">{heading}</h3>
-        {typeof children === 'function' ? children(send) : children}
+        {typeof children === 'function' ? children(send, spin.pending) : children}
         <RollResultArea spinning={spin.pending}>
           {spin.state.kind === 'shown' ? renderResult(spin.state.value, { reroll: send }) : null}
         </RollResultArea>

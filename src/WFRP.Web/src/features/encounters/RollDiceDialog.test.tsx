@@ -100,6 +100,21 @@ describe('RollDiceDialog', () => {
     expect(dialog).toHaveAttribute('open');
   });
 
+  it('double-clicking Fear sends one request and the footer keeps Roll {expression}', async () => {
+    const user = userEvent.setup();
+    const calls = stub();
+    render(<RollDiceDialog rollRef={rollRef} label="Bandit A" onResult={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Roll dice' }));
+    const dialog = screen.getByRole('dialog');
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Fear test' }));
+    await within(dialog).findByText(/fear test \(target 40\)/);
+    expect(calls).toHaveLength(1);
+    expect(within(dialog).getByRole('button', { name: 'Roll 1d10' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Roll 1d10' }));
+    await within(dialog).findByText('1d10 · 4 = 4');
+    expect(within(dialog).getByRole('button', { name: 'Roll again' })).toBeInTheDocument();
+  });
+
   it('a refused roll shows inside the dialog', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/api/roll')
