@@ -24,7 +24,7 @@ describe('EncounterLog', () => {
     render(<EncounterLog log={log} onAdd={vi.fn()} />);
     const toggle = screen.getByRole('button', { name: 'Show history' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    const [shown, inPanel] = screen.getAllByText('third line');
+    const [inPanel, shown] = screen.getAllByText('third line');
     expect(shown).toBeVisible();
     expect(inPanel).not.toBeVisible();
     expect(screen.getByText('first line')).not.toBeVisible();
@@ -55,7 +55,7 @@ describe('EncounterLog', () => {
   it('a manual line keeps its manual tag', async () => {
     render(<EncounterLog log={log} onAdd={vi.fn()} />);
     expect(screen.getAllByText('manual')).toHaveLength(2);
-    expect(screen.getAllByText('manual')[1]).not.toBeVisible();
+    expect(screen.getAllByText('manual')[0]).not.toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Show history' }));
     expect(screen.getAllByText('manual')).toHaveLength(2);
   });
@@ -78,9 +78,9 @@ describe('EncounterLog', () => {
     expect(screen.queryByLabelText('Log entry')).not.toBeInTheDocument();
   });
 
-  it('is sticky at the bottom', () => {
+  it('the log band is fixed to the viewport bottom', () => {
     render(<EncounterLog log={log} onAdd={vi.fn()} />);
-    expect(screen.getByRole('region', { name: 'Encounter log' })).toHaveClass('sticky', 'bottom-0');
+    expect(screen.getByRole('region', { name: 'Encounter log' })).toHaveClass('fixed', 'bottom-0');
   });
 
   it('is axe clean collapsed, expanded and with the entry box', async () => {

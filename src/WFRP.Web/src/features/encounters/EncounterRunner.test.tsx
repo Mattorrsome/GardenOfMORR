@@ -1155,6 +1155,54 @@ describe('EncounterRunner', () => {
       expect(posts(calls, '/mode')[0]!.body).toEqual({ mode: 'run' });
     });
 
+    it('Edit mode: the heading is the name input (no separate Encounter name box)', async () => {
+      await load({ doc: { mode: 'edit' } });
+      const input = screen.getByLabelText('Encounter name');
+      expect(input.closest('h1')).not.toBeNull();
+      expect(screen.getAllByLabelText('Encounter name')).toHaveLength(1);
+      expect(screen.queryByText('Encounter name')).not.toBeInTheDocument();
+    });
+
+    it('renaming via the heading saves on Enter', async () => {
+      const { user, calls } = await load({ doc: { mode: 'edit' } });
+      const input = screen.getByLabelText('Encounter name');
+      await user.clear(input);
+      await user.type(input, 'Bridge fight{Enter}');
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+      expect((calls.find((c) => c.method === 'PUT')!.body as { name: string }).name).toBe('Bridge fight');
+    });
+
+    it('Esc restores the name', async () => {
+      const { user, calls } = await load({ doc: { mode: 'edit' } });
+      const input = screen.getByLabelText('Encounter name');
+      await user.clear(input);
+      await user.type(input, 'Nope{Escape}');
+      expect(input).toHaveValue('Ambush');
+      expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+    });
+
+    it('Edit, Run and End combat share one header row with the back button and title', async () => {
+      await load();
+      const row = screen.getByRole('heading', { level: 1 }).parentElement!;
+      for (const el of [
+        screen.getByRole('heading', { level: 1 }),
+        screen.getByRole('button', { name: 'Edit' }),
+        screen.getByRole('button', { name: 'Run' }),
+        screen.getByRole('button', { name: 'End combat' }),
+      ])
+        expect(row).toContainElement(el);
+    });
+
+    it('Set and start sends focus to the page heading', async () => {
+      const { user, calls } = await load({ doc: setupDoc(null) });
+      await user.click(screen.getByRole('button', { name: 'Start round 1' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '31');
+      await user.click(within(dialog).getByRole('button', { name: 'Set and start' }));
+      await waitFor(() => expect(posts(calls, '/start')).toHaveLength(1));
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+    });
+
     it('Run in combat hides rename and Add combatants, keeps the turn and roll controls, and Edit switches back', async () => {
       const { user, calls } = await load();
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'true');

@@ -321,6 +321,19 @@ input[type='radio']:disabled {
   }
 }
 
+/* The encounter name input inside the h1: same type as the title, ink fill (the gold fill is
+   display-only), a dashed rule says it is editable. */
+@utility heading-input {
+  @apply border-0 border-b-2 border-dashed border-table-rule bg-transparent focus:border-button;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+  outline: none;
+}
+
 /* Headings take programmatic focus on route change (usePageHeading) for screen readers; they are
    not controls, so no focus ring. */
 h1[tabindex='-1']:focus {
@@ -549,6 +562,13 @@ button:disabled {
     content: '\2014' / ''; /* decorative rule */
     margin-inline: 0.5em;
   }
+}
+
+/* Encounter page frame: the log band's height (page bottom padding and the sticky turn order's
+   max-height both read it) and the gap above the sticky turn order (the site header scrolls away). */
+:root {
+  --log-h: 3.5rem;
+  --site-header-h: 0.75rem;
 }
 
 /* WCAG 2.2 SC 2.4.11: keep a focused control clear of the sticky encounter log bar. */

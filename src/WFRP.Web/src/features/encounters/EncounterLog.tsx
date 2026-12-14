@@ -27,8 +27,23 @@ export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: str
   return (
     <section
       aria-label="Encounter log"
-      className="encounter-log-bar sticky bottom-0 z-10 bg-band px-3 py-1 text-band-ink text-[length:var(--fs-micro)]"
+      className="encounter-log-bar fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-5xl flex-col bg-band px-3 py-1 text-band-ink text-[length:var(--fs-micro)]"
     >
+      <div id={panelId} hidden={!open}>
+        <div tabIndex={0} role="region" aria-label="Log history" className="max-h-[40vh] overflow-y-auto">
+          <ol className="m-0 list-none p-0">
+            {/* ponytail: display-only reversal (AD-13 whitelist); keys use the original index */}
+            {log
+              .map((line, i) => ({ line, i }))
+              .reverse()
+              .map(({ line, i }) => (
+                <li key={`${line.ts}-${i}`} className="py-0.5">
+                  <Line line={line} />
+                </li>
+              ))}
+          </ol>
+        </div>
+      </div>
       <div className="flex items-center gap-x-3">
         <p className="m-0 min-w-0 flex-1">{latest ? <Line line={latest} /> : 'No log entries yet.'}</p>
         <Tooltip text="Add to log (/)">
@@ -49,21 +64,6 @@ export function EncounterLog({ log, onAdd }: { log: LogLine[]; onAdd: (text: str
             <span aria-hidden="true" className="caret" />
           </button>
         </Tooltip>
-      </div>
-      <div id={panelId} hidden={!open}>
-        <div tabIndex={0} role="region" aria-label="Log history" className="max-h-[40vh] overflow-y-auto">
-          <ol className="m-0 list-none p-0">
-            {/* ponytail: display-only reversal (AD-13 whitelist); keys use the original index */}
-            {log
-              .map((line, i) => ({ line, i }))
-              .reverse()
-              .map(({ line, i }) => (
-                <li key={`${line.ts}-${i}`} className="py-0.5">
-                  <Line line={line} />
-                </li>
-              ))}
-          </ol>
-        </div>
       </div>
       {adding ? (
         <form

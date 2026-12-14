@@ -62,6 +62,44 @@ function distinctLocations(rows: HitLocationRow[]) {
   return rows.filter((r, i) => rows.findIndex((x) => x.location === r.location) === i);
 }
 
+const headingInRow = 'm-0 border-b-0 pb-0 text-left';
+
+/** Edit mode's title: the h1 holds the name input, styled as the heading. Enter or blur saves, Esc restores. */
+function EncounterNameHeading({
+  name,
+  headingRef,
+  onRename,
+}: {
+  name: string;
+  headingRef: React.Ref<HTMLHeadingElement>;
+  onRename: (name: string) => void;
+}) {
+  const [length, setLength] = useState(name.length);
+  return (
+    <h1 ref={headingRef} tabIndex={-1} className={headingInRow}>
+      <input
+        aria-label="Encounter name"
+        defaultValue={name}
+        style={{ width: `${Math.max(length, 8) + 2}ch` }}
+        className="heading-input"
+        onChange={(e) => setLength(e.currentTarget.value.length)}
+        onBlur={(e) => {
+          const next = e.currentTarget.value.trim();
+          if (next && next !== name) onRename(next);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          else if (e.key === 'Escape') {
+            e.currentTarget.value = name;
+            setLength(name.length);
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </h1>
+  );
+}
+
 function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.Ref<HTMLHeadingElement> }) {
   const navigate = useNavigate();
   const writer = useEncounterWriter(encounter.id);
@@ -95,6 +133,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const unset = named.filter((c) => c.initiative === null);
   const startBlocker = named.length === 0 ? 'Nobody has joined yet.' : null;
   const [askingStart, setAskingStart] = useState(false);
+  const startedFromDialog = useRef(false);
 
   /** A writer call whose refusal is announced; resolves whether it landed. */
   const attempt = (p: Promise<unknown>) =>
@@ -293,23 +332,32 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   );
 
   return (
-    <section className="mx-auto max-w-5xl">
-      <BackButton label="Back to Encounters" onBack={() => navigate('/encounters')} />
+    <section className="mx-auto flex max-w-5xl flex-col gap-3 pb-[var(--log-h)]">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 ref={headingRef} tabIndex={-1}>
-          {doc.name}
-        </h1>
-        <Tooltip text="Set the encounter up: rename it, add and remove combatants">
-          <button type="button" className="btn" aria-pressed={editing} onClick={() => switchMode('edit')}>
-            Edit
-          </button>
-        </Tooltip>
-        <Tooltip text="Run the fight: initiative, turns, rolls and damage">
-          <button type="button" className="btn" aria-pressed={!editing} onClick={() => switchMode('run')}>
-            Run
-          </button>
-        </Tooltip>
-        <div className="ml-auto">
+        <BackButton label="Back to Encounters" onBack={() => navigate('/encounters')} />
+        {editing ? (
+          <EncounterNameHeading
+            key={doc.name}
+            name={doc.name}
+            headingRef={headingRef}
+            onRename={(name) => void writer.edit((d) => ({ ...d, name }))}
+          />
+        ) : (
+          <h1 ref={headingRef} tabIndex={-1} className={headingInRow}>
+            {doc.name}
+          </h1>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Tooltip text="Set the encounter up: rename it, add and remove combatants">
+            <button type="button" className="btn" aria-pressed={editing} onClick={() => switchMode('edit')}>
+              Edit
+            </button>
+          </Tooltip>
+          <Tooltip text="Run the fight: initiative, turns, rolls and damage">
+            <button type="button" className="btn" aria-pressed={!editing} onClick={() => switchMode('run')}>
+              Run
+            </button>
+          </Tooltip>
           <EndCombatDialog
             onConfirm={() =>
               writer.end().then(() => {
@@ -369,23 +417,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             </>
           ) : null}
         </div>
-      ) : (
-        <label className="inline-flex items-center gap-1">
-          <span>Encounter name</span>
-          <input
-            defaultValue={doc.name}
-            key={doc.name}
-            className="control-h w-64 border border-ink bg-parchment-light px-1"
-            onBlur={(e) => {
-              const name = e.currentTarget.value.trim();
-              if (name && name !== doc.name) void writer.edit((d) => ({ ...d, name }));
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
-            }}
-          />
-        </label>
-      )}
+      ) : null}
       <div role="status" aria-live="polite" aria-atomic="true" data-testid="live-region" className="sr-only">
         {announcement}
       </div>
@@ -404,7 +436,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       ) : null}
 
       <div className="grid gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]">
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-start gap-2.5 md:sticky md:top-[var(--site-header-h)] md:max-h-[calc(100dvh-var(--site-header-h)-var(--log-h))] md:self-start md:overflow-y-auto">
           <div className="w-full">
             <InitiativeList
               combatants={doc.combatants}
@@ -543,8 +575,14 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             for (const [id, v] of Object.entries(values)) await writer.setInitiative(id, v);
             await writer.start();
             setSelectedId(null);
+            startedFromDialog.current = true;
           }}
-          onClose={() => setAskingStart(false)}
+          onClose={() => {
+            setAskingStart(false);
+            // The dialog's opener (Start round 1) is gone; the dialog's own focus restore has run, so land on the page heading.
+            if (startedFromDialog.current) document.querySelector<HTMLElement>('h1')?.focus();
+            startedFromDialog.current = false;
+          }}
         />
       ) : null}
       <EncounterLog log={doc.log} onAdd={(text) => void writer.edit((d) => appendLog(d, text, 'manual'))} />
