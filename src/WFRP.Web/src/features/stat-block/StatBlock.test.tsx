@@ -785,3 +785,39 @@ describe('StatBlock — compact variant', () => {
     expect(screen.getByRole('button', { name: /expand all/i })).toBeInTheDocument();
   });
 });
+
+describe('CompactCard — print card bold names', () => {
+  const data: StatBlockData = {
+    ...bandit,
+    talents: [
+      { slug: 'talent:rover', name: 'Rover', description: 'Outdoors.' },
+      { slug: 'talent:hardy', name: 'Hardy', description: 'Tough.' },
+    ],
+    specialRules: [{ slug: 'rule:fear', name: 'Fear', description: 'Scary.' }],
+    trappings: [{ slug: 'trapping:rope', name: 'Rope', quantity: 1 }],
+    weapons: [{ slug: 'w:bow', name: 'Bow', class: 'Missile', damage: 3, damageFormula: 'SB' }],
+  };
+  const none = { talents: false, qualities: false, spells: false };
+  const boldTexts = (el: HTMLElement) => [...el.querySelectorAll('b')].map((b) => b.textContent);
+
+  it('print card: talent names are bold', () => {
+    const { container } = render(<StatBlock data={data} variant="compact" descriptions={none} unarmed={{ characteristic: 33, damage: 3 }} />);
+    expect(boldTexts(container)).toEqual(expect.arrayContaining(['Rover', 'Hardy']));
+  });
+
+  it('print card: talent names are bold when described, one per line', () => {
+    const { container } = render(<StatBlock data={data} variant="compact" descriptions={{ ...none, talents: true }} />);
+    expect(boldTexts(container)).toEqual(expect.arrayContaining(['Rover', 'Hardy']));
+  });
+
+  it('print card: weapon names are bold', () => {
+    const { container } = render(<StatBlock data={data} variant="compact" descriptions={none} unarmed={{ characteristic: 33, damage: 3 }} />);
+    expect(boldTexts(container)).toEqual(expect.arrayContaining(['Bow', 'Unarmed']));
+  });
+
+  it('special rules and trappings are not bold', () => {
+    const { container } = render(<StatBlock data={data} variant="compact" descriptions={none} unarmed={{ characteristic: 33, damage: 3 }} />);
+    expect(boldTexts(container)).not.toContain('Fear');
+    expect(boldTexts(container)).not.toContain('Rope');
+  });
+});

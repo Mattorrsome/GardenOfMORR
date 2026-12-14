@@ -35,12 +35,13 @@ interface Entry {
 }
 
 /** `Label: a, b` -- or, when `describe`, the label with one entry per line, each with its muted description. */
-function Entries({ label, entries, describe }: { label: string; entries: Entry[]; describe: boolean }) {
+function Entries({ label, entries, describe, bold = false }: { label: string; entries: Entry[]; describe: boolean; bold?: boolean }) {
   if (entries.length === 0) return null;
+  const name = (n: string) => (bold ? <b>{n}</b> : n);
   if (!describe) {
     return (
       <p>
-        <b>{label}:</b> {entries.map((e) => e.name).join(', ')}
+        <b>{label}:</b> {joined(entries.map((e) => name(e.name)), ', ')}
       </p>
     );
   }
@@ -52,7 +53,7 @@ function Entries({ label, entries, describe }: { label: string; entries: Entry[]
       <ul className="my-0.5 list-none pl-4">
         {entries.map((e, i) => (
           <li key={`${e.name}-${i}`}>
-            {e.name}
+            {name(e.name)}
             {e.description ? <span className="ml-3 block text-[length:var(--fs-small)] text-ink-muted">{e.description}</span> : null}
           </li>
         ))}
@@ -193,7 +194,7 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
       {onUnarmedClick ? (
         <InlineButton tip="Roll an Unarmed attack" label="Attack Unarmed" onClick={onUnarmedClick}>Unarmed</InlineButton>
       ) : (
-        'Unarmed'
+        <b>Unarmed</b>
       )}{' '}
       ({unarmed.characteristic === null ? null : <>WS <strong>{unarmed.characteristic}</strong>, </>}Dmg <strong>{unarmed.damage}</strong>)
     </>
@@ -202,7 +203,7 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
     onWeaponClick ? (
       <InlineButton tip={`Roll an attack with ${w.name}`} label={`Attack with ${w.name}`} onClick={() => onWeaponClick(w)}>{w.name}</InlineButton>
     ) : (
-      w.name
+      <b>{w.name}</b>
     );
   return (
     <section
@@ -269,7 +270,7 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
         </>
       ) : (
         <>
-          <Entries label="Talents" entries={data.talents} describe={descriptions.talents} />
+          <Entries label="Talents" entries={data.talents} describe={descriptions.talents} bold />
           <Entries label="Special Rules" entries={data.specialRules} describe />
         </>
       )}
