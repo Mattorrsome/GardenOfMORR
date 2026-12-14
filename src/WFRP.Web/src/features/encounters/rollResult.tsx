@@ -38,18 +38,24 @@ export function useMinSpin<T>() {
   };
 }
 
-/** A fixed-height box so the dialog does not jump between the spinner and the result. */
+/**
+ * A fixed-height box so the dialog does not jump between the spinner and the result. Its polite
+ * status region is always mounted, so a screen reader hears the spinner label and then the result
+ * (a region that appears already holding its text is often not announced).
+ */
 export function RollResultArea({ spinning, children, label = 'Rolling…' }: { spinning: boolean; children?: ReactNode; label?: string }) {
   return (
     <div className="mb-3 min-h-[7rem] border border-table-rule bg-parchment-light px-3 py-2" aria-busy={spinning}>
-      {spinning ? (
-        <div className="flex min-h-[5.5rem] flex-col items-center justify-center gap-1.5">
-          <ChaosStarLoader size="local" />
-          <span role="status">{label}</span>
-        </div>
-      ) : (
-        children
-      )}
+      <div role="status" aria-live="polite">
+        {spinning ? (
+          <div className="flex min-h-[5.5rem] flex-col items-center justify-center gap-1.5">
+            <ChaosStarLoader size="local" />
+            <span>{label}</span>
+          </div>
+        ) : (
+          children
+        )}
+      </div>
     </div>
   );
 }

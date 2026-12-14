@@ -15,18 +15,15 @@ import { InitiativeList } from './InitiativeList';
 import { appendLog, dropCombatant, nextTurn, patchCombatant } from './encounterOps';
 import { AttackDialog } from './AttackDialog';
 import { FortuneControl } from './FortuneControl';
-import { LastRoll } from './LastRoll';
 import { RollDiceDialog } from './RollDiceDialog';
 import type { ApplyDamageRequest } from './RawDamageForm';
 import { RawDamageDialog } from './RawDamageDialog';
 import { SkillTestDialog } from './SkillTestDialog';
-import { canRetarget, describeRoll, failed, sendRoll, type RollChoice, type RollOutcome, type SkillPick, type WeaponPick } from './rolls';
+import { canRetarget, describeRoll, failed, sendRoll, type FortuneOffer, type RollChoice, type RolledOutcome, type SkillPick, type WeaponPick } from './rolls';
 import type { Combatant, DamageResult, EncounterResponse } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
-
-type LastRollState = { choice: RollChoice; outcome: RollOutcome; applied: boolean; rerolled: boolean };
 
 const TABLET = '(min-width: 48rem)';
 
@@ -68,13 +65,12 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const [announcement, setAnnouncement] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offer, setOffer] = useState<DamageResult | null>(null);
-  // Each combatant's last roll, keyed by the roller's id: kept across views, so Apply and Fortune follow the roll.
-  const [rolls, setRolls] = useState<Record<string, LastRollState>>({});
+  // Each combatant's last roll choice, keyed by the roller's id: only seeds the next attack's target.
+  const [lastChoices, setLastChoices] = useState<Record<string, RollChoice>>({});
   const [rollDialog, setRollDialog] = useState<
     { kind: 'skill'; attackerId: string; pick: SkillPick } | { kind: 'attack'; attackerId: string; pick: WeaponPick } | null
   >(null);
-  // In-flight marks live here, not in the panel pieces: those remount per viewed combatant.
-  const [applying, setApplying] = useState<LastRollState[]>([]);
+  // In-flight mark for a Fortune initiative request; lives here, as the panel pieces remount per viewed combatant.
   const [fortuneBusy, setFortuneBusy] = useState(false);
 
   const active = doc.combatants[doc.activeIndex];
@@ -117,7 +113,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
     });
   };
 
-  /** Both damage paths (Last roll's Apply, the raw damage form). Never rejects: resolves null when applied, else the refusal. */
+  /** Both damage paths (a roll dialog's Apply, the raw damage form). Never rejects: resolves null when applied, else the refusal. */
   const applyDamage = async (req: ApplyDamageRequest): Promise<string | null> => {
     try {
       const result = await writer.applyDamage(req);
@@ -141,25 +137,41 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
     choice.kind === 'attack' ? doc.combatants.find((c) => c.id === choice.targetId)?.label : undefined;
 
   /** Sends the choice against the encounter as it is now; rethrows a refusal (the dialog shows it). */
-  const roll = async (choice: RollChoice, rerolled = false): Promise<RollOutcome> => {
+  const roll = async (choice: RollChoice, logPrefix = ''): Promise<RolledOutcome> => {
     const outcome = await sendRoll(choice, encounter);
-    setRolls((r) => ({ ...r, [choice.attackerId]: { choice, outcome, applied: false, rerolled } }));
+    setLastChoices((r) => ({ ...r, [choice.attackerId]: choice }));
     const label = doc.combatants.find((c) => c.id === choice.attackerId)?.label ?? '';
-    report(describeRoll(label, choice, outcome, targetLabelOf(choice)));
-    return outcome;
+    const text = describeRoll(label, choice, outcome, targetLabelOf(choice));
+    report(logPrefix ? `${label} ${logPrefix}${text}` : text);
+    return { choice, outcome, text };
   };
 
-  /** Fortune's re-roll: the same choices, sent fresh. Resolves false on a refusal, so no point is spent. */
-  const reroll = (c: Combatant): Promise<boolean> => {
-    const last = rolls[c.id];
-    if (!last) return Promise.resolve(false);
-    return roll(last.choice, true).then(
-      () => true,
-      (e: unknown) => {
-        announce(e instanceof Error ? e.message : 'That roll was not accepted.');
-        return false;
-      },
-    );
+  /** Fortune's re-roll: the same choice, sent fresh. A refusal rejects (the dialog shows it) and spends nothing. */
+  const fortuneReroll = async (rolled: RolledOutcome): Promise<RolledOutcome> => {
+    const again = await roll(rolled.choice, 're-rolls with Fortune: ');
+    const attacker = doc.combatants.find((c) => c.id === rolled.choice.attackerId);
+    if (attacker) spendFortune(attacker, 'Re-roll a failed test', false);
+    return again;
+  };
+
+  const fortuneFor = (rolled: RolledOutcome): FortuneOffer | null => {
+    const left = encounter.resolutions[rolled.choice.attackerId]?.characterState?.fortune;
+    if (left === undefined || !failed(rolled.outcome) || !canRetarget(rolled.choice, encounter)) return null;
+    return { left: Number(left), onReroll: () => fortuneReroll(rolled) };
+  };
+
+  /** Applies a shown hit to the target it was rolled at. */
+  const applyRolled = async (rolled: RolledOutcome): Promise<boolean> => {
+    const hit = rolled.outcome.kind === 'attack' ? rolled.outcome.result.hitResult : null;
+    if (!hit || rolled.choice.kind !== 'attack' || !rolled.choice.targetId) return false;
+    const refusal = await applyDamage({
+      combatantId: rolled.choice.targetId,
+      amount: hit.damageBeforeReduction,
+      location: hit.location,
+      unarmed: hit.unarmed,
+      ignoreArmour: false,
+    });
+    return refusal === null;
   };
 
   /** Other non-manual, resolved combatants, in turn order. */
@@ -170,7 +182,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
 
   /** The attacker's previous target while still listed (a previous No target counts), else the first, else null. */
   const initialTargetFor = (attackerId: string) => {
-    const previous = rolls[attackerId]?.choice;
+    const previous = lastChoices[attackerId];
     const targets = targetsFor(attackerId);
     if (previous?.kind === 'attack' && (previous.targetId === null || targets.some((t) => t.id === previous.targetId))) return previous.targetId;
     return targets[0]?.id ?? null;
@@ -265,32 +277,6 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const offerTarget = offer ? doc.combatants.find((c) => c.id === offer.combatantId) : undefined;
 
   const selectedResolution = selected ? resolutionOf(selected) : undefined;
-  const last = selected ? rolls[selected.id] : undefined;
-  const lastHit = last?.outcome.kind === 'attack' && last.outcome.result.hit ? last.outcome.result.hitResult : null;
-  const lastTargetId = last?.choice.kind === 'attack' ? last.choice.targetId : null;
-  const lastTarget = lastTargetId ? doc.combatants.find((c) => c.id === lastTargetId) : undefined;
-  const lastApply =
-    selected && last && lastHit && lastTarget && resolutionOf(lastTarget)?.status === 'resolved'
-      ? {
-          targetLabel: lastTarget.label,
-          onApply: async () => {
-            if (applying.includes(last)) return false;
-            setApplying((a) => [...a, last]);
-            const refusal = await applyDamage({
-              combatantId: lastTarget.id,
-              amount: lastHit.damageBeforeReduction,
-              location: lastHit.location,
-              unarmed: lastHit.unarmed,
-              ignoreArmour: false,
-            });
-            // Only this result is marked: a newer roll that landed meanwhile is a different result.
-            if (refusal === null) setRolls((r) => (r[selected.id] === last ? { ...r, [selected.id]: { ...last, applied: true } } : r));
-            setApplying((a) => a.filter((x) => x !== last));
-            return refusal === null;
-          },
-        }
-      : null;
-
   const dialogAttacker = rollDialog ? doc.combatants.find((c) => c.id === rollDialog.attackerId) : undefined;
 
   // One stable position (under the turn-order bar) whether or not anyone has joined, so it never remounts and keeps focus after an add.
@@ -328,7 +314,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             onConfirm={() =>
               writer.end().then(() => {
                 // The rematch starts clean: no stale roll to apply, no critical to accept.
-                setRolls({});
+                setLastChoices({});
                 setOffer(null);
                 setSelectedId(null);
               })
@@ -470,25 +456,11 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           >
             {running && selected.ref.type !== 'manual' ? (
               <>
-                {last ? (
-                  <LastRoll
-                    key={`last-${selected.id}`}
-                    text={describeRoll(selected.label, last.choice, last.outcome, targetLabelOf(last.choice))}
-                    apply={lastApply}
-                    applied={last.applied}
-                    busy={applying.includes(last)}
-                  />
-                ) : null}
                 {selectedResolution?.characterState ? (
                   <FortuneControl
                     key={`fortune-${selected.id}`}
                     label={selected.label}
                     state={selectedResolution.characterState}
-                    canReroll={!!last && !last.rerolled && failed(last.outcome) && canRetarget(last.choice, encounter)}
-                    onReroll={() => {
-                      setFortuneBusy(true);
-                      return reroll(selected).finally(() => setFortuneBusy(false));
-                    }}
                     busy={fortuneBusy}
                     onSpend={(reason, extraRoll) => {
                       // A refused initiative roll must not cost the point.
@@ -535,6 +507,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 difficulty,
               })
             }
+            fortuneFor={fortuneFor}
             onClose={() => setRollDialog(null)}
           />
         ) : (
@@ -544,6 +517,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             targets={targetsFor(dialogAttacker.id)}
             initialTargetId={initialTargetFor(dialogAttacker.id)}
             onRoll={(options) => roll({ kind: 'attack', attackerId: dialogAttacker.id, weaponSlug: rollDialog.pick.weaponSlug, ...options })}
+            onApply={applyRolled}
+            fortuneFor={fortuneFor}
             onClose={() => setRollDialog(null)}
           />
         )

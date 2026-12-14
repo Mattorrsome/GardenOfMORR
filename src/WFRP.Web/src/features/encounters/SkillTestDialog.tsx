@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { PickPills } from '../shared/pickers';
 import { RollDialog } from './RollDialog';
-import { DIFFICULTIES, describeRoll, type Difficulty, type RollOutcome, type SkillPick } from './rolls';
+import { RollOutcomeView } from './RollOutcomeView';
+import { DIFFICULTIES, type Difficulty, type FortuneOffer, type RolledOutcome, type SkillPick } from './rolls';
 
 /** Asked when a skill is clicked in the combatant panel: pick a difficulty, then Roll. */
-export function SkillTestDialog({ label, skill, onRoll, onClose }: {
+export function SkillTestDialog({ label, skill, onRoll, fortuneFor, onClose }: {
   label: string;
   skill: SkillPick;
   /** Rejects with the refusal (an Error whose message is the rule text). */
-  onRoll: (difficulty: Difficulty) => Promise<RollOutcome>;
+  onRoll: (difficulty: Difficulty) => Promise<RolledOutcome>;
+  fortuneFor: (rolled: RolledOutcome) => FortuneOffer | null;
   onClose: () => void;
 }) {
   const [difficulty, setDifficulty] = useState<Difficulty>('average');
@@ -21,7 +23,16 @@ export function SkillTestDialog({ label, skill, onRoll, onClose }: {
       heading={heading}
       rollTooltip="Roll the test"
       onSubmit={() => onRoll(difficulty)}
-      renderResult={(outcome) => <p className="m-0">{describeRoll(label, { kind: 'skill', attackerId: '', skillSlug: skill.skillSlug, specialisation: skill.specialisation, difficulty }, outcome)}</p>}
+      renderResult={(rolled, actions) => {
+        const fortune = fortuneFor(rolled);
+        return (
+          <RollOutcomeView
+            text={rolled.text}
+            apply={null}
+            fortune={fortune && { left: fortune.left, onReroll: async () => (actions.reroll(fortune.onReroll), true) }}
+          />
+        );
+      }}
       onClose={onClose}
     >
       <div className="mb-3">

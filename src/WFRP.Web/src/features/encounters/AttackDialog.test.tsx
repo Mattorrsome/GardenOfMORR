@@ -5,7 +5,7 @@ import { axe } from 'vitest-axe';
 import { ApiError } from '../../lib/api-client';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { AttackDialog, type AttackTarget } from './AttackDialog';
-import type { RollOutcome, WeaponPick } from './rolls';
+import type { RollOutcome, RolledOutcome, WeaponPick } from './rolls';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -17,7 +17,11 @@ beforeAll(() => {
   };
 });
 
-const outcome = { kind: 'skill', result: { subject: { name: 'Hans' }, skill: 'Perception', characteristic: 'Int', trained: true, difficulty: 'average', modifier: 0, roll: 12, target: 34, success: true, degrees: 2 } } as RollOutcome;
+const hitOutcome = { kind: 'attack', result: { hit: true, hitResult: { damageBeforeReduction: 7, location: 'Head', unarmed: false } } } as unknown as RollOutcome;
+const missOutcome = { kind: 'attack', result: { hit: false, hitResult: null } } as unknown as RollOutcome;
+const attackChoice = { kind: 'attack', attackerId: 'c1', weaponSlug: 'hand-weapon', targetId: 'c2', aim: false, charge: false, calledShot: false, calledLocation: null } as const;
+const hit: RolledOutcome = { choice: attackChoice, outcome: hitOutcome, text: 'Bandit A attacks Bandit B: hit.' };
+const miss: RolledOutcome = { choice: attackChoice, outcome: missOutcome, text: 'Bandit A attacks Bandit B: miss.' };
 const handWeapon: WeaponPick = { weaponSlug: 'hand-weapon', name: 'Hand Weapon', melee: true };
 const bow: WeaponPick = { weaponSlug: 'bow', name: 'Bow', melee: false };
 const targets: AttackTarget[] = [
@@ -25,8 +29,9 @@ const targets: AttackTarget[] = [
   { id: 'c3', label: 'Beast', locations: ['Head', 'Body', 'Tail'] },
 ];
 
-function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTargetId?: string | null; onRoll?: (c: unknown) => Promise<RollOutcome> } = {}) {
-  const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve(outcome)));
+function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTargetId?: string | null; onRoll?: (c: unknown) => Promise<RolledOutcome>; onApply?: (r: RolledOutcome) => Promise<boolean> } = {}) {
+  const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve(hit)));
+  const onApply = vi.fn(over.onApply ?? (() => Promise.resolve(true)));
   const onClose = vi.fn();
   const view = render(
     <AttackDialog
@@ -35,10 +40,12 @@ function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTar
       targets={over.targets ?? targets}
       initialTargetId={over.initialTargetId === undefined ? 'c2' : over.initialTargetId}
       onRoll={onRoll}
+      onApply={onApply}
+      fortuneFor={() => null}
       onClose={onClose}
     />,
   );
-  return { onRoll, onClose, ...view };
+  return { onRoll, onApply, onClose, ...view };
 }
 
 const none = { targetId: 'c2', aim: false, charge: false, calledShot: false, calledLocation: null };
@@ -101,10 +108,10 @@ describe('AttackDialog', () => {
   });
 
   it('a target that drops out while open sends No target and no called shot', async () => {
-    const { onRoll, rerender, onClose } = setup();
+    const { onRoll, onApply, rerender, onClose } = setup();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Called shot −20' }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Called location' }), 'Head');
-    rerender(<AttackDialog label="Bandit A" weapon={handWeapon} targets={[targets[1]!]} initialTargetId="c2" onRoll={onRoll} onClose={onClose} />);
+    rerender(<AttackDialog label="Bandit A" weapon={handWeapon} targets={[targets[1]!]} initialTargetId="c2" onRoll={onRoll} onApply={onApply} fortuneFor={() => null} onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
     expect(onRoll).toHaveBeenCalledWith({ ...none, targetId: null, calledShot: false, calledLocation: null });
   });
@@ -159,13 +166,42 @@ describe('AttackDialog', () => {
 
   it('Roll is disabled while the request is pending', async () => {
     let resolve!: () => void;
-    const { onRoll } = setup({ onRoll: () => new Promise<RollOutcome>((r) => (resolve = () => r(outcome))) });
+    const { onRoll } = setup({ onRoll: () => new Promise<RolledOutcome>((r) => (resolve = () => r(hit))) });
     const roll = screen.getByRole('button', { name: 'Roll' });
     await userEvent.click(roll);
     expect(roll).toBeDisabled();
     await userEvent.click(roll);
     expect(onRoll).toHaveBeenCalledTimes(1);
     await act(async () => resolve());
+  });
+
+  it('a hit shows Apply N damage to Target inside the dialog and the dialog stays open', async () => {
+    const { onApply, onClose } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
+    const apply = await screen.findByRole('button', { name: 'Apply 7 damage to Bandit B' });
+    expect(screen.getByRole('dialog')).toHaveAttribute('open');
+    await userEvent.click(apply);
+    expect(onApply).toHaveBeenCalledWith(hit);
+    expect(await screen.findByText('Damage applied.')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Roll again replacing a hit with a miss removes Apply', async () => {
+    let n = 0;
+    setup({ onRoll: () => Promise.resolve(n++ === 0 ? hit : miss) });
+    await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
+    await screen.findByRole('button', { name: 'Apply 7 damage to Bandit B' });
+    await userEvent.click(screen.getByRole('button', { name: 'Roll again' }));
+    expect(await screen.findByText(/miss\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Apply/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the rolled text, not the live form', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
+    await screen.findByText('Bandit A attacks Bandit B: hit.');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c3');
+    expect(screen.getByText('Bandit A attacks Bandit B: hit.')).toBeInTheDocument();
   });
 
   it('is axe clean and every button has a tooltip', async () => {

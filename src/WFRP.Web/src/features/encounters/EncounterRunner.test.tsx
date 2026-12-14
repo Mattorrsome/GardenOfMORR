@@ -510,9 +510,8 @@ describe('EncounterRunner', () => {
     };
     const of = (calls: { method: string; url: string; body?: unknown }[], suffix: string) =>
       calls.filter((c) => c.method !== 'GET' && c.url.endsWith(suffix));
-    const lastRoll = () => screen.getByRole('region', { name: 'Last roll' });
-    /** Opens the Attack dialog from the viewed panel, optionally picks a target, and rolls. */
-    /** The roll dialog keeps its result (Task 2); these tests are about what follows, so dismiss it. */
+    type User = ReturnType<typeof userEvent.setup>;
+    /** The roll dialog keeps its result; for tests about what follows the roll, dismiss it. */
     const dismissRoll = async (user: ReturnType<typeof userEvent.setup>) => {
       const dialog = screen.getByRole('dialog');
       await within(dialog).findByRole('button', { name: 'Roll again' });
@@ -520,11 +519,18 @@ describe('EncounterRunner', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     };
 
-    const attack = async (user: ReturnType<typeof userEvent.setup>, target?: string) => {
+    /** Opens the Attack dialog from the viewed panel, optionally picks a target, rolls, and waits for the result. */
+    const attackInDialog = async (user: User, target?: string) => {
       await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
       const dialog = screen.getByRole('dialog');
       if (target !== undefined) await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Target' }), target);
       await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      await within(dialog).findByRole('button', { name: 'Roll again' });
+      return dialog;
+    };
+    /** As attackInDialog, then dismisses the dialog. */
+    const attack = async (user: User, target?: string) => {
+      await attackInDialog(user, target);
       await dismissRoll(user);
     };
 
@@ -540,12 +546,12 @@ describe('EncounterRunner', () => {
       await user.click(within(panel('Bandit A')).getByRole('button', { name: 'Test Perception' }));
       const dialog = screen.getByRole('dialog', { name: /^Perception test, Bandit A/ });
       await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+      expect(await within(dialog).findByText(PERCEPTION_FAIL)).toBeInTheDocument();
       await dismissRoll(user);
       expect(of(calls, '/api/roll/skill-test').map((c) => c.body)).toEqual([
         { subjectRef: { kind: 'statBlock', id: null, slug: 'bandit' }, skillSlug: 'perception', specialisation: null, difficulty: 'average' },
       ]);
       expect(screen.getByTestId('live-region')).toHaveTextContent(PERCEPTION_FAIL);
-      expect(within(lastRoll()).getByText(PERCEPTION_FAIL)).toBeInTheDocument();
       await waitFor(() => expect(putCount(calls)).toBe(1));
       const log = (calls.find((c) => c.method === 'PUT')!.body as EncounterDocument).log;
       expect(log.at(-1)).toMatchObject({ text: PERCEPTION_FAIL, source: 'rolled' });
@@ -557,9 +563,8 @@ describe('EncounterRunner', () => {
       await user.click(screen.getByRole('button', { name: 'Test Perception' }));
       const dialog = screen.getByRole('dialog');
       await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
-      await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent(message));
+      expect(await within(dialog).findByText(message)).toBeInTheDocument();
       expect(dialog).toHaveAttribute('open');
-      expect(screen.queryByRole('region', { name: 'Last roll' })).not.toBeInTheDocument();
       expect(putCount(calls)).toBe(0);
     });
 
@@ -586,12 +591,19 @@ describe('EncounterRunner', () => {
       expect(screen.queryByRole('button', { name: 'Attack Unarmed' })).not.toBeInTheDocument();
     });
 
-    it('a hit shows Last roll with Apply damage; nothing is applied until it is pressed', async () => {
-      const { user, calls } = await load();
+    it('no Last roll section is rendered', async () => {
+      const { user } = await load();
       await attack(user);
+      expect(screen.queryByRole('region', { name: 'Last roll' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Last roll' })).not.toBeInTheDocument();
+    });
+
+    it('a hit shows Apply in the dialog; nothing is applied until it is pressed', async () => {
+      const { user, calls } = await load();
+      const dialog = await attackInDialog(user);
       expect(of(calls, '/api/roll/attack')).toHaveLength(1);
-      const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
-      expect(within(lastRoll()).getByText(/^Bandit A attacks Bandit B with Hand Weapon \(/)).toBeInTheDocument();
+      const apply = within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' });
+      expect(within(dialog).getByText(/^Bandit A attacks Bandit B with Hand Weapon \(/)).toBeInTheDocument();
       await waitFor(() => expect(putCount(calls)).toBe(1));
       const log = (calls.find((c) => c.method === 'PUT')!.body as EncounterDocument).log;
       expect(log.at(-1)!.text).toMatch(/^Bandit A attacks Bandit B with Hand Weapon \(/);
@@ -599,79 +611,73 @@ describe('EncounterRunner', () => {
       await user.click(apply);
       await waitFor(() => expect(of(calls, '/damage')).toHaveLength(1));
       expect(of(calls, '/damage')[0]!.body).toEqual({ combatantId: 'c2', amount: 7, location: 'Head', unarmed: false, ignoreArmour: false });
-      expect(await within(lastRoll()).findByText('Damage applied.')).toBeInTheDocument();
+      expect(await within(dialog).findByText('Damage applied.')).toBeInTheDocument();
+      expect(dialog).toHaveAttribute('open');
     });
 
     it('Apply damage applies once', async () => {
       let release!: () => void;
       const damageGate = new Promise<void>((r) => (release = r));
       const { user, calls } = await load({ damageGate });
-      await attack(user);
-      const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
+      const dialog = await attackInDialog(user);
+      const apply = within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' });
       await user.click(apply);
       await user.click(apply);
       release();
-      expect(await within(lastRoll()).findByText('Damage applied.')).toBeInTheDocument();
-      // The applied mark lives with the runner's roll, not the Last roll view: it survives viewing someone else.
-      await viewRow(user, 'Bandit B');
-      await viewRow(user, 'Bandit A');
-      expect(within(lastRoll()).getByText('Damage applied.')).toBeInTheDocument();
-      expect(within(lastRoll()).queryByRole('button', { name: /^Apply damage to/ })).not.toBeInTheDocument();
-      expect(of(calls, '/damage')).toHaveLength(1);
-    });
-
-    it('Apply damage still in flight stays guarded across a view switch', async () => {
-      let release!: () => void;
-      const damageGate = new Promise<void>((r) => (release = r));
-      const { user, calls } = await load({ damageGate });
-      await attack(user);
-      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
-      await viewRow(user, 'Bandit B');
-      await viewRow(user, 'Bandit A');
-      const apply = within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' });
-      expect(apply).toBeDisabled();
-      await user.click(apply);
-      release();
-      expect(await within(lastRoll()).findByText('Damage applied.')).toBeInTheDocument();
+      expect(await within(dialog).findByText('Damage applied.')).toBeInTheDocument();
       expect(of(calls, '/damage')).toHaveLength(1);
     });
 
     it('a refused Apply damage keeps the button and says why', async () => {
       const message = 'Bandit B is no longer in this encounter.';
       const { user, calls } = await load({ damageError: { code: 'unknown_combatant', message, field: 'combatantId' } });
-      await attack(user);
-      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      const dialog = await attackInDialog(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' }));
       await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent(message));
-      expect(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' })).toBeEnabled();
-      expect(within(lastRoll()).queryByText('Damage applied.')).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' })).toBeEnabled();
+      expect(within(dialog).queryByText('Damage applied.')).not.toBeInTheDocument();
       expect(of(calls, '/damage')).toHaveLength(1);
+    });
+
+    it('Roll again with a miss removes Apply, so a stale hit cannot be applied', async () => {
+      const { user, calls } = await load({ attacks: [attackHit, attackMiss] });
+      const dialog = await attackInDialog(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Roll again' }));
+      expect(await within(dialog).findByText(/miss/)).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: /^Apply/ })).not.toBeInTheDocument();
+      expect(of(calls, '/damage')).toHaveLength(0);
     });
 
     it('a hit from the Attack dialog applies through the same damage route and offers a critical', async () => {
       const { user } = await load({ damage: damageResult(true) });
-      await attack(user);
-      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      const dialog = await attackInDialog(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' }));
+      await within(dialog).findByText('Damage applied.');
+      await dismissRoll(user);
       expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
     });
 
-    it('End combat clears the Last roll and the critical offer', async () => {
+    it('End combat clears the critical offer and the remembered target', async () => {
       const { user } = await load({ damage: damageResult(true) });
-      await attack(user);
-      await user.click(within(lastRoll()).getByRole('button', { name: 'Apply damage to Bandit B' }));
+      const dialog = await attackInDialog(user, 'c3');
+      await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit C' }));
+      await within(dialog).findByText('Damage applied.');
+      await dismissRoll(user);
       expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'End combat' }));
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End combat' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(screen.queryByRole('region', { name: 'Last roll' })).not.toBeInTheDocument();
       expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
+      expect(within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Target' })).toHaveValue('c2');
     });
 
     it('an attack with No target shows the working but no Apply damage and no critical offer', async () => {
       const { user, calls } = await load({ damage: damageResult(true) });
-      await attack(user, '');
+      const dialog = await attackInDialog(user, '');
       expect(of(calls, '/api/roll/attack')[0]!.body).toMatchObject({ targetRef: null, targetWoundsRemaining: null });
-      expect(within(lastRoll()).getByText(/attacks with Hand Weapon/)).toBeInTheDocument();
-      expect(within(lastRoll()).queryByRole('button', { name: /^Apply damage to/ })).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/^Bandit A attacks with Hand Weapon \(/)).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: /^Apply/ })).not.toBeInTheDocument();
       expect(of(calls, '/damage')).toHaveLength(0);
       expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
     });
@@ -693,7 +699,7 @@ describe('EncounterRunner', () => {
       expect(screen.queryByRole('button', { name: /^Attack with / })).not.toBeInTheDocument();
     });
 
-    it('is axe clean with each dialog open and with Last roll showing', async () => {
+    it('is axe clean with each dialog open and with a result showing', async () => {
       const { user, view } = await load();
       await user.click(screen.getByRole('button', { name: 'Test Perception' }));
       expect((await axe(view.container)).violations).toEqual([]);
@@ -701,119 +707,110 @@ describe('EncounterRunner', () => {
       await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
       expect((await axe(view.container)).violations).toEqual([]);
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-      await dismissRoll(user);
-      await screen.findByRole('region', { name: 'Last roll' });
+      await within(screen.getByRole('dialog')).findByRole('button', { name: 'Apply 7 damage to Bandit B' });
       expect((await axe(view.container)).violations).toEqual([]);
       expectEveryButtonHasTooltip(document.body);
     });
 
     describe('Fortune re-roll', () => {
-      const reroll = () => screen.getByRole('button', { name: 'Spend Fortune: Re-roll a failed test' });
+      const reroll = () => screen.getByRole('button', { name: /^Spend Fortune: re-roll/ });
       const characterPuts = (calls: { method: string; url: string }[]) => calls.filter((c) => c.method === 'PUT' && c.url.endsWith('/api/characters/ch1'));
+      const encounterPuts = (calls: { method: string; url: string; body?: unknown }[]) =>
+        calls.filter((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1')).map((c) => JSON.stringify(c.body)).join('\n');
+      const rollSkill = async (user: User) => {
+        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
+        const dialog = screen.getByRole('dialog');
+        await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+        await within(dialog).findByRole('button', { name: 'Roll again' });
+        return dialog;
+      };
 
-      it('re-sends the last failed request with the same choices, then spends the point', async () => {
+      it("the column's Fortune block has no re-roll spend", async () => {
+        await load(hansDoc);
+        const spends = screen.getAllByRole('button', { name: /^Spend Fortune:/ }).map((b) => b.textContent);
+        expect(spends).toEqual(['Spend Fortune: Extra parry or dodge', 'Spend Fortune: Extra 1d10 on Initiative', 'Spend Fortune: Extra half action']);
+      });
+
+      it('re-sends the shown attack with the same choices, then spends the point', async () => {
         const { user, calls } = await load({ ...hansDoc, persist: true, attacks: [attackMiss, attackMiss] });
         await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
         const dialog = screen.getByRole('dialog');
         await user.click(within(dialog).getByRole('checkbox', { name: 'Charge +10' }));
         await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
-        await dismissRoll(user);
-        await screen.findByRole('region', { name: 'Last roll' });
-
-        // Bandit B's wounds change before the re-roll: the re-roll sends the current value.
-        await viewRow(user, 'Bandit B');
-        await setWounds(user, panel('Bandit B'), 'Bandit B', '3');
-        await waitFor(() => expect(panel('Bandit B')).toHaveTextContent('3 / 12'));
-        await viewRow(user, 'Hans');
-
+        await within(dialog).findByRole('button', { name: 'Spend Fortune: re-roll (2 left)' });
         await user.click(reroll());
         await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
         const [first, second] = of(calls, '/api/roll/attack');
-        expect(first!.body).toMatchObject({ charge: true, targetWoundsRemaining: 5 });
-        expect(second!.body).toEqual({ ...(first!.body as object), targetWoundsRemaining: 3 });
+        expect(first!.body).toMatchObject({ charge: true });
+        expect(second!.body).toEqual(first!.body);
         expect(calls.indexOf(characterPuts(calls)[0]!)).toBeGreaterThan(calls.indexOf(second!));
       });
 
-      it('a test is re-rolled once: disabled after a failed re-roll, enabled again by a new failed roll', async () => {
-        const { user, calls } = await load({ ...hansDoc, persist: true, attacks: [attackMiss, attackMiss, attackMiss] });
-        const rollAttack = async () => {
-          await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
-          await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-          await dismissRoll(user);
-        };
-        await rollAttack();
+      it('Fortune re-roll from the dialog spends one point and logs it', async () => {
+        const { user, calls } = await load({ ...hansDoc, persist: true, skillTests: [skillTest(false), skillTest(true)] });
+        const dialog = await rollSkill(user);
         await user.click(reroll());
         await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
-        await waitFor(() => expect(of(calls, '/api/roll/attack')).toHaveLength(2));
-        expect(reroll()).toBeDisabled();
-        await rollAttack();
-        expect(reroll()).toBeEnabled();
+        expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
+        await within(dialog).findByText(/rolled 12 against 30, passed/);
+        expect(screen.queryByRole('button', { name: /^Spend Fortune: re-roll/ })).not.toBeInTheDocument();
+        await waitFor(() => expect(encounterPuts(calls)).toContain('Hans re-rolls with Fortune: '));
+        await waitFor(() => expect(encounterPuts(calls)).toContain('Hans spends a Fortune Point: Re-roll a failed test'));
       });
 
-      it('is disabled before any roll and after a success', async () => {
+      it('offers no re-roll after a success', async () => {
         const { user } = await load({ ...hansDoc, skillTests: [skillTest(true)] });
-        expect(reroll()).toBeDisabled();
-        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-        await dismissRoll(user);
-        await screen.findByRole('region', { name: 'Last roll' });
-        expect(reroll()).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Spend Fortune: Extra half action' })).toBeEnabled();
+        const dialog = await rollSkill(user);
+        expect(within(dialog).queryByRole('button', { name: /^Spend Fortune: re-roll/ })).not.toBeInTheDocument();
       });
 
-      it('is enabled after a failure', async () => {
-        const { user } = await load(hansDoc);
-        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-        await dismissRoll(user);
-        await screen.findByRole('region', { name: 'Last roll' });
-        expect(reroll()).toBeEnabled();
+      it('offers no re-roll with 0 Fortune left', async () => {
+        const noFortune = { ...hansDoc, resolutions: { c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 0, fate: 2, insanity: 0 } }) } };
+        const { user } = await load(noFortune);
+        const dialog = await rollSkill(user);
+        expect(within(dialog).queryByRole('button', { name: /^Spend Fortune: re-roll/ })).not.toBeInTheDocument();
       });
 
-      it("is disabled when the attack's target has left", async () => {
+      it('offers no re-roll for a combatant without a character state', async () => {
+        const { user } = await load();
+        const dialog = await rollSkill(user);
+        expect(within(dialog).queryByRole('button', { name: /^Spend Fortune: re-roll/ })).not.toBeInTheDocument();
+      });
+
+      it("offers no re-roll when the attack's target has left", async () => {
         const options: Parameters<typeof stubApi>[0] = { ...hansDoc, attacks: [attackMiss] };
         const { user } = await load(options);
         await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
         // The server drops Bandit B meanwhile: the roll's log write brings that document back.
         options!.doc = { combatants: [hansDoc.doc.combatants[0]!] };
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        const dialog = screen.getByRole('dialog');
+        await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
         await waitFor(() => expect(screen.queryByRole('button', { name: named('Bandit B') })).not.toBeInTheDocument());
-        expect(within(lastRoll()).getByText(/miss/)).toBeInTheDocument();
-        expect(reroll()).toBeDisabled();
+        expect(await within(dialog).findByText(/miss/)).toBeInTheDocument();
+        expect(within(dialog).queryByRole('button', { name: /^Spend Fortune: re-roll/ })).not.toBeInTheDocument();
       });
 
-      it('a pending re-roll stays guarded across a view switch: one re-roll, one point', async () => {
+      it('a double click on the re-roll sends one re-roll and spends one point', async () => {
         let release!: () => void;
         const gate = new Promise<void>((r) => (release = r));
         const options: Parameters<typeof stubApi>[0] = { ...hansDoc };
         const { user, calls } = await load(options);
-        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-        await dismissRoll(user);
-        await screen.findByRole('region', { name: 'Last roll' });
+        await rollSkill(user);
         options!.rollGate = gate; // hold the re-roll's POST
-        await user.click(reroll());
-        await viewRow(user, 'Bandit B');
-        await viewRow(user, 'Hans');
-        expect(reroll()).toBeDisabled();
-        await user.click(reroll());
+        await user.dblClick(reroll());
         release();
         await waitFor(() => expect(characterPuts(calls)).toHaveLength(1));
-        await waitFor(() => expect(reroll()).toBeDisabled()); // re-rolled once: no second spend
         expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
-        expect(characterPuts(calls)).toHaveLength(1);
       });
 
-      it('a refused re-roll spends no Fortune Point', async () => {
+      it('a refused re-roll spends no Fortune Point, shows the refusal and keeps the result', async () => {
         const message = 'Hans no longer has Perception.';
         const { user, calls } = await load({ ...hansDoc, skillTests: [skillTest(false), { code: 'skill_not_held', message, field: 'skillSlug' }] });
-        await user.click(screen.getByRole('button', { name: 'Test Perception' }));
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-        await dismissRoll(user);
-        await screen.findByRole('region', { name: 'Last roll' });
+        const dialog = await rollSkill(user);
         await user.click(reroll());
-        await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent(message));
-        await waitFor(() => expect(reroll()).toBeEnabled());
+        expect(await within(dialog).findByText(message)).toBeInTheDocument();
+        expect(within(dialog).getByText(/rolled 55 against 30, failed/)).toBeInTheDocument();
+        expect(reroll()).toBeEnabled();
         expect(of(calls, '/api/roll/skill-test')).toHaveLength(2);
         expect(calls.some((c) => c.url.endsWith('/api/characters/ch1'))).toBe(false);
       });

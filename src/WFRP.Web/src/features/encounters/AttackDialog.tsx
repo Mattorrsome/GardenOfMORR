@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
+import { RollOutcomeView } from './RollOutcomeView';
 import { RollDialog } from './RollDialog';
-import { describeRoll, type AttackChoice, type RollOutcome, type WeaponPick } from './rolls';
+import type { AttackChoice, FortuneOffer, RolledOutcome, WeaponPick } from './rolls';
 
 export interface AttackTarget {
   id: string;
@@ -12,7 +13,7 @@ export interface AttackTarget {
 const selectClass = 'control-h border border-ink bg-parchment-light px-1';
 
 /** Asked when a weapon is clicked in the combatant panel: pick a target and options, then Roll. */
-export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, onClose }: {
+export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, onApply, fortuneFor, onClose }: {
   label: string;
   weapon: WeaponPick;
   /** Other non-manual, resolved combatants, in turn order. */
@@ -20,7 +21,10 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
   /** The attacker's previous target if still listed (a previous No target counts), else the first, else null. */
   initialTargetId: string | null;
   /** Rejects with the refusal (an Error whose message is the rule text). */
-  onRoll: (choice: Omit<AttackChoice, 'kind' | 'attackerId' | 'weaponSlug'>) => Promise<RollOutcome>;
+  onRoll: (choice: Omit<AttackChoice, 'kind' | 'attackerId' | 'weaponSlug'>) => Promise<RolledOutcome>;
+  /** Applies this hit's damage to its target; resolves whether it landed. */
+  onApply: (rolled: RolledOutcome) => Promise<boolean>;
+  fortuneFor: (rolled: RolledOutcome) => FortuneOffer | null;
   onClose: () => void;
 }) {
   const ids = useId();
@@ -31,6 +35,21 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
   const [calledShot, setCalledShot] = useState(false);
   const [calledLocation, setCalledLocation] = useState('');
 
+  // Apply acts on the result on screen only: marked here, as the view remounts while a later roll spins.
+  const applied = useRef(new WeakSet<RolledOutcome>());
+  const applying = useRef(new WeakSet<RolledOutcome>());
+  const apply = async (rolled: RolledOutcome) => {
+    if (applying.current.has(rolled)) return false;
+    applying.current.add(rolled);
+    try {
+      const ok = await onApply(rolled);
+      if (ok) applied.current.add(rolled);
+      return ok;
+    } finally {
+      applying.current.delete(rolled);
+    }
+  };
+
   const target = targets.find((t) => t.id === targetId);
   const canCall = target !== undefined;
 
@@ -38,7 +57,20 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
     <RollDialog
       heading={`${label} attacks with ${weapon.name}`}
       rollTooltip="Roll the attack"
-      renderResult={(outcome) => <p className="m-0">{describeRoll(label, { kind: 'attack', attackerId: '', weaponSlug: weapon.weaponSlug, targetId, aim, charge, calledShot, calledLocation: null }, outcome, target?.label)}</p>}
+      renderResult={(rolled, actions) => {
+        const hit = rolled.outcome.kind === 'attack' ? rolled.outcome.result.hitResult : null;
+        const { choice } = rolled;
+        const rolledTarget = choice.kind === 'attack' ? targets.find((t) => t.id === choice.targetId) : undefined;
+        const fortune = fortuneFor(rolled);
+        return (
+          <RollOutcomeView
+            text={rolled.text}
+            applied={applied.current.has(rolled)}
+            apply={hit && rolledTarget ? { targetLabel: rolledTarget.label, amount: hit.damageBeforeReduction, onApply: () => apply(rolled) } : null}
+            fortune={fortune && { left: fortune.left, onReroll: async () => (actions.reroll(fortune.onReroll), true) }}
+          />
+        );
+      }}
       onClose={onClose}
       onSubmit={() => {
         const calling = calledShot && canCall;

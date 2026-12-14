@@ -53,7 +53,7 @@ describe('RollDialog', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
     await tick(499);
-    expect(screen.getByText('Rolling…')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('Rolling…').closest('[role="status"]')).not.toBeNull();
     expect(screen.queryByText('r1')).not.toBeInTheDocument();
     await tick(1);
     expect(screen.getByText('r1')).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('RollDialog', () => {
     const { dialog } = setup(() => 'Pick a location.');
     fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
     expect(screen.getByText('Pick a location.')).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: /Rolling/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Rolling…')).not.toBeInTheDocument();
     expect(dialog).toHaveAttribute('open');
   });
 
