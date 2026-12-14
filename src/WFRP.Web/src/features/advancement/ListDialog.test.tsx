@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -87,7 +87,7 @@ describe('ListDialog', () => {
     setup();
     const trigger = screen.getByRole('button', { name: 'Special Training…' });
     await user.click(trigger);
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getAllByRole('button', { name: 'Close' })[1]);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(trigger).toHaveFocus();
 
@@ -119,6 +119,38 @@ describe('ListDialog', () => {
     const wrapper = screen.getByRole('list', { name: 'Skills' }).closest('div')!;
     expect(wrapper).toHaveClass('max-h-[55vh]', 'overflow-y-auto');
     expect(screen.getByRole('heading', { name: 'Skills (3)' })).toHaveClass('sticky', 'top-0');
+  });
+
+  it('closes on a backdrop press and release, not on a drag out', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Special Training…' }));
+    const dialog = screen.getByRole('dialog');
+    dialog.getBoundingClientRect = () => ({ left: 10, right: 20, top: 10, bottom: 20 }) as DOMRect;
+    const fire = (type: string, target: Element, x: number) =>
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: x }));
+    await act(async () => {
+      fire('mousedown', screen.getByRole('searchbox'), 15);
+      fire('click', dialog, 0);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+    await act(async () => {
+      fire('mousedown', dialog, 0);
+      fire('click', dialog, 0);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('has a corner Close; ownFooter hides the built-in Close', async () => {
+    const user = userEvent.setup();
+    render(
+      <ListDialog trigger="Open" tooltip="t" title="T" ownFooter>
+        {() => <p>body</p>}
+      </ListDialog>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('corner-close');
   });
 
   it('axe clean and every button has a tooltip', async () => {

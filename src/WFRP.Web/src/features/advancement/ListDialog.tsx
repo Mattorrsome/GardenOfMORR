@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { CornerClose } from '../shared/CornerClose';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { Tooltip } from '../shared/Tooltip';
 
 /**
@@ -10,11 +12,14 @@ export function ListDialog({
   trigger,
   tooltip,
   title,
+  ownFooter = false,
   children,
 }: {
   trigger: string;
   tooltip: string;
   title: string;
+  /** The body renders its own Close row (via `children(close)`), so the built-in one is omitted. */
+  ownFooter?: boolean;
   children: (close: () => void) => ReactNode;
 }): ReactElement {
   const titleId = useId();
@@ -31,6 +36,7 @@ export function ListDialog({
   };
 
   const close = () => dialog.current?.close();
+  const backdrop = useBackdropClose(close);
 
   return (
     <>
@@ -43,23 +49,27 @@ export function ListDialog({
         ref={dialog}
         aria-labelledby={titleId}
         // open:flex-col lets the list shrink to fit the dialog's height, so only the list scrolls.
-        className="m-auto w-[34rem] max-w-[calc(100vw-2rem)] open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        className="m-auto w-[34rem] max-w-[calc(100vw-3.5rem)] overflow-visible open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        {...backdrop}
         onClose={() => {
           setOpen(false);
           opener.current?.focus();
         }}
       >
+        <CornerClose onClick={close} />
         <h2 id={titleId} className="mb-3">
           {title}
         </h2>
         {open && children(close)}
-        <div className="mt-3 flex justify-end">
+        {ownFooter ? null : (
+          <div className="mt-3 flex justify-end">
           <Tooltip text="Close this dialog">
             <button type="button" className="btn" onClick={close}>
               Close
             </button>
           </Tooltip>
         </div>
+        )}
       </dialog>
     </>
   );

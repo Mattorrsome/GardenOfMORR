@@ -189,6 +189,21 @@ describe('TrappingsSection', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('Starting trappings: Close and Add trappings share one row', async () => {
+    const user = userEvent.setup();
+    stubFetch(groupsStub);
+    renderSection({ addStarting: starting(vi.fn() as unknown as RunAction) });
+    await user.click(screen.getByRole('button', { name: 'Add Outlaw trappings…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add Outlaw trappings' });
+    const add = within(dialog).getByRole('button', { name: 'Add trappings' });
+    const closes = within(dialog).getAllByRole('button', { name: 'Close' });
+    expect(closes).toHaveLength(2);
+    const close = closes.find((b) => b.classList.contains('btn'))!;
+    expect(close.closest('.justify-end')).toBe(add.closest('.justify-end'));
+    expect(close.closest('.justify-end')).toHaveClass('flex', 'gap-2');
+    expect(close.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('focus goes to Add item when the starting trappings button goes away', async () => {
     const user = userEvent.setup();
     stubFetch(groupsStub);

@@ -5,6 +5,7 @@ import { apiGet } from '../../lib/api-client';
 import { rulesListSchema } from '../../lib/schemas';
 import { InlineError } from '../shared/InlineError';
 import { LocalLoader } from '../shared/LocalLoader';
+import { Tooltip } from '../shared/Tooltip';
 import { ActionButton, type RunAction } from './ActionButton';
 import { FilteredList, ListDialog } from './ListDialog';
 import { trappingsAddedMessage } from './messages';
@@ -183,7 +184,7 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
 /** "Add {Career} trappings": a dialog with the career's trapping picks (none preselected, AD-16). */
 function StartingTrappings({ add }: { add: AddStarting }) {
   return (
-    <ListDialog trigger={`Add ${add.careerName} trappings…`} tooltip={`Add the trappings ${add.careerName} starts with`} title={`Add ${add.careerName} trappings`}>
+    <ListDialog trigger={`Add ${add.careerName} trappings…`} tooltip={`Add the trappings ${add.careerName} starts with`} title={`Add ${add.careerName} trappings`} ownFooter>
       {(close) => <StartingBody add={add} close={close} />}
     </ListDialog>
   );
@@ -204,7 +205,12 @@ function StartingBody({ add, close }: { add: AddStarting; close: () => void }) {
       <InlineError error={groups.error} action="load the career's choices" />
       {trappingGroups.length > 0 ? <PickGroups groups={trappingGroups} value={picks} onChange={setPicks} /> : null}
       <InlineError error={add.error === errorAtOpen ? null : add.error} action="add the trappings" />
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex justify-end gap-2">
+        <Tooltip text="Close this dialog">
+          <button type="button" className="btn" onClick={close}>
+            Close
+          </button>
+        </Tooltip>
         <ActionButton variant="btn-primary" label="Add trappings" tooltip={`Add the trappings ${add.careerName} starts with`}
           buy={{ blocked: null, pending: add.pending }} unusable={groups.isPending ? 'Loading the career’s choices' : null}
           onRun={() => add.run('/career/trappings', { picks }, trappingsAddedMessage(add.careerName), close)}>

@@ -96,7 +96,7 @@ function Picker({ known, buy }: { known: Known; buy?: BuyProps }) {
         kinds={[{ kind: 'skill', label: 'Skills' }, { kind: 'talent', label: 'Talents' }]}
         items={items}
         row={(r) => (
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="ml-3 inline-flex flex-wrap items-center gap-2">
             {r.characteristic ? <span className="text-ink-muted">{r.characteristic}</span> : null}
             <span>200 XP</span>
             {buy ? (
