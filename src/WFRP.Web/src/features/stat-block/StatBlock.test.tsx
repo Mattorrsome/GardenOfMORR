@@ -649,12 +649,12 @@ describe('StatBlock — compact variant', () => {
     it('an open talent leaves the comma list and shows "Rover: description" on its own line', () => {
       render(<StatBlock {...base} openDescriptions={new Set(['talent:rover'])} onToggleDescription={() => {}} />);
 
-      expect(screen.queryByText('Talents:')).not.toBeInTheDocument();
+      expect(screen.getByText('Talents:')).toBeInTheDocument();
       const line = screen.getByText(/outdoors and not within a city/).closest('p')!;
       expect(line).toHaveTextContent(/^Rover: \+10% to Concealment/);
+      expect(line).toHaveClass('ml-5');
       const btn = within(line).getByRole('button', { name: 'Rover' });
       expect(btn).toHaveAttribute('aria-expanded', 'true');
-      expect(btn.closest('b')).not.toBeNull();
     });
 
     it('special rules show names only until opened', () => {
@@ -709,11 +709,55 @@ describe('StatBlock — compact variant', () => {
       expect(screen.queryByRole('button', { name: /all/i })).not.toBeInTheDocument();
     });
 
-    it('headerAction renders on the name line', () => {
-      render(<StatBlock {...base} headerAction={<span>Hit locations</span>} />);
+    it('headerTools renders on the name line', () => {
+      render(<StatBlock {...base} headerTools={<span>Hit locations</span>} />);
 
       const heading = screen.getByRole('heading', { level: 3, name: 'Bandit' });
       expect(heading.parentElement).toContainElement(screen.getByText('Hit locations'));
+    });
+
+    it('skills, talents and weapons are text buttons, not .btn', () => {
+      render(<StatBlock {...base} onSkillClick={() => {}} onWeaponClick={() => {}} onToggleDescription={() => {}} />);
+
+      for (const name of ['Test Perception', 'Attack with Crossbow', 'Rover']) {
+        const b = screen.getByRole('button', { name });
+        expect(b).toHaveClass('text-button');
+        expect(b).not.toHaveClass('btn');
+      }
+    });
+
+    it('opening every talent keeps the Talents: label', () => {
+      render(<StatBlock {...base} openDescriptions={new Set(['talent:rover'])} onToggleDescription={() => {}} />);
+
+      expect(screen.getByText('Talents:')).toBeInTheDocument();
+    });
+
+    it('opening the first talent leaves Talents: with the rest, and the opened one below', () => {
+      const two = { ...data, talents: [...data.talents, { ...data.talents[0]!, slug: 'talent:other', name: 'Other', description: 'Other text.' }] };
+      render(<StatBlock {...base} data={two} openDescriptions={new Set(['talent:rover'])} onToggleDescription={() => {}} />);
+
+      const label = screen.getByText('Talents:').closest('p')!;
+      expect(within(label).getByRole('button', { name: 'Other' })).toBeInTheDocument();
+      expect(within(label).queryByRole('button', { name: 'Rover' })).not.toBeInTheDocument();
+      expect(screen.getByText(/outdoors and not within a city/).closest('p')).toHaveClass('ml-5');
+    });
+
+    it('describe-all sits on the name line with headerTools', () => {
+      render(<StatBlock {...base} onToggleAll={() => {}} onToggleDescription={() => {}} headerTools={<span>Tools</span>} />);
+
+      const heading = screen.getByRole('heading', { level: 3, name: 'Bandit' });
+      expect(heading.parentElement).toContainElement(screen.getByText('Tools'));
+      expect(heading.parentElement).toContainElement(screen.getByRole('button', { name: 'Describe all talents and special rules' }));
+      expect(heading).toHaveClass('text-[length:var(--fs-h2)]');
+    });
+
+    it('without extras the card has no buttons and the name class is unchanged', () => {
+      render(<StatBlock {...base} />);
+
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      const heading = screen.getByRole('heading', { level: 3, name: 'Bandit' });
+      expect(heading).toHaveClass('text-[length:var(--fs-h3)]');
+      expect(heading).not.toHaveClass('text-[length:var(--fs-h2)]');
     });
 
     it('axe-clean with interactive props, every button in a tooltip', async () => {

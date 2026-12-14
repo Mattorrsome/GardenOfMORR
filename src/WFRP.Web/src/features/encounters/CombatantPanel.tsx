@@ -271,7 +271,7 @@ export function CombatantPanel(props: CombatantPanelProps) {
                   })
                 }
                 onToggleAll={() => setOpenDescriptions(describable.every((k) => openDescriptions.has(k)) ? new Set() : new Set(describable))}
-                headerAction={
+                headerTools={
                   table ? (
                     <HitLocationDialog
                       rows={table}

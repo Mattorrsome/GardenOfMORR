@@ -80,7 +80,7 @@ export interface CompactExtras {
   openDescriptions?: ReadonlySet<string>;
   onToggleDescription?: (key: string) => void;
   onToggleAll?: () => void;
-  headerAction?: ReactNode;
+  headerTools?: ReactNode;
 }
 
 /** One key per rendered entry: the slug (already `talent:…`/`rule:…` prefixed in real data) or the rule name, `#n`-suffixed on a repeat. */
@@ -103,7 +103,7 @@ export const describableKeys = (d: StatBlockData): string[] => [...talentKeysOf(
 function InlineButton({ tip, label, onClick, expanded, children }: { tip: string; label?: string; onClick: () => void; expanded?: boolean; children: ReactNode }) {
   return (
     <Tooltip text={tip} announce={false}>
-      <button type="button" className="btn btn-sm" aria-label={label} aria-expanded={expanded} onClick={onClick}>
+      <button type="button" className="text-button" aria-label={label} aria-expanded={expanded} onClick={onClick}>
         {children}
       </button>
     </Tooltip>
@@ -131,16 +131,14 @@ function DescribedEntries({
   const closed = entries.filter((e) => !open.has(e.key));
   return (
     <>
-      {closed.length > 0 ? (
-        <p>
-          <b>{label}:</b> {joined(closed.map((e) => <Fragment key={e.key}>{button(e)}</Fragment>), ', ')}
-        </p>
-      ) : null}
+      <p>
+        <b>{label}:</b> {joined(closed.map((e) => <Fragment key={e.key}>{button(e)}</Fragment>), ', ')}
+      </p>
       {entries
         .filter((e) => open.has(e.key))
         .map((e) => (
-          <p key={e.key}>
-            <b>{button(e)}</b>
+          <p key={e.key} className="ml-5">
+            {button(e)}
             {e.description ? <>: {e.description}</> : null}
           </p>
         ))}
@@ -176,7 +174,8 @@ function weaponLine(w: EnrichedWeapon, d: StatBlockData['mainProfile'], name: Re
  * per section; skills never, special rules always.
  */
 export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlockData; descriptions: DescriptionTicks; extras?: CompactExtras }) {
-  const { onSkillClick, onWeaponClick, unarmed, onUnarmedClick, openDescriptions, onToggleDescription, onToggleAll, headerAction } = extras;
+  const { onSkillClick, onWeaponClick, unarmed, onUnarmedClick, openDescriptions, onToggleDescription, onToggleAll, headerTools } = extras;
+  const hasExtras = Object.values(extras).some(Boolean);
   const p = data.mainProfile;
   const s = data.secondaryProfile;
   const weapons = data.weapons;
@@ -210,26 +209,22 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
       aria-label={data.name}
       className="w-[780px] max-w-full p-3 font-body text-[length:var(--fs-body)] leading-[var(--lh-body)] text-ink [&_p]:my-[3px]"
     >
-      {headerAction ? (
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="m-0 font-display text-[length:var(--fs-h3)] text-blood">{data.name}</h3>
-          {headerAction}
-        </div>
-      ) : (
-        <h3 className="m-0 font-display text-[length:var(--fs-h3)] text-blood">{data.name}</h3>
-      )}
-      {data.identity || (onToggleAll && allKeys.length > 0) ? (
-        <p className={`mb-2 mt-0 text-ink-muted${onToggleAll && allKeys.length > 0 ? ' flex items-center justify-between gap-2' : ''}`}>
-          {data.identity ? <i>{data.identity}</i> : <span />}
-          {onToggleAll && allKeys.length > 0 ? (
-            <Tooltip text={describeAll} announce={false}>
-              <button type="button" className="icon-button" aria-label={describeAll} onClick={onToggleAll}>
-                {allOpen ? <CollapseScrollIcon /> : <ExpandScrollIcon />}
-              </button>
-            </Tooltip>
-          ) : null}
-        </p>
-      ) : null}
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className={`m-0 font-display text-blood ${hasExtras ? 'text-[length:var(--fs-h2)]' : 'text-[length:var(--fs-h3)]'}`}>{data.name}</h3>
+        {headerTools || (onToggleAll && allKeys.length > 0) ? (
+          <span className="flex items-center gap-1">
+            {headerTools}
+            {onToggleAll && allKeys.length > 0 ? (
+              <Tooltip text={describeAll} announce={false}>
+                <button type="button" className="icon-button" aria-label={describeAll} onClick={onToggleAll}>
+                  {allOpen ? <CollapseScrollIcon /> : <ExpandScrollIcon />}
+                </button>
+              </Tooltip>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
+      {data.identity ? <p className="mb-2 mt-0 text-ink-muted"><i>{data.identity}</i></p> : null}
       <table className="my-1 w-full border-collapse text-[length:var(--fs-small)]">
         <tbody>
           <ProfileRows labels={['WS', 'BS', 'S', 'T', 'Ag', 'Int', 'WP', 'Fel']} values={[p.ws, p.bs, p.s, p.t, p.ag, p.int, p.wp, p.fel]} />
