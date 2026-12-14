@@ -1,4 +1,6 @@
 import { useId, useRef, useState } from 'react';
+import { CornerClose } from '../shared/CornerClose';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
 import type { Combatant } from './schemas';
@@ -9,11 +11,21 @@ import type { Combatant } from './schemas';
  * on close, puts focus back where it was (the Run button). It stays open until the retry lands; a
  * refusal keeps the typed values and shows the server's reason.
  */
-export function InitiativeDialog({ combatants, onSubmit, onClose }: {
+export function InitiativeDialog({
+  combatants,
+  onSubmit,
+  onClose,
+  submitLabel = 'Set and run',
+  submitTooltip = 'Save these initiatives and switch to Run',
+  cancelTooltip = 'Stay in Edit and close this dialog',
+}: {
   combatants: Combatant[];
   /** Rejects with the refusal when the server does not accept the values. */
   onSubmit: (initiatives: Record<string, number>) => Promise<unknown>;
   onClose: () => void;
+  submitLabel?: string;
+  submitTooltip?: string;
+  cancelTooltip?: string;
 }) {
   const titleId = useId();
   const opener = useRef<Element | null>(null);
@@ -21,6 +33,7 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
   const opened = useRef(false);
   const [warning, setWarning] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const backdrop = useBackdropClose(() => dialog.current?.close());
 
   return (
     <dialog
@@ -33,12 +46,15 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
         }
       }}
       aria-labelledby={titleId}
-      className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+      className="m-auto w-[22rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+      onMouseDown={backdrop.onMouseDown}
+      onClick={backdrop.onClick}
       onClose={() => {
         (opener.current as HTMLElement | null)?.focus();
         onClose();
       }}
     >
+      <CornerClose onClick={() => dialog.current?.close()} tooltip={cancelTooltip} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -70,14 +86,14 @@ export function InitiativeDialog({ combatants, onSubmit, onClose }: {
           <NoMatchStatus text={warning} />
         </div>
         <div className="flex justify-end gap-2">
-          <Tooltip text="Stay in Edit and close this dialog">
+          <Tooltip text={cancelTooltip}>
             <button type="button" className="btn" onClick={() => dialog.current?.close()}>
               Cancel
             </button>
           </Tooltip>
-          <Tooltip text="Save these initiatives and switch to Run">
+          <Tooltip text={submitTooltip}>
             <button type="submit" disabled={pending} className="btn btn-primary">
-              Set and run
+              {submitLabel}
             </button>
           </Tooltip>
         </div>

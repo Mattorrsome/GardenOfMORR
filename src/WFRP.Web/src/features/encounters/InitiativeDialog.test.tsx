@@ -35,4 +35,10 @@ describe('InitiativeDialog', () => {
       showModal.mockRestore();
     }
   });
+
+  it('uses the given submit label', () => {
+    render(<InitiativeDialog combatants={[hans]} submitLabel="Set and start" onSubmit={() => Promise.resolve()} onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Set and start' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set and run' })).not.toBeInTheDocument();
+  });
 });

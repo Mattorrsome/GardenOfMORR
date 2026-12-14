@@ -93,12 +93,8 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const startHelpId = useId();
   const named = doc.combatants.filter((c) => c.ref.type !== 'manual');
   const unset = named.filter((c) => c.initiative === null);
-  const startBlocker =
-    named.length === 0
-      ? 'Nobody has joined yet.'
-      : unset.length > 0
-        ? `Initiative still needed for ${unset.map((c) => c.label).join(', ')}.`
-        : null;
+  const startBlocker = named.length === 0 ? 'Nobody has joined yet.' : null;
+  const [askingStart, setAskingStart] = useState(false);
 
   /** A writer call whose refusal is announced; resolves whether it landed. */
   const attempt = (p: Promise<unknown>) =>
@@ -355,8 +351,11 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                   disabled={startBlocker !== null}
                   aria-describedby={startBlocker ? startHelpId : undefined}
                   onClick={() => {
-                    setSelectedId(null);
-                    void attempt(writer.start());
+                    if (unset.length > 0) setAskingStart(true);
+                    else {
+                      setSelectedId(null);
+                      void attempt(writer.start());
+                    }
                   }}
                 >
                   Start round 1
@@ -532,6 +531,20 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
           combatants={doc.combatants.filter((c) => needInitiative.includes(c.id))}
           onSubmit={(values) => writer.setMode('run', values)}
           onClose={() => setNeedInitiative(null)}
+        />
+      ) : null}
+      {askingStart ? (
+        <InitiativeDialog
+          combatants={unset}
+          submitLabel="Set and start"
+          submitTooltip="Save these initiatives and begin round 1"
+          cancelTooltip="Close this dialog without starting"
+          onSubmit={async (values) => {
+            for (const [id, v] of Object.entries(values)) await writer.setInitiative(id, v);
+            await writer.start();
+            setSelectedId(null);
+          }}
+          onClose={() => setAskingStart(false)}
         />
       ) : null}
       <EncounterLog log={doc.log} onAdd={(text) => void writer.edit((d) => appendLog(d, text, 'manual'))} />

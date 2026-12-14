@@ -1215,12 +1215,33 @@ describe('EncounterRunner', () => {
       expect(start).toHaveAccessibleDescription(/Nobody has joined yet/);
     });
 
-    it('setup: Start round 1 is disabled while a named initiative is unset, and says who', async () => {
-      await load({ doc: setupDoc(null) });
+    it('Start round 1 with an unset PC opens the dialog for that PC only', async () => {
+      const { user, calls } = await load({ doc: setupDoc(null) });
       const start = screen.getByRole('button', { name: 'Start round 1' });
-      expect(start).toBeDisabled();
-      expect(start).toHaveAccessibleDescription(/Bandit A/);
-      expect(start).not.toHaveAccessibleDescription(/Reinforcements/);
+      expect(start).toBeEnabled();
+      await user.click(start);
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      expect(within(dialog).queryByLabelText(/Reinforcements/)).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Set and start' })).toBeInTheDocument();
+      expect(posts(calls, '/start')).toHaveLength(0);
+    });
+
+    it('Set and start sets each value then starts', async () => {
+      const { user, calls } = await load({ doc: setupDoc(null) });
+      await user.click(screen.getByRole('button', { name: 'Start round 1' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '31');
+      await user.click(within(dialog).getByRole('button', { name: 'Set and start' }));
+      await waitFor(() => expect(posts(calls, '/start')).toHaveLength(1));
+      expect(posts(calls, '/combatants/c1/initiative')[0]!.body).toEqual({ initiative: 31 });
+    });
+
+    it('a manual entry without initiative does not block Start', async () => {
+      const doc = setupDoc();
+      const { user, calls } = await load({ doc: { ...doc, combatants: [doc.combatants[0]!, { ...manualEntry, initiative: null }] } });
+      await user.click(screen.getByRole('button', { name: 'Start round 1' }));
+      await waitFor(() => expect(posts(calls, '/start')).toHaveLength(1));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('setup: Start round 1 starts combat once every initiative is set', async () => {
