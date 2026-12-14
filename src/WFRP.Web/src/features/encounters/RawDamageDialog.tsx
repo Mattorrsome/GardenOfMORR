@@ -1,4 +1,6 @@
 import { useId, useRef } from 'react';
+import { CornerClose } from '../shared/CornerClose';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { Tooltip } from '../shared/Tooltip';
 import { RawDamageIcon } from '../shared/icons';
 import { RawDamageForm, type ApplyDamageRequest } from './RawDamageForm';
@@ -11,12 +13,14 @@ export function RawDamageDialog({
   onApply,
 }: {
   combatant: Combatant;
-  locations: string[];
+  locations: { location: string; armourPoints: number }[];
   onApply: (req: ApplyDamageRequest) => Promise<string | null>;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => dialog.current?.close();
+  const backdrop = useBackdropClose(close);
 
   return (
     <>
@@ -28,28 +32,26 @@ export function RawDamageDialog({
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[40rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
+        className="m-auto w-[26rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
+        onMouseDown={backdrop.onMouseDown}
+        onClick={backdrop.onClick}
         onClose={() => trigger.current?.focus()}
       >
-        <h2 id={titleId} className="mb-3">
+        <CornerClose onClick={close} />
+        <h2 id={titleId}>
           Roll damage
         </h2>
+        <p className="mb-3 text-ink-muted">to {combatant.label}</p>
         <RawDamageForm
           combatant={combatant}
           locations={locations}
+          onCancel={close}
           onApply={async (req) => {
             const refusal = await onApply(req);
-            if (refusal === null) dialog.current?.close();
+            if (refusal === null) close();
             return refusal;
           }}
         />
-        <div className="mt-3 flex justify-end">
-          <Tooltip text="Close this dialog">
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Cancel
-            </button>
-          </Tooltip>
-        </div>
       </dialog>
     </>
   );

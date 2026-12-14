@@ -338,7 +338,7 @@ describe('EncounterRunner', () => {
 
   describe('header, round line and shortcuts', () => {
     const endButton = () => screen.getByRole('button', { name: 'End combat' });
-    const END_TITLE = 'End combat? Wounds, initiative and conditions reset for everyone.';
+    const END_TITLE = 'End combat?';
 
     it('End combat is on the header line, enabled only in run+combat', async () => {
       stubApi();

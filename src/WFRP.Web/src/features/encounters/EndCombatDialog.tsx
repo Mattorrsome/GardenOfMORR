@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type MouseEvent, type ReactElement } from 'react';
 import { NoMatchStatus } from '../shared/RulesListPage';
+import { CornerClose } from '../shared/CornerClose';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { Tooltip } from '../shared/Tooltip';
 
 /**
@@ -19,6 +21,8 @@ export function EndCombatDialog({ trigger, onConfirm, fallbackFocus }: {
   const opener = useRef<HTMLElement | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const close = () => dialog.current?.close();
+  const backdrop = useBackdropClose(close);
 
   return (
     <>
@@ -30,7 +34,9 @@ export function EndCombatDialog({ trigger, onConfirm, fallbackFocus }: {
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        className="m-auto w-[22rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        onMouseDown={backdrop.onMouseDown}
+        onClick={backdrop.onClick}
         onClose={() => {
           opener.current?.focus();
           // The opener may only now be disabled (combat just ended): once that render lands, focus fell to body.
@@ -40,34 +46,36 @@ export function EndCombatDialog({ trigger, onConfirm, fallbackFocus }: {
           }, 0);
         }}
       >
-        <h2 id={titleId} className="mb-3">
-          End combat? Wounds, initiative and conditions reset for everyone.
+        <CornerClose onClick={close} />
+        <h2 id={titleId}>
+          End combat?
         </h2>
+        <p className="mb-3">Wounds, initiative and conditions reset for everyone. The log and notes stay.</p>
         <div className="mb-2 min-h-[1lh]">
           <NoMatchStatus text={warning} />
         </div>
-        <div className="flex justify-end gap-2">
-          <Tooltip text="Keep fighting and close this dialog">
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Cancel
-            </button>
-          </Tooltip>
+        <div className="flex justify-between gap-2">
           <Tooltip text="End the combat and reset everyone">
             <button
               type="button"
-              className="btn btn-danger"
+              className="btn btn-primary"
               disabled={pending}
               onClick={() => {
                 setPending(true);
                 onConfirm()
                   .then(
-                    () => dialog.current?.close(),
+                    close,
                     (err: unknown) => setWarning(err instanceof Error ? err.message : 'Combat could not be ended.'),
                   )
                   .finally(() => setPending(false));
               }}
             >
               End combat
+            </button>
+          </Tooltip>
+          <Tooltip text="Keep fighting and close this dialog">
+            <button type="button" className="btn" onClick={close}>
+              Cancel
             </button>
           </Tooltip>
         </div>

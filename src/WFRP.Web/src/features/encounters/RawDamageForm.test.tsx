@@ -5,19 +5,28 @@ import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { RawDamageForm } from './RawDamageForm';
 
-const locations = ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'];
+const locations = ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'].map((location, i) => ({ location, armourPoints: i }));
 const combatant = { id: 'c1', label: 'Bandit A' } as never;
 
 function setup(onApply = vi.fn(async (): Promise<string | null> => null)) {
-  const view = render(<RawDamageForm combatant={combatant} locations={locations} onApply={onApply} />);
+  const view = render(<RawDamageForm combatant={combatant} locations={locations} onApply={onApply} onCancel={vi.fn()} />);
   return { onApply, view, user: userEvent.setup() };
 }
 
 describe('RawDamageForm', () => {
-  it('is headed "Apply raw damage to {label}"', () => {
+  it("location options show armour: 'Right Arm 1'", () => {
+    setup();
+    expect(screen.getByRole('option', { name: 'Right Arm 1' })).toHaveValue('Right Arm');
+  });
+
+  it('Apply and Cancel share one footer row', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Apply damage' }).parentElement!.parentElement).toBe(screen.getByRole('button', { name: 'Cancel' }).parentElement!.parentElement);
+  });
+
+  it('is labelled "Apply raw damage to {label}"', () => {
     setup();
     expect(screen.getByRole('form', { name: 'Apply raw damage to Bandit A' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Apply raw damage to Bandit A' })).toBeInTheDocument();
   });
 
   it.each(['', '-1', '2.5', 'abc'])('amount %j warns, focuses the amount and sends nothing', async (amount) => {
@@ -41,7 +50,7 @@ describe('RawDamageForm', () => {
   it("lists a placeholder then the combatant's own locations", () => {
     setup();
     expect(within(screen.getByLabelText('Hit location')).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Pick a location…', ...locations,
+      'Pick a location…', ...locations.map((l) => `${l.location} ${l.armourPoints}`),
     ]);
   });
 

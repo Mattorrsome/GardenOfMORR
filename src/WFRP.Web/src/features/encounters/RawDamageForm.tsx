@@ -15,10 +15,13 @@ export interface ApplyDamageRequest {
 export function RawDamageForm({
   combatant,
   locations,
+  onCancel,
   onApply,
 }: {
   combatant: Combatant;
-  locations: string[];
+  /** One per distinct location in table order; armour as served (AD-13). */
+  locations: { location: string; armourPoints: number }[];
+  onCancel: () => void;
   /** Resolves null when applied, else the refusal message. */
   onApply: (req: ApplyDamageRequest) => Promise<string | null>;
 }) {
@@ -65,9 +68,8 @@ export function RawDamageForm({
           });
       }}
     >
-      <h2>Apply raw damage to {combatant.label}</h2>
-      <label className="mr-3">
-        <span className="mr-1">Raw damage</span>
+      <label className="mb-3 flex items-center gap-2">
+        <span>Raw damage</span>
         <input
           data-damage-amount
           ref={amountRef}
@@ -80,8 +82,8 @@ export function RawDamageForm({
           className="control-h w-16 border border-ink bg-parchment-light px-1"
         />
       </label>
-      <label className="mr-3">
-        <span className="mr-1">Hit location</span>
+      <label className="mb-3 flex items-center gap-2">
+        <span>Hit location</span>
         <select
           ref={locationRef}
           value={location}
@@ -94,13 +96,13 @@ export function RawDamageForm({
         >
           <option value="">Pick a location…</option>
           {locations.map((l) => (
-            <option key={`loc-${l}`} value={l}>
-              {l}
+            <option key={`loc-${l.location}`} value={l.location}>
+              {l.location} {l.armourPoints}
             </option>
           ))}
         </select>
       </label>
-      <label className="mr-3 inline-flex control-h items-center gap-1">
+      <label className="mb-3 flex control-h items-center gap-2">
         <input
           type="checkbox"
           checked={ignoreArmour}
@@ -111,13 +113,20 @@ export function RawDamageForm({
         />{' '}
         Ignore armour
       </label>
-      <Tooltip text="Subtract this damage from the selected combatant's wounds">
-        <button type="submit" className="btn">
-          Apply damage
-        </button>
-      </Tooltip>
-      <div className="ml-auto min-h-[1lh]">
+      <div className="mb-2 min-h-[1lh]">
         <NoMatchStatus text={formWarning} />
+      </div>
+      <div className="flex justify-between gap-2">
+        <Tooltip text="Subtract this damage from the selected combatant's wounds">
+          <button type="submit" className="btn btn-primary">
+            Apply damage
+          </button>
+        </Tooltip>
+        <Tooltip text="Close this dialog">
+          <button type="button" className="btn" onClick={onCancel}>
+            Cancel
+          </button>
+        </Tooltip>
       </div>
     </form>
   );

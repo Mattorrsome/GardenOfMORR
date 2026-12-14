@@ -14,7 +14,7 @@ beforeAll(() => {
   };
 });
 
-const TITLE = 'End combat? Wounds, initiative and conditions reset for everyone.';
+const TITLE = 'End combat?';
 const setup = (onConfirm: () => Promise<unknown>) => {
   render(
     <EndCombatDialog
@@ -48,6 +48,14 @@ function Harness({ onConfirm }: { onConfirm: () => Promise<unknown> }) {
 }
 
 describe('EndCombatDialog', () => {
+  it('only End combat? is a heading, with the body text', async () => {
+    const user = setup(() => Promise.resolve());
+    await user.click(screen.getByRole('button', { name: 'End combat' }));
+    const dialog = screen.getByRole('dialog', { name: TITLE });
+    expect(within(dialog).getAllByRole('heading')).toHaveLength(1);
+    expect(within(dialog).getByText('Wounds, initiative and conditions reset for everyone. The log and notes stay.')).toBeInTheDocument();
+  });
+
   it('focus falls back when the opener is disabled once combat ends', async () => {
     render(<Harness onConfirm={() => Promise.resolve()} />);
     const user = userEvent.setup();

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -24,9 +24,16 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('RawDamageDialog', () => {
+  it('heading is exactly Roll damage', async () => {
+    const user = userEvent.setup();
+    render(<RawDamageDialog combatant={combatant} locations={[{ location: 'Body', armourPoints: 1 }]} onApply={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Roll damage' }));
+    expect(within(screen.getByRole('dialog')).getByRole('heading')).toHaveTextContent(/^Roll damage$/);
+  });
+
   it('opens a modal labelled "Roll damage" from an icon button; Escape-close returns focus', async () => {
     const user = userEvent.setup();
-    render(<RawDamageDialog combatant={combatant} locations={['Body']} onApply={vi.fn()} />);
+    render(<RawDamageDialog combatant={combatant} locations={[{ location: 'Body', armourPoints: 1 }]} onApply={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: 'Roll damage' });
     expect(trigger).toHaveClass('icon-button');
     await user.click(trigger);
@@ -37,7 +44,7 @@ describe('RawDamageDialog', () => {
   it('closes on a successful apply', async () => {
     const user = userEvent.setup();
     const onApply = vi.fn(async (): Promise<string | null> => null);
-    render(<RawDamageDialog combatant={combatant} locations={['Body']} onApply={onApply} />);
+    render(<RawDamageDialog combatant={combatant} locations={[{ location: 'Body', armourPoints: 1 }]} onApply={onApply} />);
     await fill(user);
     expect(onApply).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -45,7 +52,7 @@ describe('RawDamageDialog', () => {
 
   it('a refusal keeps it open with the message', async () => {
     const user = userEvent.setup();
-    render(<RawDamageDialog combatant={combatant} locations={['Body']} onApply={async () => 'Nope.'} />);
+    render(<RawDamageDialog combatant={combatant} locations={[{ location: 'Body', armourPoints: 1 }]} onApply={async () => 'Nope.'} />);
     await fill(user);
     expect(await screen.findByText('Nope.')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
@@ -53,7 +60,7 @@ describe('RawDamageDialog', () => {
 
   it('is axe clean when open', async () => {
     const user = userEvent.setup();
-    const view = render(<RawDamageDialog combatant={combatant} locations={['Body']} onApply={vi.fn()} />);
+    const view = render(<RawDamageDialog combatant={combatant} locations={[{ location: 'Body', armourPoints: 1 }]} onApply={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Roll damage' }));
     expect((await axe(view.container)).violations).toEqual([]);
   });

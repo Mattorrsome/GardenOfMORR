@@ -20,7 +20,7 @@ import type { ApplyDamageRequest } from './RawDamageForm';
 import { RawDamageDialog } from './RawDamageDialog';
 import { SkillTestDialog } from './SkillTestDialog';
 import { canRetarget, describeRoll, failed, sendRoll, type FortuneOffer, type RollChoice, type RolledOutcome, type SkillPick, type WeaponPick } from './rolls';
-import type { Combatant, DamageResult, EncounterResponse } from './schemas';
+import type { Combatant, DamageResult, EncounterResponse, HitLocationRow } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
@@ -55,6 +55,11 @@ export function EncounterRunner() {
       {(data) => <Runner encounter={data} headingRef={headingRef} />}
     </RulesQueryBoundary>
   );
+}
+
+/** One option per distinct location, in table order; armour as served (AD-13). */
+function distinctLocations(rows: HitLocationRow[]) {
+  return rows.filter((r, i) => rows.findIndex((x) => x.location === r.location) === i);
 }
 
 function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.Ref<HTMLHeadingElement> }) {
@@ -445,7 +450,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                     <RawDamageDialog
                       key={`raw-${selected.id}`}
                       combatant={selected}
-                      locations={selectedResolution.hitLocations ?? []}
+                      locations={distinctLocations(selectedResolution.hitLocationTable ?? [])}
                       onApply={applyDamage}
                     />
                   ) : null}
