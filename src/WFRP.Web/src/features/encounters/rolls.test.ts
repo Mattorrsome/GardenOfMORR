@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canRetarget, describeRoll, failed, sendRoll, signed, type AttackChoice, type SkillChoice } from './rolls';
+import { buildExpression, canRetarget, describeRoll, failed, sendRoll, signed, type AttackChoice, type SkillChoice } from './rolls';
 import type { AttackRoll, EncounterResponse, SkillTestRoll } from './schemas';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -143,5 +143,19 @@ describe('canRetarget', () => {
     expect(canRetarget(attack, encounter(8, false))).toBe(false);
     expect(canRetarget({ ...attack, targetId: null }, encounter(8, false))).toBe(true);
     expect(canRetarget(skill, encounter(8, false))).toBe(true);
+  });
+});
+
+describe('buildExpression', () => {
+  it('builds count, sides and signed modifier', () => {
+    expect(buildExpression(10, 2, -3)).toBe('2d10-3');
+    expect(buildExpression(10, 1, 5)).toBe('1d10+5');
+    expect(buildExpression(100, 4, 0)).toBe('1d100');
+    expect(buildExpression(10, 12, 0)).toBe('10d10');
+  });
+  it('treats a blank modifier as 0 and clamps to -99..99', () => {
+    expect(buildExpression(10, 1, NaN)).toBe('1d10');
+    expect(buildExpression(10, 1, 150)).toBe('1d10+99');
+    expect(buildExpression(10, 0, -150)).toBe('1d10-99');
   });
 });

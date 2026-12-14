@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import { apiPost } from '../../lib/api-client';
-import { expressionRollSchema, fearRollSchema, type FearRoll, type RollRef } from './schemas';
-import { InlineError } from '../shared/InlineError';
+import { PickPills } from '../shared/pickers';
 import { Tooltip } from '../shared/Tooltip';
+import { buildExpression } from './rolls';
+import type { FearRoll } from './schemas';
 
 export function describeFear(r: FearRoll, label: string): string {
   const outcome =
@@ -12,59 +11,78 @@ export function describeFear(r: FearRoll, label: string): string {
   }`;
 }
 
-/** Rolls that are not skill tests or weapon attacks: Fear, Terror, a typed dice expression. */
-export function OtherRolls({
-  rollRef,
-  label,
-  onResult,
-}: {
-  rollRef: RollRef | null;
-  label: string;
-  onResult: (text: string) => void;
+export type DiceChoice = { sides: 10 | 100; count: number; modifier: string };
+
+/** The Roll dice body: Fear/Terror buttons and the d10/d100, count, modifier row. The dialog owns the state and the Roll button. */
+export function OtherRolls({ canTest, dice, onDice, onTest }: {
+  canTest: boolean;
+  dice: DiceChoice;
+  onDice: (next: DiceChoice) => void;
+  onTest: (kind: 'fear' | 'terror') => void;
 }) {
-  const [expression, setExpression] = useState('1d10');
-  const [error, setError] = useState<unknown>(null);
-
-  const run = async (fn: () => Promise<string>) => {
-    setError(null);
-    try {
-      onResult(await fn());
-    } catch (e) {
-      setError(e);
-    }
-  };
-
-  const doFear = (kind: 'fear' | 'terror') =>
-    run(async () => describeFear(await apiPost('/api/roll/fear', { targetRef: rollRef, kind }, fearRollSchema), label));
-
-  const doExpression = () =>
-    run(async () => {
-      const result = await apiPost('/api/roll', { expression }, expressionRollSchema);
-      return `${label} rolls ${result.expression}: dice ${result.dice.join(', ')}, total ${result.total}.`;
-    });
-
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <Tooltip text="Roll a Fear test for the target">
-        <button type="button" disabled={!rollRef} className="btn" onClick={() => void doFear('fear')}>
-          Fear test
-        </button>
-      </Tooltip>
-      <Tooltip text="Roll a Terror test for the target">
-        <button type="button" disabled={!rollRef} className="btn" onClick={() => void doFear('terror')}>
-          Terror test
-        </button>
-      </Tooltip>
-      <label>
-        <span className="mr-1">Dice expression</span>
-        <input value={expression} onChange={(e) => setExpression(e.target.value)} className="control-h w-28 border border-ink bg-parchment-light px-1" />
-      </label>
-      <Tooltip text="Roll the dice expression you typed">
-        <button type="button" className="btn" onClick={() => void doExpression()}>
-          Roll dice
-        </button>
-      </Tooltip>
-      <InlineError error={error} action="roll" />
+    <div className="mb-3 flex flex-col gap-3">
+      <div className="flex gap-3">
+        <Tooltip text="Roll a Fear test for the target">
+          <button type="button" disabled={!canTest} className="btn" onClick={() => onTest('fear')}>
+            Fear test
+          </button>
+        </Tooltip>
+        <Tooltip text="Roll a Terror test for the target">
+          <button type="button" disabled={!canTest} className="btn" onClick={() => onTest('terror')}>
+            Terror test
+          </button>
+        </Tooltip>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <PickPills
+          label="Die"
+          value={`d${dice.sides}`}
+          options={[{ value: 'd10', label: 'd10' }, { value: 'd100', label: 'd100' }]}
+          onPick={(v) => onDice({ ...dice, sides: v === 'd100' ? 100 : 10 })}
+        />
+        {dice.sides === 10 ? (
+          <span className="inline-flex items-center gap-1">
+            <Tooltip text="Roll one fewer die">
+              <button
+                type="button"
+                className="step-button"
+                aria-label="Fewer dice"
+                aria-disabled={dice.count <= 1 || undefined}
+                onClick={() => onDice({ ...dice, count: Math.max(1, dice.count - 1) })}
+              >
+                −
+              </button>
+            </Tooltip>
+            <output aria-label="Dice count" className="min-w-6 text-center">
+              {dice.count}
+            </output>
+            <Tooltip text="Roll one more die">
+              <button
+                type="button"
+                className="step-button"
+                aria-label="More dice"
+                aria-disabled={dice.count >= 10 || undefined}
+                onClick={() => onDice({ ...dice, count: Math.min(10, dice.count + 1) })}
+              >
+                +
+              </button>
+            </Tooltip>
+          </span>
+        ) : null}
+        <label className="inline-flex items-center gap-1">
+          <span>Modifier</span>
+          <input
+            type="number"
+            min={-99}
+            max={99}
+            value={dice.modifier}
+            onChange={(e) => onDice({ ...dice, modifier: e.target.value })}
+            className="control-h w-20 border border-ink bg-parchment-light px-1"
+          />
+        </label>
+        <span aria-hidden="true">= {buildExpression(dice.sides, dice.count, Number(dice.modifier))}</span>
+      </div>
     </div>
   );
 }

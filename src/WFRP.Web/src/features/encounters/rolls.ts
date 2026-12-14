@@ -55,6 +55,13 @@ export type FortuneOffer = { left: number; onReroll: () => Promise<RolledOutcome
 
 export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
+/** The dice expression the server parses (`Nd10±M`, `1d100±M`): d10 count 1-10, d100 always 1, modifier -99..99 (blank/NaN = 0, 0 omitted). */
+export function buildExpression(sides: 10 | 100, count: number, modifier: number): string {
+  const n = sides === 100 ? 1 : Math.min(10, Math.max(1, Math.trunc(count) || 1));
+  const m = Math.min(99, Math.max(-99, Math.trunc(modifier) || 0));
+  return `${n}d${sides}${m === 0 ? '' : m < 0 ? m : `+${m}`}`;
+}
+
 const gone = (label: string) => new Error(`${label} is no longer in this encounter.`);
 
 /** Builds the request now, from the encounter as it is now (a target's wounds may have changed since the choice was made). */

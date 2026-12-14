@@ -17,14 +17,14 @@ beforeAll(() => {
 const rollRef = { kind: 'statBlock', id: null, slug: 'x' } as const;
 const fear = { subject: { name: 'Bandit' }, kind: 'fear', roll: 12, target: 40, success: true, degrees: 2, frightened: null, terrified: null, insanityPointOffered: 0, breakingPointOffered: null, retryAllowed: false };
 
-function stub() {
+function stub(expr = { expression: '1d10', dice: [4], total: 4 }) {
   const calls: { url: string; body: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: { body?: string }) => {
       if (!url.includes('/api/roll')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
       calls.push({ url, body: init?.body ? JSON.parse(init.body) : undefined });
-      return { ok: true, status: 200, json: async () => (url.endsWith('/fear') ? fear : { expression: '1d10', dice: [4], total: 4 }) };
+      return { ok: true, status: 200, json: async () => (url.endsWith('/fear') ? fear : expr) };
     }),
   );
   return calls;
@@ -53,27 +53,63 @@ describe('RollDiceDialog', () => {
     expect(screen.getByRole('button', { name: 'Roll dice' })).toHaveFocus();
   });
 
-  it('Fear posts as before, reports the text and closes', async () => {
+  it('sends expression 2d10-3 and shows the total, dialog stays open', async () => {
+    const user = userEvent.setup();
+    const calls = stub({ expression: '2d10-3', dice: [7, 4], total: 8 });
+    const onResult = vi.fn();
+    render(<RollDiceDialog rollRef={null} label="X" onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'Roll dice' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'More dice' }));
+    await user.clear(within(dialog).getByLabelText('Modifier'));
+    await user.type(within(dialog).getByLabelText('Modifier'), '-3');
+    await user.click(within(dialog).getByRole('button', { name: 'Roll 2d10-3' }));
+    expect(await within(dialog).findByText('2d10-3 · 7 + 4 − 3 = 8')).toBeInTheDocument();
+    expect(calls[0]).toMatchObject({ url: '/api/roll', body: { expression: '2d10-3' } });
+    expect(onResult).toHaveBeenCalledWith('X rolls 2d10-3: dice 7, 4, total 8.');
+    expect(dialog).toHaveAttribute('open');
+    expect(within(dialog).getByRole('button', { name: 'Roll again' })).toBeInTheDocument();
+  });
+
+  it('d100 hides the count stepper and sends 1d100+5', async () => {
+    const user = userEvent.setup();
+    const calls = stub({ expression: '1d100+5', dice: [40], total: 45 });
+    render(<RollDiceDialog rollRef={null} label="X" onResult={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Roll dice' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('radio', { name: 'd100' }));
+    expect(within(dialog).queryByRole('button', { name: 'More dice' })).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Modifier'), '5');
+    await user.click(within(dialog).getByRole('button', { name: 'Roll 1d100+5' }));
+    expect(await within(dialog).findByText('1d100+5 · 40 + 5 = 45')).toBeInTheDocument();
+    expect(calls[0]).toMatchObject({ body: { expression: '1d100+5' } });
+  });
+
+  it('Fear test result shows in the dialog and is logged', async () => {
     const user = userEvent.setup();
     const calls = stub();
     const onResult = vi.fn();
     render(<RollDiceDialog rollRef={rollRef} label="Bandit A" onResult={onResult} />);
     await user.click(screen.getByRole('button', { name: 'Roll dice' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fear test' }));
-    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('Bandit A fear test (target 40): rolled 12, passed.'));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Fear test' }));
+    const text = 'Bandit A fear test (target 40): rolled 12, passed.';
+    expect(await within(dialog).findByText(text)).toBeInTheDocument();
+    expect(onResult).toHaveBeenCalledWith(text);
     expect(calls[0]).toMatchObject({ url: '/api/roll/fear', body: { targetRef: rollRef, kind: 'fear' } });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(dialog).toHaveAttribute('open');
   });
 
-  it('a dice expression posts /api/roll', async () => {
+  it('a refused roll shows inside the dialog', async () => {
     const user = userEvent.setup();
-    const calls = stub();
-    const onResult = vi.fn();
-    render(<RollDiceDialog rollRef={null} label="X" onResult={onResult} />);
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/api/roll')
+      ? { ok: false, status: 422, statusText: 'x', json: async () => ({ code: 'bad_roll', message: 'Bad dice.', field: null }) }
+      : { ok: true, status: 200, json: async () => ({ token: 't' }) }));
+    render(<RollDiceDialog rollRef={null} label="X" onResult={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Roll dice' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll dice' }));
-    await vi.waitFor(() => expect(onResult).toHaveBeenCalledWith('X rolls 1d10: dice 4, total 4.'));
-    expect(calls[0]).toMatchObject({ url: '/api/roll', body: { expression: '1d10' } });
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Roll 1d10' }));
+    expect(await within(dialog).findByText(/Bad dice\./)).toBeInTheDocument();
   });
 
   it('is axe clean when open', async () => {

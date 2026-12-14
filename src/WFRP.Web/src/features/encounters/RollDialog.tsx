@@ -12,10 +12,13 @@ import { RollResultArea, useMinSpin } from './rollResult';
  * open after a roll and shows `renderResult`; a rejection's message is shown (AD-3) and the
  * previous result kept. It closes only by Cancel, the corner close, Escape or the backdrop.
  */
-export function RollDialog<T>({ heading, rollTooltip, children, onSubmit, renderResult, onClose }: {
+export function RollDialog<T>({ heading, rollTooltip, rollLabel = 'Roll', children, onSubmit, renderResult, onClose }: {
   heading: string;
   rollTooltip: string;
-  children: ReactNode;
+  /** First-roll label of the footer button; it reads "Roll again" afterwards. */
+  rollLabel?: string;
+  /** A function receives `send`, so a control in the body (Fear test) can roll into the same result area. */
+  children: ReactNode | ((send: (p: () => Promise<T>) => void) => ReactNode);
   onSubmit: () => Promise<T> | string;
   renderResult: (value: T, actions: { reroll: (p: () => Promise<T>) => void }) => ReactNode;
   onClose: () => void;
@@ -80,7 +83,7 @@ export function RollDialog<T>({ heading, rollTooltip, children, onSubmit, render
         }}
       >
         <h3 id={titleId} className="mb-3">{heading}</h3>
-        {children}
+        {typeof children === 'function' ? children(send) : children}
         <RollResultArea spinning={spin.pending}>
           {spin.state.kind === 'shown' ? renderResult(spin.state.value, { reroll: send }) : null}
         </RollResultArea>
@@ -90,7 +93,7 @@ export function RollDialog<T>({ heading, rollTooltip, children, onSubmit, render
         <div className="flex flex-nowrap items-center justify-between gap-2">
           <Tooltip text={rollTooltip}>
             <button ref={rollButton} type="submit" disabled={spin.pending} className="btn btn-primary">
-              {rolled ? 'Roll again' : 'Roll'}
+              {rolled ? 'Roll again' : rollLabel}
             </button>
           </Tooltip>
           <Tooltip text="Close this dialog">
