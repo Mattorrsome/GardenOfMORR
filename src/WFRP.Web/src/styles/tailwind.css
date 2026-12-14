@@ -591,3 +591,9 @@ html:has(.encounter-log-bar [aria-expanded="true"]) {
 .encounter-log-bar :focus-visible {
   outline-color: var(--band-ink) !important; /* beats the unlayered input and layered button rings */
 }
+
+/* The card's `Skills:` look: bold small caps. Wounds, Conditions:, Notes and the Fortune legend use it. */
+@utility stat-label {
+  @apply font-bold text-ink;
+  font-variant-caps: all-small-caps;
+}

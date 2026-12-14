@@ -1317,11 +1317,11 @@ describe('EncounterRunner', () => {
       await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: /Bandit A/ })).toBeInTheDocument());
     });
 
-    it('a half-typed condition does not follow the selection to the next combatant', async () => {
-      const { user } = await load({ doc: setupDoc() });
-      await user.type(screen.getByLabelText('Add condition to Bandit A'), 'Stun');
-      await user.click(screen.getByRole('button', { name: /^Bandit B/ }));
-      expect(screen.getByLabelText('Add condition to Bandit B')).toHaveValue('');
+    it('a condition added through the dialog is saved on the selected combatant', async () => {
+      const { user, calls } = await load({ doc: setupDoc() });
+      await user.click(screen.getByRole('button', { name: '+ Add condition' }));
+      await user.type(screen.getByRole('textbox', { name: 'Condition' }), 'Stunned{Enter}');
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && JSON.stringify(c.body).includes('Stunned'))).toBe(true));
     });
 
     it('initiative_required on entering Run opens the dialog and retries with the values', async () => {

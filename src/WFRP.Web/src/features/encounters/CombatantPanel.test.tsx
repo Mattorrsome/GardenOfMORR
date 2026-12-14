@@ -153,11 +153,15 @@ describe('CombatantPanel', () => {
   });
 
   describe('Edit wounds', () => {
-    it('the pencil swaps to an input; Enter saves 7; Esc restores', async () => {
+    it('clicking 8 / 12 opens the wounds editor; Enter saves 7; Esc restores', async () => {
       const props = base();
       render(<CombatantPanel {...props} />);
       expect(screen.queryByLabelText('Wounds for Bandit A')).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Edit wounds' }));
+      const value = screen.getByRole('button', { name: 'Edit wounds' });
+      expect(value).toHaveTextContent('5 / 12');
+      expect(value).toHaveClass('text-button');
+      expect(value).toHaveAttribute('data-wounds-edit');
+      await userEvent.click(value);
       const input = screen.getByLabelText('Wounds for Bandit A');
       expect(input).toHaveFocus();
       expect(input).toHaveAttribute('data-wounds-input', 'c1');
@@ -178,18 +182,44 @@ describe('CombatantPanel', () => {
       await userEvent.type(screen.getByLabelText('Wounds for Bandit A'), '13{Enter}');
       expect(props.onChange).toHaveBeenCalledTimes(1);
     });
+
+    it('has no Edit-wounds pencil: the only Edit wounds button is the value', () => {
+      render(<CombatantPanel {...base()} />);
+      expect(screen.getAllByRole('button', { name: 'Edit wounds' })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Edit wounds' }).querySelector('svg')).toBeNull();
+    });
   });
 
-  it('Roll dice and Roll damage tools render together under Wounds', () => {
-    render(<CombatantPanel {...base({ rollTools: <button type="button" aria-label="Roll dice">x</button> })} />);
-    const wounds = screen.getByText('5 / 12');
-    expect(wounds.compareDocumentPosition(screen.getByRole('button', { name: 'Roll dice' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it('Roll damage sits in the wounds row, after the value and before the state text', () => {
+    render(<CombatantPanel {...base({ damageTool: <button type="button" aria-label="Roll damage">x</button> })} />);
+    const value = screen.getByRole('button', { name: 'Edit wounds' });
+    const damage = screen.getByRole('button', { name: 'Roll damage' });
+    const state = screen.getByText('Lightly Wounded');
+    expect(value.compareDocumentPosition(damage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(damage.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(damage.closest('span.inline-flex')).toBe(value.closest('span.inline-flex'));
+  });
+
+  it('Roll dice and Hit locations sit on the card name line, Roll dice first', () => {
+    render(<CombatantPanel {...base({ headerTools: <button type="button" aria-label="Roll dice">x</button> })} />);
+    const name = screen.getByRole('heading', { level: 3, name: 'Bandit A' });
+    const line = within(name.parentElement!);
+    const dice = line.getByRole('button', { name: 'Roll dice' });
+    const hits = line.getByRole('button', { name: 'Hit locations' });
+    expect(dice.compareDocumentPosition(hits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Hit locations button is on the card name line', () => {
     render(<CombatantPanel {...base()} />);
     const name = screen.getByRole('heading', { level: 3, name: 'Bandit A' });
     expect(within(name.parentElement!).getByRole('button', { name: 'Hit locations' })).toBeInTheDocument();
+  });
+
+  it('Wounds and Notes use the stat-label look; Notes textarea is named Notes for Bandit A', () => {
+    render(<CombatantPanel {...base()} />);
+    expect(screen.getByText('Wounds')).toHaveClass('stat-label');
+    expect(screen.getByText('Notes')).toHaveClass('stat-label');
+    expect(screen.getByLabelText('Notes for Bandit A')).toBeInTheDocument();
   });
 
   describe('descriptions', () => {
@@ -265,15 +295,34 @@ describe('CombatantPanel', () => {
     expect(screen.getByRole('button', { name: "Change Bandit A's initiative" })).toBeInTheDocument();
   });
 
-  it('conditions add and remove', async () => {
+  it('Add condition opens a dialog; adding Stunned calls onChange with [Stunned]', async () => {
+    const props = base();
+    render(<CombatantPanel {...props} />);
+    await userEvent.click(screen.getByRole('button', { name: '+ Add condition' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Condition' }), 'Stunned');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(props.onChange).toHaveBeenCalledWith({ conditions: ['Stunned'] });
+  });
+
+  it('Conditions row order: Add condition, label, chips', () => {
+    render(<CombatantPanel {...base({ combatant: mk({ conditions: ['Prone'] }) })} />);
+    const add = screen.getByRole('button', { name: '+ Add condition' });
+    const label = screen.getByText('Conditions:');
+    const chip = screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' });
+    expect(label).toHaveClass('stat-label');
+    expect(add.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(label.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('conditions remove', async () => {
     const props = base({ combatant: mk({ conditions: ['Prone'] }) });
     render(<CombatantPanel {...props} />);
-    { const b = screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' }); expect(b).toHaveClass('remove-button'); expect(b).not.toHaveClass('btn'); expect(b).toHaveTextContent('✕'); }
-    await userEvent.click(screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' }));
+    const b = screen.getByRole('button', { name: 'Remove condition Prone from Bandit A' });
+    expect(b).toHaveClass('remove-button');
+    expect(b).not.toHaveClass('btn');
+    expect(b).toHaveTextContent('✕');
+    await userEvent.click(b);
     expect(props.onChange).toHaveBeenCalledWith({ conditions: [] });
-    await userEvent.type(screen.getByLabelText('Add condition to Bandit A'), 'Stunned');
-    await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
-    expect(props.onChange).toHaveBeenCalledWith({ conditions: ['Prone', 'Stunned'] });
   });
 
   it('no Drop button in any mode; children render', () => {

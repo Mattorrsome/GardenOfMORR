@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { StatBlock } from '../stat-block/StatBlock';
 import { describableKeys } from '../stat-block/CompactCard';
-import { AnatomyIcon, EditIcon } from '../shared/icons';
+import { AnatomyIcon } from '../shared/icons';
 import type { StatBlockData } from '../stat-block/types';
 import { skillDisplayName } from '../stat-block/skillDisplayName';
 import { toStatBlockData } from '../bestiary/StatBlockAdapter';
@@ -10,6 +10,7 @@ import type { Combatant, Resolution, WoundState } from './schemas';
 import { Tooltip } from '../shared/Tooltip';
 import { InitiativeNumber } from './InitiativeList';
 import { HitLocationDialog } from './HitLocationDialog';
+import { AddConditionDialog } from './AddConditionDialog';
 import type { SkillPick, WeaponPick } from './rolls';
 
 /** Text label + icon per state: wound and critical state are never conveyed by colour alone. */
@@ -53,34 +54,30 @@ function WoundsEdit({ combatant, onChange }: { combatant: Combatant; onChange: (
       }}
     />
   ) : (
-    <>
-      <span className="tabular-nums font-bold">
+    <Tooltip text="Edit wounds (w)" announce={false}>
+      <button
+        type="button"
+        data-wounds-edit
+        className="text-button tabular-nums"
+        aria-label="Edit wounds"
+        onClick={() => {
+          cancelled.current = false;
+          setEditing(true);
+        }}
+      >
         {current} / {max}
-      </span>
-      <Tooltip text="Edit wounds (w)" announce={false}>
-        <button
-          type="button"
-          data-wounds-edit
-          className="icon-button"
-          aria-label="Edit wounds"
-          onClick={() => {
-            cancelled.current = false;
-            setEditing(true);
-          }}
-        >
-          <EditIcon />
-        </button>
-      </Tooltip>
-    </>
+      </button>
+    </Tooltip>
   );
 }
 
-function WoundsReadout({ combatant, state, onChange }: { combatant: Combatant; state: WoundState; onChange: (patch: Partial<Combatant>) => void }) {
+function WoundsReadout({ combatant, state, onChange, damageTool }: { combatant: Combatant; state: WoundState; onChange: (patch: Partial<Combatant>) => void; damageTool?: ReactNode }) {
   const display = woundStateDisplay[state];
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-blood-dark">
-      <span>Wounds</span>
+      <span className="stat-label">Wounds</span>
       <WoundsEdit key={combatant.id} combatant={combatant} onChange={onChange} />
+      {damageTool}
       <span>
         <span aria-hidden="true">{display.icon} </span>
         {display.label}
@@ -94,12 +91,15 @@ function WoundsReadout({ combatant, state, onChange }: { combatant: Combatant; s
   );
 }
 
-/** Own state (the typed draft), keyed by combatant so it never follows the selection. */
 function Conditions({ combatant, onChange }: { combatant: Combatant; onChange: (patch: Partial<Combatant>) => void }) {
-  const [condition, setCondition] = useState('');
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span>Conditions:</span>
+      <AddConditionDialog
+        label={combatant.label}
+        conditions={combatant.conditions}
+        onAdd={(c) => onChange({ conditions: [...combatant.conditions, c] })}
+      />
+      <span className="stat-label">Conditions:</span>
       {combatant.conditions.length === 0 ? <span className="text-ink-muted">none</span> : null}
       {combatant.conditions.map((c) => (
         <span key={c} className="border border-ink px-1">
@@ -116,25 +116,6 @@ function Conditions({ combatant, onChange }: { combatant: Combatant; onChange: (
           </Tooltip>
         </span>
       ))}
-      <input
-        aria-label={`Add condition to ${combatant.label}`}
-        value={condition}
-        onChange={(e) => setCondition(e.target.value)}
-        className="w-32 border border-ink bg-parchment-light px-1"
-      />
-      <Tooltip text="Add the condition you typed to this combatant">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            const next = condition.trim();
-            if (next && !combatant.conditions.includes(next)) onChange({ conditions: [...combatant.conditions, next] });
-            setCondition('');
-          }}
-        >
-          Add condition
-        </button>
-      </Tooltip>
     </div>
   );
 }
@@ -153,14 +134,16 @@ export interface CombatantPanelProps {
   onWeaponClick?: (pick: WeaponPick) => void;
   /** Opens the Unarmed attack; the entry itself comes from the resolution. */
   onUnarmedClick?: () => void;
-  /** The Roll dice and Roll damage icon buttons, shown together under Wounds. */
-  rollTools?: ReactNode;
+  /** The Roll dice icon button, on the card's name line before Hit locations. */
+  headerTools?: ReactNode;
+  /** The Roll damage icon button, in the Wounds row after the value. */
+  damageTool?: ReactNode;
   /** Run-mode tools under the stat block. */
   children?: ReactNode;
 }
 
 export function CombatantPanel(props: CombatantPanelProps) {
-  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onSkillClick, onWeaponClick, onUnarmedClick, rollTools, children } = props;
+  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onSkillClick, onWeaponClick, onUnarmedClick, headerTools, damageTool, children } = props;
   const headingId = useId();
   const manual = combatant.ref.type === 'manual';
   const unresolved = resolution?.status === 'unresolved';
@@ -216,8 +199,9 @@ export function CombatantPanel(props: CombatantPanelProps) {
   ) : null;
   const notes = (
     <label className="block">
-      <span className="text-[length:var(--fs-small)]">Notes for {combatant.label}</span>
+      <span className="stat-label">Notes</span>
       <textarea
+        aria-label={`Notes for ${combatant.label}`}
         defaultValue={combatant.notes}
         key={`${combatant.id}-notes-${combatant.notes}`}
         rows={1}
@@ -234,6 +218,8 @@ export function CombatantPanel(props: CombatantPanelProps) {
           {combatant.label}
           {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
         </h2>
+        {/* No card to carry it (unresolved referent): Roll dice sits beside the name instead. */}
+        {statBlock ? null : headerTools}
       </div>
       {initiative}
 
@@ -272,7 +258,9 @@ export function CombatantPanel(props: CombatantPanelProps) {
                 }
                 onToggleAll={() => setOpenDescriptions(describable.every((k) => openDescriptions.has(k)) ? new Set() : new Set(describable))}
                 headerTools={
-                  table ? (
+                  <>
+                    {headerTools}
+                    {table ? (
                     <HitLocationDialog
                       rows={table}
                       trigger={(open) => (
@@ -283,16 +271,16 @@ export function CombatantPanel(props: CombatantPanelProps) {
                         </Tooltip>
                       )}
                     />
-                  ) : undefined
+                    ) : null}
+                  </>
                 }
               />
             </div>
           ) : null}
 
-          <WoundsReadout combatant={combatant} state={state} onChange={onChange} />
-          {rollTools ? <div className="flex items-center gap-2">{rollTools}</div> : null}
+          <WoundsReadout combatant={combatant} state={state} onChange={onChange} damageTool={damageTool} />
 
-          <Conditions key={combatant.id} combatant={combatant} onChange={onChange} />
+          <Conditions combatant={combatant} onChange={onChange} />
 
           {notes}
         </>

@@ -472,25 +472,25 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                 ? () => setRollDialog({ kind: 'attack', attackerId: selected.id, pick: { weaponSlug: null, name: 'Unarmed', melee: true } })
                 : undefined
             }
-            rollTools={
+            headerTools={
               running && selected.ref.type !== 'manual' ? (
-                <>
-                  <RollDiceDialog
-                    key={`other-${selected.id}`}
-                    rollRef={selectedResolution?.rollRef ?? null}
-                    label={selected.label}
-                    onResult={report}
-                  />
-                  {selectedResolution?.status === 'resolved' ? (
-                    <RawDamageDialog
-                      key={`raw-${selected.id}`}
-                      combatant={selected}
-                      locations={distinctLocations(selectedResolution.hitLocationTable ?? [])}
-                      onApply={applyDamage}
-                    />
-                  ) : null}
-                </>
-              ) : null
+                <RollDiceDialog
+                  key={`other-${selected.id}`}
+                  rollRef={selectedResolution?.rollRef ?? null}
+                  label={selected.label}
+                  onResult={report}
+                />
+              ) : undefined
+            }
+            damageTool={
+              running && selected.ref.type !== 'manual' && selectedResolution?.status === 'resolved' ? (
+                <RawDamageDialog
+                  key={`raw-${selected.id}`}
+                  combatant={selected}
+                  locations={distinctLocations(selectedResolution.hitLocationTable ?? [])}
+                  onApply={applyDamage}
+                />
+              ) : undefined
             }
           >
             {running && selected.ref.type !== 'manual' ? (

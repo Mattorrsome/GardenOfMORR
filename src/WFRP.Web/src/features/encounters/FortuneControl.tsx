@@ -20,7 +20,8 @@ export function FortuneControl({ label, state, onSpend, onRestore, busy = false 
   return (
     <fieldset>
       <legend>
-        Fortune for {label}: {state.fortune} of {state.fate}
+        <span className="stat-label">Fortune</span> {state.fortune} of {state.fate}
+        <span className="sr-only"> for {label}</span>
       </legend>
       {none ? <p className="m-0">No Fortune Points left to spend.</p> : null}
       <div className="flex flex-wrap gap-2">
