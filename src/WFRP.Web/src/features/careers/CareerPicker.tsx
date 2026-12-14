@@ -1,18 +1,12 @@
-import { useId, useRef, useState, type MouseEvent } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { CareerGraphNode } from '../../lib/schemas';
-import { CloseIcon } from '../shared/icons';
+import { CornerClose } from '../shared/CornerClose';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { Tooltip } from '../shared/Tooltip';
 import { CareerSnapshot } from './CareerSnapshot';
 
 /** The book's two career tiers, in its order; the picker groups its options by them. */
 const CAREER_TYPES = ['Basic', 'Advanced'];
-
-/** The event hit the dialog element itself outside its box: the backdrop. */
-export function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
-  if (e.target !== e.currentTarget) return false;
-  const box = e.currentTarget.getBoundingClientRect();
-  return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
-}
 
 /**
  * A button showing the current pick that opens a modal career list (Dragonbane's picker): a Filter
@@ -33,7 +27,7 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
-  const backdropPress = useRef(false);
+  const backdrop = useBackdropClose(() => dialog.current?.close());
   const current = careers.find((c) => c.slug === value);
 
   return (
@@ -60,24 +54,14 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
         ref={dialog}
         aria-labelledby={titleId}
         className="m-auto w-[52rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
-        onMouseDown={(e) => {
-          backdropPress.current = onBackdrop(e);
-        }}
-        onClick={(e) => {
-          // Press and release both on the backdrop, so a selection dragged out of the box keeps it open.
-          if (backdropPress.current && onBackdrop(e)) dialog.current?.close();
-          backdropPress.current = false;
-        }}
+        onMouseDown={backdrop.onMouseDown}
+        onClick={backdrop.onClick}
         onClose={() => {
           setOpen(false);
           trigger.current?.focus();
         }}
       >
-        <Tooltip text="Close without changing anything" className="absolute top-0 right-0 size-11 pointer-fine:size-8">
-          <button type="button" aria-label="Close" className="corner-close" onClick={() => dialog.current?.close()}>
-            <CloseIcon />
-          </button>
-        </Tooltip>
+        <CornerClose onClick={() => dialog.current?.close()} tooltip="Close without changing anything" />
         <h3 id={titleId} className="mb-3">{heading}</h3>
         {open ? (
           <PickerBody

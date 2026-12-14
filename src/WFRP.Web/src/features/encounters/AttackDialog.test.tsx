@@ -5,7 +5,7 @@ import { axe } from 'vitest-axe';
 import { ApiError } from '../../lib/api-client';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { AttackDialog, type AttackTarget } from './AttackDialog';
-import type { WeaponPick } from './rolls';
+import type { RollOutcome, WeaponPick } from './rolls';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -17,6 +17,7 @@ beforeAll(() => {
   };
 });
 
+const outcome = { kind: 'skill', result: { subject: { name: 'Hans' }, skill: 'Perception', characteristic: 'Int', trained: true, difficulty: 'average', modifier: 0, roll: 12, target: 34, success: true, degrees: 2 } } as RollOutcome;
 const handWeapon: WeaponPick = { weaponSlug: 'hand-weapon', name: 'Hand Weapon', melee: true };
 const bow: WeaponPick = { weaponSlug: 'bow', name: 'Bow', melee: false };
 const targets: AttackTarget[] = [
@@ -24,8 +25,8 @@ const targets: AttackTarget[] = [
   { id: 'c3', label: 'Beast', locations: ['Head', 'Body', 'Tail'] },
 ];
 
-function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTargetId?: string | null; onRoll?: (c: unknown) => Promise<unknown> } = {}) {
-  const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve()));
+function setup(over: { weapon?: WeaponPick; targets?: AttackTarget[]; initialTargetId?: string | null; onRoll?: (c: unknown) => Promise<RollOutcome> } = {}) {
+  const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve(outcome)));
   const onClose = vi.fn();
   const view = render(
     <AttackDialog
@@ -158,7 +159,7 @@ describe('AttackDialog', () => {
 
   it('Roll is disabled while the request is pending', async () => {
     let resolve!: () => void;
-    const { onRoll } = setup({ onRoll: () => new Promise<void>((r) => (resolve = r)) });
+    const { onRoll } = setup({ onRoll: () => new Promise<RollOutcome>((r) => (resolve = () => r(outcome))) });
     const roll = screen.getByRole('button', { name: 'Roll' });
     await userEvent.click(roll);
     expect(roll).toBeDisabled();

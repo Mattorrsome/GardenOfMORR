@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { RollDialog } from './RollDialog';
-import type { AttackChoice, WeaponPick } from './rolls';
+import { describeRoll, type AttackChoice, type RollOutcome, type WeaponPick } from './rolls';
 
 export interface AttackTarget {
   id: string;
@@ -20,7 +20,7 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
   /** The attacker's previous target if still listed (a previous No target counts), else the first, else null. */
   initialTargetId: string | null;
   /** Rejects with the refusal (an Error whose message is the rule text). */
-  onRoll: (choice: Omit<AttackChoice, 'kind' | 'attackerId' | 'weaponSlug'>) => Promise<unknown>;
+  onRoll: (choice: Omit<AttackChoice, 'kind' | 'attackerId' | 'weaponSlug'>) => Promise<RollOutcome>;
   onClose: () => void;
 }) {
   const ids = useId();
@@ -38,6 +38,7 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
     <RollDialog
       heading={`${label} attacks with ${weapon.name}`}
       rollTooltip="Roll the attack"
+      renderResult={(outcome) => <p className="m-0">{describeRoll(label, { kind: 'attack', attackerId: '', weaponSlug: weapon.weaponSlug, targetId, aim, charge, calledShot, calledLocation: null }, outcome, target?.label)}</p>}
       onClose={onClose}
       onSubmit={() => {
         const calling = calledShot && canCall;

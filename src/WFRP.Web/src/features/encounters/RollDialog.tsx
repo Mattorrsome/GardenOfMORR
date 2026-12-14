@@ -1,18 +1,23 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
+import { CornerClose } from '../shared/CornerClose';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
+import { RollResultArea, useMinSpin } from './rollResult';
 
 /**
  * Shell shared by the roll dialogs. Mounted only while open; it opens itself, focuses Roll (so
  * Enter rolls the defaults) and, on close, puts focus back where it was. `onSubmit` returns the
- * request promise (resolved closes; a rejection's message is shown and the dialog stays open, AD-3)
- * or a string, a local warning shown without sending anything.
+ * request promise or a string, a local warning shown without sending anything. The dialog stays
+ * open after a roll and shows `renderResult`; a rejection's message is shown (AD-3) and the
+ * previous result kept. It closes only by Cancel, the corner close, Escape or the backdrop.
  */
-export function RollDialog({ heading, rollTooltip, children, onSubmit, onClose }: {
+export function RollDialog<T>({ heading, rollTooltip, children, onSubmit, renderResult, onClose }: {
   heading: string;
   rollTooltip: string;
   children: ReactNode;
-  onSubmit: () => Promise<unknown> | string;
+  onSubmit: () => Promise<T> | string;
+  renderResult: (value: T, actions: { reroll: (p: () => Promise<T>) => void }) => ReactNode;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -21,7 +26,24 @@ export function RollDialog({ heading, rollTooltip, children, onSubmit, onClose }
   const rollButton = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
   const [warning, setWarning] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [rolled, setRolled] = useState(false);
+  const spin = useMinSpin<T>();
+  const close = () => dialog.current?.close();
+  const backdrop = useBackdropClose(close);
+
+  const send = (p: () => Promise<T>) => {
+    setWarning(null);
+    spin.run(p).then(
+      (v) => {
+        if (v !== undefined) setRolled(true);
+        rollButton.current?.focus();
+      },
+      (err: unknown) => {
+        setWarning(err instanceof Error ? err.message : 'That roll was not accepted.');
+        rollButton.current?.focus();
+      },
+    );
+  };
 
   return (
     <dialog
@@ -35,43 +57,45 @@ export function RollDialog({ heading, rollTooltip, children, onSubmit, onClose }
         }
       }}
       aria-labelledby={titleId}
-      className="m-auto w-[26rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+      className="m-auto w-[26rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+      onMouseDown={backdrop.onMouseDown}
+      onClick={backdrop.onClick}
       onClose={() => {
         (opener.current as HTMLElement | null)?.focus();
         onClose();
       }}
     >
+      <CornerClose onClick={close} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (pending) return;
+          if (spin.pending) return;
           setWarning(null);
           const sent = onSubmit();
           if (typeof sent === 'string') {
             setWarning(sent);
             return;
           }
-          setPending(true);
-          sent.then(
-            () => dialog.current?.close(),
-            (err: unknown) => setWarning(err instanceof Error ? err.message : 'That roll was not accepted.'),
-          ).finally(() => setPending(false));
+          send(() => sent);
         }}
       >
         <h3 id={titleId} className="mb-3">{heading}</h3>
         {children}
+        <RollResultArea spinning={spin.pending}>
+          {spin.state.kind === 'shown' ? renderResult(spin.state.value, { reroll: send }) : null}
+        </RollResultArea>
         <div className="mb-2 min-h-[1lh]">
           <NoMatchStatus text={warning} />
         </div>
-        <div className="flex justify-end gap-2">
-          <Tooltip text="Close without rolling">
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Cancel
+        <div className="flex flex-nowrap items-center justify-between gap-2">
+          <Tooltip text={rollTooltip}>
+            <button ref={rollButton} type="submit" disabled={spin.pending} className="btn btn-primary">
+              {rolled ? 'Roll again' : 'Roll'}
             </button>
           </Tooltip>
-          <Tooltip text={rollTooltip}>
-            <button ref={rollButton} type="submit" disabled={pending} className="btn btn-primary">
-              Roll
+          <Tooltip text="Close this dialog">
+            <button type="button" className="btn" onClick={close}>
+              Cancel
             </button>
           </Tooltip>
         </div>

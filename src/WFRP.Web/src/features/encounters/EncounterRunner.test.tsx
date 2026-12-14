@@ -512,12 +512,20 @@ describe('EncounterRunner', () => {
       calls.filter((c) => c.method !== 'GET' && c.url.endsWith(suffix));
     const lastRoll = () => screen.getByRole('region', { name: 'Last roll' });
     /** Opens the Attack dialog from the viewed panel, optionally picks a target, and rolls. */
+    /** The roll dialog keeps its result (Task 2); these tests are about what follows, so dismiss it. */
+    const dismissRoll = async (user: ReturnType<typeof userEvent.setup>) => {
+      const dialog = screen.getByRole('dialog');
+      await within(dialog).findByRole('button', { name: 'Roll again' });
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    };
+
     const attack = async (user: ReturnType<typeof userEvent.setup>, target?: string) => {
       await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
       const dialog = screen.getByRole('dialog');
       if (target !== undefined) await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Target' }), target);
       await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await dismissRoll(user);
     };
 
     it('no RollPanel: the Roll damage button is in the panel', async () => {
@@ -527,12 +535,12 @@ describe('EncounterRunner', () => {
       expect(within(panel('Bandit A')).getByRole('button', { name: 'Roll damage' })).toBeInTheDocument();
     });
 
-    it('clicking a skill opens the Skill test dialog; Roll posts, closes, announces and logs', async () => {
+    it('clicking a skill opens the Skill test dialog; Roll posts, stays open, announces and logs', async () => {
       const { user, calls } = await load();
       await user.click(within(panel('Bandit A')).getByRole('button', { name: 'Test Perception' }));
       const dialog = screen.getByRole('dialog', { name: /^Perception test, Bandit A/ });
       await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await dismissRoll(user);
       expect(of(calls, '/api/roll/skill-test').map((c) => c.body)).toEqual([
         { subjectRef: { kind: 'statBlock', id: null, slug: 'bandit' }, skillSlug: 'perception', specialisation: null, difficulty: 'average' },
       ]);
@@ -693,6 +701,7 @@ describe('EncounterRunner', () => {
       await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
       expect((await axe(view.container)).violations).toEqual([]);
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+      await dismissRoll(user);
       await screen.findByRole('region', { name: 'Last roll' });
       expect((await axe(view.container)).violations).toEqual([]);
       expectEveryButtonHasTooltip(document.body);
@@ -708,6 +717,7 @@ describe('EncounterRunner', () => {
         const dialog = screen.getByRole('dialog');
         await user.click(within(dialog).getByRole('checkbox', { name: 'Charge +10' }));
         await user.click(within(dialog).getByRole('button', { name: 'Roll' }));
+        await dismissRoll(user);
         await screen.findByRole('region', { name: 'Last roll' });
 
         // Bandit B's wounds change before the re-roll: the re-roll sends the current value.
@@ -729,7 +739,7 @@ describe('EncounterRunner', () => {
         const rollAttack = async () => {
           await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
           await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-          await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+          await dismissRoll(user);
         };
         await rollAttack();
         await user.click(reroll());
@@ -745,6 +755,7 @@ describe('EncounterRunner', () => {
         expect(reroll()).toBeDisabled();
         await user.click(screen.getByRole('button', { name: 'Test Perception' }));
         await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await dismissRoll(user);
         await screen.findByRole('region', { name: 'Last roll' });
         expect(reroll()).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Spend Fortune: Extra half action' })).toBeEnabled();
@@ -754,6 +765,7 @@ describe('EncounterRunner', () => {
         const { user } = await load(hansDoc);
         await user.click(screen.getByRole('button', { name: 'Test Perception' }));
         await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await dismissRoll(user);
         await screen.findByRole('region', { name: 'Last roll' });
         expect(reroll()).toBeEnabled();
       });
@@ -777,6 +789,7 @@ describe('EncounterRunner', () => {
         const { user, calls } = await load(options);
         await user.click(screen.getByRole('button', { name: 'Test Perception' }));
         await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await dismissRoll(user);
         await screen.findByRole('region', { name: 'Last roll' });
         options!.rollGate = gate; // hold the re-roll's POST
         await user.click(reroll());
@@ -796,6 +809,7 @@ describe('EncounterRunner', () => {
         const { user, calls } = await load({ ...hansDoc, skillTests: [skillTest(false), { code: 'skill_not_held', message, field: 'skillSlug' }] });
         await user.click(screen.getByRole('button', { name: 'Test Perception' }));
         await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
+        await dismissRoll(user);
         await screen.findByRole('region', { name: 'Last roll' });
         await user.click(reroll());
         await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent(message));

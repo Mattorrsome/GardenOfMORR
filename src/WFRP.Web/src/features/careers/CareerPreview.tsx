@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Tooltip } from '../shared/Tooltip';
-import { onBackdrop } from './CareerPicker';
+import { useBackdropClose } from '../shared/dialogBackdrop';
 import { CareerSnapshot } from './CareerSnapshot';
 
 export type PreviewCareer = { slug: string; name: string };
@@ -27,7 +27,7 @@ export function useCareerPreview(select?: { current: string; hrefFor: SelectHref
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [preview, setPreview] = useState<PreviewCareer | null>(null);
-  const backdropPress = useRef(false);
+  const backdrop = useBackdropClose(() => dialog.current?.close());
   const open: OpenPreview = (career, from) => {
     opener.current = from;
     setPreview(career);
@@ -37,14 +37,8 @@ export function useCareerPreview(select?: { current: string; hrefFor: SelectHref
       <dialog
         ref={dialog}
         aria-label={preview?.name}
-        onMouseDown={(e) => {
-          backdropPress.current = onBackdrop(e);
-        }}
-        onClick={(e) => {
-          // Press and release both on the backdrop, so a selection dragged out of the box keeps it open.
-          if (backdropPress.current && onBackdrop(e)) dialog.current?.close();
-          backdropPress.current = false;
-        }}
+        onMouseDown={backdrop.onMouseDown}
+        onClick={backdrop.onClick}
         // open:flex-col lets the snapshot shrink to fit, so it scrolls instead of the dialog.
         className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
         onClose={() => {

@@ -141,11 +141,12 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
     choice.kind === 'attack' ? doc.combatants.find((c) => c.id === choice.targetId)?.label : undefined;
 
   /** Sends the choice against the encounter as it is now; rethrows a refusal (the dialog shows it). */
-  const roll = async (choice: RollChoice, rerolled = false): Promise<void> => {
+  const roll = async (choice: RollChoice, rerolled = false): Promise<RollOutcome> => {
     const outcome = await sendRoll(choice, encounter);
     setRolls((r) => ({ ...r, [choice.attackerId]: { choice, outcome, applied: false, rerolled } }));
     const label = doc.combatants.find((c) => c.id === choice.attackerId)?.label ?? '';
     report(describeRoll(label, choice, outcome, targetLabelOf(choice)));
+    return outcome;
   };
 
   /** Fortune's re-roll: the same choices, sent fresh. Resolves false on a refusal, so no point is spent. */

@@ -5,7 +5,7 @@ import { axe } from 'vitest-axe';
 import { ApiError } from '../../lib/api-client';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { SkillTestDialog } from './SkillTestDialog';
-import type { SkillPick } from './rolls';
+import type { RollOutcome, SkillPick } from './rolls';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -17,10 +17,11 @@ beforeAll(() => {
   };
 });
 
+const outcome = { kind: 'skill', result: { subject: { name: 'Hans' }, skill: 'Perception', characteristic: 'Int', trained: true, difficulty: 'average', modifier: 0, roll: 12, target: 34, success: true, degrees: 2 } } as RollOutcome;
 const perception: SkillPick = { skillSlug: 'perception', specialisation: null, name: 'Perception', characteristic: 'Int', characteristicValue: 34, effectiveValue: 34 };
 
-function setup(over: { skill?: SkillPick; onRoll?: (d: string) => Promise<unknown> } = {}) {
-  const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve()));
+function setup(over: { skill?: SkillPick; onRoll?: (d: string) => Promise<RollOutcome> } = {}) {
+  const onRoll = vi.fn(over.onRoll ?? (() => Promise.resolve(outcome)));
   const onClose = vi.fn();
   const view = render(<SkillTestDialog label="Hans" skill={over.skill ?? perception} onRoll={onRoll} onClose={onClose} />);
   return { onRoll, onClose, ...view };
@@ -70,7 +71,7 @@ describe('SkillTestDialog', () => {
 
   it('Roll is disabled while the request is pending', async () => {
     let resolve!: () => void;
-    const { onRoll } = setup({ onRoll: () => new Promise<void>((r) => (resolve = r)) });
+    const { onRoll } = setup({ onRoll: () => new Promise<RollOutcome>((r) => (resolve = () => r(outcome))) });
     const roll = screen.getByRole('button', { name: 'Roll' });
     await userEvent.click(roll);
     expect(roll).toBeDisabled();
@@ -81,7 +82,7 @@ describe('SkillTestDialog', () => {
 
   it('Enter twice while pending rolls once', async () => {
     let resolve!: () => void;
-    const { onRoll } = setup({ onRoll: () => new Promise<void>((r) => (resolve = r)) });
+    const { onRoll } = setup({ onRoll: () => new Promise<RollOutcome>((r) => (resolve = () => r(outcome))) });
     await userEvent.keyboard('{Enter}{Enter}');
     expect(onRoll).toHaveBeenCalledTimes(1);
     await act(async () => resolve());
@@ -105,10 +106,12 @@ describe('SkillTestDialog', () => {
     }
   });
 
-  it('a resolved roll closes the dialog', async () => {
+  it('a resolved roll stays open and shows the working', async () => {
     const { onClose } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    expect(onClose).toHaveBeenCalled();
+    expect(await screen.findByText(/rolled 12 against 34, passed by 2 degrees/)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveAttribute('open');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('Cancel closes without rolling and returns focus to the opener', async () => {
