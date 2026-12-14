@@ -52,6 +52,11 @@ describe('GroupChips', () => {
     expect(run).toHaveBeenLastCalledWith('/purchases/2/undo', {}, expect.any(Function));
   });
 
+  it('buy + is an .add-button', () => {
+    renderChips();
+    expect(screen.getByRole('button', { name: 'Buy Search' })).toHaveClass('add-button');
+  });
+
   it('a mastery option sends skillMastery', async () => {
     const user = userEvent.setup();
     const { run } = renderChips();

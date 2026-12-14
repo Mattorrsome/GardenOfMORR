@@ -59,11 +59,12 @@ function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }
 }
 
 /** The footer every career dialog shares: Cancel, then the confirm button (unusable while posting). */
-function Footer({ close, confirm, confirmTooltip, pending, onConfirm, unusable = null }: {
-  close: () => void; confirm: string; confirmTooltip: string; pending: boolean; onConfirm: () => void; unusable?: string | null;
+function Footer({ close, confirm, confirmTooltip, pending, onConfirm, unusable = null, back }: {
+  back?: ReactNode; close: () => void; confirm: string; confirmTooltip: string; pending: boolean; onConfirm: () => void; unusable?: string | null;
 }) {
   return (
-    <div className="mt-4 flex flex-wrap justify-end gap-2">
+    <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+      {back ? <div className="mr-auto">{back}</div> : null}
       <Tooltip text="Close without changing anything">
         <button type="button" className="btn" onClick={close}>
           Cancel
@@ -106,7 +107,7 @@ function FinishBody({ advancement, buy, close }: DialogProps & { close: () => vo
 
 export function FinishDialog({ advancement, buy }: DialogProps) {
   return (
-    <CareerDialog trigger="Finish career…" triggerTooltip={`Buy everything ${advancement.careerName} still offers`} title={`Finish ${advancement.careerName}`} buy={buy} blocked={buy.blocked}>
+    <CareerDialog trigger="Finish career…" triggerTooltip={`Buy everything ${advancement.careerName} still offers`} title={`Finish ${advancement.careerName}`} buy={buy} blocked={buy.blocked ?? (advancement.completed ? 'Career already finished' : null)}>
       {(close) => <FinishBody advancement={advancement} buy={buy} close={close} />}
     </CareerDialog>
   );
@@ -160,16 +161,17 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
         {groups.data && groups.data.length > 0 ? <PickGroups groups={groups.data} value={picks} onChange={setPicks} /> : null}
         </div>
         <InlineError error={action.error} action="change career" />
-        <div className="mt-4 flex flex-wrap justify-between gap-2">
-          <Tooltip text="Back to the list of careers">
-            <button type="button" className="btn" onClick={() => { setChosen(null); setPicks({}); action.reset(); }}>
-              Back
-            </button>
-          </Tooltip>
-          <Footer close={close} confirm={`Enter ${chosen.name}`} confirmTooltip={`Leave ${advancement.careerName} and enter ${chosen.name}`}
+        <Footer
+          back={
+            <Tooltip text="Back to the list of careers">
+              <button type="button" className="btn" onClick={() => { setChosen(null); setPicks({}); action.reset(); }}>
+                Back
+              </button>
+            </Tooltip>
+          }
+          close={close} confirm={`Enter ${chosen.name}`} confirmTooltip={`Leave ${advancement.careerName} and enter ${chosen.name}`}
             pending={action.pending} unusable={groups.isPending ? 'Loading the career’s choices' : null}
             onConfirm={() => action.run('/advance', { kind: 'careerEntry', targetCareerSlug: chosen.slug, picks }, enteredMessage(chosen.name))} />
-        </div>
       </>
     );
   }
@@ -193,10 +195,10 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
         return (
           <section key={group} className="mb-3">
             <h4 className="[font-variant-caps:all-small-caps]">{GROUP_HEADINGS[group]}</h4>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
               {inGroup.map((o) => (
                 <li key={o.slug}>
-                  <ActionButton variant="" label={o.name} buy={{ blocked: null, pending: false }} unusable={o.refusal}
+                  <ActionButton look="choice" label={o.name} buy={{ blocked: null, pending: false }} unusable={o.refusal}
                     tooltip={`Choose ${o.name}${o.cost !== null && advancement.xp ? ` (${o.cost} XP)` : ''}`}
                     onRun={() => setChosen(o)}>
                     {o.name}

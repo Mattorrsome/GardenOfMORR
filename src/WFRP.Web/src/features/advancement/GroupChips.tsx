@@ -60,6 +60,7 @@ export function GroupChips({ heading, groups, buy }: { heading: 'Skills' | 'Tale
             <span>{o.label}</span>
             {buy && o.buyKind ? (
               <ActionButton
+                glyph="add"
                 label={`Buy ${o.label}`}
                 tooltip={`Buy ${o.label} for ${o.cost} XP`}
                 unusable={o.affordable ? null : `Needs ${o.cost} XP, ${buy.xpAvailable ?? 0} available`}
@@ -67,7 +68,7 @@ export function GroupChips({ heading, groups, buy }: { heading: 'Skills' | 'Tale
                 expanded={o.needsSpec ? asking === optionKey : undefined}
                 onRun={() => (o.needsSpec ? setAsking(asking === optionKey ? null : optionKey) : buyOption(o, null))}
               >
-                +
+                <span aria-hidden="true">+</span>
               </ActionButton>
             ) : null}
             {buy && asking === optionKey ? <SpecPrompt buy={buy} onBuy={(spec) => buyOption(o, spec)} /> : null}

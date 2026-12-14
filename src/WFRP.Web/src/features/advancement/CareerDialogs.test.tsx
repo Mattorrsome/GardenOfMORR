@@ -118,6 +118,15 @@ describe('FinishDialog', () => {
     await vi.waitFor(() => expect(trigger).not.toHaveAttribute('aria-disabled'));
   });
 
+  it('Finish career is aria-disabled with Career already finished when completed', async () => {
+    const user = userEvent.setup();
+    renderWithClient(<FinishDialog advancement={{ ...advancement, completed: true }} buy={buy()} />);
+    const trigger = screen.getByRole('button', { name: 'Finish career…' });
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(trigger);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Career already finished');
+  });
+
   it('Finish keeps the dialog open and shows the shortfall when XP is short', async () => {
     stubFetch({
       '/api/characters/c1/career/finish': () => ({ status: 400, body: { code: 'insufficient-xp', message: 'Finishing Outlaw needs 1000 XP; 900 is available.', field: 'xp' } }),
@@ -165,6 +174,35 @@ describe('ChangeDialog', () => {
 
     expect(await within(dialog).findByText(/Entering Agitator costs 200 XP\. Needs GM approval\./)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Your Outlaw purchases become permanent.');
+  });
+
+  it('career options are .choice-button, refused ones aria-disabled with the refusal tooltip', async () => {
+    stubFetch({ '/api/characters/c1/career-options': careerOptions });
+    const user = userEvent.setup();
+    renderWithClient(<ChangeDialog advancement={advancement} buy={buy()} />);
+    await user.click(screen.getByRole('button', { name: 'Change career…' }));
+    const ok = await screen.findByRole('button', { name: 'Bounty Hunter' });
+    expect(ok).toHaveClass('choice-button');
+    expect(ok).not.toHaveClass('btn');
+    const refused = screen.getByRole('button', { name: 'Kislevite Kossar' });
+    expect(refused).toHaveClass('choice-button');
+    expect(refused).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(refused);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Only a Kislevite can enter Kislevite Kossar.');
+  });
+
+  it('Back, Cancel and Enter share one row', async () => {
+    stubFetch({ '/api/characters/c1/career-options': careerOptions, '/api/characters/c1/career-options/agitator/groups': [] });
+    const user = userEvent.setup();
+    renderWithClient(<ChangeDialog advancement={advancement} buy={buy()} />);
+    await user.click(screen.getByRole('button', { name: 'Change career…' }));
+    await user.click(await screen.findByRole('button', { name: 'Agitator' }));
+    const back = await screen.findByRole('button', { name: 'Back' });
+    const row = back.closest('.items-center')!;
+    expect(row).toContainElement(screen.getByRole('button', { name: 'Cancel' }));
+    expect(row).toContainElement(screen.getByRole('button', { name: 'Enter Agitator' }));
+    expect(row).toHaveClass('items-center');
+    expect(screen.getByRole('button', { name: 'Enter Agitator' })).toHaveClass('btn-primary');
   });
 
   it('Change collects trapping picks from the groups endpoint', async () => {
