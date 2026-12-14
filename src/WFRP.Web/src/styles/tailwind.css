@@ -506,7 +506,10 @@ button:disabled {
   .icon-button:focus-visible,
   .pill:focus-visible,
   .step-button:focus-visible,
-  .remove-button:focus-visible,
+  .remove-button:focus-visible {
+    outline: 2px solid var(--blood);
+    outline-offset: 2px;
+  }
   .add-button:focus-visible,
   .text-button:focus-visible,
   .choice-button:focus-visible,
