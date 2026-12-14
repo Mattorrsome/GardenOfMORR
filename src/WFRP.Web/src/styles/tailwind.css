@@ -361,6 +361,8 @@ button:disabled {
  * `.pill` is the pick-one-of-several control (`aria-checked`). An icon button still grows on hover
  * and twists on click unless the reader asked for less motion.
  * `.step-button` (ink) and `.remove-button` (blood red) are bare 24px glyph buttons (the - / + stepper, the X); unusable ones fade.
+ * `.text-button` (blue) and `.choice-button` (blood red) are bare bold inline buttons; `.add-button` is the blue sibling of `.remove-button`;
+ * `.add-box` a full-width "add" block; `.corner-close` the round close hanging on a dialog's top-right corner.
  * tests/design-system/button-scheme.test.ts keeps hand-written button looks out. */
 @layer components {
   /* Tooltip box opened by hover alone: hidden, then revealed after 500 ms (see Tooltip.tsx). */
@@ -410,6 +412,48 @@ button:disabled {
   .step-button[aria-disabled='true'],
   .remove-button[aria-disabled='true'] {
     @apply opacity-50 cursor-not-allowed;
+  }
+
+  .text-button,
+  .choice-button {
+    @apply cursor-pointer border-0 bg-transparent p-0 font-bold;
+  }
+  .text-button {
+    @apply text-button;
+  }
+  .choice-button {
+    @apply text-blood;
+  }
+  .text-button:not([aria-disabled='true']):hover,
+  .choice-button:not([aria-disabled='true']):hover {
+    @apply underline;
+  }
+  .text-button[aria-disabled='true'] {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .choice-button[aria-disabled='true'] {
+    @apply cursor-not-allowed font-normal text-ink-faint;
+  }
+  .add-button {
+    @apply inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0 font-bold leading-none text-button;
+  }
+  .add-button:not([aria-disabled='true']):hover {
+    @apply text-button-edge;
+  }
+  .add-button[aria-disabled='true'] {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .add-box {
+    @apply block w-full cursor-pointer border-2 border-button bg-parchment-light p-2 text-center font-bold text-button;
+  }
+  .add-box:not([aria-disabled='true']):hover {
+    @apply bg-slab-light;
+  }
+  .add-box[aria-disabled='true'] {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .corner-close {
+    @apply absolute -top-1 -right-1 z-10 flex size-11 pointer-fine:size-8 translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-blood-dark bg-parchment text-blood-dark;
   }
 
   .btn-primary {
@@ -462,7 +506,12 @@ button:disabled {
   .icon-button:focus-visible,
   .pill:focus-visible,
   .step-button:focus-visible,
-  .remove-button:focus-visible {
+  .remove-button:focus-visible,
+  .add-button:focus-visible,
+  .text-button:focus-visible,
+  .choice-button:focus-visible,
+  .add-box:focus-visible,
+  .corner-close:focus-visible {
     outline: 2px solid var(--blood);
     outline-offset: 2px;
   }

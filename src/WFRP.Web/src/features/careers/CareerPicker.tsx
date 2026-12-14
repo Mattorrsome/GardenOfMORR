@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type MouseEvent } from 'react';
 import type { CareerGraphNode } from '../../lib/schemas';
+import { CloseIcon } from '../shared/icons';
 import { Tooltip } from '../shared/Tooltip';
 import { CareerSnapshot } from './CareerSnapshot';
 
@@ -72,12 +73,9 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
           trigger.current?.focus();
         }}
       >
-        <Tooltip text="Close without changing anything" className="absolute -top-1 -right-1 z-10 translate-x-1/2 -translate-y-1/2">
-          <button type="button" aria-label="Close" className="block size-11 cursor-pointer rounded-full" onClick={() => dialog.current?.close()}>
-            <svg viewBox="0 0 20 20" aria-hidden="true" className="size-full">
-              <circle cx="10" cy="10" r="8.75" strokeWidth="2.5" className="fill-parchment stroke-blood-dark" />
-              <path d="M6.8 6.8L13.2 13.2M13.2 6.8L6.8 13.2" strokeWidth="2.2" strokeLinecap="round" className="stroke-blood-dark" />
-            </svg>
+        <Tooltip text="Close without changing anything" className="absolute top-0 right-0 size-11 pointer-fine:size-8">
+          <button type="button" aria-label="Close" className="corner-close" onClick={() => dialog.current?.close()}>
+            <CloseIcon />
           </button>
         </Tooltip>
         <h3 id={titleId} className="mb-3">{heading}</h3>

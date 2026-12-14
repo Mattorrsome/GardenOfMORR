@@ -34,6 +34,9 @@ const PAIRS: [foreground: string, background: string][] = [
   ['blood-dark', 'parchment'], // btn-danger; lead-ask line
   ['parchment-light', 'button'], // btn and icon-button (2026-12-08 blue)
   ['parchment-light', 'button-hover'], // btn and icon-button hover
+  ['button', 'parchment'], // text-button, add-button
+  ['button', 'parchment-light'], // add-box
+  ['blood', 'parchment-light'], // choice-button in dialogs
   ['ink', 'parchment-shade'], // career picker group header
   ['ink-faint', 'slab-light'], // disabled
   // Saved-list table rows (shaded alternate rows).

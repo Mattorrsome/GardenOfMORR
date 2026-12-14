@@ -41,6 +41,11 @@ describe('control size: 44px by default, compact with a fine pointer', () => {
   it('site menu button follows the same rule', () => {
     expect(readFileSync(join(srcRoot, 'features', 'shared', 'SiteHeader.tsx'), 'utf8')).toContain('min-w-11 pointer-fine:min-w-8');
   });
+  it('.corner-close is 44px, 32px fine', () => {
+    const b = block('.corner-close');
+    expect(b).toContain('size-11');
+    expect(b).toContain('pointer-fine:size-8');
+  });
   it('control-h utility', () => {
     const b = block('@utility control-h');
     expect(b).toContain('min-h-11');

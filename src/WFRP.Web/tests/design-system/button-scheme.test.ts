@@ -20,7 +20,7 @@ function collectFiles(dir: string, extensions: string[], out: string[] = []): st
 }
 
 /** A scheme class written in the button's own class string (tailwind.css `@layer components`). */
-const SCHEME = /["'`\s](btn|icon-button|pill|step-button|remove-button)["'`\s]/;
+const SCHEME = /["'`\s](btn|icon-button|pill|step-button|remove-button|add-button|text-button|choice-button|add-box|corner-close)["'`\s]/;
 /** A caret disclosure: the trigger holds a `.caret` glyph. */
 const CARET = /className="caret/;
 /** Buttons that are deliberately not scheme buttons: a whole card is the target, or it is the
@@ -28,7 +28,6 @@ const CARET = /className="caret/;
 const EXEMPT: Record<string, number> = {
   'features/npc-maker/NpcMakerStart.tsx': 2, // entry card, stat-block card title
   'features/shared/SiteHeader.tsx': 2, // menu toggle, sign-out menu item
-  'features/careers/CareerPicker.tsx': 1, // the picker dialog's round corner Close (2026-12-07 feedback)
 };
 
 /**
