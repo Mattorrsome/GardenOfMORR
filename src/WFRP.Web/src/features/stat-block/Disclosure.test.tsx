@@ -26,6 +26,11 @@ function Harness({ names }: { names: string[] }) {
 }
 
 describe('Disclosure', () => {
+  it('the caret precedes the name', () => {
+    render(<Harness names={['Concealment']} />);
+    expect(screen.getByRole('button', { name: 'Concealment' }).firstElementChild).toHaveClass('caret');
+  });
+
   it('renders a real <button> with aria-expanded="false" when closed, panel mounted but hidden', () => {
     render(<Harness names={['Concealment']} />);
     const trigger = screen.getByRole('button', { name: 'Concealment' });

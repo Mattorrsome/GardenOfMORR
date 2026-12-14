@@ -222,7 +222,6 @@ function ChoiceOption({
     <>
       <span data-unit className="inline-flex max-w-full items-center">
         {before}
-        {fixed ? radio : <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>}
         {description ? (
           <Tooltip text={`About ${option.label}`} announce={false}>
             <button
@@ -235,12 +234,13 @@ function ChoiceOption({
               // Grant names are plain text: the box is just the caret wide so the comma hugs it (WCAG 2.5.8
               // spacing exception); on touch an invisible 44px pseudo-element widens the tap without moving
               // anything. A pill's caret keeps its 24px box, pulled back so "or" still hugs.
-              className={`inline-flex min-h-6 items-center justify-start pl-0.5 ${fixed ? GRANT_CARET_TOUCH : '-mr-2 min-w-6'}`}
+              className={`inline-flex min-h-6 items-center justify-start pr-0.5 ${fixed ? GRANT_CARET_TOUCH : '-ml-1 mr-0.5 min-w-6'}`}
             >
               <span aria-hidden="true" className="caret" />
             </button>
           </Tooltip>
         ) : null}
+        {fixed ? radio : <Tooltip text={description ?? `Choose ${option.label}`} announce={description !== undefined}>{radio}</Tooltip>}
         {after}
       </span>
       {description ? (

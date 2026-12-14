@@ -45,6 +45,12 @@ afterEach(() => {
 });
 
 describe('PreviewToggle', () => {
+  it('the caret precedes the name', () => {
+    stubMatchMedia(true);
+    render(<Harness />);
+    expect(toggle().firstElementChild).toHaveClass('caret');
+  });
+
   it('remembers the choice across mounts', async () => {
     stubMatchMedia(true);
     const user = userEvent.setup();

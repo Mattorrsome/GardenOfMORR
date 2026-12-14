@@ -44,7 +44,7 @@ export function PreviewToggle({ shown, onToggle, controls }: { shown: boolean; o
   return (
     <Tooltip text={shown ? 'Hide the stat-block preview' : 'Show the stat-block preview'}>
       <button type="button" className="btn" aria-expanded={shown} aria-controls={controls} data-state={shown ? 'open' : 'closed'} onClick={onToggle}>
-        Preview <span aria-hidden="true" className="caret ml-1" />
+        <span aria-hidden="true" className="caret mr-1" />Preview
       </button>
     </Tooltip>
   );

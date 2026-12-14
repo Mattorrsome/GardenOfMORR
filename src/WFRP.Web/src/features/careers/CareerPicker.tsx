@@ -39,14 +39,15 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
           type="button"
           aria-haspopup="dialog"
           aria-label={`${label}: ${current?.name ?? placeholder}`}
-          className="btn min-w-56 justify-between gap-4"
+          data-state="closed"
+          className="btn min-w-56 justify-start gap-2"
           onClick={() => {
             setOpen(true);
             dialog.current?.showModal();
           }}
         >
+          <span aria-hidden="true" className="caret" />
           <span className={current ? '' : 'italic'}>{current?.name ?? placeholder}</span>
-          <span aria-hidden="true">▾</span>
         </button>
       </Tooltip>
       {/* overflow-visible lets Close hang over the corner; the width leaves room for its outer half. */}

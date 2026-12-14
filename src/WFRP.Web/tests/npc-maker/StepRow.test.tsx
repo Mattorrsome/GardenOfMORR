@@ -135,6 +135,13 @@ describe('ChoiceGroupPicker', () => {
     expect(screen.queryByRole('heading', { name: 'Trappings' })).not.toBeInTheDocument();
   });
 
+  it('the caret precedes the option name', () => {
+    render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    const about = screen.getByRole('button', { name: 'About Savvy' });
+    const radio = screen.getByRole('radio', { name: 'Savvy' });
+    expect(about.compareDocumentPosition(radio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('each choice option has a disclosure with its rule text', async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();

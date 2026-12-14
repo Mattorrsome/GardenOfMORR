@@ -39,9 +39,9 @@ export function Disclosure({ id, name, open, onToggle, children, disabledBookCod
         data-state={open ? 'open' : 'closed'}
         className={`inline font-body text-[0.9rem] text-terracotta underline decoration-1 underline-offset-[0.15em] data-[state=open]:text-ink print:text-black print:no-underline${italic ? ' italic' : ''}`}
       >
+        <span aria-hidden="true" className="caret mr-1" />
         {name}
         {italic ? ':' : ''}
-        <span aria-hidden="true" className="caret ml-1" />
       </button>
   );
 
