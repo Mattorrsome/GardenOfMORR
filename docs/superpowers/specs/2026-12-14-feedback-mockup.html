@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>2026-12-14 feedback mockups</title>
+<style>
+:root{--page:#2b2118;--band:#1c140e;--band-ink:#f5f2eb;--parchment:#f5f2eb;--parchment-light:#faf7f0;--parchment-mid:#e3dac6;--parchment-shade:#d0c1a0;--ink:#231f20;--ink-muted:#4a3f30;--ink-faint:#6b5d45;--blood:#b72b2e;--blood-dark:#8e1a20;--button:#34508c;--button-edge:#22355e;--gold:#f4e253;--slab:#e3dac6;--slab-light:#ece5d4;--table-header-bg:#d0c1a0;--table-rule:#9c8763}
+*{box-sizing:border-box}
+body{background:var(--page);margin:0;padding:24px;font:18px/1.45 'EB Garamond',Georgia,serif;color:var(--ink)}
+.scroll{background:var(--parchment);max-width:1100px;margin:0 auto 32px;padding:20px 28px;border-radius:4px;position:relative}
+h1{font:2.2rem 'IM Fell English SC',Georgia,serif;margin:0;color:var(--gold);-webkit-text-stroke:1px var(--blood-dark)}
+h2.label{color:var(--gold);background:var(--band);font:1rem Georgia;letter-spacing:.06em;padding:6px 12px;margin:0 0 12px;display:inline-block}
+.note{background:var(--parchment-mid);padding:6px 10px;font-size:.9rem;margin:0 0 14px;border-left:4px solid var(--button)}
+.note b{color:var(--blood-dark)}
+.btn{font:inherit;font-size:1rem;border:1px solid var(--button-edge);background:var(--button);color:var(--parchment-light);padding:4px 14px;cursor:pointer}
+.btn.ghost{background:var(--parchment-light);color:var(--ink)}
+.btn.on{background:var(--band);color:var(--parchment-light);border-left:4px solid var(--blood)}
+.btn.danger{background:var(--parchment-light);border-color:var(--blood-dark);color:var(--blood-dark)}
+.btn.red{background:var(--blood);border-color:var(--blood-dark)}
+.back{background:var(--band);color:var(--parchment);border:0;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spacer{flex:1}
+.lbl{font-variant:small-caps;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.txt{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--button);cursor:pointer}
+.txt:hover{text-decoration:underline}
+.caret{display:inline-block;width:0;height:0;border-top:.32em solid transparent;border-bottom:.32em solid transparent;border-left:.5em solid var(--blood);margin-right:.3em;vertical-align:.05em}
+.caret.open{transform:rotate(90deg)}
+.ib{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:var(--band);color:var(--parchment);border:0;cursor:pointer}
+.glyph{background:none;border:0;font-weight:700;cursor:pointer;font-size:1.05rem;padding:0 2px;line-height:1}
+.glyph.add{color:var(--button)} .glyph.rm{color:var(--blood)}
+/* encounter */
+.round{margin:10px 0 14px}
+.round b{font:1.25rem 'IM Fell English SC',Georgia,serif}
+.grid{display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:start}
+.turns{position:sticky;top:12px;height:520px;display:flex;flex-direction:column;background:var(--slab);border:2px solid var(--table-rule)}
+.turns h3{margin:0;padding:4px 10px;background:var(--table-header-bg);font:1.05rem 'IM Fell English SC',Georgia,serif;border-bottom:1px solid var(--table-rule)}
+.turns ol{list-style:none;margin:0;padding:6px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.turns li{display:grid;grid-template-columns:2.4em 1fr auto;gap:2px 6px;align-items:center;padding:6px 8px;cursor:pointer;border:1px solid transparent;background:var(--slab-light)}
+.turns li.sel{background:var(--gold);border-color:var(--ink)}
+.turns li.active .nm::before{content:"▶ ";color:var(--blood)}
+.init{font-weight:700;text-align:right}
+.wbar{grid-column:2;display:flex;align-items:center;gap:6px;font-size:.8rem}
+.wbar span.b{flex:1;height:7px;border:1px solid var(--blood-dark);background:var(--parchment)}
+.wbar span.b i{display:block;height:100%;background:var(--blood)}
+.addbox{margin:6px;padding:8px;border:2px solid var(--button);color:var(--button);font-weight:700;cursor:pointer;text-align:center;background:var(--parchment-light)}
+.addrow{margin:6px;display:grid;grid-template-columns:3.2em 1fr auto auto;gap:4px;align-items:center}
+.addrow input{font:inherit;font-size:.95rem;border:1px solid var(--ink);background:var(--parchment-light);padding:2px 4px;width:100%}
+.panel{border:1px solid var(--table-rule);background:var(--parchment-light);padding:14px 18px}
+.card .nameline{display:flex;align-items:center;gap:8px}
+.card h4{margin:0;font:1.9rem 'IM Fell English SC',Georgia,serif;color:var(--blood-dark)}
+.card .id{font-style:italic;color:var(--ink-muted);margin-bottom:6px;font-size:1.15rem}
+table.prof{border-collapse:collapse;font-size:.95rem;margin-bottom:8px;width:100%}
+table.prof th{background:var(--table-header-bg);padding:1px 7px;border:1px solid var(--table-rule)}
+table.prof td{padding:1px 7px;border:1px solid var(--table-rule);text-align:center;background:var(--parchment)}
+.card p{margin:4px 0}
+.desc{margin:2px 0 2px 1.4em!important;font-size:.95rem;color:var(--ink-muted)}
+.below{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.wounds{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--blood-dark);cursor:pointer;border-bottom:1px dotted var(--blood-dark)}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--table-rule);background:var(--parchment);padding:0 6px;font-size:.95rem}
+textarea{font:inherit;width:100%;border:1px solid var(--table-rule);background:var(--parchment);min-height:2.2em}
+.log{position:sticky;bottom:0;margin-top:20px;background:var(--band);color:var(--band-ink);padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:.85rem}
+.ehead{font:2.2rem 'IM Fell English SC',Georgia,serif;color:var(--gold);-webkit-text-stroke:1px var(--blood-dark);background:transparent;border:0;border-bottom:2px dashed var(--table-rule);padding:0;width:auto;min-width:10ch}
+.ehead:focus{outline:2px solid var(--button);border-bottom-color:var(--button)}
+/* dialogs */
+.dlgs{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.dlg{position:relative;background:var(--parchment);border:4px double var(--table-rule);padding:22px 22px 18px;width:440px}
+.dlg h2{font:1.6rem 'IM Fell English SC',Georgia,serif;color:var(--blood-dark);margin:0 0 12px}
+.close{position:absolute;top:-16px;width:36px;height:36px;border-radius:50%;background:var(--parchment);border:2.5px solid var(--blood-dark);color:var(--blood-dark);font-weight:700;font-size:1.1rem;cursor:pointer;line-height:1}
+.close.l{left:-16px}.close.r{right:-16px}
+.field{display:grid;grid-template-columns:8.5em 1fr;gap:8px;align-items:center;margin-bottom:10px}
+.field input,.field select{font:inherit;font-size:1rem;border:1px solid var(--ink);background:var(--parchment-light);padding:3px 6px}
+.seg{display:inline-flex;border:1px solid var(--button-edge)}
+.seg button{font:inherit;border:0;background:var(--parchment-light);padding:3px 12px;cursor:pointer}
+.seg button.on{background:var(--button);color:var(--parchment-light)}
+.result{min-height:118px;border:1px solid var(--table-rule);background:var(--parchment-light);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:6px 0 12px}
+.result .big{font:2.4rem 'IM Fell English SC',Georgia,serif;color:var(--blood-dark);line-height:1}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--parchment-shade);border-top-color:var(--blood);animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.foot{display:flex;gap:8px;align-items:center}
+.small{font-size:.85rem;color:var(--ink-faint)}
+ul.opts{list-style:none;margin:4px 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px}
+.ctxt{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--blood);cursor:pointer}
+.ctxt:hover{text-decoration:underline}
+.ctxt[aria-disabled=true]{color:var(--ink-faint);font-weight:400;cursor:not-allowed}
+.lirow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--table-rule);padding:4px 0}
+</style></head><body>
+
+<!-- ============ A RUN ============ -->
+<div class="scroll">
+<h2 class="label">A · ENCOUNTER — RUN</h2>
+<p class="note">
+<b>Header:</b> back arrow and name on one line, vertically centred; Edit / Run / End combat all right-aligned together.
+<b>Turn order:</b> sticky, full height of the screen (stays put while the card scrolls), its own scroll if long; each row shows a wounds bar <i>and</i> <code>8/12</code>.
+<b>Card:</b> name bigger; Roll dice, Hit locations, Describe-all on the name line (right).
+Skills, Talents, Special rules, Weapons are <b>bold blue text</b>, no button blocks. Talents keep the "Talents:" label; an opened one drops to its own line under it with a ▶ caret on its <i>left</i>.
+<b>Wounds:</b> click <u>8 / 12</u> to edit (pencil goes); Roll damage icon sits where the pencil was. <b>Last roll</b> panel removed (log + Latest only).
+<b>Conditions:</b> [+ Add condition] then the label then the chips. Labels ("Conditions:", "Notes", "Fortune") use the same bold small-caps as "Skills:".
+<b>Log:</b> pinned to the bottom of the window always.</p>
+
+<div class="row" style="align-items:center"><button class="back" title="Back to encounters">←</button><h1>Death Valley</h1>
+  <span class="spacer"></span><button class="btn">Edit</button><button class="btn on">✓ Run</button><button class="btn danger">End combat</button></div>
+<div class="round"><b>Round 2</b> · Active turn: <b>Bandit A</b> &nbsp;<button class="btn">Next turn</button></div>
+
+<div class="grid">
+  <div class="turns"><h3>Turn order</h3>
+    <ol aria-label="Turn order">
+      <li class="active sel"><span class="init">58</span><span class="nm">Bandit A</span><span></span><span class="wbar"><span class="b"><i style="width:66%"></i></span>8/12</span></li>
+      <li><span class="init">47</span><span class="nm">Gunther Klopp</span><span></span><span class="wbar"><span class="b"><i style="width:100%"></i></span>14/14</span></li>
+      <li><span class="init">41</span><span class="nm">Bandit B</span><span></span><span class="wbar"><span class="b"><i style="width:25%"></i></span>3/12</span></li>
+      <li><span class="init">33</span><span class="nm"><i>Reinforcements</i></span><span></span></li>
+      <li><span class="init">20</span><span class="nm">Grethe Vogel</span><span></span><span class="wbar"><span class="b"><i style="width:82%"></i></span>14/17</span></li>
+    </ol></div>
+
+  <div>
+  <div class="panel card">
+    <div class="nameline"><h4>Bandit A</h4><span class="spacer"></span>
+      <button class="ib" title="Roll dice">🎲</button><button class="ib" title="Hit locations">🯅</button><button class="ib" title="Describe all talents and special rules">≣</button></div>
+    <div class="id">Human, Outlaw</div>
+    <table class="prof"><tr><th>WS</th><th>BS</th><th>S</th><th>T</th><th>Ag</th><th>Int</th><th>WP</th><th>Fel</th></tr><tr><td>41</td><td>33</td><td>35</td><td>34</td><td>38</td><td>29</td><td>31</td><td>27</td></tr>
+    <tr><th>A</th><th>W</th><th>SB</th><th>TB</th><th>M</th><th>Mag</th><th>IP</th><th>FP</th></tr><tr><td>1</td><td>12</td><td>3</td><td>3</td><td>4</td><td>0</td><td>0</td><td>0</td></tr></table>
+    <p><span class="lbl">Skills:</span> <button class="txt">Concealment 48</button>, <button class="txt">Dodge Blow 38</button>, <button class="txt">Perception 29</button></p>
+    <p><span class="lbl">Talents:</span> <button class="txt"><span class="caret"></span>Sharpshooter</button>, <button class="txt"><span class="caret"></span>Strike Mighty Blow</button></p>
+    <p class="desc"><button class="txt"><span class="caret open"></span>Rover</button>: +10% Concealment and Silent Move tests in rural or wilderness areas.</p>
+    <p><span class="lbl">Special Rules:</span> <button class="txt"><span class="caret"></span>Night Vision</button></p>
+    <p><span class="lbl">Weapons:</span> <button class="txt">Hand weapon</button> (WS <b>41</b>, Dmg <b>3</b>), <button class="txt">Bow</button> (BS <b>33</b>, Dmg <b>3</b>, 24/48), <button class="txt">Unarmed</button> (WS <b>41</b>, Dmg <b>-1</b>)</p>
+    <p><span class="lbl">Armour:</span> Leather Jack · Head 0 · Arms 1 · Body 1 · Legs 0</p>
+  </div>
+  <div class="below">
+    <div class="row"><span class="lbl">Wounds</span> <button class="wounds" title="Edit wounds">8 / 12</button><button class="ib" style="background:var(--blood-dark)" title="Roll damage">🩸</button><span>♥ Wounded</span><span class="small">· Critical 0</span></div>
+    <div class="row"><button class="btn">+ Add condition</button><span class="lbl">Conditions:</span><span class="chip">Stunned <button class="glyph rm" title="Remove Stunned">✕</button></span><span class="chip">Prone <button class="glyph rm" title="Remove Prone">✕</button></span></div>
+    <div><span class="lbl">Notes</span><textarea></textarea></div>
+    <div><div class="row"><span class="lbl">Fortune</span> 3 of 3</div>
+      <div class="row" style="margin-top:4px"><button class="btn">Spend: Re-roll a failed test</button><button class="btn">Spend: Extra parry or dodge</button><button class="btn ghost">Restore</button></div></div>
+  </div>
+  </div>
+</div>
+<div class="log"><span>R2 · 07:16 Bandit A rolls 1d10: dice 8, total 8.</span><span class="spacer"></span><button class="btn">Add to log</button><span>▸</span></div>
+</div>
+
+<!-- ============ B EDIT ============ -->
+<div class="scroll">
+<h2 class="label">B · ENCOUNTER — EDIT</h2>
+<p class="note"><b>Name is the heading itself</b>: click it to type (dashed underline shows it can be edited; Enter or click away saves). No separate "Encounter name" box.
+<b>+ Add entry</b> is blue text in a blue-bordered box (not a button). Initiative is optional: blank means it joins the bottom of the order.
+<b>Remove combatant:</b> red ✕ on each turn-order row in Edit (confirm dialog as today). Today it exists only as "Drop &lt;name&gt;" at the foot of the card.
+Turn rows show plain initiative numbers, not input boxes (as in the approved 12-11 mockup).</p>
+<div class="row"><button class="back">←</button><input class="ehead" value="Death Valley" aria-label="Encounter name" size="12">
+  <span class="spacer"></span><button class="btn on">✓ Edit</button><button class="btn">Run</button><button class="btn danger" disabled style="opacity:.45">End combat</button></div>
+<div class="grid" style="margin-top:14px">
+  <div class="turns" style="height:auto"><h3>Turn order</h3>
+    <ol>
+      <li class="sel"><span class="init">–</span><span class="nm">Bandit A</span><button class="glyph rm" title="Remove Bandit A">✕</button></li>
+      <li><span class="init">–</span><span class="nm">Bandit B</span><button class="glyph rm" title="Remove Bandit B">✕</button></li>
+      <li><span class="init">33</span><span class="nm"><i>Reinforcements</i></span><button class="glyph rm" title="Remove Reinforcements">✕</button></li>
+    </ol>
+    <div class="addrow"><input placeholder="Init" aria-label="Initiative (optional)"><input placeholder="Name" aria-label="Entry name"><button class="glyph add" title="Add">✓</button><button class="glyph rm" title="Cancel">✕</button></div>
+    <div class="small" style="padding:0 8px">↑ shown after clicking + Add entry; Init may stay blank</div>
+    <div class="addbox">+ Add entry</div>
+  </div>
+  <div><p style="margin-top:0"><button class="btn">Add combatants…</button></p><div class="panel card"><div class="nameline"><h4>Bandit A</h4></div><div class="id">Human, Outlaw</div><p class="small">(card as in A)</p></div></div>
+</div>
+</div>
+
+<!-- ============ C DIALOGS ============ -->
+<div class="scroll">
+<h2 class="label">C · ROLL DIALOGS (site-wide)</h2>
+<p class="note">Every roll dialog: round ⊗ close on a corner (you wrote <b>top left</b>; the treasure reference and our career picker put it top right — both drawn, pick one).
+Stays open after rolling; shows a small spinner for 0.5 s, then the expression and total in a fixed-height result box, so the dialog doesn't jump. Roll again from the same dialog. Closes only on ⊗, Cancel, Escape or a click outside.
+<b>Dice</b> limited to <i>N</i>d10 (N stepper 1–10) or 1d100.</p>
+<div class="dlgs">
+  <div class="dlg"><button class="close l" title="Close">✕</button>
+    <h2>Roll dice</h2>
+    <div class="row" style="margin-bottom:10px"><button class="btn">Fear test</button><button class="btn">Terror test</button></div>
+    <div class="row" style="margin-bottom:6px"><span class="lbl">Dice</span>
+      <span class="seg"><button class="on">d10</button><button>d100</button></span>
+      <span class="row" style="gap:4px"><button class="glyph add">−</button><b>2</b><button class="glyph add">+</button></span><span>= <b>2d10</b></span></div>
+    <div class="result"><div class="spin"></div><div class="small">Rolling 2d10…</div></div>
+    <div class="foot"><button class="btn">Roll 2d10</button><span class="spacer"></span><button class="btn ghost">Cancel</button></div>
+  </div>
+  <div class="dlg"><button class="close r" title="Close">✕</button>
+    <h2>Roll dice</h2>
+    <div class="row" style="margin-bottom:10px"><button class="btn">Fear test</button><button class="btn">Terror test</button></div>
+    <div class="row" style="margin-bottom:6px"><span class="lbl">Dice</span>
+      <span class="seg"><button class="on">d10</button><button>d100</button></span>
+      <span class="row" style="gap:4px"><button class="glyph add">−</button><b>2</b><button class="glyph add">+</button></span><span>= <b>2d10</b></span></div>
+    <div class="result"><div class="small">2d10 · 7 + 3</div><div class="big">10</div></div>
+    <div class="foot"><button class="btn">Roll again</button><span class="spacer"></span><button class="btn ghost">Cancel</button></div>
+  </div>
+</div>
+
+<p class="note" style="margin-top:28px"><b>Roll damage:</b> heading just "Roll damage"; one field per line; location list shows armour (<i>Right Arm 1</i>); Apply damage bottom-left on the Cancel line. Stays open until applied/closed. <b>Question below</b> about "closes before damage can be applied".</p>
+<div class="dlgs">
+  <div class="dlg"><button class="close r" title="Close">✕</button>
+    <h2>Roll damage</h2>
+    <p class="small" style="margin:-6px 0 12px">to Bandit A</p>
+    <div class="field"><span class="lbl">Raw damage</span><input style="width:5em"></div>
+    <div class="field"><span class="lbl">Hit location</span><select><option>Pick a location…</option><option>Head 0</option><option>Right Arm 1</option><option>Left Arm 1</option><option>Body 1</option><option>Right Leg 0</option><option>Left Leg 0</option></select></div>
+    <div class="field"><span></span><label><input type="checkbox"> Ignore armour</label></div>
+    <div class="foot" style="margin-top:14px"><button class="btn">Apply damage</button><span class="spacer"></span><button class="btn ghost">Cancel</button></div>
+  </div>
+  <div class="dlg" style="width:380px">
+    <h2>End combat?</h2>
+    <p style="margin:0 0 16px">Wounds, initiative and conditions reset for everyone. The log and notes stay.</p>
+    <div class="foot"><button class="btn red">End combat</button><span class="spacer"></span><button class="btn ghost">Cancel</button></div>
+    <p class="small" style="margin:10px 0 0">Only the title is a heading; the rest is body text.</p>
+  </div>
+</div>
+</div>
+
+<!-- ============ D CHARACTER ============ -->
+<div class="scroll">
+<h2 class="label">D · PC / NPC EDITING</h2>
+<p class="note"><b>Caret</b> (the red ▼ <code>.caret</code>; "claret") goes on the <i>left</i> of every expandable name, like the Dragonbane NPC page. <b>+</b> becomes a bare blue glyph matching the red ✕.
+<b>Change career:</b> choices as bold red text (you wrote "make selections, red"); confirm view has Back, Cancel, Enter on one line.
+<b>Trappings:</b> Add trappings and Close on one line. <b>Special Training:</b> Buy gets left padding; click outside closes it (all list dialogs).
+<b>Finish career…</b> disabled once the career is finished (tooltip "Career already finished").</p>
+
+<p><span class="lbl">Talents:</span> <button class="txt"><span class="caret"></span>Rover</button>, <button class="txt"><span class="caret open"></span>Very Resilient</button> <button class="glyph rm" title="Remove">✕</button> &nbsp; <span class="small">pick group:</span> Fleet Footed <i>or</i> Very Resilient <button class="glyph add" title="Add talent">+</button></p>
+
+<div class="dlgs" style="margin-top:14px">
+  <div class="dlg"><button class="close r" title="Close">✕</button>
+    <h2>Change career</h2>
+    <span class="lbl">Exits (100 XP)</span>
+    <ul class="opts"><li><button class="ctxt">Hunter</button></li><li><button class="ctxt">Militiaman</button></li><li><button class="ctxt">Outlaw</button></li><li><button class="ctxt" aria-disabled="true">Scout</button></li><li><button class="ctxt">Vagabond</button></li></ul>
+    <span class="lbl">Other Basic careers (200 XP, GM approval)</span>
+    <ul class="opts"><li><button class="ctxt">Agitator</button></li><li><button class="ctxt">Bailiff</button></li><li><button class="ctxt">Boatman</button></li><li><button class="ctxt">Bodyguard</button></li></ul>
+    <div class="foot"><span class="spacer"></span><button class="btn ghost">Cancel</button></div>
+  </div>
+  <div class="dlg"><button class="close r" title="Close">✕</button>
+    <h2>Change career</h2>
+    <p style="margin:0 0 6px">Entering Outlaw costs 100 XP.</p><p style="margin:0 0 12px">Your Woodsman purchases become permanent.</p>
+    <div class="foot"><button class="btn ghost">Back</button><span class="spacer"></span><button class="btn ghost">Cancel</button><button class="btn">Enter Outlaw</button></div>
+  </div>
+  <div class="dlg"><button class="close r" title="Close">✕</button>
+    <h2>Special Training</h2>
+    <div class="lirow"><span style="flex:1">Agility +5%</span><span class="small">200 XP</span><button class="btn" style="margin-left:12px;padding:2px 12px">Buy</button></div>
+    <div class="lirow"><span style="flex:1">Toughness +5%</span><span class="small">200 XP</span><button class="btn" style="margin-left:12px;padding:2px 12px">Buy</button></div>
+    <div class="foot" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost">Close</button></div>
+  </div>
+  <div class="dlg"><button class="close r" title="Close">✕</button>
+    <h2>Woodsman trappings</h2>
+    <label class="row"><input type="checkbox" checked> Hand weapon</label><label class="row"><input type="checkbox" checked> Bow and 10 arrows</label>
+    <div class="foot" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost">Close</button><button class="btn">Add trappings</button></div>
+  </div>
+</div>
+</div>
+</body></html>

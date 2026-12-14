@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Two open questions — initiative entry and Fortune re-roll</title>
+<style>
+:root{--page:#2b2118;--band:#1c140e;--band-ink:#f5f2eb;--parchment:#f5f2eb;--parchment-light:#faf7f0;--parchment-mid:#e3dac6;--parchment-shade:#d0c1a0;--ink:#231f20;--ink-muted:#4a3f30;--ink-faint:#6b5d45;--blood:#b72b2e;--blood-dark:#8e1a20;--button:#34508c;--button-edge:#22355e;--gold:#f4e253;--slab:#e3dac6;--slab-light:#ece5d4;--table-header-bg:#d0c1a0;--table-rule:#9c8763;--ok:#2f6b3a}
+*{box-sizing:border-box}
+body{background:var(--page);margin:0;padding:24px;font:17px/1.45 'EB Garamond',Georgia,serif;color:var(--ink)}
+.scroll{background:var(--parchment);max-width:1180px;margin:0 auto 32px;padding:20px 28px;border-radius:4px}
+h2.label{color:var(--gold);background:var(--band);font:1rem Georgia;letter-spacing:.06em;padding:6px 12px;margin:0 0 12px;display:inline-block}
+h3.opt{font:1.25rem 'IM Fell English SC',Georgia,serif;margin:18px 0 6px;color:var(--blood-dark)}
+.why{background:var(--parchment-mid);padding:8px 12px;font-size:.95rem;margin:0 0 14px;border-left:4px solid var(--button)}
+.why b{color:var(--blood-dark)}
+.rec{display:inline-block;background:var(--ok);color:#fff;font:600 .75rem Georgia;padding:1px 7px;margin-left:6px;vertical-align:.2em}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+.step{border:1px dashed var(--table-rule);padding:10px;background:var(--parchment-light);position:relative}
+.step .n{position:absolute;top:-11px;left:8px;background:var(--band);color:var(--gold);font:600 .8rem Georgia;padding:0 7px}
+.cap{font-size:.88rem;color:var(--ink-muted);margin:6px 0 0}
+.btn{font:inherit;font-size:.95rem;border:1px solid var(--button-edge);background:var(--button);color:var(--parchment-light);padding:3px 12px;cursor:pointer}
+.btn.ghost{background:var(--parchment-light);color:var(--ink)}
+.btn.dis{opacity:.45;cursor:not-allowed}
+.btn.fort{background:var(--gold);color:var(--ink);border-color:var(--ink)}
+.lbl{font-variant:small-caps;font-weight:700}
+.small{font-size:.85rem;color:var(--ink-faint)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spacer{flex:1}
+/* turn order */
+.turns{background:var(--slab);border:2px solid var(--table-rule)}
+.turns h4{margin:0;padding:3px 8px;background:var(--table-header-bg);font:1rem 'IM Fell English SC',Georgia,serif;border-bottom:1px solid var(--table-rule)}
+.turns ol{list-style:none;margin:0;padding:5px;display:flex;flex-direction:column;gap:5px}
+.turns li{display:grid;grid-template-columns:2.6em 1fr;gap:2px 6px;align-items:center;padding:5px 7px;background:var(--slab-light)}
+.turns li.sel{background:var(--gold);outline:2px solid var(--ink);outline-offset:-2px}
+.init{font-weight:700;text-align:right}
+.init.click{color:var(--button);border-bottom:1px dotted var(--button);cursor:pointer;text-align:right;justify-self:end}
+.init.unset{color:var(--blood);}
+.initbox{width:2.6em;font:inherit;border:1px solid var(--ink);background:var(--parchment-light);padding:0 3px;text-align:right}
+.initbox.focus{outline:2px solid var(--button)}
+.wbar{grid-column:2;display:flex;align-items:center;gap:5px;font-size:.78rem}
+.wbar span.b{flex:1;height:6px;border:1px solid var(--blood-dark);background:var(--parchment)}
+.wbar span.b i{display:block;height:100%;background:var(--blood)}
+/* dialog */
+.dlg{position:relative;background:var(--parchment);border:4px double var(--table-rule);padding:16px 16px 12px;margin-top:6px}
+.dlg h5{font:1.2rem 'IM Fell English SC',Georgia,serif;color:var(--blood-dark);margin:0 0 8px}
+.close{position:absolute;top:-13px;right:-13px;width:28px;height:28px;border-radius:50%;background:var(--parchment);border:2px solid var(--blood-dark);color:var(--blood-dark);font-weight:700;line-height:1}
+.field{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.field input{width:4em;font:inherit;border:1px solid var(--ink);background:var(--parchment-light);padding:0 4px}
+.result{border:1px solid var(--table-rule);background:var(--parchment-light);padding:8px 10px;margin:8px 0;font-size:.92rem}
+.result .big{font:1.3rem 'IM Fell English SC',Georgia,serif}
+.fail{color:var(--blood-dark)} .hit{color:var(--ok)}
+.card{border:1px solid var(--table-rule);background:var(--parchment-light);padding:10px}
+.shade{position:relative}
+.shade::after{content:"";position:absolute;inset:0;background:rgba(35,31,32,.35)}
+.x{color:var(--blood);font-weight:700}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+hr{border:0;border-top:2px solid var(--table-rule);margin:26px 0}
+</style></head><body>
+
+<!-- ===================== Q1 ===================== -->
+<div class="scroll">
+<h2 class="label">QUESTION 1 · WHERE DOES THE GM TYPE INITIATIVE?</h2>
+<p class="why">
+<b>The problem.</b> In the approved mockup the turn order shows initiative as a <i>plain number</i>. Today, in Run, every row has an <b>input box</b> instead. Those boxes do two jobs nothing else does:
+<br>① <b>Before round 1</b> (Run, setup phase): if you've ticked <i>Players roll initiative</i> in Settings, the server leaves PCs blank. You type each player's rolled number into their box; <b>Start round 1</b> stays greyed out until every box is filled.
+<br>② <b>During combat</b>: the box is the only way to fix a wrong number (typo, or a Fortune "+1d10 on initiative" re-order).
+<br>Remove the boxes with no replacement and a players-roll encounter can never start.
+</p>
+
+<h3 class="opt">Today (what the boxes look like)</h3>
+<div class="steps" style="grid-template-columns:1fr 2fr">
+  <div class="step"><span class="n">now</span>
+    <div class="turns"><h4>Turn order</h4><ol>
+      <li><input class="initbox" value="52"><span>Night Runner</span><span class="wbar"><span class="b"><i style="width:100%"></i></span></span></li>
+      <li><input class="initbox" value=""><span>Gunther <span class="small">(PC)</span></span></li>
+      <li><input class="initbox" value=""><span>Grethe <span class="small">(PC)</span></span></li>
+    </ol></div>
+    <div class="row" style="margin-top:8px"><button class="btn dis">Start round 1</button></div>
+  </div>
+  <p class="cap" style="align-self:center">Boxes on every row. Blank PC boxes = Start round 1 disabled. This is the clutter the feedback asked to remove — but it's also the only entry point.</p>
+</div>
+
+<h3 class="opt">Option 1a — Start round 1 asks; click a number to fix it <span class="rec">RECOMMENDED</span></h3>
+<div class="steps">
+  <div class="step"><span class="n">1</span>
+    <div class="turns"><h4>Turn order</h4><ol>
+      <li><span class="init">52</span><span>Night Runner</span><span class="wbar"><span class="b"><i style="width:100%"></i></span>11/11</span></li>
+      <li><span class="init unset">–</span><span>Gunther</span><span class="wbar"><span class="b"><i style="width:100%"></i></span>14/14</span></li>
+      <li><span class="init unset">–</span><span>Grethe</span><span class="wbar"><span class="b"><i style="width:100%"></i></span>17/17</span></li>
+    </ol></div>
+    <div class="row" style="margin-top:8px"><button class="btn">Start round 1</button></div>
+    <p class="cap">Rows are plain text. Unset PCs show a red dash. Start round 1 is <b>always clickable</b>.</p>
+  </div>
+  <div class="step"><span class="n">2</span>
+    <div class="shade" style="height:40px"></div>
+    <div class="dlg"><span class="close">✕</span><h5>Initiative for Gunther, Grethe?</h5>
+      <div class="field"><span>Gunther</span><input value="47"></div>
+      <div class="field"><span>Grethe</span><input value=""></div>
+      <div class="row"><span class="spacer"></span><button class="btn ghost">Cancel</button><button class="btn">Set and start</button></div>
+    </div>
+    <p class="cap">Clicking it with PCs still blank opens <b>today's initiative dialog</b> (already used when switching Edit→Run). Fill in, <i>Set and start</i>, round 1 begins.</p>
+  </div>
+  <div class="step"><span class="n">3</span>
+    <div class="turns"><h4>Turn order</h4><ol>
+      <li><span class="init">52</span><span>Night Runner</span></li>
+      <li class="sel"><input class="initbox focus" value="47"><span>Gunther</span></li>
+      <li><span class="init click">20</span><span>Grethe</span></li>
+    </ol></div>
+    <p class="cap"><b>Mid-combat fix:</b> click the number (dotted blue = clickable). It turns into a box; Enter saves and the server re-sorts, Esc cancels. Same pattern as clicking <u>8 / 12</u> to edit wounds.</p>
+  </div>
+</div>
+
+<h3 class="opt">Option 1b — an initiative box on the combatant card</h3>
+<div class="steps" style="grid-template-columns:1fr 2fr">
+  <div class="step"><span class="n">card</span>
+    <div class="card"><div class="row"><b style="font:1.3rem 'IM Fell English SC',Georgia">Gunther</b><span class="spacer"></span><span class="lbl">Initiative</span><input class="initbox" value=""></div>
+      <div class="small">Human, Mercenary</div><div class="small" style="margin-top:6px">…stat block…</div></div>
+  </div>
+  <p class="cap" style="align-self:center">Turn order stays plain text. To set or fix a number you <b>select the row first</b>, then type in the card. Works, but for "Players roll" you must click each PC in turn before starting — 2 clicks per player instead of one dialog. Start round 1 stays disabled until all are set (no prompt telling you who's missing).</p>
+</div>
+</div>
+
+<!-- ===================== Q2 ===================== -->
+<div class="scroll">
+<h2 class="label">QUESTION 2 · FORTUNE "RE-ROLL A FAILED TEST" WITHOUT THE LAST ROLL PANEL</h2>
+<p class="why">
+<b>The problem.</b> Today: you click a skill or weapon → dialog → Roll → dialog <b>closes</b> → the result shows in the <b>Last roll</b> panel in the column → if it failed, the Fortune block's <b>Spend Fortune: Re-roll a failed test</b> re-sends that same roll (and spends the point only if the server accepts it). If it hit, Last roll's <b>Apply damage</b> button applies it.
+<br>Your feedback removes the Last roll panel and keeps roll dialogs open. So the result now lives <b>inside the dialog</b> — and the re-roll button, sitting down in the column, would point at a result you can no longer see once the dialog closes.
+<br>Also new: <b>Roll again</b> in the dialog. That's a <i>free</i> re-roll (no Fortune). We need a rule for which result Fortune and Apply damage act on.
+</p>
+
+<h3 class="opt">Today</h3>
+<div class="steps">
+  <div class="step"><span class="n">1</span><div class="dlg"><span class="close">✕</span><h5>Dodge Blow test, Gunther</h5><div class="small">Difficulty: Average</div><div class="row" style="margin-top:8px"><span class="spacer"></span><button class="btn ghost">Cancel</button><button class="btn">Roll</button></div></div><p class="cap">Roll…</p></div>
+  <div class="step"><span class="n">2</span><div class="card"><span class="lbl">Last roll</span><p style="margin:4px 0" class="fail">Dodge Blow 71 vs 38: failed.</p></div><p class="cap">…dialog closes; result appears in the column.</p></div>
+  <div class="step"><span class="n">3</span><div class="card"><span class="lbl">Fortune</span> 3 of 3<div class="row" style="margin-top:4px"><button class="btn fort">Spend: Re-roll a failed test</button><button class="btn">Extra parry or dodge</button></div></div><p class="cap">Re-roll button further down the column re-sends it.</p></div>
+</div>
+
+<h3 class="opt">Option 2a — the re-roll lives in the roll dialog, next to the result <span class="rec">RECOMMENDED</span></h3>
+<div class="vs">
+  <div class="step"><span class="n">failed skill test</span>
+    <div class="dlg"><span class="close">✕</span><h5>Dodge Blow test, Gunther</h5>
+      <div class="small">Difficulty: Average · target 38</div>
+      <div class="result"><span class="big fail">71 — failed</span><br>by 3 degrees</div>
+      <div class="row"><button class="btn fort">Spend Fortune: re-roll (3 left)</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn">Roll again</button><span class="spacer"></span><button class="btn ghost">Close</button></div>
+    </div>
+    <p class="cap">The Fortune button shows <b>only when the roll shown failed</b> and the roller has Fortune left. Click it: a new roll replaces the shown one, a point is spent, the log says "re-rolled with Fortune". <b>Roll again</b> is a free fresh roll (also logged) — for when you just want another test, e.g. a new turn.</p>
+  </div>
+  <div class="step"><span class="n">attack that hits</span>
+    <div class="dlg"><span class="close">✕</span><h5>Gunther attacks with Hand weapon</h5>
+      <div class="small">Target: Bandit A</div>
+      <div class="result"><span class="big hit">23 vs 41 — hit</span><br>Body · 7 damage, 4 after TB and armour</div>
+      <div class="row"><button class="btn">Apply 4 damage to Bandit A</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn">Roll again</button><span class="spacer"></span><button class="btn ghost">Close</button></div>
+    </div>
+    <p class="cap"><b>Apply damage</b> and the Fortune re-roll always act on <b>the result currently shown</b>. Roll again replaces it (and its Apply button). After Apply it reads "Damage applied." and stays open. Closing the dialog ends it — nothing left dangling in the column.</p>
+  </div>
+</div>
+<div class="step" style="margin-top:14px"><span class="n">column after</span>
+  <div class="card" style="max-width:560px"><span class="lbl">Fortune</span> 2 of 3<div class="row" style="margin-top:4px"><button class="btn">Spend: Extra parry or dodge</button><button class="btn">Spend: Extra 1d10 on initiative</button><button class="btn">Spend: Extra half action</button><button class="btn ghost">Restore</button></div></div>
+  <p class="cap">The column's Fortune block keeps the three spends that aren't about a roll, plus Restore. "Re-roll a failed test" moves out of it.</p>
+</div>
+
+<h3 class="opt">Option 2b — keep the re-roll in the column</h3>
+<div class="steps" style="grid-template-columns:1fr 2fr">
+  <div class="step"><span class="n">column</span><div class="card"><span class="lbl">Fortune</span> 3 of 3<div class="row" style="margin-top:4px"><button class="btn fort">Spend: Re-roll a failed test</button></div></div></div>
+  <p class="cap" style="align-self:center">After you close the dialog, this button re-rolls "the last roll" — which you can no longer see (Last roll panel is gone). The new result would only appear in the log line at the bottom. You'd have to remember what you rolled. If it's an attack that now hits, there's nowhere to press Apply damage except reopening a dialog.</p>
+</div>
+</div>
+</body></html>
