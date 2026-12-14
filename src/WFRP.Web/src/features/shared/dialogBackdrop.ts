@@ -1,7 +1,7 @@
 import { useRef, type MouseEvent } from 'react';
 
 /** The event hit the dialog element itself outside its box: the backdrop. */
-export function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
+function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
   if (e.target !== e.currentTarget) return false;
   const box = e.currentTarget.getBoundingClientRect();
   return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;

@@ -28,7 +28,7 @@ export function AddConditionDialog({ label, conditions, onAdd }: { label: string
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[22rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
+        className="m-auto w-[22rem] max-w-[calc(100vw-3.5rem)] dialog-frame border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
         onMouseDown={backdrop.onMouseDown}
         onClick={backdrop.onClick}
         onClose={() => {
@@ -53,9 +53,9 @@ export function AddConditionDialog({ label, conditions, onAdd }: { label: string
             className="control-h block w-full border border-ink bg-parchment-light px-1"
           />
         </label>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-nowrap items-center justify-between gap-2">
           <Tooltip text={`Add this condition to ${label}`}>
-            <button type="button" className="btn" onClick={add}>
+            <button type="button" className="btn btn-primary" onClick={add}>
               Add
             </button>
           </Tooltip>

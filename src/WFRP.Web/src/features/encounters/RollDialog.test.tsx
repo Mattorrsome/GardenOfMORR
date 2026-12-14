@@ -38,6 +38,10 @@ function setup(onSubmit: () => Promise<string> | string = () => Promise.resolve(
   return { submit, onClose, dialog: screen.getByRole('dialog', { hidden: true }) };
 }
 
+  it('scrolls below lg so the footer stays reachable', () => {
+    expect(setup().dialog).toHaveClass('dialog-frame');
+  });
+
 describe('RollDialog', () => {
   it('stays open after a successful roll and shows the result', async () => {
     const { dialog, onClose } = setup();

@@ -3,7 +3,7 @@ import { ChaosStarLoader } from '../shared/ChaosStarLoader';
 
 export const MIN_SPIN_MS = 500;
 
-export type SpinState<T> = { kind: 'idle' } | { kind: 'spinning' } | { kind: 'shown'; value: T };
+type SpinState<T> = { kind: 'idle' } | { kind: 'spinning' } | { kind: 'shown'; value: T };
 
 /** Shows a spinner for at least MIN_SPIN_MS per request. Calls while one is pending are ignored. */
 export function useMinSpin<T>() {
@@ -43,14 +43,14 @@ export function useMinSpin<T>() {
  * status region is always mounted, so a screen reader hears the spinner label and then the result
  * (a region that appears already holding its text is often not announced).
  */
-export function RollResultArea({ spinning, children, label = 'Rolling…' }: { spinning: boolean; children?: ReactNode; label?: string }) {
+export function RollResultArea({ spinning, children }: { spinning: boolean; children?: ReactNode }) {
   return (
     <div className="mb-3 min-h-[7rem] border border-table-rule bg-parchment-light px-3 py-2" aria-busy={spinning}>
       <div role="status" aria-live="polite">
         {spinning ? (
           <div className="flex min-h-[5.5rem] flex-col items-center justify-center gap-1.5">
             <ChaosStarLoader size="local" />
-            <span>{label}</span>
+            <span>Rolling…</span>
           </div>
         ) : (
           children

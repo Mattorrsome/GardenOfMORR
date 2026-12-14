@@ -50,11 +50,11 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
           <span className={current ? '' : 'italic'}>{current?.name ?? placeholder}</span>
         </button>
       </Tooltip>
-      {/* overflow-visible lets Close hang over the corner; the width leaves room for its outer half. */}
+      {/* dialog-frame lets Close hang over the corner; the width leaves room for its outer half. */}
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[52rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
+        className="m-auto w-[52rem] max-w-[calc(100vw-3.5rem)] dialog-frame border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
         onMouseDown={backdrop.onMouseDown}
         onClick={backdrop.onClick}
         onClose={() => {

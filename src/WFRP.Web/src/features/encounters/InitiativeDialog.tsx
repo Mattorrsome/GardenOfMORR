@@ -46,7 +46,7 @@ export function InitiativeDialog({
         }
       }}
       aria-labelledby={titleId}
-      className="m-auto w-[22rem] max-w-[calc(100vw-3.5rem)] overflow-visible border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+      className="m-auto w-[22rem] max-w-[calc(100vw-3.5rem)] dialog-frame border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
       onMouseDown={backdrop.onMouseDown}
       onClick={backdrop.onClick}
       onClose={() => {
@@ -85,15 +85,15 @@ export function InitiativeDialog({
         <div className="mb-2 min-h-[1lh]">
           <NoMatchStatus text={warning} />
         </div>
-        <div className="flex justify-end gap-2">
-          <Tooltip text={cancelTooltip}>
-            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Cancel
-            </button>
-          </Tooltip>
+        <div className="flex flex-nowrap items-center justify-between gap-2">
           <Tooltip text={submitTooltip}>
             <button type="submit" disabled={pending} className="btn btn-primary">
               {submitLabel}
+            </button>
+          </Tooltip>
+          <Tooltip text={cancelTooltip}>
+            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
+              Cancel
             </button>
           </Tooltip>
         </div>

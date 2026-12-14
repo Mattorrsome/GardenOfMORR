@@ -1202,6 +1202,16 @@ describe('EncounterRunner', () => {
         expect(row).toContainElement(el);
     });
 
+    it('Set and start keeps the dialog heading while submitting', async () => {
+      const { user, calls } = await load({ doc: setupDoc(null) });
+      await user.click(screen.getByRole('button', { name: 'Start round 1' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Initiative for Bandit A?' });
+      await user.type(within(dialog).getByLabelText('Initiative for Bandit A'), '31');
+      await user.click(within(dialog).getByRole('button', { name: 'Set and start' }));
+      await waitFor(() => expect(posts(calls, '/start')).toHaveLength(1));
+      expect(screen.queryByRole('dialog', { name: 'Initiative for ?' })).not.toBeInTheDocument();
+    });
+
     it('Set and start sends focus to the page heading', async () => {
       const { user, calls } = await load({ doc: setupDoc(null) });
       await user.click(screen.getByRole('button', { name: 'Start round 1' }));

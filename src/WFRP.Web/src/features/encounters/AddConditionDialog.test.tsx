@@ -24,6 +24,17 @@ const open = () => userEvent.click(screen.getByRole('button', { name: '+ Add con
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement;
 
 describe('AddConditionDialog', () => {
+  it('Add sits left of Cancel and the dialog scrolls below lg', async () => {
+    setup();
+    await open();
+    const [primary, cancel] = screen.getAllByRole('button').filter((b) => ['Add', 'Cancel'].includes(b.textContent ?? ''));
+    expect(primary).toHaveClass('btn-primary');
+    expect(cancel).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    expect(primary!.compareDocumentPosition(cancel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(dialog()).toHaveClass('dialog-frame');
+  });
+
+
   it('Add adds the trimmed text and closes', async () => {
     const { onAdd } = setup();
     await open();

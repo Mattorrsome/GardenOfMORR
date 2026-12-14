@@ -11,13 +11,12 @@ export function RollOutcomeView({
 }: {
   text: string;
   apply: { targetLabel: string; amount: number; onApply: () => Promise<string | null> } | null;
-  fortune: { left: number; onReroll: () => Promise<boolean> } | null;
+  fortune: { left: number; onReroll: () => void } | null;
   /** This result was already applied (the view remounts while a later roll spins). */
   applied?: boolean;
 }) {
   const [done, setDone] = useState(applied);
   const [pending, setPending] = useState(false);
-  const [rerolling, setRerolling] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const busy = useRef(false);
   const note = useRef<HTMLParagraphElement>(null);
@@ -28,15 +27,15 @@ export function RollOutcomeView({
     if (done && pressed.current) note.current?.focus();
   }, [done]);
 
-  const run = async (fn: () => Promise<boolean>, set: (b: boolean) => void): Promise<boolean> => {
+  const run = async (fn: () => Promise<boolean>): Promise<boolean> => {
     if (busy.current) return false;
     busy.current = true; // before awaiting: a second click while the request is in flight does nothing
-    set(true);
+    setPending(true);
     try {
       return await fn();
     } finally {
       busy.current = false;
-      set(false);
+      setPending(false);
     }
   };
 
@@ -50,7 +49,7 @@ export function RollOutcomeView({
           <button
             type="button"
             className="btn mt-2"
-            disabled={pending || rerolling}
+            disabled={pending}
             onClick={() => {
               pressed.current = true;
               setRefusal(null);
@@ -58,7 +57,7 @@ export function RollOutcomeView({
                 const message = await apply.onApply();
                 setRefusal(message);
                 return message === null;
-              }, setPending).then((ok) => ok && setDone(true));
+              }).then((ok) => ok && setDone(true));
             }}
           >
             Apply {apply.amount} damage to {apply.targetLabel}
@@ -68,7 +67,7 @@ export function RollOutcomeView({
       <NoMatchStatus text={refusal} />
       {fortune && fortune.left > 0 ? (
         <Tooltip text="Spend one Fortune Point to re-roll this failed test">
-          <button type="button" className="btn mt-2" disabled={pending || rerolling} onClick={() => void run(fortune.onReroll, setRerolling)}>
+          <button type="button" className="btn mt-2" disabled={pending} onClick={fortune.onReroll}>
             Spend Fortune: re-roll ({fortune.left} left)
           </button>
         </Tooltip>

@@ -36,6 +36,15 @@ describe('InitiativeDialog', () => {
     }
   });
 
+  it('primary sits left of Cancel and the dialog scrolls below lg', () => {
+    render(<InitiativeDialog combatants={[hans]} onSubmit={() => Promise.resolve()} onClose={vi.fn()} />);
+    const [primary, cancel] = screen.getAllByRole('button').filter((b) => ['Set and run', 'Cancel'].includes(b.textContent ?? ''));
+    expect(primary).toHaveClass('btn-primary');
+    expect(cancel).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    expect(primary!.compareDocumentPosition(cancel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('dialog')).toHaveClass('dialog-frame');
+  });
+
   it('uses the given submit label', () => {
     render(<InitiativeDialog combatants={[hans]} submitLabel="Set and start" onSubmit={() => Promise.resolve()} onClose={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Set and start' })).toBeInTheDocument();

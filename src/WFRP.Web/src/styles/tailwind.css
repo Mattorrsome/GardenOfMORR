@@ -321,6 +321,12 @@ input[type='radio']:disabled {
   }
 }
 
+/* A dialog carrying CornerClose: scrolls below lg so the footer stays reachable; from lg it is
+   overflow-visible so the ⊗ can hang off the corner (no dialog scrollbar on desktop). */
+@utility dialog-frame {
+  @apply overflow-y-auto lg:overflow-visible;
+}
+
 /* The encounter name input inside the h1: same type as the title, ink fill (the gold fill is
    display-only), a dashed rule says it is editable. */
 @utility heading-input {
@@ -472,7 +478,7 @@ button:disabled {
     @apply opacity-50 cursor-not-allowed;
   }
   .corner-close {
-    @apply absolute -top-1 -right-1 z-10 flex size-11 pointer-fine:size-8 translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-blood-dark bg-parchment text-blood-dark;
+    @apply absolute top-1 right-1 lg:-top-1 lg:-right-1 z-10 flex size-11 pointer-fine:size-8 lg:translate-x-1/2 lg:-translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-blood-dark bg-parchment text-blood-dark;
   }
 
   .btn-primary {

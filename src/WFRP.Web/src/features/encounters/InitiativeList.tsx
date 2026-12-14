@@ -46,7 +46,7 @@ export function InitiativeNumber({
   if (!editable) return <span className="tabular-nums">{unset ? dash : value}</span>;
   if (!editing)
     return (
-      <Tooltip text={`Change ${combatant.label}'s initiative`}>
+      <Tooltip text={`Change ${combatant.label}'s initiative`} announce={false}>
         <button
           type="button"
           className="text-button tabular-nums"

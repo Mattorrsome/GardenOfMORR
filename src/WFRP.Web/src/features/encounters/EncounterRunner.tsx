@@ -104,8 +104,13 @@ function EncounterNameHeading({
   );
 }
 
-function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headingRef: React.Ref<HTMLHeadingElement> }) {
+function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: EncounterResponse; headingRef: (heading: HTMLHeadingElement | null) => void }) {
   const navigate = useNavigate();
+  const headingEl = useRef<HTMLHeadingElement | null>(null);
+  const headingRef = (el: HTMLHeadingElement | null) => {
+    headingEl.current = el;
+    pageHeadingRef(el);
+  };
   const writer = useEncounterWriter(encounter.id);
   const doc = encounter.document;
   const wide = useIsTablet();
@@ -136,7 +141,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
   const named = doc.combatants.filter((c) => c.ref.type !== 'manual');
   const unset = named.filter((c) => c.initiative === null);
   const startBlocker = named.length === 0 ? 'Nobody has joined yet.' : null;
-  const [askingStart, setAskingStart] = useState(false);
+  const [askingStart, setAskingStart] = useState<Combatant[] | null>(null);
   const startedFromDialog = useRef(false);
 
   /** A writer call whose refusal is announced; resolves whether it landed. */
@@ -403,7 +408,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
                   disabled={startBlocker !== null}
                   aria-describedby={startBlocker ? startHelpId : undefined}
                   onClick={() => {
-                    if (unset.length > 0) setAskingStart(true);
+                    if (unset.length > 0) setAskingStart(unset);
                     else {
                       setSelectedId(null);
                       void attempt(writer.start());
@@ -571,7 +576,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
       ) : null}
       {askingStart ? (
         <InitiativeDialog
-          combatants={unset}
+          combatants={askingStart}
           submitLabel="Set and start"
           submitTooltip="Save these initiatives and begin round 1"
           cancelTooltip="Close this dialog without starting"
@@ -582,9 +587,9 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             startedFromDialog.current = true;
           }}
           onClose={() => {
-            setAskingStart(false);
+            setAskingStart(null);
             // The dialog's opener (Start round 1) is gone; the dialog's own focus restore has run, so land on the page heading.
-            if (startedFromDialog.current) document.querySelector<HTMLElement>('h1')?.focus();
+            if (startedFromDialog.current) headingEl.current?.focus();
             startedFromDialog.current = false;
           }}
         />

@@ -49,7 +49,7 @@ export function ListDialog({
         ref={dialog}
         aria-labelledby={titleId}
         // open:flex-col lets the list shrink to fit the dialog's height, so only the list scrolls.
-        className="m-auto w-[34rem] max-w-[calc(100vw-3.5rem)] overflow-visible open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        className="m-auto w-[34rem] max-w-[calc(100vw-3.5rem)] dialog-frame open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
         {...backdrop}
         onClose={() => {
           setOpen(false);

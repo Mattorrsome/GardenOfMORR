@@ -1,7 +1,7 @@
 import { CloseIcon } from './icons';
 import { Tooltip } from './Tooltip';
 
-/** The ⊗ on a dialog's top-right corner. The dialog needs `overflow-visible` and `max-w-[calc(100vw-3.5rem)]`.
+/** The ⊗ on a dialog's top-right corner. The dialog needs `dialog-frame` (scrolls below lg, overflow-visible from lg) and `max-w-[calc(100vw-3.5rem)]`.
  * The Tooltip wrapper gives it the non-zero anchor rect it needs. */
 export function CornerClose({ onClick, tooltip = 'Close this dialog' }: { onClick: () => void; tooltip?: string }) {
   return (

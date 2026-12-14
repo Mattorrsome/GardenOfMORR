@@ -67,7 +67,7 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
             text={rolled.text}
             applied={applied.current.has(rolled)}
             apply={hit && rolledTarget ? { targetLabel: rolledTarget.label, amount: hit.damageBeforeReduction, onApply: () => apply(rolled) } : null}
-            fortune={fortune && { left: fortune.left, onReroll: async () => (actions.reroll(fortune.onReroll), true) }}
+            fortune={fortune && { left: fortune.left, onReroll: () => actions.reroll(fortune.onReroll) }}
           />
         );
       }}

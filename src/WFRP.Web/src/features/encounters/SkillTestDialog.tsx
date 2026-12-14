@@ -29,7 +29,7 @@ export function SkillTestDialog({ label, skill, onRoll, fortuneFor, onClose }: {
           <RollOutcomeView
             text={rolled.text}
             apply={null}
-            fortune={fortune && { left: fortune.left, onReroll: async () => (actions.reroll(fortune.onReroll), true) }}
+            fortune={fortune && { left: fortune.left, onReroll: () => actions.reroll(fortune.onReroll) }}
           />
         );
       }}
