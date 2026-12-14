@@ -126,6 +126,9 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   27). Axe-clean per this repo's ponytail rule in `CLAUDE.md`.
 - No search or picker drops a long inline list of options — open a dialog (2026-12-10
   feedback; Add combatants, Roll dice, Roll damage, Special Training and Add item follow it).
+- Dialog, button, caret, label and edit-in-place rules (`CornerClose`, `useBackdropClose`, roll dialogs
+  that stay open, `.text-button`/`.choice-button`/`.add-box`, `.stat-label`) live in the parchment-style
+  skill's "Interaction patterns"; follow them for any new dialog or control.
 - `DESIGN.md`/`EXPERIENCE.md` in
   `docs/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/` are the UX
   contract per story; `tokens.css` and the parchment-style skill supersede `Sources/Style.md`

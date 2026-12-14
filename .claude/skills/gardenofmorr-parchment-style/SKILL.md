@@ -33,6 +33,19 @@ Adapted from the Dragonbane parchment-scroll skill (`C:\Projects\Dragonbane\.cla
 
 Capitalise statements, statuses and notifications (`Applied — Human`, `Resolved`); game names take the book's capitalisation; wire values stay lowercase and never reach the screen raw. Every button gets a tooltip: use `features/shared/Tooltip.tsx` (`announce` for text buttons, visual-only for icon buttons and pills) and `features/shared/pickers.tsx` (`PickPills`, `PickSelect`) for pick lists.
 
+## Interaction patterns
+
+- **Pickers and searches open a dialog.** Never an inline long list of options.
+- **Dialogs**: no dialog scrollbar on desktop. The dialog is a flex column and only the inner list scrolls (`min-h-0` on it), so the controls stay visible. `CornerClose` (`features/shared/CornerClose.tsx`) sits top-right. A backdrop press-and-release closes it (`useBackdropClose`, `features/shared/dialogBackdrop.ts`). Footer actions share one line: confirm on the side the existing dialog family uses, Cancel/Close opposite. `ListDialog` renders its own footer when `ownFooter` is set.
+- **Roll dialogs stay open** (`RollDialog`): a spinner shows for at least `MIN_SPIN_MS` (500 ms), the result lands in `RollResultArea` (`features/encounters/rollResult.tsx`), and Roll again re-rolls. Apply and Fortune act on the shown result. Footer: Roll / Roll again on the left, Cancel on the right.
+- **Button looks**: `.btn` for actions. `.text-button` (bold blue) for a name you can click inside text (skill, talent, rule, weapon). `.choice-button` (bold red) for pick-one lists in dialogs. `.add-button` is the blue `+` glyph, `.remove-button` the red ✕. `.add-box` is the "+ Add ..." at the foot of a list. No button blocks inside sentences.
+- **Caret**: `.caret` sits left of an expandable name, never in the encounter card.
+- **Labels** use `.stat-label` (bold, body size, ink, no small caps; it matches the card's "Skills:" label), never plain body text.
+- **Edit in place**: click a value to edit it (wounds, initiative). Enter saves, Esc cancels.
+- **Keep every icon** unless asked. Every button has a Tooltip and an accessible name; disclosures carry `aria-expanded`.
+
+Sources: `docs/superpowers/specs/2026-12-01-ui-feedback-batch-design.md`, `2026-12-11-advancement-feedback-design.md`, `2026-12-11-encounter-run-screen-design.md`, `2026-12-14-feedback-design.md`.
+
 ## Rules that stay
 
 Ordinary buttons (`.btn`, `.icon-button`) are blue `--button` (hover `--button-hover`, edge `--button-edge`) with `parchment-light` text; primary and danger stay blood.
