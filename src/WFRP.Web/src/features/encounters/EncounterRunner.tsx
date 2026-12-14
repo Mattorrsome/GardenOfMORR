@@ -80,7 +80,7 @@ function EncounterNameHeading({
       <input
         aria-label="Encounter name"
         defaultValue={name}
-        style={{ width: `${Math.max(length, 8) * 2 + 2}ch` }}
+        style={{ '--name-ch': Math.max(length, 8) } as React.CSSProperties}
         className="heading-input"
         onChange={(e) => setLength(e.currentTarget.value.length)}
         onBlur={(e) => {

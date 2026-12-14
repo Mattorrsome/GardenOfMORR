@@ -333,8 +333,11 @@ input[type='radio']:disabled {
   -webkit-text-stroke: 0;
   outline: none;
   max-width: 100%;
-  /* Chrome sizes the box to its text; elsewhere the inline width (generous ch) applies. */
+  /* Chrome sizes the box to its text; elsewhere a generous ch width from --name-ch (wide caps never truncate). */
   field-sizing: content;
+  @supports not (field-sizing: content) {
+    width: calc((var(--name-ch, 8) + 2) * 1.6ch);
+  }
 }
 
 /* Headings take programmatic focus on route change (usePageHeading) for screen readers; they are
