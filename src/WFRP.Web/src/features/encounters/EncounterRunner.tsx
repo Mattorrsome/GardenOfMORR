@@ -416,6 +416,7 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
               onSelect={setSelectedId}
               onInitiative={(id, v) => attempt(writer.setInitiative(id, v))}
               onAddManual={(l, i) => attempt(writer.addManual(l, i))}
+              onRemove={(id) => void writer.edit((d) => dropCombatant(d, id))}
             />
           </div>
           {editing ? addPanel : null}
@@ -429,7 +430,6 @@ function Runner({ encounter, headingRef }: { encounter: EncounterResponse; headi
             showInitiative={!wide}
             onChange={(patch) => void writer.edit((d) => patchCombatant(d, selected.id, patch))}
             onInitiative={(value) => attempt(writer.setInitiative(selected.id, value))}
-            onDrop={() => void writer.edit((d) => dropCombatant(d, selected.id))}
             onSkillClick={running ? (pick) => setRollDialog({ kind: 'skill', attackerId: selected.id, pick }) : undefined}
             onWeaponClick={running ? (pick) => setRollDialog({ kind: 'attack', attackerId: selected.id, pick }) : undefined}
             onUnarmedClick={

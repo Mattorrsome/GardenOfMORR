@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Combatant } from './schemas';
 import { Tooltip } from '../shared/Tooltip';
 import { CloseIcon } from '../shared/icons';
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 
 /** Mirrors the server's `EncounterInitiativeEndpoints.MaxInitiative`. */
 export const MaxInitiative = 999;
@@ -18,58 +19,73 @@ export interface InitiativeListProps {
   onSelect: (id: string) => void;
   /** Resolves whether the server accepted it. */
   onInitiative: (id: string, value: number) => Promise<boolean>;
-  onAddManual: (label: string, initiative: number) => Promise<boolean>;
+  onAddManual: (label: string, initiative: number | null) => Promise<boolean>;
+  onRemove: (id: string) => void;
 }
 
-/** Editable in Run (commit on blur or Enter; the server re-sorts); plain text in Edit. */
-export function InitiativeField({
+/** Plain number (red dash when unset); in Run a text button that swaps to an input. Enter/blur saves, Esc cancels. */
+export function InitiativeNumber({
   combatant,
-  mode,
+  editable,
   onInitiative,
-  compact = false,
 }: {
   combatant: Combatant;
-  mode: 'edit' | 'run';
-  /** Narrow list column: the label stays as the accessible name only. */
-  compact?: boolean;
+  editable: boolean;
   onInitiative: (value: number) => Promise<boolean>;
 }) {
-  if (mode === 'edit') {
-    return compact ? (
-      <span className="tabular-nums">
-        <span className="sr-only">Initiative {combatant.initiative ?? 'not set'}</span>
-        <span aria-hidden="true">{combatant.initiative ?? '–'}</span>
-      </span>
-    ) : (
-      <span>Initiative {combatant.initiative ?? 'not set'}</span>
+  const [editing, setEditing] = useState(false);
+  const cancelled = useRef(false);
+  const value = combatant.initiative;
+  const unset = value === null;
+  const dash = (
+    <span className="text-blood">
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">not set</span>
+    </span>
+  );
+  if (!editable) return <span className="tabular-nums">{unset ? dash : value}</span>;
+  if (!editing)
+    return (
+      <Tooltip text={`Change ${combatant.label}'s initiative`}>
+        <button
+          type="button"
+          className="text-button tabular-nums"
+          aria-label={`Change ${combatant.label}'s initiative`}
+          onClick={() => {
+            cancelled.current = false;
+            setEditing(true);
+          }}
+        >
+          {unset ? dash : value}
+        </button>
+      </Tooltip>
     );
-  }
   return (
-    <label className="inline-flex items-center gap-1">
-      <span className={compact ? 'sr-only' : undefined}>Initiative for {combatant.label}</span>
-      <input
-        type="number"
-        min={0}
-        max={999}
-        step={1}
-        defaultValue={combatant.initiative ?? ''}
-        key={`${combatant.id}-init-${combatant.initiative}`}
-        className="w-16 border border-ink bg-parchment-light px-1"
-        onBlur={(e) => {
-          const input = e.currentTarget;
-          const raw = input.value.trim();
-          const value = Number(raw);
-          if (raw === '' || !Number.isInteger(value) || value < 0 || value === combatant.initiative) return;
-          // Refused: show the server's value again (an unchanged refetch does not remount the input).
-          void onInitiative(value).then((ok) => {
-            if (!ok) input.value = String(combatant.initiative ?? '');
-          });
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-        }}
-      />
-    </label>
+    <input
+      type="number"
+      min={0}
+      max={MaxInitiative}
+      step={1}
+      aria-label={`Initiative for ${combatant.label}`}
+      data-initiative-input={combatant.id}
+      defaultValue={value ?? ''}
+      ref={(el) => el?.focus()}
+      className="control-h w-16 border border-ink bg-parchment-light px-1"
+      onClick={(e) => e.stopPropagation()}
+      onBlur={(e) => {
+        const raw = e.currentTarget.value.trim();
+        const n = Number(raw);
+        if (!cancelled.current && raw !== '' && Number.isInteger(n) && n >= 0 && n <= MaxInitiative && n !== value) void onInitiative(n);
+        setEditing(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        else if (e.key === 'Escape') {
+          cancelled.current = true;
+          e.currentTarget.blur();
+        }
+      }}
+    />
   );
 }
 
@@ -87,7 +103,7 @@ const rowClass =
   'data-[selected=true]:bg-gold data-[selected=true]:text-ink data-[selected=true]:outline-2 data-[selected=true]:outline-ink data-[selected=true]:-outline-offset-2';
 
 /** A GM-entered slot in the order (an event, a trap, reinforcements), laid out like a turn row. The server places it. */
-function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: number) => Promise<boolean>; onDone: () => void }) {
+function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: number | null) => Promise<boolean>; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const initiative = useRef<HTMLInputElement>(null);
   const name = useRef<HTMLInputElement>(null);
@@ -97,14 +113,14 @@ function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: num
     const raw = initiative.current?.value.trim() ?? '';
     const label = name.current?.value.trim() ?? '';
     const value = Number(raw);
-    // A blank box is missing, never Number('') = 0.
-    if (raw === '' || !Number.isInteger(value) || value < 0 || value > MaxInitiative) {
+    // Blank means no initiative (never Number('') = 0); the server places it last.
+    if (raw !== '' && (!Number.isInteger(value) || value < 0 || value > MaxInitiative)) {
       setError(`Initiative must be a whole number from 0 to ${MaxInitiative}.`);
       initiative.current?.focus();
     } else if (!label) {
       setError('Give the entry a name.');
       name.current?.focus();
-    } else if (await onAdd(label, value)) onDone();
+    } else if (await onAdd(label, raw === '' ? null : value)) onDone();
   };
 
   return (
@@ -121,7 +137,7 @@ function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: num
       <input
         ref={initiative}
         aria-label="Entry initiative"
-        placeholder="Init"
+        placeholder="Init (optional)"
         inputMode="numeric"
         className="control-h w-16 border border-ink bg-parchment-light px-1"
       />
@@ -145,7 +161,7 @@ function AddEntryRow({ onAdd, onDone }: { onAdd: (label: string, initiative: num
   );
 }
 
-export function InitiativeList({ combatants, mode, activeId, selectedId, narrow, onSelect, onInitiative, onAddManual }: InitiativeListProps) {
+export function InitiativeList({ combatants, mode, activeId, selectedId, narrow, onSelect, onInitiative, onAddManual, onRemove }: InitiativeListProps) {
   const [adding, setAdding] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const done = () => {
@@ -157,7 +173,7 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
   const addEntry =
     mode === 'edit' ? (
       <Tooltip text="Add a manual entry (an event, a trap, reinforcements) to the turn order">
-        <button ref={addButton} type="button" className="btn w-full" onClick={() => setAdding(true)}>
+        <button ref={addButton} type="button" className="add-box" onClick={() => setAdding(true)}>
           + Add entry
         </button>
       </Tooltip>
@@ -210,19 +226,43 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
               onClick={() => onSelect(c.id)}
               className={`${rowClass} ${manual ? 'bg-parchment-mid italic' : ''} flex cursor-pointer items-center gap-2`}
             >
-              <InitiativeField compact combatant={c} mode={mode} onInitiative={(v) => onInitiative(c.id, v)} />
+              <InitiativeNumber combatant={c} editable={mode === 'run'} onInitiative={(v) => onInitiative(c.id, v)} />
               <Tooltip text={`View ${c.label}`}>
                 <button type="button" className="btn flex-1 flex-col items-start border-transparent bg-transparent text-left text-ink hover:bg-parchment-shade">
                   <span>
                     {active ? <span className="sr-only">Active turn: </span> : null}
                     {c.label}
                     {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
-                    {manual ? null : <span className="sr-only"> {c.wounds.current} of {c.wounds.max} wounds</span>}
                     {selected ? <span className="sr-only"> (viewing)</span> : null}
                   </span>
-                  {manual ? null : <HealthBar current={c.wounds.current} max={c.wounds.max} />}
+                  {manual ? null : (
+                    <span className="flex w-full items-center gap-2">
+                      <HealthBar current={c.wounds.current} max={c.wounds.max} />
+                      <span className="tabular-nums text-[length:var(--fs-micro)]">
+                        {c.wounds.current}/{c.wounds.max}
+                      </span>
+                    </span>
+                  )}
                 </button>
               </Tooltip>
+              {mode === 'edit' ? (
+                // The dialog sits inside this row in the React tree: its clicks must not select the row.
+                <span onClick={(e) => e.stopPropagation()}>
+                  <ConfirmDialog
+                    title={`Remove ${c.label}?`}
+                    confirmLabel="Remove"
+                    confirmTooltip="Remove it from the encounter"
+                    onConfirm={() => onRemove(c.id)}
+                    trigger={(open) => (
+                      <Tooltip text={`Remove ${c.label} from the encounter, after you confirm`} announce={false}>
+                        <button type="button" className="remove-button" aria-label={`Remove ${c.label}`} onClick={open}>
+                          <span aria-hidden="true">✕</span>
+                        </button>
+                      </Tooltip>
+                    )}
+                  />
+                </span>
+              ) : null}
             </li>
           );
         })}

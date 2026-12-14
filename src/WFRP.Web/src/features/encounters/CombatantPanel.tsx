@@ -8,8 +8,7 @@ import { toStatBlockData } from '../bestiary/StatBlockAdapter';
 import { characterStatBlockToData } from '../character-builder/characterStatBlockAdapter';
 import type { Combatant, Resolution, WoundState } from './schemas';
 import { Tooltip } from '../shared/Tooltip';
-import { ConfirmDialog } from '../shared/ConfirmDialog';
-import { InitiativeField } from './InitiativeList';
+import { InitiativeNumber } from './InitiativeList';
 import { HitLocationDialog } from './HitLocationDialog';
 import type { SkillPick, WeaponPick } from './rolls';
 
@@ -150,7 +149,6 @@ export interface CombatantPanelProps {
   onChange: (patch: Partial<Combatant>) => void;
   /** Resolves whether the server accepted it. */
   onInitiative: (value: number) => Promise<boolean>;
-  onDrop: () => void;
   onSkillClick?: (pick: SkillPick) => void;
   onWeaponClick?: (pick: WeaponPick) => void;
   /** Opens the Unarmed attack; the entry itself comes from the resolution. */
@@ -162,7 +160,7 @@ export interface CombatantPanelProps {
 }
 
 export function CombatantPanel(props: CombatantPanelProps) {
-  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onDrop, onSkillClick, onWeaponClick, onUnarmedClick, rollTools, children } = props;
+  const { combatant, resolution, mode, isActive, showInitiative, onChange, onInitiative, onSkillClick, onWeaponClick, onUnarmedClick, rollTools, children } = props;
   const headingId = useId();
   const manual = combatant.ref.type === 'manual';
   const unresolved = resolution?.status === 'unresolved';
@@ -214,7 +212,7 @@ export function CombatantPanel(props: CombatantPanelProps) {
       : null;
 
   const initiative = showInitiative ? (
-    <InitiativeField combatant={combatant} mode={mode} onInitiative={onInitiative} />
+    <InitiativeNumber combatant={combatant} editable={mode === 'run'} onInitiative={onInitiative} />
   ) : null;
   const notes = (
     <label className="block">
@@ -228,24 +226,6 @@ export function CombatantPanel(props: CombatantPanelProps) {
       />
     </label>
   );
-  // Removing is set-up work (Edit); a manual entry can always go, since Run is where it is added.
-  const drop =
-    mode === 'edit' || manual ? (
-      <ConfirmDialog
-        title={`Remove ${combatant.label}?`}
-        confirmLabel="Remove"
-        confirmTooltip="Remove it from the encounter"
-        onConfirm={onDrop}
-        trigger={(open) => (
-          <Tooltip text="Remove this combatant from the encounter, after you confirm">
-            <button type="button" className="btn btn-danger" onClick={open}>
-              Drop {combatant.label}
-            </button>
-          </Tooltip>
-        )}
-      />
-    ) : null;
-
   return (
     <section role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -319,7 +299,6 @@ export function CombatantPanel(props: CombatantPanelProps) {
       )}
       {/* One position for every combatant, so a pending CriticalOffer keeps its rolled effect across views. */}
       {children}
-      {drop}
     </section>
   );
 }

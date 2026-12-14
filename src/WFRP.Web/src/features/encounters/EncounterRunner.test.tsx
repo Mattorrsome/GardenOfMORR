@@ -210,6 +210,11 @@ const named = (label: string) => new RegExp(`^(Active turn: ?)?${label}`);
 const viewRow = (user: ReturnType<typeof userEvent.setup>, label: string) =>
   user.click(within(screen.getByRole('list', { name: 'Turn order' })).getByRole('button', { name: named(label) }));
 /** The combatant panel, found by its heading. */
+/** Click-to-edit initiative: opens the number's input for a combatant. */
+const editInitiative = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+  await user.click(screen.getByRole('button', { name: `Change ${label}'s initiative` }));
+  return screen.getByLabelText(`Initiative for ${label}`);
+};
 const panel = (label: string) => screen.getByRole('group', { name: named(label) });
 /** Opens the Edit wounds pencil in a scope, types an absolute value and presses Enter. */
 const setWounds = async (user: ReturnType<typeof userEvent.setup>, scope: HTMLElement, label: string, value: string) => {
@@ -842,7 +847,7 @@ describe('EncounterRunner', () => {
     expect(select).toHaveValue('c1');
     expect(select.compareDocumentPosition(panel('Bandit A')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Narrow: the initiative is edited in the panel, since the list is gone.
-    expect(within(panel('Bandit A')).getByLabelText('Initiative for Bandit A')).toHaveValue(10);
+    expect(within(panel('Bandit A')).getByRole('button', { name: "Change Bandit A's initiative" })).toHaveTextContent('10');
     await user.selectOptions(select, 'c2');
     expect(panel('Bandit B')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: named('Bandit A') })).not.toBeInTheDocument();
@@ -898,7 +903,7 @@ describe('EncounterRunner', () => {
     await screen.findByRole('heading', { name: 'Ambush' });
 
     await viewRow(user, 'Bandit B');
-    await user.click(within(panel('Bandit B')).getByRole('button', { name: 'Drop Bandit B' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Bandit B' }));
     await user.click(within(screen.getByRole('dialog', { name: 'Remove Bandit B?' })).getByRole('button', { name: 'Remove' }));
     expect(await screen.findByRole('group', { name: named('Bandit A') })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: named('Bandit B') })).not.toBeInTheDocument();
@@ -914,8 +919,7 @@ describe('EncounterRunner', () => {
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
 
-    await viewRow(user, 'Bandit B');
-    const input = screen.getByLabelText('Initiative for Bandit B');
+    const input = await editInitiative(user, 'Bandit B');
     await user.clear(input);
     await user.type(input, '30{Enter}');
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/combatants/c2/initiative'))).toBe(true));
@@ -1035,12 +1039,11 @@ describe('EncounterRunner', () => {
   it('shortcuts do nothing while a dialog is open', async () => {
     const user = userEvent.setup();
     const e = encounter();
-    const calls = stubApi({ doc: { combatants: [...e.document.combatants, manualEntry] }, resolutions: { m1: manualResolution } });
+    const calls = stubApi({ doc: { mode: 'edit', combatants: [...e.document.combatants, manualEntry] }, resolutions: { m1: manualResolution } });
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    await viewRow(user, 'Reinforcements');
-    await user.click(screen.getByRole('button', { name: 'Drop Reinforcements' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Reinforcements' }));
     screen.getByRole('dialog', { name: 'Remove Reinforcements?' });
     await user.keyboard('n');
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
@@ -1089,13 +1092,13 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    await user.click(screen.getByRole('button', { name: 'Drop Bandit A' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Bandit A' }));
     const dialog = screen.getByRole('dialog', { name: 'Remove Bandit A?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('button', { name: 'Drop Bandit A' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Bandit A' })).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
 
-    await user.click(screen.getByRole('button', { name: 'Drop Bandit A' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Bandit A' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
   });
@@ -1133,7 +1136,7 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByLabelText('Encounter name')).toHaveValue('Ambush');
       expect(screen.getByRole('button', { name: 'Add combatants…' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Drop Bandit A' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove Bandit A' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Next turn' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
@@ -1157,9 +1160,9 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.queryByLabelText('Encounter name')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Add combatants…' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Drop Bandit A' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove Bandit A' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next turn' })).toBeInTheDocument();
-      expect(screen.getByLabelText('Initiative for Bandit A')).toHaveValue(10);
+      expect(screen.getByRole('button', { name: "Change Bandit A's initiative" })).toHaveTextContent('10');
       expect(screen.queryByRole('button', { name: '+ Add entry' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Edit' }));
@@ -1170,12 +1173,12 @@ describe('EncounterRunner', () => {
     it('setup: a row initiative commits through the initiative route', async () => {
       const { user, calls } = await load({ doc: setupDoc() });
       expect(screen.queryByRole('button', { name: 'Roll damage' })).not.toBeInTheDocument();
-      const input = screen.getByLabelText('Initiative for Bandit B');
+      const input = await editInitiative(user, 'Bandit B');
       await user.clear(input);
       await user.type(input, '23{Enter}');
       await waitFor(() => expect(posts(calls, '/combatants/c2/initiative')).toHaveLength(1));
       // Let the response land and focus move on: a second send would show up here.
-      await screen.findByLabelText('Initiative for Bandit B');
+      await screen.findByRole('button', { name: "Change Bandit B's initiative" });
       await user.tab();
       await user.tab();
       expect(posts(calls, '/combatants/c2/initiative')).toEqual([
@@ -1183,16 +1186,16 @@ describe('EncounterRunner', () => {
       ]);
     });
 
-    it('a refused row initiative resets the input to the server value', async () => {
+    it('a refused row initiative shows the server value again', async () => {
       const { user, calls } = await load({
         doc: setupDoc(),
         initiativeError: { code: 'invalid_initiative', message: 'initiative is a whole number from 0 to 999; got 1000.', field: 'initiative' },
       });
-      const input = screen.getByLabelText('Initiative for Bandit B');
+      const input = await editInitiative(user, 'Bandit B');
       await user.clear(input);
-      await user.type(input, '1000{Enter}');
+      await user.type(input, '999{Enter}');
       await waitFor(() => expect(posts(calls, '/combatants/c2/initiative')).toHaveLength(1));
-      await waitFor(() => expect(screen.getByLabelText('Initiative for Bandit B')).toHaveValue(10));
+      expect(screen.getByRole('button', { name: "Change Bandit B's initiative" })).toHaveTextContent('10');
     });
 
     it('Next turn is disabled in setup; Start round 1 sits beside it', async () => {
@@ -1286,12 +1289,13 @@ describe('EncounterRunner', () => {
       expect(dialog).toHaveAttribute('open');
     });
 
-    it('a blank manual initiative is missing, never sent as 0', async () => {
+    it('a blank manual initiative is sent without one, never as 0', async () => {
       const { user, calls } = await load({ doc: { ...setupDoc(), mode: 'edit', round: 1 } });
       await user.click(screen.getByRole('button', { name: '+ Add entry' }));
       await user.type(screen.getByLabelText('Entry name'), 'Trap springs');
       await user.click(screen.getByRole('button', { name: 'Add entry' }));
-      expect(posts(calls, '/combatants')).toHaveLength(0);
+      await waitFor(() => expect(posts(calls, '/combatants')).toHaveLength(1));
+      expect(posts(calls, '/combatants')[0]!.body).toEqual({ ref: { type: 'manual' }, label: 'Trap springs' });
     });
 
     it('a manual entry posts the manual ref, label and initiative', async () => {
@@ -1309,11 +1313,11 @@ describe('EncounterRunner', () => {
       const row = within(screen.getByRole('list', { name: 'Turn order' })).getByRole('button', { name: named('Reinforcements') }).closest('li')!;
       expect(within(row).getByText('manual')).toBeInTheDocument();
       expect(row).toHaveClass('italic');
-      expect(within(row).getByLabelText('Initiative for Reinforcements')).toHaveValue(5);
+      expect(within(row).getByRole('button', { name: "Change Reinforcements's initiative" })).toHaveTextContent('5');
       await viewRow(user, 'Reinforcements');
       const view = panel('Reinforcements');
       expect(within(view).getByLabelText('Notes for Reinforcements')).toHaveValue('From the north');
-      expect(within(view).getByRole('button', { name: 'Drop Reinforcements' })).toBeInTheDocument();
+      expect(within(view).queryByRole('button', { name: /^(Drop|Remove) Reinforcements/ })).not.toBeInTheDocument();
       expect(within(view).queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
       expect(within(view).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
@@ -1396,8 +1400,8 @@ describe('EncounterRunner', () => {
     });
 
     it('initiative inputs cap at 999', async () => {
-      await load({ doc: setupDoc() });
-      expect(screen.getByLabelText('Initiative for Bandit A')).toHaveAttribute('max', '999');
+      const { user } = await load({ doc: setupDoc() });
+      expect(await editInitiative(user, 'Bandit A')).toHaveAttribute('max', '999');
     });
 
     it.each([

@@ -51,7 +51,7 @@ const mk = (over: Partial<Combatant> = {}): Combatant => ({
 
 const base = (over: Partial<CombatantPanelProps> = {}): CombatantPanelProps => ({
   combatant: mk(), resolution: resolved(), mode: 'run', isActive: false, showInitiative: false,
-  onChange: vi.fn(), onInitiative: vi.fn(async () => true), onDrop: vi.fn(), ...over,
+  onChange: vi.fn(), onInitiative: vi.fn(async () => true), ...over,
 });
 
 describe('CombatantPanel', () => {
@@ -101,11 +101,10 @@ describe('CombatantPanel', () => {
     expect(screen.getByRole('button', { name: 'Edit wounds' })).toBeEnabled();
   });
 
-  it('manual: name, notes and Remove only', () => {
+  it('manual: name and notes only', () => {
     render(<CombatantPanel {...base({ combatant: mk({ label: 'Trap', ref: { type: 'manual' } }), resolution: manualResolution })} />);
     expect(screen.getByText('manual')).toBeInTheDocument();
     expect(screen.getByLabelText('Notes for Trap')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Drop Trap' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
@@ -259,11 +258,11 @@ describe('CombatantPanel', () => {
     });
   });
 
-  it('initiative input only when showInitiative', () => {
+  it('initiative shows only when showInitiative, as a button in Run', () => {
     const { rerender } = render(<CombatantPanel {...base()} />);
-    expect(screen.queryByLabelText(/Initiative for/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /initiative/ })).not.toBeInTheDocument();
     rerender(<CombatantPanel {...base({ showInitiative: true })} />);
-    expect(screen.getByLabelText(/Initiative for Bandit A/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Change Bandit A's initiative" })).toBeInTheDocument();
   });
 
   it('conditions add and remove', async () => {
@@ -277,18 +276,13 @@ describe('CombatantPanel', () => {
     expect(props.onChange).toHaveBeenCalledWith({ conditions: ['Prone', 'Stunned'] });
   });
 
-  it('Remove asks first, and shows in Edit or Run only for manual', async () => {
-    const props = base({ mode: 'edit' });
-    render(<CombatantPanel {...props} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Drop Bandit A' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: /Remove Bandit A/ })).getByRole('button', { name: 'Remove' }));
-    expect(props.onDrop).toHaveBeenCalled();
-  });
-
-  it('Run mode has no Remove for a statblock combatant; children render', () => {
-    render(<CombatantPanel {...base()}><p>tools</p></CombatantPanel>);
-    expect(screen.queryByRole('button', { name: /^Drop/ })).not.toBeInTheDocument();
-    expect(screen.getByText('tools')).toBeInTheDocument();
+  it('no Drop button in any mode; children render', () => {
+    for (const mode of ['edit', 'run'] as const) {
+      const { unmount } = render(<CombatantPanel {...base({ mode })}><p>tools</p></CombatantPanel>);
+      expect(screen.queryByRole('button', { name: /^Drop/ })).not.toBeInTheDocument();
+      expect(screen.getByText('tools')).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it.each([
