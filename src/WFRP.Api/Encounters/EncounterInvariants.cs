@@ -61,13 +61,13 @@ public static partial class EncounterInvariants
                     $"{at}.initiative"));
             }
 
-            // (g) a manual entry always carries its initiative; everyone does once Run mode is in combat.
+            // (g) everyone has an initiative once Run mode is in combat, except manual entries, which may stay blank.
             var manual = combatant.TryGetProperty("ref", out var reference) && reference.ValueKind == JsonValueKind.Object
                 && reference.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "manual";
-            if (initiative is null && (running || manual))
+            if (initiative is null && running && !manual)
             {
                 errors.Add(new ErrorEnvelope("initiative_missing",
-                    manual ? $"{at} is a manual entry and needs an initiative." : $"{at} needs an initiative before combat runs.",
+                    $"{at} needs an initiative before combat runs.",
                     $"{at}.initiative"));
             }
 

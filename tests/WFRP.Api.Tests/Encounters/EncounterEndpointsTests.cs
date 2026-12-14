@@ -297,18 +297,22 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AddManual_NoInitiative_Is400()
+    public async Task AddManual_WithoutInitiative_AppendsLastWithNullInitiative()
     {
-        var client = await SignInAsync("manual-noinit");
-        var id = await CreateEncounter(client);
+        var (client, id, doc) = await EncounterWithBandits("manual-noinit", count: 2);
+        doc["combatants"]![0]!["initiative"] = 50;
+        doc["combatants"]![1]!["initiative"] = 40;
+        doc["activeIndex"] = 1;
+        await Put(client, id, doc);
 
-        var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants",
-            new { @ref = new { type = "manual" }, label = "Ogre" }, HttpStatusCode.BadRequest);
+        var body = await AddCombatant(client, id, new { @ref = new { type = "manual" }, label = "Ogre" });
 
-        Assert.Equal("manual_initiative_required", error.GetProperty("code").GetString());
-        Assert.Equal("initiative", error.GetProperty("field").GetString());
+        var document = body.GetProperty("document");
+        var slots = document.GetProperty("combatants").EnumerateArray().ToArray();
+        Assert.Equal(["c1", "c2", "c3"], slots.Select(s => s.GetProperty("id").GetString()!).ToArray());
+        Assert.Equal(JsonValueKind.Null, slots[2].GetProperty("initiative").ValueKind);
+        Assert.Equal(1, document.GetProperty("activeIndex").GetInt32());
     }
-
     [Theory]
     [InlineData(-1)]
     [InlineData(1000)]
@@ -445,7 +449,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Put_ManualWithNullInitiative_Is400()
+    public async Task Put_ManualWithNullInitiative_IsAccepted()
     {
         var client = await SignInAsync("put-manual-null");
         var id = await CreateEncounter(client);
@@ -453,10 +457,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var doc = JsonNode.Parse(body.GetProperty("document").GetRawText())!.AsObject();
         doc["combatants"]![0]!["initiative"] = null;
 
-        var error = await PutError(client, id, doc);
-
-        Assert.Equal("initiative_missing", error.GetProperty("code").GetString());
-        Assert.Equal("combatants[0].initiative", error.GetProperty("field").GetString());
+        await Put(client, id, doc);
     }
 
     [Fact]

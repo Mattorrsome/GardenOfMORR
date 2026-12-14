@@ -80,9 +80,10 @@ public static class EncounterInitiative
         Log(document, $"Combat ended after round {round}. Combatants reset.", "rolled");
     }
 
-    /// <summary>Ids of combatants still without an initiative, in order.</summary>
+    /// <summary>Ids of combatants still without an initiative, in order. Manual entries are exempt: they may stay blank.</summary>
     public static List<string> Unset(JsonObject document) =>
-        [.. document["combatants"]!.AsArray().OfType<JsonObject>().Where(c => c["initiative"] is null).Select(IdOf)];
+        [.. document["combatants"]!.AsArray().OfType<JsonObject>()
+            .Where(c => c["initiative"] is null && c["ref"]?["type"]?.GetValue<string>() != "manual").Select(IdOf)];
 
     public static JsonObject? SlotOf(JsonObject document, string combatantId) =>
         document["combatants"]!.AsArray().OfType<JsonObject>().FirstOrDefault(c => IdOf(c) == combatantId);

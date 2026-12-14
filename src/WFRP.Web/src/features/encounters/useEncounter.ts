@@ -74,7 +74,8 @@ export function useEncounterWriter(id: string) {
       apiPut(`/api/encounters/${id}/combatants/${combatantId}/initiative`, { initiative }, { ifMatch: current.version }, encounterResponseSchema),
     ) as Promise<EncounterResponse>;
   const fortuneInitiative = (combatantId: string) => post(`/combatants/${combatantId}/initiative/fortune`, undefined);
-  const addManual = (label: string, initiative: number) => post('/combatants', { ref: { type: 'manual' }, label, initiative });
+  const addManual = (label: string, initiative: number | null) =>
+    post('/combatants', { ref: { type: 'manual' }, label, ...(initiative === null ? {} : { initiative }) });
 
   const applyDamage = (body: unknown) =>
     mutation.mutateAsync(() => apiPost(`/api/encounters/${id}/damage`, body, damageResultSchema)) as Promise<DamageResult>;

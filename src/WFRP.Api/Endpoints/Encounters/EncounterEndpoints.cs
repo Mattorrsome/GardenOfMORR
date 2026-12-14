@@ -304,23 +304,23 @@ public static partial class EncounterEndpoints
                 return TypedResults.BadRequest(new ErrorEnvelope("manual_label_required", "A manual entry needs a label.", "label"));
             }
 
-            if (request.Initiative is not { } initiative)
+            if (request.Initiative is < 0 or > EncounterInitiativeEndpoints.MaxInitiative)
             {
-                return TypedResults.BadRequest(new ErrorEnvelope("manual_initiative_required", "A manual entry needs an initiative.", "initiative"));
+                return EncounterInitiativeEndpoints.InvalidInitiative(request.Initiative, "initiative");
             }
 
-            if (initiative is < 0 or > EncounterInitiativeEndpoints.MaxInitiative)
+            // No initiative: the entry goes last, like any unset slot, and never blocks Run or Start.
+            var at = combatants.Count;
+            if (request.Initiative is { } given)
             {
-                return EncounterInitiativeEndpoints.InvalidInitiative(initiative, "initiative");
-            }
-
-            var ordered = combatants.OfType<JsonObject>().TakeWhile(c => c["initiative"] is not null)
-                .Select(c => new InitiativeEntry(c["initiative"]!.GetValue<int>(), null)).ToList();
-            var at = Initiative.InsertionIndex(ordered, new InitiativeEntry(initiative, null), dice);
-            var active = document["activeIndex"]!.GetValue<int>();
-            if (combatants.Count > 0 && at <= active)
-            {
-                document["activeIndex"] = active + 1; // the active turn stays on the same combatant
+                var ordered = combatants.OfType<JsonObject>().TakeWhile(c => c["initiative"] is not null)
+                    .Select(c => new InitiativeEntry(c["initiative"]!.GetValue<int>(), null)).ToList();
+                at = Initiative.InsertionIndex(ordered, new InitiativeEntry(given, null), dice);
+                var active = document["activeIndex"]!.GetValue<int>();
+                if (combatants.Count > 0 && at <= active)
+                {
+                    document["activeIndex"] = active + 1; // the active turn stays on the same combatant
+                }
             }
 
             combatants.Insert(at, new JsonObject
@@ -332,7 +332,7 @@ public static partial class EncounterEndpoints
                 ["conditions"] = new JsonArray(),
                 ["criticalValue"] = 0,
                 ["notes"] = "",
-                ["initiative"] = initiative,
+                ["initiative"] = request.Initiative,
             });
 
             return await SaveAddedAsync(row, document, userId, appDb, rulesDb, books, logs, ct);

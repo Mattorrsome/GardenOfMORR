@@ -146,6 +146,35 @@ public class EncounterInitiativeTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.True(JsonNode.DeepEquals(before, after), $"{before.ToJsonString()}\n{after.ToJsonString()}");
     }
 
+    [Fact]
+    public async Task SetModeRun_ManualEntryWithoutInitiative_IsNotRequired()
+    {
+        Dice(5);
+        var client = await SignInAsync("run-manual-blank");
+        var id = await EncounterWith(client, Bandit, new { @ref = new { type = "manual" }, label = "Ogre" });
+
+        var doc = (await Mode(client, id, "run")).GetProperty("document");
+
+        Assert.Equal(["c1", "c2"], Ids(doc));
+        Assert.Null(Initiatives(doc)[1]);
+    }
+
+    [Fact]
+    public async Task Start_ManualEntryBlankedByEndCombat_DoesNotBlock()
+    {
+        Dice(5);
+        var client = await SignInAsync("start-manual-blank");
+        var id = await EncounterWith(client, Bandit, new { @ref = new { type = "manual" }, label = "Ogre", initiative = 20 });
+        await Mode(client, id, "run");
+        await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/start", null);
+        await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/end", null);
+        await Mode(client, id, "run", new Dictionary<string, int> { ["c1"] = 30 });
+
+        var doc = (await SendOk(client, HttpMethod.Post, $"/api/encounters/{id}/start", null)).GetProperty("document");
+
+        Assert.Equal("combat", doc.GetProperty("phase").GetString());
+        Assert.Equal(["c1", "c2"], Ids(doc));
+    }
     // ---- POST /start ------------------------------------------------------------------------------
 
     [Fact]
