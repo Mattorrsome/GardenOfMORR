@@ -159,7 +159,8 @@ function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
           className="control-h flex-1 border border-table-rule bg-parchment-light px-2 py-1 text-ink"
         />
       </div>
-      <div className="grid h-[min(28rem,60vh)] gap-4 sm:grid-cols-[16rem_1fr]">
+      {/* Height leaves room for the dialog's title, filter and footer, so only the list and preview scroll. */}
+      <div className="grid h-[max(10rem,min(28rem,calc(100dvh-16rem)))] gap-4 sm:grid-cols-[16rem_1fr]">
         <div ref={listRef} className="overflow-auto border border-table-rule bg-parchment-light">
           {options.length === 0 ? <p role="status" className="p-2">No matches</p> : null}
           <div role="listbox" id={`${id}-list`} aria-labelledby={titleId} hidden={options.length === 0}>

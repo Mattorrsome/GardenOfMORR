@@ -45,7 +45,8 @@ export function useCareerPreview(select?: { current: string; hrefFor: SelectHref
           if (backdropPress.current && onBackdrop(e)) dialog.current?.close();
           backdropPress.current = false;
         }}
-        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
+        // open:flex-col lets the snapshot shrink to fit, so it scrolls instead of the dialog.
+        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-[length:var(--fs-body)] text-ink backdrop:bg-ink/50"
         onClose={() => {
           setPreview(null);
           opener.current?.focus();

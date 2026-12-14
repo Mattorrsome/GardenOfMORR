@@ -42,7 +42,8 @@ export function ListDialog({
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[34rem] max-w-[calc(100vw-2rem)] border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        // open:flex-col lets the list shrink to fit the dialog's height, so only the list scrolls.
+        className="m-auto w-[34rem] max-w-[calc(100vw-2rem)] open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
         onClose={() => {
           setOpen(false);
           opener.current?.focus();
@@ -88,7 +89,7 @@ export function FilteredList<T extends ListItem>({
     .filter((g) => g.items.length > 0);
 
   return (
-    <div>
+    <div className="flex min-h-0 flex-col">
       <input
         type="search"
         aria-label={searchLabel}

@@ -164,7 +164,8 @@ function Body({ heldCharacterIds, onAdd, close }: {
 function BasketPanel({ basket, step, remove }: { basket: BasketRow[]; step: (key: string, by: number) => void; remove: (key: string) => void }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="border border-table-rule bg-parchment-light px-3 py-2">
+    // sm:h-0 + min-h-full: as tall as the picker beside it, never taller; a long basket scrolls inside.
+    <section aria-labelledby={id} className="overflow-auto border border-table-rule bg-parchment-light px-3 py-2 sm:h-0 sm:min-h-full">
       <h3 id={id} className="mb-2">Adding</h3>
       {basket.length === 0 ? <p>Nothing picked yet.</p> : null}
       <ul className="m-0 list-none p-0">
@@ -348,7 +349,8 @@ function SourceTab({ searchLabel, autoFocus, items, search, onSearch, busy, erro
         />
       </div>
       <InlineError error={error} action={errorAction} />
-      <div className="grid h-[min(26rem,55vh)] gap-4 sm:grid-cols-[14rem_1fr]">
+      {/* Height leaves room for the dialog's title, tabs, search and footer, so only the list and preview scroll. */}
+      <div className="grid h-[max(10rem,min(26rem,calc(100dvh-21rem)))] gap-4 sm:grid-cols-[14rem_1fr]">
         <div className="overflow-auto border border-table-rule bg-parchment-light">
           <LocalLoader busy={busy}>
             {booksExplicitlyEmpty ? (

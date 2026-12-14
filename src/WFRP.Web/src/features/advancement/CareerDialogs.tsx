@@ -42,7 +42,8 @@ function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-auto border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
+        // open:flex-col lets each body's list shrink to fit, so it scrolls instead of the dialog.
+        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-auto open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
         onClose={() => {
           setOpen(false);
           document.getElementById(triggerId)?.focus();
@@ -95,7 +96,7 @@ function FinishBody({ advancement, buy, close }: DialogProps & { close: () => vo
       <p className="mb-3">
         {finish.advances} advances, {finish.skills} skills, {finish.talents} talents{advancement.xp ? `: ${finish.xp} XP` : ''}
       </p>
-      {groups.length > 0 ? <PickGroups groups={groups} value={picks} onChange={setPicks} /> : null}
+      {groups.length > 0 ? <div className="min-h-0 overflow-y-auto"><PickGroups groups={groups} value={picks} onChange={setPicks} /></div> : null}
       <InlineError error={action.error} action="finish the career" />
       <Footer close={close} confirm="Finish career" confirmTooltip={`Buy everything ${advancement.careerName} still offers`} pending={action.pending}
         onConfirm={() => action.run('/career/finish', { picks }, finishedMessage(advancement.careerName))} />
@@ -138,6 +139,7 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
   if (chosen) {
     return (
       <>
+        <div className="min-h-0 overflow-y-auto">
         <p className="mb-2">
           {advancement.xp ? `Entering ${chosen.name} costs ${chosen.cost} XP.` : `Entering ${chosen.name}.`}
           {chosen.requiresGmApproval ? ' Needs GM approval.' : ''}
@@ -156,6 +158,7 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
         <InlineError error={groups.error} action="load the career's choices" />
         {groups.isPending ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
         {groups.data && groups.data.length > 0 ? <PickGroups groups={groups.data} value={picks} onChange={setPicks} /> : null}
+        </div>
         <InlineError error={action.error} action="change career" />
         <div className="mt-4 flex flex-wrap justify-between gap-2">
           <Tooltip text="Back to the list of careers">
@@ -175,12 +178,15 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
   const shown = (options.data ?? []).filter((o) => o.name.toLowerCase().includes(q));
   return (
     <>
-      <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
-        Search careers
-      </label>
-      <input id={searchId} type="search" className="mb-3 control-h" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="mb-3">
+        <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
+          Search careers
+        </label>
+        <input id={searchId} type="search" className="control-h" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
       <InlineError error={options.error} action="load the careers" />
       {options.isPending ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
+      <div className="min-h-0 overflow-y-auto">
       {(['exit', 'basic', 'creature'] as const).map((group) => {
         const inGroup = shown.filter((o) => o.group === group);
         if (inGroup.length === 0) return null;
@@ -201,6 +207,7 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
           </section>
         );
       })}
+      </div>
       <div className="mt-4 flex justify-end">
         <Tooltip text="Close without changing anything">
           <button type="button" className="btn" onClick={close}>
