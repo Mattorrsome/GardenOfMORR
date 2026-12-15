@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from 'react';
 import { RollOutcomeView } from './RollOutcomeView';
 import { RollDialog } from './RollDialog';
-import type { AttackChoice, FortuneOffer, RolledOutcome, WeaponPick } from './rolls';
+import { signed, type AttackChoice, type FortuneOffer, type RolledOutcome, type WeaponPick } from './rolls';
+import type { AttackRoll } from './schemas';
 
 export interface AttackTarget {
   id: string;
@@ -11,6 +12,37 @@ export interface AttackTarget {
 }
 
 const selectClass = 'control-h border border-ink bg-parchment-light px-1';
+
+/** The attack's working, one line per step. Display only: the server did the sums (AD-13). */
+export function AttackWorking({ r }: { r: AttackRoll }) {
+  const h = r.hitResult;
+  const degrees = r.degrees === 1 ? 'degree' : 'degrees';
+  const outcome = !r.hit ? 'a miss' : r.autoHit ? 'an automatic hit' : <>a hit, <strong>{r.degrees}</strong> {degrees}</>;
+  const reduction = h && h.damageAfterReduction !== null ? (h.targetToughnessBonus ?? 0) + (h.effectiveArmourPoints ?? 0) : null;
+  return (
+    <>
+      {r.weapon.name} ({r.characteristic} <strong>{r.target}</strong>{r.modifier ? <>, modifier {signed(r.modifier)}</> : null}) Attack:
+      <br />
+      Rolled <strong>{r.attackRoll}</strong>, {outcome}.
+      {h && (
+        <>
+          <br />
+          Location: {h.location ?? 'none'}{h.calledShot ? ' (called shot)' : ''}.
+          <br />
+          Base damage <strong>{h.damageBeforeReduction}</strong>.
+          {reduction !== null && (
+            <>
+              <br />
+              Damage Reduction: <strong>{reduction}</strong>.
+              <br />
+              Total {h.damageBeforeReduction}-{reduction} = <strong>{h.damageAfterReduction} dmg</strong>.
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
 
 /** Asked when a weapon is clicked in the combatant panel: pick a target and options, then Roll. */
 export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, onApply, fortuneFor, onClose }: {
@@ -64,9 +96,9 @@ export function AttackDialog({ label, weapon, targets, initialTargetId, onRoll, 
         const fortune = fortuneFor(rolled);
         return (
           <RollOutcomeView
-            text={rolled.text}
+            text={rolled.outcome.kind === 'attack' ? <AttackWorking r={rolled.outcome.result} /> : rolled.text}
             applied={applied.current.has(rolled)}
-            apply={hit && rolledTarget ? { targetLabel: rolledTarget.label, amount: hit.damageBeforeReduction, onApply: () => apply(rolled) } : null}
+            apply={hit && rolledTarget ? { targetLabel: rolledTarget.label, amount: hit.damageAfterReduction ?? hit.damageBeforeReduction, onApply: () => apply(rolled) } : null}
             fortune={fortune && { left: fortune.left, onReroll: () => actions.reroll(fortune.onReroll) }}
           />
         );

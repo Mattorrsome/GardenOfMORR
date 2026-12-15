@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NoMatchStatus } from '../shared/RulesListPage';
 import { Tooltip } from '../shared/Tooltip';
 
@@ -9,7 +9,7 @@ export function RollOutcomeView({
   fortune,
   applied = false,
 }: {
-  text: string;
+  text: ReactNode;
   apply: { targetLabel: string; amount: number; onApply: () => Promise<string | null> } | null;
   fortune: { left: number; onReroll: () => void } | null;
   /** This result was already applied (the view remounts while a later roll spins). */

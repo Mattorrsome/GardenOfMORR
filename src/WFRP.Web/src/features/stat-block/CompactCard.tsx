@@ -101,10 +101,10 @@ const ruleKeysOf = (d: StatBlockData) => uniqueKeys('rule', d.specialRules.map((
 /** Every key the card's talent and special-rule name buttons pass to `onToggleDescription`, in render order. Toggle-all and reset use this. */
 export const describableKeys = (d: StatBlockData): string[] => [...talentKeysOf(d), ...ruleKeysOf(d)];
 
-function InlineButton({ tip, label, onClick, expanded, children }: { tip: string; label?: string; onClick: () => void; expanded?: boolean; children: ReactNode }) {
+function InlineButton({ tip, label, onClick, expanded, medium, children }: { tip: string; label?: string; onClick: () => void; expanded?: boolean; medium?: boolean; children: ReactNode }) {
   return (
     <Tooltip text={tip} announce={false}>
-      <button type="button" className="text-button" aria-label={label} aria-expanded={expanded} onClick={onClick}>
+      <button type="button" className={medium ? 'text-button font-medium' : 'text-button'} aria-label={label} aria-expanded={expanded} onClick={onClick}>
         {children}
       </button>
     </Tooltip>
@@ -125,7 +125,7 @@ function DescribedEntries({
 }) {
   if (entries.length === 0) return null;
   const button = (e: Entry & { key: string }) => (
-    <InlineButton tip={open.has(e.key) ? `Hide ${e.name}` : `Describe ${e.name}`} expanded={open.has(e.key)} onClick={() => onToggle(e.key)}>
+    <InlineButton medium tip={open.has(e.key) ? `Hide ${e.name}` : `Describe ${e.name}`} expanded={open.has(e.key)} onClick={() => onToggle(e.key)}>
       {e.name}
     </InlineButton>
   );
@@ -238,7 +238,7 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
           {skills.map((k, i) => (
             <span key={`${k.name}-${i}`}>
               {onSkillClick ? (
-                <InlineButton tip={`Roll a ${k.name} test`} label={`Test ${k.name}`} onClick={() => onSkillClick(k.skill)}>
+                <InlineButton medium tip={`Roll a ${k.name} test`} label={`Test ${k.name}`} onClick={() => onSkillClick(k.skill)}>
                   {k.name}
                   {k.total === undefined ? null : <> <strong>{k.total}</strong></>}
                 </InlineButton>

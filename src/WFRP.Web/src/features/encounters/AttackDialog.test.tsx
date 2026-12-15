@@ -17,8 +17,12 @@ beforeAll(() => {
   };
 });
 
-const hitOutcome = { kind: 'attack', result: { hit: true, hitResult: { damageBeforeReduction: 7, location: 'Head', unarmed: false } } } as unknown as RollOutcome;
-const missOutcome = { kind: 'attack', result: { hit: false, hitResult: null } } as unknown as RollOutcome;
+const attackBase = { weapon: { name: 'Bow' }, characteristic: 'BS', target: 32, attackRoll: 12, degrees: 2, autoHit: false, modifier: 0 };
+const hitOutcome = {
+  kind: 'attack',
+  result: { ...attackBase, hit: true, hitResult: { damageBeforeReduction: 7, location: 'Right Arm', unarmed: false, calledShot: false, targetToughnessBonus: 3, effectiveArmourPoints: 0, damageAfterReduction: 4 } },
+} as unknown as RollOutcome;
+const missOutcome = { kind: 'attack', result: { ...attackBase, attackRoll: 80, hit: false, hitResult: null } } as unknown as RollOutcome;
 const attackChoice = { kind: 'attack', attackerId: 'c1', weaponSlug: 'hand-weapon', targetId: 'c2', aim: false, charge: false, calledShot: false, calledLocation: null } as const;
 const hit: RolledOutcome = { choice: attackChoice, outcome: hitOutcome, text: 'Bandit A attacks Bandit B: hit.' };
 const miss: RolledOutcome = { choice: attackChoice, outcome: missOutcome, text: 'Bandit A attacks Bandit B: miss.' };
@@ -178,7 +182,7 @@ describe('AttackDialog', () => {
   it('a hit shows Apply N damage to Target inside the dialog and the dialog stays open', async () => {
     const { onApply, onClose } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    const apply = await screen.findByRole('button', { name: 'Apply 7 damage to Bandit B' });
+    const apply = await screen.findByRole('button', { name: 'Apply 4 damage to Bandit B' });
     expect(screen.getByRole('dialog')).toHaveAttribute('open');
     await userEvent.click(apply);
     expect(onApply).toHaveBeenCalledWith(hit);
@@ -190,18 +194,23 @@ describe('AttackDialog', () => {
     let n = 0;
     setup({ onRoll: () => Promise.resolve(n++ === 0 ? hit : miss) });
     await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    await screen.findByRole('button', { name: 'Apply 7 damage to Bandit B' });
+    await screen.findByRole('button', { name: 'Apply 4 damage to Bandit B' });
     await userEvent.click(screen.getByRole('button', { name: 'Roll again' }));
     expect(await screen.findByText(/miss\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Apply/ })).not.toBeInTheDocument();
   });
 
-  it('shows the rolled text, not the live form', async () => {
+  const working = 'Bow (BS 32) Attack:Rolled 12, a hit, 2 degrees.Location: Right Arm.Base damage 7.Damage Reduction: 3.Total 7-3 = 4 dmg.';
+  const workingText = () => screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === working);
+
+  it('shows the working one step per line, not the live form', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    await screen.findByText('Bandit A attacks Bandit B: hit.');
+    await screen.findByRole('button', { name: 'Apply 4 damage to Bandit B' });
+    expect(workingText().querySelectorAll('br')).toHaveLength(5);
+    expect([...workingText().querySelectorAll('strong')].map((b) => b.textContent)).toEqual(['32', '12', '2', '7', '3', '4 dmg']);
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Target' }), 'c3');
-    expect(screen.getByText('Bandit A attacks Bandit B: hit.')).toBeInTheDocument();
+    expect(workingText()).toBeInTheDocument();
   });
 
   it('is axe clean and every button has a tooltip', async () => {

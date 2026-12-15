@@ -607,8 +607,8 @@ describe('EncounterRunner', () => {
       const { user, calls } = await load();
       const dialog = await attackInDialog(user);
       expect(of(calls, '/api/roll/attack')).toHaveLength(1);
-      const apply = within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' });
-      expect(within(dialog).getByText(/^Bandit A attacks Bandit B with Hand Weapon \(/)).toBeInTheDocument();
+      const apply = within(dialog).getByRole('button', { name: 'Apply 4 damage to Bandit B' });
+      expect(within(dialog).getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').endsWith('Total 7-3 = 4 dmg.'))).toBeInTheDocument();
       await waitFor(() => expect(putCount(calls)).toBe(1));
       const log = (calls.find((c) => c.method === 'PUT')!.body as EncounterDocument).log;
       expect(log.at(-1)!.text).toMatch(/^Bandit A attacks Bandit B with Hand Weapon \(/);
@@ -625,7 +625,7 @@ describe('EncounterRunner', () => {
       const damageGate = new Promise<void>((r) => (release = r));
       const { user, calls } = await load({ damageGate });
       const dialog = await attackInDialog(user);
-      const apply = within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' });
+      const apply = within(dialog).getByRole('button', { name: 'Apply 4 damage to Bandit B' });
       await user.click(apply);
       await user.click(apply);
       release();
@@ -637,9 +637,9 @@ describe('EncounterRunner', () => {
       const message = 'Bandit B is no longer in this encounter.';
       const { user, calls } = await load({ damageError: { code: 'unknown_combatant', message, field: 'combatantId' } });
       const dialog = await attackInDialog(user);
-      await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Apply 4 damage to Bandit B' }));
       expect(await within(dialog).findByText(new RegExp(message))).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' })).toBeEnabled();
+      expect(within(dialog).getByRole('button', { name: 'Apply 4 damage to Bandit B' })).toBeEnabled();
       expect(within(dialog).queryByText('Damage applied.')).not.toBeInTheDocument();
       expect(of(calls, '/damage')).toHaveLength(1);
     });
@@ -656,7 +656,7 @@ describe('EncounterRunner', () => {
     it('a hit from the Attack dialog applies through the same damage route and offers a critical', async () => {
       const { user } = await load({ damage: damageResult(true) });
       const dialog = await attackInDialog(user);
-      await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit B' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Apply 4 damage to Bandit B' }));
       await within(dialog).findByText('Damage applied.');
       await dismissRoll(user);
       expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
@@ -665,7 +665,7 @@ describe('EncounterRunner', () => {
     it('End combat clears the critical offer and the remembered target', async () => {
       const { user } = await load({ damage: damageResult(true) });
       const dialog = await attackInDialog(user, 'c3');
-      await user.click(within(dialog).getByRole('button', { name: 'Apply 7 damage to Bandit C' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Apply 4 damage to Bandit C' }));
       await within(dialog).findByText('Damage applied.');
       await dismissRoll(user);
       expect(await screen.findByText(/Critical hit on Bandit A/)).toBeInTheDocument();
@@ -681,7 +681,7 @@ describe('EncounterRunner', () => {
       const { user, calls } = await load({ damage: damageResult(true) });
       const dialog = await attackInDialog(user, '');
       expect(of(calls, '/api/roll/attack')[0]!.body).toMatchObject({ targetRef: null, targetWoundsRemaining: null });
-      expect(within(dialog).getByText(/^Bandit A attacks with Hand Weapon \(/)).toBeInTheDocument();
+      expect(within(dialog).getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith('Hand Weapon (WS 40) Attack:'))).toBeInTheDocument();
       expect(within(dialog).queryByRole('button', { name: /^Apply/ })).not.toBeInTheDocument();
       expect(of(calls, '/damage')).toHaveLength(0);
       expect(screen.queryByText(/Critical hit on/)).not.toBeInTheDocument();
@@ -712,7 +712,7 @@ describe('EncounterRunner', () => {
       await user.click(screen.getByRole('button', { name: 'Attack with Hand Weapon' }));
       expect((await axe(view.container)).violations).toEqual([]);
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Roll' }));
-      await within(screen.getByRole('dialog')).findByRole('button', { name: 'Apply 7 damage to Bandit B' });
+      await within(screen.getByRole('dialog')).findByRole('button', { name: 'Apply 4 damage to Bandit B' });
       expect((await axe(view.container)).violations).toEqual([]);
       expectEveryButtonHasTooltip(document.body);
     });
