@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gardenofmorr.local/schema/encounter.v3.schema.json",
   "title": "Encounter document, version 3",
-  "description": "data-model.md §2.3-§2.4. The permanent, frozen shape of version 2 of the encounter document held in `Encounter.Data jsonb`. A single document, NOT a seed file: there is no `{ family, rows[] }` envelope and no `sourceBook`, because a user document is not content attributable to a book. `additionalProperties` is false on every object at every depth and every named field is required: optionality is a null on the wire, never an absent key (AD-6). A combatant holds a REFERENCE, never a copy -- `{ type: \"character\", id }`, `{ type: \"statblock\", slug }` or the bare `{ type: \"manual\" }` (a GM-typed entry with nothing to resolve), and no fourth shape -- so no stat block, damage value or rule text is ever denormalised here. Every per-combatant MUTABLE value lives on this document rather than on the referent, which is what lets a deleted character leave a slot the runner can still render and still edit.",
+  "description": "Saved encounter version 3 (AD-6). Combatants reference a character, a stat block or a manual entry. The encounter owns mutable state and retains numbering history after removals.",
   "$comment": "Frozen (AD-6). Version 3 adds server-issued base names and persistent per-name counters. The writer keeps counts monotonic across removals and enforces the v2 cross-field invariants.",
   "type": "object",
   "required": [
@@ -19,7 +19,7 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
-      "description": "Mandatory on both user documents (§2.3). This file IS the v2 shape, so the version is a const, not a range: the migration chain's v(n) shapes are the schema files themselves, and `v(n) -> v(n+1)` is applied on read against the file that names n. There is no discard path for an un-migratable encounter -- a migration that cannot run is a bug, not a state to design for.",
+      "description": "Version 3 of the encounter document. Earlier versions migrate on read and persist on the next successful write.",
       "const": 3
     },
     "name": {

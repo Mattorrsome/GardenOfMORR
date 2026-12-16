@@ -40,26 +40,26 @@ public static class EncounterNumbering
             entries.Add((slot, label, name, position));
         }
 
-        // A name ending in a letter can itself be the bare predecessor of a longer label.
-        var labels = entries.Select(e => e.Label).ToHashSet(StringComparer.Ordinal);
-        var groups = entries.ToLookup(e => e.Base);
-        foreach (var group in entries.GroupBy(e => labels.Contains(e.Base) || groups[e.Base].Count() > 1 ? e.Base : e.Label))
+        // Resolve shorter prefixes first. An isolated suffix becomes a bare name
+        // and can itself complete a longer group, regardless of roster order.
+        var bare = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var candidate in entries.GroupBy(e => e.Base).OrderBy(g => g.Key.Length))
         {
-            // An overlapping prefix can leave a single slot after its predecessor joined a shorter group.
-            if (group.Count() == 1)
-            {
-                var single = group.Single();
-                single.Slot["baseName"] = single.Label;
-                counters[single.Label] = 1;
-                continue;
-            }
+            if (candidate.Count() == 1 && !bare.Contains(candidate.Key))
+                bare.Add(candidate.Single().Label);
+        }
 
+        foreach (var group in entries.GroupBy(e => bare.Contains(e.Label) ? e.Label : e.Base))
+        {
             var name = group.Key;
             var highest = group.Max(e => e.Label == name ? 1 : e.Position);
             var used = new HashSet<int>();
             foreach (var entry in group)
             {
                 entry.Slot["baseName"] = name;
+                if (group.Count() == 1)
+                    continue;
+
                 var position = entry.Label == name ? 1 : entry.Position;
                 if (!used.Add(position))
                     position = checked(++highest);

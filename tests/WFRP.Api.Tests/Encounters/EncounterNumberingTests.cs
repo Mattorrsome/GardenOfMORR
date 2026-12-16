@@ -41,6 +41,19 @@ public class EncounterNumberingTests
     }
 
     [Fact]
+    public void Stranded_label_joins_its_own_suffixes_before_counters_are_assigned()
+    {
+        string[] labels = ["Team", "Team A", "Team A B C", "Team A B D", "Team A B"];
+        foreach (var order in new[] { labels, labels.Reverse().ToArray() })
+        {
+            var doc = Upgrade(order);
+            Assert.Equal("Team A B #5", EncounterNumbering.Allocate(doc, "Team A B"));
+            var slot = doc["combatants"]![Array.IndexOf(order, "Team A B")]!;
+            Assert.Equal("Team A B #1", slot["label"]!.GetValue<string>());
+        }
+    }
+
+    [Fact]
     public void New_names_are_bare_then_numbered_even_after_emptying_the_roster()
     {
         var doc = Upgrade();
