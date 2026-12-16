@@ -45,7 +45,7 @@ const unresolved = {
 const manualResolution = { ...unresolved, status: 'manual', missingId: null } as Resolution;
 
 const mk = (over: Partial<Combatant> = {}): Combatant => ({
-  id: 'c1', label: 'Bandit A', ref: { type: 'statblock', slug: 'bandit' }, initiative: 10,
+  id: 'c1', label: 'Bandit A', baseName: 'Bandit A', ref: { type: 'statblock', slug: 'bandit' }, initiative: 10,
   wounds: { current: 5, max: 12 }, conditions: [], criticalValue: 0, notes: '', ...over,
 });
 
@@ -102,7 +102,7 @@ describe('CombatantPanel', () => {
   });
 
   it('manual: name and notes only', () => {
-    render(<CombatantPanel {...base({ combatant: mk({ label: 'Trap', ref: { type: 'manual' } }), resolution: manualResolution })} />);
+    render(<CombatantPanel {...base({ combatant: mk({ label: 'Trap', baseName: null, ref: { type: 'manual' } }), resolution: manualResolution })} />);
     expect(screen.getByText('manual')).toBeInTheDocument();
     expect(screen.getByLabelText('Notes for Trap')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wounds for/)).not.toBeInTheDocument();

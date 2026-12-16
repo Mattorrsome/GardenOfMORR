@@ -78,9 +78,9 @@ public class EncounterMigrationsTests
     }
 
     [Fact]
-    public void CurrentVersion_IsTwo_AndIndependentOfCharacters()
+    public void CurrentVersion_IsThree_AndIndependentOfCharacters()
     {
-        Assert.Equal(2, EncounterSchemaValidator.CurrentVersion);
+        Assert.Equal(3, EncounterSchemaValidator.CurrentVersion);
         Assert.Equal(4, WFRP.Api.Characters.CharacterSchemaValidator.CurrentVersion);
     }
 }

@@ -9,6 +9,7 @@ import { InitiativeList, type InitiativeListProps } from './InitiativeList';
 const mk = (id: string, label: string, initiative: number | null, manual = false, current = 12): Combatant => ({
   id,
   label,
+  baseName: manual ? null : label,
   ref: manual ? { type: 'manual' } : { type: 'statblock', slug: id },
   initiative,
   wounds: { current, max: 12 },

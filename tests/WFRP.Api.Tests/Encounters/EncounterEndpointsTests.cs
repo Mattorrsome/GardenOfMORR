@@ -39,9 +39,9 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var body = await SendOk(client, HttpMethod.Post, "/api/encounters", new { name = "Ambush" }, HttpStatusCode.Created);
 
-        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
         var doc = body.GetProperty("document");
-        Assert.Equal(2, doc.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, doc.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("Ambush", doc.GetProperty("name").GetString());
         Assert.Equal("edit", doc.GetProperty("mode").GetString());
         Assert.Equal("setup", doc.GetProperty("phase").GetString());
@@ -99,7 +99,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var slots = body.GetProperty("document").GetProperty("combatants").EnumerateArray().ToArray();
         Assert.Equal(["c1", "c2", "c3", "c4"], slots.Select(s => s.GetProperty("id").GetString()!).ToArray());
-        Assert.Equal(["Bandit A", "Bandit B", "Bandit C", "Bandit D"], slots.Select(s => s.GetProperty("label").GetString()!).ToArray());
+        Assert.Equal(["Bandit #1", "Bandit #2", "Bandit #3", "Bandit #4"], slots.Select(s => s.GetProperty("label").GetString()!).ToArray());
         Assert.All(slots, s =>
         {
             Assert.Equal(12, s.GetProperty("wounds").GetProperty("max").GetInt32());
@@ -458,6 +458,9 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         doc["combatants"]![0]!["initiative"] = null;
 
         await Put(client, id, doc);
+        Assert.Empty(doc["nameCounters"]!.AsObject());
+        doc["combatants"]![0]!["baseName"] = "Ogre";
+        await PutError(client, id, doc);
     }
 
     [Fact]
@@ -676,7 +679,7 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         Assert.Equal("unknown_location", error.GetProperty("code").GetString());
         Assert.Equal("location", error.GetProperty("field").GetString());
-        Assert.Contains("for Bandit A:", error.GetProperty("message").GetString());
+        Assert.Contains("for Bandit #1:", error.GetProperty("message").GetString());
     }
 
     [Fact]
@@ -898,10 +901,10 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Put_SchemaVersionThree_IsRefusedBySchema()
+    public async Task Put_SchemaVersionFour_IsRefusedBySchema()
     {
-        var (client, id, doc) = await EncounterWithBandits("put-v3");
-        doc["schemaVersion"] = 3;
+        var (client, id, doc) = await EncounterWithBandits("put-v4");
+        doc["schemaVersion"] = 4;
 
         Assert.Equal("schema_validation_failed", (await PutError(client, id, doc)).GetProperty("code").GetString());
     }
@@ -914,9 +917,9 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         var stored = await StoredDocument(id);
 
-        Assert.Equal(["activeIndex", "combatants", "log", "mode", "name", "phase", "round", "schemaVersion"],
+        Assert.Equal(["activeIndex", "combatants", "log", "mode", "name", "nameCounters", "phase", "round", "schemaVersion"],
             stored.AsObject().Select(p => p.Key).Order().ToArray());
-        Assert.Equal(["conditions", "criticalValue", "id", "initiative", "label", "notes", "ref", "wounds"],
+        Assert.Equal(["baseName", "conditions", "criticalValue", "id", "initiative", "label", "notes", "ref", "wounds"],
             stored["combatants"]![0]!.AsObject().Select(p => p.Key).Order().ToArray());
     }
 
@@ -981,71 +984,125 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
     // ---- migration on read -----------------------------------------------------------------------
 
-    [Fact]
-    public async Task StaleRow_WithRegisteredStep_MigratesOnRead_AndRewritesOnNextSave()
+    [Theory]
+    [InlineData(1, "put")]
+    [InlineData(1, "add")]
+    [InlineData(1, "initiative")]
+    [InlineData(1, "damage")]
+    [InlineData(2, "put")]
+    [InlineData(2, "add")]
+    [InlineData(2, "initiative")]
+    [InlineData(2, "damage")]
+    public async Task LegacyRows_UpgradeInMemory_AndPersistOnNextWrite(int version, string operation)
     {
-        var client = await SignInAsync("migrate-ok");
-        var id = await CreateEncounter(client);
-        // Synthetic step, unregistered after: no real v1 -> v2 migration exists (v1 rows are deleted out of band).
-        EncounterMigrations.Register(1, node =>
+        var (client, id, doc) = await EncounterWithBandits($"legacy-{version}-{operation}", 2);
+        doc["schemaVersion"] = version;
+        doc.Remove("nameCounters");
+        doc["log"] = new JsonArray(new JsonObject { ["ts"] = "2026-10-02T21:14:00Z", ["text"] = "Bandit A", ["source"] = "manual" });
+        if (version == 1)
         {
-            var o = node.AsObject();
-            o["schemaVersion"] = 2;
-            o["mode"] = "edit";
-            o["phase"] = "setup";
-            return o;
+            doc.Remove("mode");
+            doc.Remove("phase");
+        }
+        foreach (var slot in doc["combatants"]!.AsArray().OfType<JsonObject>())
+        {
+            slot.Remove("baseName");
+            slot["label"] = slot["id"]!.GetValue<string>() == "c1" ? "Bandit A" : "Bandit B";
+            if (version == 1)
+                slot.Remove("initiative");
+        }
+        await RewriteRow(id, row =>
+        {
+            row.SchemaVersion = version;
+            row.Document = doc.ToJsonString();
         });
-        try
-        {
-            await RewriteRow(id, row =>
-            {
-                row.SchemaVersion = 1;
-                row.Document = V1Body("Old");
-            });
 
-            var body = await Get(client, $"/api/encounters/{id}");
-            Assert.Equal(2, body.GetProperty("document").GetProperty("schemaVersion").GetInt32());
-
-            var saved = await Put(client, id, JsonNode.Parse(body.GetProperty("document").GetRawText())!.AsObject());
-            Assert.Equal(2, saved.GetProperty("schemaVersion").GetInt32());
-        }
-        finally
+        var url = $"/api/encounters/{id}";
+        var body = await Get(client, url);
+        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
+        Assert.True(JsonNode.DeepEquals(doc, await StoredDocument(id)));
+        var migrated = JsonNode.Parse(body.GetProperty("document").GetRawText())!.AsObject();
+        Assert.Equal("Bandit #1", migrated["combatants"]![0]!["label"]!.GetValue<string>());
+        switch (operation)
         {
-            EncounterMigrations.Unregister(1);
+            case "put": await Put(client, id, migrated); break;
+            case "add": await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } }); break;
+            case "initiative": await SendOk(client, HttpMethod.Post, $"{url}/mode", new { mode = "run", initiatives = new { c1 = 20, c2 = 10 } }); break;
+            case "damage": await SendOk(client, HttpMethod.Post, $"{url}/damage", new { combatantId = "c1", amount = 1, ignoreArmour = true }); break;
         }
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = (await db.Encounters.FindAsync(id))!;
+        Assert.Equal(3, saved.SchemaVersion);
+        var stored = JsonNode.Parse(saved.Document)!;
+        Assert.Equal(3, stored["schemaVersion"]!.GetValue<int>());
+        Assert.True(JsonNode.DeepEquals(doc["log"]![0], stored["log"]![0]));
+        Assert.Equal(operation == "add" ? 3 : 2, stored["nameCounters"]!["Bandit"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BatchAndSuccessiveAdds_RetainCounterAfterLastRemoval(bool batch)
+    {
+        var client = await SignInAsync($"history-{batch}");
+        var id = await CreateEncounter(client);
+        var url = $"/api/encounters/{id}";
+        var item = new { @ref = new { type = "statblock", slug = "bandit" }, label = " Goblin " };
+        if (batch)
+            await SendOk(client, HttpMethod.Post, $"{url}/combatants/batch", new { items = new[] { item, item, item } });
+        else
+            for (var i = 0; i < 3; i++)
+                await AddCombatant(client, id, item);
+
+        var doc = (await StoredDocument(id)).AsObject();
+        var slots = doc["combatants"]!.AsArray();
+        Assert.Equal(new[] { "Goblin #1", "Goblin #2", "Goblin #3" }, slots.Select(s => s!["label"]!.GetValue<string>()));
+        slots.RemoveAt(2);
+        await Put(client, id, doc);
+        slots.Clear();
+        await Put(client, id, doc);
+        var reloaded = (await Get(client, url)).GetProperty("document");
+        Assert.Equal(3, reloaded.GetProperty("nameCounters").GetProperty("Goblin").GetInt32());
+        var next = await AddCombatant(client, id, item);
+        Assert.Equal("Goblin #4", next.GetProperty("document").GetProperty("combatants")[0].GetProperty("label").GetString());
     }
 
     [Fact]
-    public async Task Get_V1Row_IsMigrationFailed()
+    public async Task StaleAndTamperedEdits_LeaveDocumentUnchanged()
     {
-        var client = await SignInAsync("migrate-v1");
-        var existing = await CreateEncounter(client);
-        Guid id;
-        using (var scope = _factory.Services.CreateScope())
+        var (client, id, old) = await EncounterWithBandits("tamper");
+        var url = $"/api/encounters/{id}";
+        var version = (await Get(client, url)).GetProperty("version").GetUInt32();
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+        var before = await StoredDocument(id);
+        var stale = await Send(client, HttpMethod.Put, url, old, version);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var tampered = await Send(client, HttpMethod.Put, url, old);
+        Assert.Equal(HttpStatusCode.BadRequest, tampered.StatusCode);
+        var decimalCounter = before.DeepClone().AsObject();
+        decimalCounter["nameCounters"]!["Bandit"] = JsonNode.Parse("2.0");
+        await PutError(client, id, decimalCounter);
+        foreach (var field in new[] { "id", "label", "baseName" })
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var now = DateTime.UtcNow;
-            var row = new EncounterDocument
-            {
-                Id = Guid.NewGuid(), OwnerId = (await db.Encounters.FindAsync(existing))!.OwnerId, SchemaVersion = 1,
-                Name = "Legacy", Document = V1Body("Legacy"), CreatedUtc = now, UpdatedUtc = now,
-            };
-            db.Encounters.Add(row);
-            await db.SaveChangesAsync();
-            id = row.Id;
+            var edit = before.DeepClone().AsObject();
+            edit["combatants"]![0]![field] = "Fake";
+            await PutError(client, id, edit);
         }
-
-        var error = await SendError(client, HttpMethod.Get, $"/api/encounters/{id}", null, HttpStatusCode.BadRequest);
-
-        Assert.Equal("encounter_migration_failed", error.GetProperty("code").GetString());
-        Assert.Contains("schemaVersion 1", error.GetProperty("message").GetString());
+        Assert.True(JsonNode.DeepEquals(before, await StoredDocument(id)));
     }
 
-    /// <summary>A valid encounter.v1 body: no mode, phase or initiative.</summary>
-    private static string V1Body(string name) => new JsonObject
+    [Fact]
+    public async Task ExhaustedCounter_IsRefusedAtomically()
     {
-        ["schemaVersion"] = 1, ["name"] = name, ["combatants"] = new JsonArray(), ["round"] = 1, ["activeIndex"] = 0, ["log"] = new JsonArray(),
-    }.ToJsonString();
+        var (client, id, doc) = await EncounterWithBandits("full-counter");
+        doc["nameCounters"]!["Bandit"] = int.MaxValue;
+        await RewriteRow(id, row => row.Document = doc.ToJsonString());
+        await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants",
+            new { @ref = new { type = "statblock", slug = "bandit" } }, HttpStatusCode.BadRequest);
+        Assert.True(JsonNode.DeepEquals(doc, await StoredDocument(id)));
+    }
 
     [Fact]
     public async Task StaleRow_WithNoStep_IsMigrationFailed_NeverDropped()

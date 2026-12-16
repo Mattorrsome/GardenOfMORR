@@ -5,6 +5,7 @@ import type { Combatant, EncounterDocument } from './schemas';
 const slot = (id: string): Combatant => ({
   id,
   label: id,
+  baseName: id,
   ref: { type: 'statblock', slug: 'bandit' },
   wounds: { current: 12, max: 12 },
   conditions: [],
@@ -14,7 +15,8 @@ const slot = (id: string): Combatant => ({
 });
 
 const doc = (ids: string[], activeIndex = 0, round = 1): EncounterDocument => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
+  nameCounters: Object.fromEntries(ids.map((id) => [id, 1])),
   name: 'Ambush',
   mode: 'run',
   phase: 'combat',

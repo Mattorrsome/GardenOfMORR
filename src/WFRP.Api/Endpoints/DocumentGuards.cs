@@ -22,6 +22,11 @@ public static class DocumentGuards
     public static readonly ErrorEnvelope EditConflict = new(
         "edit_conflict", "This was changed somewhere else since you opened it. Reload to get the latest copy.", null);
 
+    // Compare before validating server-owned fields, so a stale snapshot reports an edit conflict.
+    public static bool MatchesVersion(string? ifMatch, uint version) =>
+        string.IsNullOrWhiteSpace(ifMatch) || ifMatch.Trim() == "*" ||
+        (uint.TryParse(ifMatch.Trim().Trim('"'), out var expected) && expected == version);
+
     /// <summary>
     /// Saves the tracked <paramref name="row"/>. <paramref name="ifMatch"/> is the request's
     /// <c>If-Match</c> header: absent or <c>*</c> means no precondition (last write wins); otherwise the
@@ -94,7 +99,7 @@ public static class DocumentGuards
             error = null;
             return true;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or JsonException)
+        catch (Exception ex) when (ex is InvalidOperationException or JsonException or OverflowException)
         {
             error = new ErrorEnvelope(failureCode, $"Couldn't read this {what} (schemaVersion {rowVersion}): {ex.Message}", null);
             return false;

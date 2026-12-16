@@ -43,7 +43,7 @@ const banditBlock = {
 };
 
 function combatant(id: string, label: string, current: number, max = 12, ref: Combatant['ref'] = { type: 'statblock', slug: 'bandit' }, initiative: number | null = 10): Combatant {
-  return { id, label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '', initiative };
+  return { id, label, baseName: ref.type === 'manual' ? null : label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '', initiative };
 }
 
 const manualEntry = { ...combatant('m1', 'Reinforcements', 0, 0, { type: 'manual' }, 5), notes: 'From the north' };
@@ -79,9 +79,9 @@ const unresolved = {
 
 function encounter(doc: Partial<EncounterDocument> = {}, resolutions: object = {}): EncounterResponse {
   const e = {
-    id: 'e1', schemaVersion: 2, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
+    id: 'e1', schemaVersion: 3, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
     document: {
-      schemaVersion: 2, name: 'Ambush', mode: 'run', phase: 'combat', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
+      schemaVersion: 3, name: 'Ambush', nameCounters: { 'Bandit A': 1, 'Bandit B': 1 }, mode: 'run', phase: 'combat', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
       combatants: [
         combatant('c1', 'Bandit A', 12),
         combatant('c2', 'Bandit B', 5),

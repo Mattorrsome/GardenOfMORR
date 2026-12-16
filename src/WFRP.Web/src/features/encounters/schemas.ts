@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { characterStatBlockSchema, statBlockDetailSchema } from '../../lib/schemas';
 
-// ---- the stored document (encounter.v2.schema.json) -----------------------------------------
+// ---- the stored document (encounter.v3.schema.json) -----------------------------------------
 
 export const combatantRefSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('character'), id: z.string() }),
@@ -12,6 +12,7 @@ export const combatantRefSchema = z.discriminatedUnion('type', [
 export const combatantSchema = z.object({
   id: z.string(),
   label: z.string(),
+  baseName: z.string().nullable(),
   ref: combatantRefSchema,
   initiative: z.number().int().nullable(),
   wounds: z.object({ current: z.number(), max: z.number() }),
@@ -29,7 +30,12 @@ export const logLineSchema = z.object({
 export type LogLine = z.infer<typeof logLineSchema>;
 
 export const encounterDocumentSchema = z.object({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
+  // z.record strips "__proto__", which is a valid combatant name. Preserve all keys on PUT.
+  nameCounters: z.custom<Record<string, number>>((value) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value) &&
+    Object.entries(value).every(([name, count]) =>
+      name.length > 0 && Number.isInteger(count) && count > 0 && count <= 2147483647)),
   name: z.string(),
   mode: z.enum(['edit', 'run']),
   phase: z.enum(['setup', 'combat']),

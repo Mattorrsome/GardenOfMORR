@@ -8,13 +8,13 @@ import { encounterKey, useEncounter, useEncounterWriter } from './useEncounter';
 afterEach(() => vi.unstubAllGlobals());
 
 const combatant = (id: string, ref: object, initiative: number | null) => ({
-  id, label: id, ref, wounds: { current: 0, max: 0 }, conditions: [], criticalValue: 0, notes: '', initiative,
+  id, label: id === 'c1' ? 'Goblin #3' : id, baseName: id === 'c1' ? 'Goblin' : null, ref, wounds: { current: 0, max: 0 }, conditions: [], criticalValue: 0, notes: '', initiative,
 });
 
 const response = () => ({
-  id: 'e1', schemaVersion: 2, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
+  id: 'e1', schemaVersion: 3, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
   document: {
-    schemaVersion: 2, name: 'Ambush', mode: 'edit', phase: 'setup', round: 1, activeIndex: 0, log: [],
+    schemaVersion: 3, nameCounters: { Goblin: 3 }, name: 'Ambush', mode: 'edit', phase: 'setup', round: 1, activeIndex: 0, log: [],
     combatants: [combatant('c1', { type: 'statblock', slug: 'bandit' }, null), combatant('c2', { type: 'manual' }, 12)],
   },
   resolutions: {
@@ -23,9 +23,18 @@ const response = () => ({
   },
 });
 
-describe('encounter v2 schemas', () => {
-  it('parses a v2 response with a manual slot', () => {
+describe('encounter v3 schemas', () => {
+  it('parses a v3 response with a manual slot', () => {
     expect(encounterResponseSchema.safeParse(response()).success).toBe(true);
+  });
+
+  it('preserves arbitrary names and rejects invalid counts', () => {
+    const doc = response().document;
+    const nameCounters = { ['__proto__']: 1, 'A+B': 2 };
+    expect(encounterDocumentSchema.parse({ ...doc, nameCounters }).nameCounters).toEqual(nameCounters);
+    for (const count of [0, -1, 2.5, '3', 2147483648]) {
+      expect(encounterDocumentSchema.safeParse({ ...doc, nameCounters: { Goblin: count } }).success).toBe(false);
+    }
   });
 
   it('rejects schemaVersion 1', () => {
@@ -53,7 +62,15 @@ async function setup() {
   return hook;
 }
 
-describe('useEncounterWriter v2 calls', () => {
+describe('useEncounterWriter v3 calls', () => {
+  it('preserves counters on removing every slot', async () => {
+    const calls = stub();
+    const { result } = await setup();
+    await act(() => result.current.writer.edit((doc) => ({ ...doc, combatants: [] })));
+    const body = calls.find((c) => c.method === 'PUT')!.body;
+    expect(body).toMatchObject({ schemaVersion: 3, nameCounters: { Goblin: 3 }, combatants: [] });
+  });
+
   it('setMode posts mode and initiatives with If-Match', async () => {
     const calls = stub();
     const { result } = await setup();
