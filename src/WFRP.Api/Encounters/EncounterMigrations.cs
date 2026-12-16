@@ -13,6 +13,25 @@ public static class EncounterMigrations
 {
     private static readonly ConcurrentDictionary<int, Func<JsonNode, JsonNode>> Steps = new();
 
+    public static JsonNode FromV1(JsonNode document)
+    {
+        var upgraded = document.DeepClone();
+        upgraded["schemaVersion"] = 2;
+        upgraded["mode"] = "edit";
+        upgraded["phase"] = "setup";
+        foreach (var slot in upgraded["combatants"]!.AsArray())
+            slot!["initiative"] = null;
+        return upgraded;
+    }
+
+    public static JsonNode FromV2(JsonNode document)
+    {
+        var upgraded = document.DeepClone().AsObject();
+        upgraded["schemaVersion"] = 3;
+        EncounterNumbering.Initialize(upgraded);
+        return upgraded;
+    }
+
     public static void Register(int fromVersion, Func<JsonNode, JsonNode> transform) => Steps[fromVersion] = transform;
 
     /// <summary>Forgets a registered step (the chain tests prove a missing step refuses).</summary>

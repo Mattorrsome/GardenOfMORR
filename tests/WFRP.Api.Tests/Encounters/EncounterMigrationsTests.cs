@@ -9,6 +9,54 @@ namespace WFRP.Api.Tests.Encounters;
 public class EncounterMigrationsTests
 {
     [Fact]
+    public void FromV1_PreservesTurnAndHistoryWithoutChangingOriginal()
+    {
+        var source = JsonNode.Parse("""
+            {"schemaVersion":1,"round":4,"activeIndex":1,"log":[{"text":"Rat A"}],
+             "combatants":[{"id":"a"},{"id":"b"}]}
+            """)!;
+        var before = source.DeepClone();
+        var upgraded = EncounterMigrations.FromV1(source);
+        Assert.True(JsonNode.DeepEquals(before, source));
+        Assert.Equal(2, upgraded["schemaVersion"]!.GetValue<int>());
+        Assert.Equal("edit", upgraded["mode"]!.GetValue<string>());
+        Assert.Equal("setup", upgraded["phase"]!.GetValue<string>());
+        Assert.All(upgraded["combatants"]!.AsArray(), s =>
+        {
+            Assert.True(s!.AsObject().ContainsKey("initiative"));
+            Assert.Null(s["initiative"]);
+        });
+        foreach (var key in new[] { "round", "activeIndex", "log" })
+            Assert.True(JsonNode.DeepEquals(before[key], upgraded[key]));
+    }
+
+    [Fact]
+    public void FromV2_ReservesPositionsBeforeCollisionsAndIgnoresManualEvents()
+    {
+        var source = JsonNode.Parse("""
+            {"schemaVersion":2,"log":[{"text":"Rat A"}],"combatants":[
+              {"label":"Rat","ref":{"type":"character"}},
+              {"label":"Rat A","ref":{"type":"statblock"}},
+              {"label":"Rat C","ref":{"type":"statblock"}},
+              {"label":"Rat 27","ref":{"type":"statblock"}},
+              {"label":"Team A","ref":{"type":"statblock"}},
+              {"label":"Rat B","ref":{"type":"manual"}}]}
+            """)!;
+        var before = source.DeepClone();
+        var upgraded = EncounterMigrations.FromV2(source);
+        Assert.True(JsonNode.DeepEquals(before, source));
+        Assert.True(JsonNode.DeepEquals(before["log"], upgraded["log"]));
+        Assert.Equal(3, upgraded["schemaVersion"]!.GetValue<int>());
+        var slots = upgraded["combatants"]!.AsArray();
+        Assert.Equal(new[] { "Rat #1", "Rat #28", "Rat #3", "Rat #27", "Team A", "Rat B" },
+            slots.Select(s => s!["label"]!.GetValue<string>()));
+        Assert.Equal(28, upgraded["nameCounters"]!["Rat"]!.GetValue<int>());
+        Assert.Equal(1, upgraded["nameCounters"]!["Team A"]!.GetValue<int>());
+        Assert.True(slots[5]!.AsObject().ContainsKey("baseName"));
+        Assert.Null(slots[5]!["baseName"]);
+    }
+
+    [Fact]
     public void Migrate_AppliesEveryRegisteredStepInOrder()
     {
         EncounterMigrations.Register(70, n => { n["trail"] = "70"; return n; });
