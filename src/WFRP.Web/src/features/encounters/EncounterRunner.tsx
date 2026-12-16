@@ -444,7 +444,7 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
         <InlineError error={writer.error} action="save that change" />
       ) : null}
 
-      <div className="grid gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]">
         <div className="flex flex-col items-start gap-2.5 md:sticky md:top-[var(--site-header-h)] md:max-h-[calc(100dvh-var(--site-header-h)-var(--log-h))] md:self-start md:overflow-y-auto">
           <div className="w-full">
             <InitiativeList

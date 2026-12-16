@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -1036,6 +1036,28 @@ describe('EncounterRunner', () => {
     await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Added 1 combatant.'));
   });
 
+  it('keyboard removal of a manual event can be cancelled, then confirmed for just that event', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      doc: { mode: 'edit', combatants: [...encounter().document.combatants, manualEntry] },
+      resolutions: { m1: manualResolution },
+      persist: true,
+    });
+    stubMatchMedia(true);
+    renderRunner();
+    const remove = await screen.findByRole('button', { name: 'Remove Reinforcements' });
+    expect(within(screen.getByRole('list', { name: 'Turn order' })).queryByText(/^manual$/i)).not.toBeInTheDocument();
+    act(() => remove.focus());
+    await user.keyboard('{Enter}');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(remove).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(remove).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Remove Bandit A' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Bandit B' })).toBeInTheDocument();
+  });
+
   it('shortcuts do nothing while a dialog is open', async () => {
     const user = userEvent.setup();
     const e = encounter();
@@ -1396,11 +1418,11 @@ describe('EncounterRunner', () => {
       expect(posts(calls, '/combatants')[0]!.body).toEqual({ ref: { type: 'manual' }, label: 'Trap springs', initiative: 12 });
     });
 
-    it('a manual row is italic, tagged "manual", and its panel has no wounds, roll or stat block', async () => {
+    it('a manual event has no badge and its panel has no wounds, roll or stat block', async () => {
       const { user } = await load({ doc: { ...setupDoc(), phase: 'combat', round: 1 } });
       const row = within(screen.getByRole('list', { name: 'Turn order' })).getByRole('button', { name: named('Reinforcements') }).closest('li')!;
-      expect(within(row).getByText('manual')).toBeInTheDocument();
-      expect(row).toHaveClass('italic');
+      expect(within(row).queryByText('manual')).not.toBeInTheDocument();
+      expect(within(row).getByText('Reinforcements')).toHaveClass('italic');
       expect(within(row).getByRole('button', { name: "Change Reinforcements's initiative" })).toHaveTextContent('5');
       await viewRow(user, 'Reinforcements');
       const view = panel('Reinforcements');

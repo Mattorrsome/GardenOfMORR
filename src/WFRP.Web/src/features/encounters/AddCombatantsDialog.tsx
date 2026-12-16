@@ -42,12 +42,12 @@ export function AddCombatantsDialog({ heldCharacterIds, onAdd }: {
 
   return (
     <>
-      <Tooltip text="Pick characters, NPCs and bestiary entries to add">
+      <Tooltip className="relative block w-full" text="Pick characters, NPCs and bestiary entries to add">
         <button
           ref={trigger}
           type="button"
           aria-haspopup="dialog"
-          className="btn"
+          className="btn w-full"
           onClick={() => {
             setOpen(true);
             dialog.current?.showModal();

@@ -113,7 +113,7 @@ describe('InitiativeList', () => {
     expect(view(r[0])).not.toHaveTextContent('(viewing)');
   });
 
-  it('the selected row is gold with an ink outline, and still shows the active bar and manual tag', () => {
+  it('the selected row is gold with an ink outline and still shows the active bar', () => {
     render(<InitiativeList {...base({ activeId: 'b', selectedId: 'b' })} />);
     const manualRow = rows()[1];
     expect(manualRow).toHaveAttribute('aria-current', 'true');
@@ -127,8 +127,6 @@ describe('InitiativeList', () => {
     expect(classes).toContain('border-l-transparent');
     expect(classes).toContain('data-[active=true]:border-l-ink');
     expect(manualRow.className).toContain('outline-ink');
-    expect(manualRow.className).toContain('italic');
-    expect(within(manualRow).getByText('manual')).toBeInTheDocument();
   });
 
   it("clicking a row's button calls onSelect with its id", async () => {
@@ -138,16 +136,32 @@ describe('InitiativeList', () => {
     expect(props.onSelect).toHaveBeenCalledWith('b');
   });
 
-  it('a manual row is italic, tagged manual and has no health bar', () => {
+  it('only the manual name is italic, without a badge or health bar', () => {
     const { container } = render(<InitiativeList {...base()} />);
     const r = rows();
-    expect(r[1].className).toContain('italic');
-    expect(within(r[1]).getByText('manual')).toBeInTheDocument();
+    expect(r[1]).not.toHaveClass('italic');
+    expect(within(r[1]).getByText('Trap')).toHaveClass('italic');
+    expect(within(r[1]).queryByText('manual')).not.toBeInTheDocument();
     expect(r[1].querySelector('[data-health-bar]')).toBeNull();
     expect(container.querySelectorAll('[data-health-bar]')).toHaveLength(1);
   });
 
-  it('rows show 8/12 wounds text beside the aria-hidden red bar', () => {
+  it.each([
+    [0, 0, 30, 0],
+    [2, 1, 30, 50],
+    [5, 5, 30, 100],
+    [30, 15, 65, 50],
+    [55, 0, 100, 0],
+    [100, 50, 100, 50],
+  ])('sizes the track by maximum %i and the fill by current %i', (max, current, width, fill) => {
+    const slot = { ...mk('a', 'Goblin', 5), wounds: { current, max } };
+    const { container } = render(<InitiativeList {...base({ combatants: [slot] })} />);
+    const bar = container.querySelector('[data-health-bar]')!;
+    expect(bar).toHaveStyle({ width: width + '%' });
+    expect(bar.firstElementChild).toHaveStyle({ width: fill + '%' });
+  });
+
+  it('rows show 5/12 wounds text beside the aria-hidden red bar', () => {
     render(<InitiativeList {...base()} />);
     const r = rows()[0];
     const bar = r.querySelector('[data-health-bar]')!;
@@ -279,7 +293,7 @@ describe('InitiativeList', () => {
     render(<InitiativeList {...props} />);
     expect(screen.queryByRole('list', { name: 'Turn order' })).toBeNull();
     const select = screen.getByRole('combobox', { name: 'Combatant' });
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['5 Goblin (active turn)', '3 Trap (manual)']);
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['5 Goblin (active turn)', '3 Trap']);
     await userEvent.selectOptions(select, 'b');
     expect(props.onSelect).toHaveBeenCalledWith('b');
   });

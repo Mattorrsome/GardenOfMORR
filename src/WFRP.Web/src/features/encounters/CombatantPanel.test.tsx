@@ -103,7 +103,8 @@ describe('CombatantPanel', () => {
 
   it('manual: name and notes only', () => {
     render(<CombatantPanel {...base({ combatant: mk({ label: 'Trap', baseName: null, ref: { type: 'manual' } }), resolution: manualResolution })} />);
-    expect(screen.getByText('manual')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Trap' })).toBeInTheDocument();
+    expect(screen.queryByText('manual')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Notes for Trap')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wounds for/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hit locations' })).not.toBeInTheDocument();
