@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -43,7 +43,7 @@ const banditBlock = {
 };
 
 function combatant(id: string, label: string, current: number, max = 12, ref: Combatant['ref'] = { type: 'statblock', slug: 'bandit' }, initiative: number | null = 10): Combatant {
-  return { id, label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '', initiative };
+  return { id, label, baseName: ref.type === 'manual' ? null : label, ref, wounds: { current, max }, conditions: [], criticalValue: 0, notes: '', initiative };
 }
 
 const manualEntry = { ...combatant('m1', 'Reinforcements', 0, 0, { type: 'manual' }, 5), notes: 'From the north' };
@@ -79,9 +79,9 @@ const unresolved = {
 
 function encounter(doc: Partial<EncounterDocument> = {}, resolutions: object = {}): EncounterResponse {
   const e = {
-    id: 'e1', schemaVersion: 2, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
+    id: 'e1', schemaVersion: 3, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
     document: {
-      schemaVersion: 2, name: 'Ambush', mode: 'run', phase: 'combat', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
+      schemaVersion: 3, name: 'Ambush', nameCounters: { 'Bandit A': 1, 'Bandit B': 1 }, mode: 'run', phase: 'combat', round: 1, activeIndex: 0, log: [{ ts: '2026-10-02T21:14:00Z', text: 'GM note', source: 'manual' }],
       combatants: [
         combatant('c1', 'Bandit A', 12),
         combatant('c2', 'Bandit B', 5),
@@ -1036,6 +1036,28 @@ describe('EncounterRunner', () => {
     await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Added 1 combatant.'));
   });
 
+  it('keyboard removal of a manual event can be cancelled, then confirmed for just that event', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      doc: { mode: 'edit', combatants: [...encounter().document.combatants, manualEntry] },
+      resolutions: { m1: manualResolution },
+      persist: true,
+    });
+    stubMatchMedia(true);
+    renderRunner();
+    const remove = await screen.findByRole('button', { name: 'Remove Reinforcements' });
+    expect(within(screen.getByRole('list', { name: 'Turn order' })).queryByText(/^manual$/i)).not.toBeInTheDocument();
+    act(() => remove.focus());
+    await user.keyboard('{Enter}');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(remove).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(remove).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Remove Bandit A' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Bandit B' })).toBeInTheDocument();
+  });
+
   it('shortcuts do nothing while a dialog is open', async () => {
     const user = userEvent.setup();
     const e = encounter();
@@ -1396,11 +1418,11 @@ describe('EncounterRunner', () => {
       expect(posts(calls, '/combatants')[0]!.body).toEqual({ ref: { type: 'manual' }, label: 'Trap springs', initiative: 12 });
     });
 
-    it('a manual row is italic, tagged "manual", and its panel has no wounds, roll or stat block', async () => {
+    it('a manual event has no badge and its panel has no wounds, roll or stat block', async () => {
       const { user } = await load({ doc: { ...setupDoc(), phase: 'combat', round: 1 } });
       const row = within(screen.getByRole('list', { name: 'Turn order' })).getByRole('button', { name: named('Reinforcements') }).closest('li')!;
-      expect(within(row).getByText('manual')).toBeInTheDocument();
-      expect(row).toHaveClass('italic');
+      expect(within(row).queryByText('manual')).not.toBeInTheDocument();
+      expect(within(row).getByText('Reinforcements')).toHaveClass('italic');
       expect(within(row).getByRole('button', { name: "Change Reinforcements's initiative" })).toHaveTextContent('5');
       await viewRow(user, 'Reinforcements');
       const view = panel('Reinforcements');

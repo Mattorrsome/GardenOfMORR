@@ -91,8 +91,9 @@ export function InitiativeNumber({
 
 /** Red bar, decorative: the wounds are always also said as text beside it. */
 export function HealthBar({ current, max }: { current: number; max: number }) {
+  const track = 30 + ((Math.min(55, Math.max(5, max)) - 5) * 70) / 50;
   return (
-    <span aria-hidden="true" data-health-bar className="block h-2 w-full border border-blood-dark bg-parchment">
+    <span aria-hidden="true" data-health-bar className="block h-2 border border-blood-dark bg-parchment" style={{ width: `${track}%` }}>
       <span className="block h-full bg-blood" style={{ width: max > 0 ? `${Math.min(100, Math.max(0, (current / max) * 100))}%` : '0%' }} />
     </span>
   );
@@ -172,7 +173,7 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
   const addRow = adding ? <AddEntryRow onAdd={onAddManual} onDone={done} /> : null;
   const addEntry =
     mode === 'edit' ? (
-      <Tooltip text="Add a manual entry (an event, a trap, reinforcements) to the turn order">
+      <Tooltip className="relative block" text="Add a manual entry (an event, a trap, reinforcements) to the turn order">
         <button ref={addButton} type="button" className="add-box" onClick={() => setAdding(true)}>
           + Add entry
         </button>
@@ -190,14 +191,13 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
 
   if (narrow) {
     return bar(
-      <div className="p-2">
-        <label className="flex flex-wrap items-center gap-2">
+      <>
+        <label className="flex flex-wrap items-center gap-2 p-2">
           <span>Combatant</span>
-          <select className="control-h border border-ink bg-parchment-light px-1" value={selectedId ?? ''} onChange={(e) => onSelect(e.target.value)}>
+          <select className="control-h max-w-full border border-ink bg-parchment-light px-1" value={selectedId ?? ''} onChange={(e) => onSelect(e.target.value)}>
             {combatants.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.initiative ?? '–'} {c.label}
-                {c.ref.type === 'manual' ? ' (manual)' : ''}
                 {c.id === activeId ? ' (active turn)' : ''}
               </option>
             ))}
@@ -205,13 +205,13 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
         </label>
         {addRow}
         {addEntry}
-      </div>,
+      </>,
     );
   }
 
   return bar(
     <>
-      <ol aria-label="Turn order" className="m-0 list-none p-0">
+      <ol aria-label="Turn order" className="m-0 min-h-[calc(4*var(--row-height))] list-none p-0 [--row-height:4.5rem]">
         {combatants.map((c) => {
           const manual = c.ref.type === 'manual';
           const active = c.id === activeId;
@@ -224,21 +224,20 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
               data-active={active}
               data-selected={selected}
               onClick={() => onSelect(c.id)}
-              className={`${rowClass} ${manual ? 'bg-parchment-mid italic' : ''} flex cursor-pointer items-center gap-2`}
+              className={`${rowClass} ${manual ? 'bg-parchment-mid' : ''} flex min-h-[var(--row-height)] cursor-pointer items-center gap-2`}
             >
               <InitiativeNumber combatant={c} editable={mode === 'run'} onInitiative={(v) => onInitiative(c.id, v)} />
-              <Tooltip text={`View ${c.label}`}>
-                <button type="button" className="btn flex-1 flex-col items-start border-transparent bg-transparent text-left text-ink hover:bg-parchment-shade">
-                  <span>
+              <Tooltip className="relative min-w-0 flex-1" text={`View ${c.label}`}>
+                <button type="button" className="btn w-full flex-col items-start gap-1 border-transparent bg-transparent px-1 text-left wrap-anywhere text-ink hover:bg-parchment-shade">
+                  <span className={manual ? 'italic' : undefined}>
                     {active ? <span className="sr-only">Active turn: </span> : null}
                     {c.label}
-                    {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
                     {selected ? <span className="sr-only"> (viewing)</span> : null}
                   </span>
                   {manual ? null : (
-                    <span className="flex w-full items-center gap-2">
+                    <span className="grid w-full grid-cols-[1fr_7ch] items-center gap-2 text-[length:var(--fs-micro)] tabular-nums">
                       <HealthBar current={c.wounds.current} max={c.wounds.max} />
-                      <span className="tabular-nums text-[length:var(--fs-micro)]">
+                      <span className="text-right whitespace-nowrap">
                         {c.wounds.current}/{c.wounds.max}
                       </span>
                     </span>
@@ -268,7 +267,7 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
         })}
         {addRow ? <li className="list-none">{addRow}</li> : null}
       </ol>
-      {addEntry ? <div className="p-2">{addEntry}</div> : null}
+      {addEntry}
     </>,
   );
 }

@@ -571,6 +571,25 @@ def _check_seed_schemas(docs: dict[str, dict], common: dict | None) -> list[str]
 # --- pass 3: the versioned user documents -----------------------------------
 
 
+def _refines_fields(clause, schema) -> bool:
+    """A conditional may narrow fields already closed by the enclosing schema."""
+    if not isinstance(clause, dict) or not isinstance(schema, dict):
+        return False
+    if set(clause) == {"const"}:
+        return True
+    if set(clause) == {"type"}:
+        return clause["type"] in ("string", "null", "integer", "number", "boolean")
+    if set(clause) != {"properties"} or not isinstance(clause["properties"], dict):
+        return False
+    if "oneOf" in schema:
+        return all(_refines_fields(clause, branch) for branch in schema["oneOf"])
+    fields = schema.get("properties", {})
+    return schema.get("additionalProperties") is False and all(
+        name in fields and _refines_fields(rule, fields[name])
+        for name, rule in clause["properties"].items()
+    )
+
+
 def _iter_objects(node, path: tuple = ("(root)",)):
     """Yield (pointer, subschema) for every subschema describing an object.
 
@@ -589,6 +608,8 @@ def _iter_objects(node, path: tuple = ("(root)",)):
         if "object" in types or (not types and isinstance(node.get("properties"), dict)):
             yield "/".join(path), node
         for key, value in node.items():
+            if key in ("if", "then", "else") and _refines_fields(value, node):
+                continue
             yield from _iter_objects(value, path + (str(key),))
     elif isinstance(node, list):
         for i, value in enumerate(node):
@@ -684,6 +705,20 @@ def _check_user_documents(docs: dict[str, dict], common: dict | None) -> list[st
     return errors
 
 
+def _bounded_counter_map(node: dict) -> bool:
+    """Counter keys are user names. Bound both keys and values instead of enumerating names."""
+    names = node.get("propertyNames")
+    counts = node.get("additionalProperties")
+    return (
+        "properties" not in node
+        and isinstance(names, dict)
+        and 0 < names.get("minLength", 0) <= names.get("maxLength", 0)
+        and isinstance(counts, dict)
+        and counts.get("type") == "integer"
+        and 0 < counts.get("minimum", 0) <= counts.get("maximum", 0)
+    )
+
+
 def _check_user_document_objects(rel: str, doc: dict) -> list[str]:
     """Every object in a user document, at every depth.
 
@@ -698,7 +733,7 @@ def _check_user_document_objects(rel: str, doc: dict) -> list[str]:
                 f"{rel}: {pointer} names properties but declares no type -- an untyped object "
                 f"escapes every check keyed on `type`, so it must say what it is"
             )
-        if node.get("additionalProperties") is not False:
+        if node.get("additionalProperties") is not False and not _bounded_counter_map(node):
             errors.append(
                 f"{rel}: {pointer} must set additionalProperties false -- an unnamed key must "
                 f"fail before it is persisted, not arrive as a null on the other side (AD-6), "

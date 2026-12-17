@@ -5656,6 +5656,13 @@
       "issued": "2026-09-05"
     },
     {
+      "slug": "destrier",
+      "family": "stat_block",
+      "name": "Destrier",
+      "book": "WFRPCore",
+      "issued": "2026-09-05"
+    },
+    {
       "slug": "dog",
       "family": "stat_block",
       "name": "Dog",

@@ -216,7 +216,6 @@ export function CombatantPanel(props: CombatantPanelProps) {
         <h2 id={headingId} className={statBlock ? 'sr-only' : 'm-0 text-[length:var(--fs-h3)]'}>
           {isActive ? <span className="text-[length:var(--fs-small)]">Active turn: </span> : null}
           {combatant.label}
-          {manual ? <span className="ml-2 border border-ink px-1 text-[length:var(--fs-small)] not-italic">manual</span> : null}
         </h2>
         {/* No card to carry it (unresolved referent): Roll dice sits beside the name instead. */}
         {statBlock ? null : headerTools}

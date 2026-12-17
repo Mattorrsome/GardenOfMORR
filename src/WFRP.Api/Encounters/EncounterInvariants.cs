@@ -6,7 +6,7 @@ using WFRP.Api.Endpoints;
 namespace WFRP.Api.Encounters;
 
 /// <summary>
-/// The write-time invariants <c>encounter.v2.schema.json</c> cannot express (data-model.md §2.4, plus initiative order),
+/// The write-time invariants <c>encounter.v3.schema.json</c> cannot express (data-model.md §2.4, plus initiative order),
 /// all the writer's. Runs AFTER the schema, so the shape is known; each check is still defensive.
 /// </summary>
 public static partial class EncounterInvariants
@@ -20,6 +20,29 @@ public static partial class EncounterInvariants
 
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]00:?00)$")]
     private static partial Regex Iso8601Utc();
+
+    /// <summary>Whole-document edits can drop slots but only the add routes issue identities and numbers.</summary>
+    public static ErrorEnvelope? ValidateEdit(JsonElement stored, JsonElement edited)
+    {
+        // JsonElement.DeepEquals treats 2.0 and 2 as equal, but allocation requires an Int32 token.
+        var counters = edited.GetProperty("nameCounters");
+        if (!JsonElement.DeepEquals(stored.GetProperty("nameCounters"), counters)
+            || counters.EnumerateObject().Any(counter => !counter.Value.TryGetInt32(out _)))
+            return new("invalid_numbering", "Combatant counters cannot be edited.", "nameCounters");
+
+        var originals = stored.GetProperty("combatants").EnumerateArray()
+            .ToDictionary(slot => slot.GetProperty("id").GetString()!, StringComparer.Ordinal);
+        foreach (var slot in edited.GetProperty("combatants").EnumerateArray())
+        {
+            if (!originals.TryGetValue(slot.GetProperty("id").GetString()!, out var original)
+                || !JsonElement.DeepEquals(slot.GetProperty("ref"), original.GetProperty("ref"))
+                || !JsonElement.DeepEquals(slot.GetProperty("baseName"), original.GetProperty("baseName"))
+                || (slot.GetProperty("ref").GetProperty("type").GetString() != "manual"
+                    && slot.GetProperty("label").GetString() != original.GetProperty("label").GetString()))
+                return new("invalid_numbering", "Use Add combatants to create or replace combatants.", "combatants");
+        }
+        return null;
+    }
 
     public static IReadOnlyList<ErrorEnvelope> Validate(JsonElement root)
     {

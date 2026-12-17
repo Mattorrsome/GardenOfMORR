@@ -104,6 +104,7 @@ public static partial class EncounterEndpoints
         {
             ["schemaVersion"] = EncounterSchemaValidator.CurrentVersion,
             ["name"] = request.Name,
+            ["nameCounters"] = new JsonObject(),
             ["mode"] = "edit",
             ["phase"] = "setup",
             ["combatants"] = new JsonArray(),
@@ -194,10 +195,15 @@ public static partial class EncounterEndpoints
             return TypedResults.NotFound(NotFoundError);
         }
 
-        if (row.SchemaVersion > EncounterSchemaValidator.CurrentVersion)
+        if (!TryRead(row, out var current, out var readError))
         {
-            return TypedResults.Conflict(
-                DocumentGuards.NewerVersion("encounter", row.SchemaVersion, EncounterSchemaValidator.CurrentVersion));
+            return readError!.Code == DocumentGuards.NewerVersionCode ? TypedResults.Conflict(readError) : TypedResults.BadRequest(readError);
+        }
+
+        var ifMatch = DocumentGuards.IfMatch(ctx);
+        if (!DocumentGuards.MatchesVersion(ifMatch, row.Version))
+        {
+            return TypedResults.Conflict(DocumentGuards.EditConflict);
         }
 
         var schemaError = EncounterSchemaValidator.Validate(body);
@@ -208,7 +214,7 @@ public static partial class EncounterEndpoints
 
         // Only refs the stored document does not already hold are re-checked: a slot whose referent was
         // deleted since must still be editable (a dangling reference is a state, not an error).
-        using var stored = JsonDocument.Parse(row.Document);
+        using var stored = JsonSerializer.SerializeToDocument(current);
         var held = HeldRefs(stored.RootElement);
         var refError = await EncounterReferenceValidator.ValidateAsync(appDb, rulesDb, userId, body, held, ct);
         if (refError is not null)
@@ -216,7 +222,8 @@ public static partial class EncounterEndpoints
             return TypedResults.BadRequest(refError);
         }
 
-        var invariantError = EncounterInvariants.Validate(body).FirstOrDefault();
+        var invariantError = EncounterInvariants.Validate(body).FirstOrDefault()
+            ?? EncounterInvariants.ValidateEdit(stored.RootElement, body);
         if (invariantError is not null)
         {
             return TypedResults.BadRequest(invariantError);
@@ -227,7 +234,7 @@ public static partial class EncounterEndpoints
         row.Document = body.GetRawText();
         row.UpdatedUtc = DateTime.UtcNow;
 
-        return await DocumentGuards.SaveAsync(appDb, row, DocumentGuards.IfMatch(ctx), ct) switch
+        return await DocumentGuards.SaveAsync(appDb, row, ifMatch, ct) switch
         {
             SaveOutcome.Saved => TypedResults.Ok(await ProjectAsync(row, JsonNode.Parse(row.Document)!.AsObject(), userId, appDb, rulesDb, books, logs, ct)),
             SaveOutcome.Gone => TypedResults.NotFound(NotFoundError),
@@ -327,6 +334,7 @@ public static partial class EncounterEndpoints
             {
                 ["id"] = $"c{NextSlot()}",
                 ["label"] = request.Label.Trim(),
+                ["baseName"] = null,
                 ["ref"] = new JsonObject { ["type"] = "manual" },
                 ["wounds"] = new JsonObject { ["current"] = 0, ["max"] = 0 },
                 ["conditions"] = new JsonArray(),
@@ -339,7 +347,7 @@ public static partial class EncounterEndpoints
         }
 
         var refused = await AppendResolvedAsync(
-            combatants, NextSlot, request, "", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
+            document, NextSlot, request, "", userId, appDb, rulesDb, books, logs.CreateLogger(nameof(EncounterEndpoints)), ct);
         if (refused is not null)
         {
             return Refusal(refused);
@@ -409,7 +417,7 @@ public static partial class EncounterEndpoints
                     "invalid_reference", "ref is { type: \"character\", id } or { type: \"statblock\", slug }; manual entries have their own route.", $"{prefix}ref"));
             }
 
-            if (await AppendResolvedAsync(combatants, NextSlot, item, prefix, userId, appDb, rulesDb, books, log, ct) is { } refused)
+            if (await AppendResolvedAsync(document, NextSlot, item, prefix, userId, appDb, rulesDb, books, log, ct) is { } refused)
             {
                 return Refusal(refused);
             }
@@ -420,12 +428,13 @@ public static partial class EncounterEndpoints
 
     /// <summary>
     /// Resolves one non-manual add request (AD-11) and appends its <c>count</c> slots, or returns the refusal and
-    /// appends nothing. Copies continue the letters already in the encounter.
+    /// discards the entire uncommitted document on refusal.
     /// </summary>
     private static async Task<ErrorEnvelope?> AppendResolvedAsync(
-        JsonArray combatants, Func<int> nextSlot, AddCombatantRequest item, string fieldPrefix, Guid userId,
+        JsonObject document, Func<int> nextSlot, AddCombatantRequest item, string fieldPrefix, Guid userId,
         AppDbContext appDb, RulesDbContext rulesDb, IBookFilter books, ILogger log, CancellationToken ct)
     {
+        var combatants = document["combatants"]!.AsArray();
         var refField = $"{fieldPrefix}ref";
         var count = item.Count ?? 1;
         if (count is < 1 or > MaxCount)
@@ -472,29 +481,17 @@ public static partial class EncounterEndpoints
             }
         }
 
-        var baseLabel = string.IsNullOrWhiteSpace(item.Label) ? profile.Ref.Name : item.Label.Trim();
-        var copy = new Regex($"^{Regex.Escape(baseLabel)}( [A-Z])?$");
-        var next = 0; // one past the highest letter in use; a bare label counts as A
-        foreach (var label in combatants.OfType<JsonObject>().Select(c => c["label"]?.GetValue<string>() ?? ""))
-        {
-            if (copy.Match(label) is { Success: true } m)
-            {
-                next = Math.Max(next, m.Groups[1].Success ? m.Groups[1].Value[1] - 'A' + 1 : 1);
-            }
-        }
-
+        var baseLabel = EncounterNumbering.BaseName(string.IsNullOrWhiteSpace(item.Label) ? profile.Ref.Name : item.Label);
         for (var n = 0; n < count; n++)
         {
             string label;
-            if (next == 0 && count == 1)
+            try
             {
-                label = baseLabel;
+                label = EncounterNumbering.Allocate(document, baseLabel);
             }
-            else
+            catch (OverflowException)
             {
-                var index = next + n;
-                // ponytail: past Z the copy gets a number; 26+ copies of one name is not a real table.
-                label = index < 26 ? $"{baseLabel} {(char)('A' + index)}" : $"{baseLabel} {index + 1}";
+                return new ErrorEnvelope("invalid_count", "No more numbers are available for this name.", $"{fieldPrefix}count");
             }
 
             // Unset initiative sorts last, so a real combatant is appended; entering Run fills it in.
@@ -502,6 +499,7 @@ public static partial class EncounterEndpoints
             {
                 ["id"] = $"c{nextSlot()}",
                 ["label"] = label,
+                ["baseName"] = baseLabel,
                 ["ref"] = ToStoredRef(item.Ref!),
                 ["wounds"] = new JsonObject { ["current"] = profile.State?.Wounds ?? max, ["max"] = max },
                 ["conditions"] = new JsonArray(),
@@ -644,6 +642,7 @@ public static partial class EncounterEndpoints
             return TypedResults.BadRequest(error);
         }
 
+        row.SchemaVersion = EncounterSchemaValidator.CurrentVersion;
         row.Document = document.ToJsonString();
         row.UpdatedUtc = DateTime.UtcNow;
         switch (await DocumentGuards.SaveAsync(appDb, row, null, ct))
@@ -724,7 +723,7 @@ public static partial class EncounterEndpoints
                 profile.Weapons.Any(w => w.Natural));
         }
 
-        return new EncounterResponseDto(row.Id, row.SchemaVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc, row.Version);
+        return new EncounterResponseDto(row.Id, EncounterSchemaValidator.CurrentVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc, row.Version);
     }
 
     private static async Task<IReadOnlyList<string>> HitLocationsAsync(RulesDbContext db, string tableCode, CancellationToken ct) =>

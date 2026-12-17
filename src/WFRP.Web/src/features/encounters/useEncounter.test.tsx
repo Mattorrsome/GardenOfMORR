@@ -8,13 +8,13 @@ import { encounterKey, useEncounter, useEncounterWriter } from './useEncounter';
 afterEach(() => vi.unstubAllGlobals());
 
 const combatant = (id: string, ref: object, initiative: number | null) => ({
-  id, label: id, ref, wounds: { current: 0, max: 0 }, conditions: [], criticalValue: 0, notes: '', initiative,
+  id, label: id === 'c1' ? 'Goblin #3' : id, baseName: id === 'c1' ? 'Goblin' : null, ref, wounds: { current: 0, max: 0 }, conditions: [], criticalValue: 0, notes: '', initiative,
 });
 
 const response = () => ({
-  id: 'e1', schemaVersion: 2, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
+  id: 'e1', schemaVersion: 3, name: 'Ambush', createdUtc: 'x', updatedUtc: 'x', version: 7,
   document: {
-    schemaVersion: 2, name: 'Ambush', mode: 'edit', phase: 'setup', round: 1, activeIndex: 0, log: [],
+    schemaVersion: 3, nameCounters: { Goblin: 3 }, name: 'Ambush', mode: 'edit', phase: 'setup', round: 1, activeIndex: 0, log: [],
     combatants: [combatant('c1', { type: 'statblock', slug: 'bandit' }, null), combatant('c2', { type: 'manual' }, 12)],
   },
   resolutions: {
@@ -23,9 +23,18 @@ const response = () => ({
   },
 });
 
-describe('encounter v2 schemas', () => {
-  it('parses a v2 response with a manual slot', () => {
+describe('encounter v3 schemas', () => {
+  it('parses a v3 response with a manual slot', () => {
     expect(encounterResponseSchema.safeParse(response()).success).toBe(true);
+  });
+
+  it('preserves arbitrary names and rejects invalid counts', () => {
+    const doc = response().document;
+    const nameCounters = { ['__proto__']: 1, 'A+B': 2 };
+    expect(encounterDocumentSchema.parse({ ...doc, nameCounters }).nameCounters).toEqual(nameCounters);
+    for (const count of [0, -1, 2.5, '3', 2147483648]) {
+      expect(encounterDocumentSchema.safeParse({ ...doc, nameCounters: { Goblin: count } }).success).toBe(false);
+    }
   });
 
   it('rejects schemaVersion 1', () => {
@@ -33,13 +42,14 @@ describe('encounter v2 schemas', () => {
   });
 });
 
-function stub(failMode?: object) {
+function stub(failMode?: object, added?: object) {
   const calls: { method: string; url: string; body?: unknown; headers?: Record<string, string> }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
     calls.push({ method, url, body: init?.body ? JSON.parse(init.body as string) : undefined, headers: init?.headers as Record<string, string> });
     if (url.endsWith('/antiforgery-token')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
     if (failMode && url.endsWith('/mode')) return { ok: false, status: 400, statusText: 'Bad Request', json: async () => failMode };
+    if (added && url.endsWith('/combatants/batch')) return { ok: true, status: 200, json: async () => added };
     return { ok: true, status: 200, json: async () => response() };
   }));
   return calls;
@@ -53,7 +63,29 @@ async function setup() {
   return hook;
 }
 
-describe('useEncounterWriter v2 calls', () => {
+describe('useEncounterWriter v3 calls', () => {
+  it('keeps __proto__ as a counter through a batch addition and the next edit', async () => {
+    const added = response();
+    const ref = { type: 'statblock' as const, slug: 'bandit' };
+    const label = '__proto__';
+    const nameCounters = { Goblin: 3, [label]: 1 };
+    added.document.nameCounters = nameCounters;
+    added.document.combatants.push({ ...combatant('c3', ref, null), label, baseName: label });
+    const calls = stub(undefined, added);
+    const { result } = await setup();
+    await act(() => result.current.writer.addCombatants([{ ref, count: 1 }]));
+    await act(() => result.current.writer.edit((doc) => ({ ...doc, name: 'Renamed' })));
+    expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ nameCounters });
+  });
+
+  it('preserves counters on removing every slot', async () => {
+    const calls = stub();
+    const { result } = await setup();
+    await act(() => result.current.writer.edit((doc) => ({ ...doc, combatants: [] })));
+    const body = calls.find((c) => c.method === 'PUT')!.body;
+    expect(body).toMatchObject({ schemaVersion: 3, nameCounters: { Goblin: 3 }, combatants: [] });
+  });
+
   it('setMode posts mode and initiatives with If-Match', async () => {
     const calls = stub();
     const { result } = await setup();

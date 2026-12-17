@@ -11,7 +11,7 @@ using static WFRP.Api.Tests.Encounters.EncounterEndpointsTests;
 
 namespace WFRP.Api.Tests.Encounters;
 
-/// <summary>Encounter run screen: the batch add-combatants route, duplicate-PC refusal and continuing copy letters.</summary>
+/// <summary>Encounter run screen: the batch add-combatants route, duplicate-PC refusal and continuing copy numbers.</summary>
 [Collection(PostgresCollection.Name)]
 public class EncounterBatchAddTests(PostgresFixture fixture) : IAsyncLifetime
 {
@@ -34,7 +34,7 @@ public class EncounterBatchAddTests(PostgresFixture fixture) : IAsyncLifetime
         var doc = (await Batch(client, id, CharacterItem(ids[0]), CharacterItem(ids[1]), BanditItem(3))).GetProperty("document");
 
         Assert.Equal(["c1", "c2", "c3", "c4", "c5"], Slots(doc).Select(c => c.GetProperty("id").GetString()));
-        Assert.Equal(["Hero", "Villain", "Bandit A", "Bandit B", "Bandit C"], Labels(doc));
+        Assert.Equal(["Hero", "Villain", "Bandit #1", "Bandit #2", "Bandit #3"], Labels(doc));
         Assert.All(Slots(doc), c => Assert.Equal(JsonValueKind.Null, c.GetProperty("initiative").ValueKind));
         Assert.All(Slots(doc).Skip(2), c => Assert.Equal(12, c.GetProperty("wounds").GetProperty("max").GetInt32()));
     }
@@ -165,30 +165,30 @@ public class EncounterBatchAddTests(PostgresFixture fixture) : IAsyncLifetime
 
         var doc = (await Batch(client, id, CharacterItem(ids[0]))).GetProperty("document");
 
-        Assert.Equal(["Villain", "Villain B"], Labels(doc));
+        Assert.Equal(["Villain #1", "Villain #2"], Labels(doc));
     }
 
     [Fact]
-    public async Task Batch_CopiesContinueTheLetters()
+    public async Task Batch_CopiesContinueTheNumbers()
     {
-        var client = await SignInAsync("batch-letters");
+        var client = await SignInAsync("batch-numbers");
         var id = await CreateEncounter(client);
         await Batch(client, id, BanditItem(2));
 
         var doc = (await Batch(client, id, BanditItem(2))).GetProperty("document");
 
-        Assert.Equal(["Bandit A", "Bandit B", "Bandit C", "Bandit D"], Labels(doc));
+        Assert.Equal(["Bandit #1", "Bandit #2", "Bandit #3", "Bandit #4"], Labels(doc));
     }
 
     [Fact]
-    public async Task Add_SingleRoute_CopiesContinueTheLetters_AndPcRefused()
+    public async Task Add_SingleRoute_CopiesContinueTheNumbers_AndPcRefused()
     {
-        var (client, ids) = await SignInWithCharactersAsync("single-letters", Character("Hero"));
+        var (client, ids) = await SignInWithCharactersAsync("single-numbers", Character("Hero"));
         var id = await CreateEncounter(client);
 
         await AddCombatant(client, id, BanditItem(1));
         var doc = (await AddCombatant(client, id, BanditItem(1))).GetProperty("document");
-        Assert.Equal(["Bandit", "Bandit B"], Labels(doc));
+        Assert.Equal(["Bandit #1", "Bandit #2"], Labels(doc));
 
         await AddCombatant(client, id, CharacterItem(ids[0]));
         var error = await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants", CharacterItem(ids[0]), HttpStatusCode.BadRequest);

@@ -22,6 +22,20 @@ public static class DocumentGuards
     public static readonly ErrorEnvelope EditConflict = new(
         "edit_conflict", "This was changed somewhere else since you opened it. Reload to get the latest copy.", null);
 
+    // Compare before validating server-owned fields, so a stale snapshot reports an edit conflict.
+    public static bool MatchesVersion(string? ifMatch, uint version) =>
+        TryParseIfMatch(ifMatch, out var expected) && (expected is null || expected == version);
+
+    private static bool TryParseIfMatch(string? ifMatch, out uint? expected)
+    {
+        expected = null;
+        var value = ifMatch?.Trim();
+        if (value is null or "" or "*") return true;
+        if (!uint.TryParse(value.Trim('"'), out var parsed)) return false;
+        expected = parsed;
+        return true;
+    }
+
     /// <summary>
     /// Saves the tracked <paramref name="row"/>. <paramref name="ifMatch"/> is the request's
     /// <c>If-Match</c> header: absent or <c>*</c> means no precondition (last write wins); otherwise the
@@ -29,16 +43,14 @@ public static class DocumentGuards
     /// </summary>
     public static async Task<SaveOutcome> SaveAsync(AppDbContext db, object row, string? ifMatch, CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(ifMatch) && ifMatch.Trim() != "*")
-        {
-            if (!uint.TryParse(ifMatch.Trim().Trim('"'), out var expected))
-            {
-                return SaveOutcome.Conflict; // can never match a version this API handed out
-            }
+        if (!TryParseIfMatch(ifMatch, out var expected))
+            return SaveOutcome.Conflict;
 
+        if (expected is not null)
+        {
             var version = db.Entry(row).Property("Version");
-            version.CurrentValue = expected;
-            version.OriginalValue = expected;
+            version.CurrentValue = expected.Value;
+            version.OriginalValue = expected.Value;
         }
 
         try
@@ -79,7 +91,7 @@ public static class DocumentGuards
 
         try
         {
-            var node = JsonNode.Parse(json)!;
+            var node = JsonNode.Parse(json) ?? throw new JsonException("Missing document.");
             if (rowVersion < currentVersion)
             {
                 node = migrate(node, rowVersion, currentVersion);
@@ -94,7 +106,7 @@ public static class DocumentGuards
             error = null;
             return true;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or JsonException)
+        catch (Exception ex) when (ex is InvalidOperationException or JsonException or OverflowException)
         {
             error = new ErrorEnvelope(failureCode, $"Couldn't read this {what} (schemaVersion {rowVersion}): {ex.Message}", null);
             return false;

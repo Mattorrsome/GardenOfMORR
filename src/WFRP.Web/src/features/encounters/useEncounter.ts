@@ -17,6 +17,8 @@ export function useEncounter(id: string | undefined) {
   return useQuery({
     queryKey: encounterKey(id),
     queryFn: () => apiGet(`/api/encounters/${id}`, encounterResponseSchema),
+    // Structural sharing rebuilds changed objects and drops the valid counter key "__proto__".
+    structuralSharing: false,
     enabled: Boolean(id),
     staleTime: 0,
   });
