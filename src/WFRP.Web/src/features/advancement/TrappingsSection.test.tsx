@@ -102,6 +102,14 @@ describe('TrappingsSection', () => {
     expect(within(dialog).getByRole('heading', { name: 'Trappings (1)' })).toBeInTheDocument();
   });
 
+  it('Add item list buttons keep .3em right padding', async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    renderSection();
+    await openAdd(user);
+    expect(await screen.findByRole('button', { name: 'Add Dagger' })).toHaveClass('pr-[.3em]');
+  });
+
   it('adds a picked weapon and closes', async () => {
     const user = userEvent.setup();
     stubFetch();

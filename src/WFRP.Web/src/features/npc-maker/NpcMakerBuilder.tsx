@@ -476,6 +476,7 @@ export function NpcMakerBuilder({
                 isResolved={draft.randomTalents.length > 0}
                 onRoll={() => edit({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
+                note={draft.randomTalents.length > 0 ? 'Resolved' : undefined}
                 stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined}
                 picker={
                   options && options.randomTalentCount > 0 ? (

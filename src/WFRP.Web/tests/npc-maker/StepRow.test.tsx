@@ -116,6 +116,14 @@ describe('StepRow — icon controls', () => {
   });
 });
 
+describe('StepRow — note', () => {
+  it('note sits immediately before the Randomise button', () => {
+    render(<StepRow number={5} label="Random talents" value="Savvy" isResolved onRoll={vi.fn()} note="Resolved" />);
+    expect(screen.getByText('Resolved')).toHaveClass('text-ink-muted');
+    expect(screen.getByText('Resolved').nextElementSibling).toContainElement(screen.getByRole('button', { name: 'Randomise Random talents' }));
+  });
+});
+
 describe('ChoiceGroupPicker', () => {
   const option = (slug: string, label: string) => ({ slug, label, characteristic: null, specialisation: null });
   const group = (kind: NpcChoiceGroup['kind'], groupIndex: number, options: ReturnType<typeof option>[]): NpcChoiceGroup => ({
@@ -179,6 +187,13 @@ describe('ChoiceGroupPicker', () => {
     await user.hover(screen.getByRole('radio', { name: 'Savvy' }));
 
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('a choice pill caret has more left than right spacing', () => {
+    render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={vi.fn()} />);
+    const caret = screen.getByRole('button', { name: 'About Savvy' });
+    expect(caret).toHaveClass('ml-0.5', '-mr-1');
+    expect(caret).not.toHaveClass('-ml-1', 'mr-0.5');
   });
 
   it('has no trailing "— pick one"', () => {

@@ -91,6 +91,7 @@ export function PcSteps({ draft, options, careerOptionsReady, edit, saved = fals
         onRoll={roll('randomTalents')}
         rollDisabled={!draft.race}
         stale={stale('randomTalents')}
+        note={draft.randomTalents.length > 0 ? 'Resolved' : undefined}
       />
       <StepRow
         number={6}

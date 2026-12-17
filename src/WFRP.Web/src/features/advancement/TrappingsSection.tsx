@@ -154,7 +154,7 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
         items={items}
         row={(r) => (
           <>
-            <ActionButton variant="btn-sm" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
+            <ActionButton variant="btn-sm min-w-8 pr-[.3em]" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
               unusable={r.kind === 'trappings' && !quantityOk ? 'Type a quantity of 1 or more first' : null}
               onRun={() => add(r.kind, r.slug)}>
               Add
