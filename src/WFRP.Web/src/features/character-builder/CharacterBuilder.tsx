@@ -175,6 +175,7 @@ export function CharacterBuilder({
   const save = useMutation({
     mutationFn: async () => {
       const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
+      // The kit goes in on a new PC's first save only: a saved PC already holds it in its equipment.
       const built = toCharacterDocument(draft, name || 'Unnamed Character', books);
       // Locked (Call 4): the steps are read-only, so Save renames the stored document and nothing else.
       if (base && isCreationLocked(base.document)) {
@@ -182,7 +183,8 @@ export function CharacterBuilder({
         return { updated: await apiPut(`/api/characters/${id}`, document, { ifMatch: base.version }, characterResponseSchema) };
       }
       if (base) {
-        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, built, baseDraft.current ? toCharacterDocument(baseDraft.current, '', books) : built), { ifMatch: base.version }, characterResponseSchema);
+        const builtNoKit = toCharacterDocument({ ...draft, startingKit: [] }, name || 'Unnamed Character', books);
+        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, builtNoKit, baseDraft.current ? toCharacterDocument({ ...baseDraft.current, startingKit: [] }, '', books) : builtNoKit), { ifMatch: base.version }, characterResponseSchema);
         baseDraft.current = draft;
         return { updated };
       }
@@ -254,7 +256,7 @@ export function CharacterBuilder({
         </div>
       ) : null}
 
-      <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked || writing ? undefined : edit} />
+      <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked || writing ? undefined : edit} saved={isExistingId} />
 
       {draft.unresolvedGroupCount > 0 ? (
         <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">You can save with choices still open.</p>

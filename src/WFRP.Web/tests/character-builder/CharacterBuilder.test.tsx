@@ -960,3 +960,53 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });
+
+describe('CharacterBuilder -- step 10, starting money and gear', () => {
+  const ROLL = 'Randomise Starting money & gear';
+  const kit = [
+    { kind: 'weapon', slug: 'dagger', name: 'Dagger', quantity: 1 },
+    { kind: 'text', slug: null, name: 'Common clothing (shirt, breeches, worn boots)', quantity: 1 },
+  ];
+
+  it('step 10 shows the rolled money with a re-roll and lists the kit', async () => {
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [] },
+      '/api/characters/generate': { ...EMPTY_CHARACTER_DRAFT, startingGc: 12, startingKit: kit },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, startingGc: 12, startingKit: kit as never }} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+
+    expect(await screen.findByText('2d10 gc: 12')).toBeInTheDocument();
+    expect(screen.getByText('Dagger')).toBeInTheDocument();
+    expect(screen.getByText('Common clothing (shirt, breeches, worn boots)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: ROLL }));
+    await waitFor(() => expect(calls.find((c) => c.url.includes('/generate'))?.body).toMatchObject({ steps: ['money'] }));
+  });
+
+  it('a reopened PC shows saved money read-only', async () => {
+    const id = 'saved-pc-id';
+    const document = validCharacterDocument({
+      advances: { WS: 5 }, freeAdvance: 'WS', xp: { total: 0, spent: 0 },
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 30, s: 0, p: 0 } },
+    });
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      // The server echoes the saved money and always rebuilds the kit; a saved PC must not show it.
+      '/api/characters/generate': ({ body }: { body: { draft: object } }) => ({ ...EMPTY_CHARACTER_DRAFT, ...body.draft, startingKit: kit }),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: { ...outlawAdvancement, locked: false, lockNote: null },
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
+      [`/api/characters/${id}`]: { id, schemaVersion: 4, name: 'G', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 },
+    });
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    expect(await screen.findByText('Money: 30 gc')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ROLL })).toBeNull();
+    expect(screen.queryByText('Dagger')).toBeNull();
+  });
+});

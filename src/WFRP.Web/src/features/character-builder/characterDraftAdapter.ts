@@ -1,6 +1,6 @@
 import type { CharacterDraft } from '../../lib/schemas';
 import type { EnrichedSkill, EnrichedTalent, StatBlockData } from '../stat-block/types';
-import { chosenOption, fromCharacterDocument as npcFromCharacterDocument, withCareerTrappings } from '../npc-maker/npcDraftAdapter';
+import { chosenOption, fromCharacterDocument as npcFromCharacterDocument, withCareerTrappings, type Equipment } from '../npc-maker/npcDraftAdapter';
 export { mergeForSave } from '../npc-maker/npcDraftAdapter';
 import { entryId } from '../stat-block/StatBlock';
 import { careerEquipmentData } from './characterStatBlockAdapter';
@@ -35,6 +35,8 @@ export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {
   current: null,
   careerEquipment: null,
   profile: null,
+  startingGc: null,
+  startingKit: [],
 };
 
 /** `slug-case` -> `Title Case`, same convention `npcDraftAdapter.ts` uses for a slug the draft
@@ -54,6 +56,21 @@ function dedupeTalents<T extends { talentSlug: string; times: number; source: st
     merged.set(key, existing ? { ...existing, times: existing.times + entry.times } : entry);
   }
   return [...merged.values()];
+}
+
+/** `held` plus the universal starting kit: weapons always added, trappings merged by slug (quantities
+ * summed), a text line only if not already there. Only a new PC's first save passes a non-empty kit. */
+export function withStartingKit(kit: CharacterDraft['startingKit'], held: Equipment): Equipment {
+  const out: Equipment = { weapons: [...held.weapons], armour: [...held.armour], trappings: held.trappings.map((t) => ({ ...t })), textTrappings: [...held.textTrappings] };
+  for (const item of kit) {
+    if (item.kind === 'weapon') out.weapons.push({ weaponSlug: item.slug!, craftsmanship: 'Common', equipped: false });
+    else if (item.kind === 'trapping') {
+      const have = out.trappings.find((t) => t.trappingSlug === item.slug);
+      if (have) have.quantity += item.quantity;
+      else out.trappings.push({ trappingSlug: item.slug!, quantity: item.quantity });
+    } else if (!out.textTrappings.some((t) => t.text === item.name)) out.textTrappings.push({ text: item.name, quantity: item.quantity });
+  }
+  return out;
 }
 
 /**
@@ -159,7 +176,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
   ]);
 
   // The starting career's trapping picks: linked rows into equipment, the rest as text (2026-11-17).
-  const equipment = withCareerTrappings(draft.careerChoiceGroups, { weapons: [], armour: [], trappings: [], textTrappings: [] });
+  const equipment = withStartingKit(draft.startingKit, withCareerTrappings(draft.careerChoiceGroups, { weapons: [], armour: [], trappings: [], textTrappings: [] }));
 
   return {
     schemaVersion: 4,
@@ -179,7 +196,7 @@ export function toCharacterDocument(draft: CharacterDraft, name: string, books: 
     freeAdvance: draft.freeAdvanceKey,
     skills,
     talents,
-    equipment: { weapons: equipment.weapons, armour: equipment.armour, trappings: equipment.trappings, money: { gc: 0, s: 0, p: 0 } },
+    equipment: { weapons: equipment.weapons, armour: equipment.armour, trappings: equipment.trappings, money: { gc: draft.startingGc ?? 0, s: 0, p: 0 } },
     spells: [],
     vampire: null,
     insanities: [],
@@ -203,7 +220,9 @@ export function fromCharacterDocument(doc: Record<string, unknown>): CharacterDr
   // `current` is server enrichment: null until the reopened draft is regenerated.
   const { vampire: _v, advanceCount: _a, careerKind: _k, statBlockSlug: _s, entry: _e, current: _c, ...draft } = npcFromCharacterDocument(doc);
   const starting = (doc.careerHistory as { careerSlug: string }[] | undefined)?.[0]?.careerSlug ?? null;
-  return { ...draft, careerSlug: starting, careerName: starting ? titleCase(starting) : null, current: null };
+  return { ...draft, careerSlug: starting, careerName: starting ? titleCase(starting) : null, current: null,
+    // The saved money is the truth; the kit is already in the saved equipment, never re-added.
+    startingGc: (doc.equipment as { money?: { gc?: number } } | undefined)?.money?.gc ?? null, startingKit: [] };
 }
 
 /**
