@@ -39,23 +39,23 @@
 - Modify: `.claude/skills/gardenofmorr-parchment-style/SKILL.md`: one line in its colour notes saying ordinary buttons are blue `--button` with parchment-light text.
 - Test: `src/WFRP.Web/tests/design-system/contrast.test.ts`
 
-- [ ] **Step 1: Write the failing test.** Add two entries to `PAIRS` under the button-scheme comment:
+- [x] **Step 1: Write the failing test.** Add two entries to `PAIRS` under the button-scheme comment:
 
 ```ts
   ['parchment-light', 'button'], // btn and icon-button (2026-12-08 blue)
   ['parchment-light', 'button-hover'], // btn and icon-button hover
 ```
 
-- [ ] **Step 2: Run it.** `npx vitest run tests/design-system/contrast.test.ts`. Expected: FAIL with "token --button missing".
+- [x] **Step 2: Run it.** `npx vitest run tests/design-system/contrast.test.ts`. Expected: FAIL with "token --button missing".
 
-- [ ] **Step 3: Add the tokens and edit the rules** as listed under Files. Change nothing else in those rules.
+- [x] **Step 3: Add the tokens and edit the rules** as listed under Files. Change nothing else in those rules.
 
-- [ ] **Step 4: Run the tests.**
+- [x] **Step 4: Run the tests.**
   - `npx vitest run tests/design-system` should pass. The one exception is the base-inputs failure "gives every button state a second cue", which fails on main too and is not ours.
   - `npx vitest run src/features/encounters src/features/settings` should pass. These axe-check pages with buttons.
   - `npm run build` should be clean.
 
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ```bash
 git add src/WFRP.Web/src/styles/tokens.css src/WFRP.Web/src/styles/tailwind.css src/WFRP.Web/tests/design-system/contrast.test.ts .claude/skills/gardenofmorr-parchment-style/SKILL.md

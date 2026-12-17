@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces: `CharacterDocument.Kind : string?` (`"pc"` | `"npc"`), set from `document.kind` on every POST and PUT. Migration `Up`: add nullable `Kind` text column, then `UPDATE "Characters" SET "Kind" = "Document"->>'kind' WHERE "Kind" IS NULL;`. `Down`: drop column.
 
-- [ ] **Step 1: Failing tests:** `Post_StoresKindFromDocument` (POST a pc doc → row `Kind == "pc"` read via `AppDbContext`); `Put_UpdatesKind` (PUT the doc with kind npc → row `Kind == "npc"`).
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterEndpointsTests"` — FAIL (no property).
-- [ ] **Step 3: Implement** property, mapping, migration (hand-add the backfill SQL), writes.
-- [ ] **Step 4: Run** same + `FullyQualifiedName~DocumentGuardsTests` — PASS.
-- [ ] **Step 5: Commit** `feat(api): Kind column on Characters (expand migration + backfill)`
+- [x] **Step 1: Failing tests:** `Post_StoresKindFromDocument` (POST a pc doc → row `Kind == "pc"` read via `AppDbContext`); `Put_UpdatesKind` (PUT the doc with kind npc → row `Kind == "npc"`).
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterEndpointsTests"` — FAIL (no property).
+- [x] **Step 3: Implement** property, mapping, migration (hand-add the backfill SQL), writes.
+- [x] **Step 4: Run** same + `FullyQualifiedName~DocumentGuardsTests` — PASS.
+- [x] **Step 5: Commit** `feat(api): Kind column on Characters (expand migration + backfill)`
 
 ### Task 2: `GET /api/characters?kind=` summary list
 
@@ -60,9 +60,9 @@
   `public record CharacterSummaryDto(Guid Id, string Name, string Kind, string? Race, string? CareerName, DateTime UpdatedUtc, uint Version, string? Unreadable);`
   `Race` = `document.race` slug; `CareerName` = name of the last `careerHistory[].careerSlug` (looked up in `RulesDbContext` with `IgnoreQueryFilters()`, careers then creature careers; null if none); `Unreadable` = null, or `"newer_version"` for a row whose `SchemaVersion` is newer than the app knows / `"migration_failed"` when migration fails (those rows still listed with Id/Name/Kind/UpdatedUtc/Version, other fields null). Matching: `Kind == kind || (Kind == null && Document->>'kind' == kind)`. Unknown kind → 400 `ErrorEnvelope("unknown_kind", "'<x>' is not pc or npc.", "kind")`. No `kind` → unchanged behaviour (full `CharacterResponseDto` list, whole-list 409/400 on a bad row).
 
-- [ ] **Step 1: Failing tests:** `List_KindPc_ReturnsOnlyPcSummaries` (one pc + one npc saved → one item, Kind "pc", Race, CareerName set); `List_KindNpc_IncludesNullKindRowsByDocument` (set a row's Kind to null directly → still listed); `List_UnknownKind_400`; `List_Kind_FlagsNewerVersionRow_InsteadOfFailing` (Review Focus 2: bump one row's SchemaVersion past current → 200, item `Unreadable == "newer_version"`); `List_NoKind_UnchangedShape` (existing AddCombatantPanel contract).
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `feat(api): kind-filtered character summary list`
+- [x] **Step 1: Failing tests:** `List_KindPc_ReturnsOnlyPcSummaries` (one pc + one npc saved → one item, Kind "pc", Race, CareerName set); `List_KindNpc_IncludesNullKindRowsByDocument` (set a row's Kind to null directly → still listed); `List_UnknownKind_400`; `List_Kind_FlagsNewerVersionRow_InsteadOfFailing` (Review Focus 2: bump one row's SchemaVersion past current → 200, item `Unreadable == "newer_version"`); `List_NoKind_UnchangedShape` (existing AddCombatantPanel contract).
+- [x] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
+- [x] **Step 5: Commit** `feat(api): kind-filtered character summary list`
 
 ### Task 3: Plain-text export
 
@@ -74,9 +74,9 @@
 **Interfaces:**
 - Produces: `public static class CharacterTextWriter { public static string Write(CharacterStatBlockDto d); }` — same content and order as `CharacterMarkdownWriter.Write`, no markup: headings as plain lines (name uppercased, section titles followed by a blank line), no `**`/`_`/`#`, profile tables as aligned columns (header row, value row, space-padded), lists as `Label: a, b, c`. `GET /api/characters/{id}/export.txt` → `text/plain; charset=utf-8`, filename via existing `FileName(name, "txt")`; misses as `export.md`.
 
-- [ ] **Step 1: Failing tests:** `ExportTxt_ReturnsPlainTextWithoutMarkup` (saved PC → 200, content type text/plain, body contains the character name and "WS", contains none of `**`, `#`, `|`); `ExportTxt_OtherUsersId_404`.
-- [ ] **Step 2: Run** `--filter FullyQualifiedName~CharacterExportEndpointsTests` — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `feat(api): plain-text character export`
+- [x] **Step 1: Failing tests:** `ExportTxt_ReturnsPlainTextWithoutMarkup` (saved PC → 200, content type text/plain, body contains the character name and "WS", contains none of `**`, `#`, `|`); `ExportTxt_OtherUsersId_404`.
+- [x] **Step 2: Run** `--filter FullyQualifiedName~CharacterExportEndpointsTests` — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
+- [x] **Step 5: Commit** `feat(api): plain-text character export`
 
 ### Task 4: PNG export
 
@@ -87,9 +87,9 @@
 **Interfaces:**
 - Produces: `public interface ICharacterImageRenderer { Task<ImageOutcome> RenderAsync(Guid characterId, KeyValuePair<string, string>? sessionCookie, CancellationToken ct); }` implemented by `PdfRenderer` on path `/characters/{id}/print`, same viewport/scale/screenshot options as the bestiary PNG. `GET /api/characters/{id}/export.png` → `image/png`, `FileName(name, "png")`; renderer failure → 503 `ErrorEnvelope("image_unavailable", "Image export is unavailable right now; the Markdown export still works.", null)`; misses like `export.pdf`.
 
-- [ ] **Step 1: Failing tests:** `ExportPng_ReturnsPng` (fake returns bytes → 200 image/png); `ExportPng_RendererFails_503ImageUnavailable` (Review Focus 5); `ExportPng_OtherUsersId_404`.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `feat(api): character PNG export`
+- [x] **Step 1: Failing tests:** `ExportPng_ReturnsPng` (fake returns bytes → 200 image/png); `ExportPng_RendererFails_503ImageUnavailable` (Review Focus 5); `ExportPng_OtherUsersId_404`.
+- [x] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
+- [x] **Step 5: Commit** `feat(api): character PNG export`
 
 ### Task 5: Shared ExportDialog
 
@@ -102,9 +102,9 @@
 - Character formats constant `CHARACTER_EXPORT_FORMATS` exported from the same file: Markdown (`md`), Plain text (`txt`), PDF (`pdf`), Image (PNG) (`png`); character `urlFor = (ext) => `/api/characters/${id}/export.${ext}``.
 - Bestiary keeps its two formats and its skills/talents options.
 
-- [ ] **Step 1: Failing tests:** existing bestiary dialog tests now import the shared component and pass formats; new: `character formats list four choices and PDF offers Download only`; `a 503 shows the server message` (Review Focus 5); axe clean with the dialog open.
-- [ ] **Step 2: Run** `npx vitest run src/features/shared src/features/bestiary` — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `refactor(web): shared ExportDialog with character formats`
+- [x] **Step 1: Failing tests:** existing bestiary dialog tests now import the shared component and pass formats; new: `character formats list four choices and PDF offers Download only`; `a 503 shows the server message` (Review Focus 5); axe clean with the dialog open.
+- [x] **Step 2: Run** `npx vitest run src/features/shared src/features/bestiary` — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
+- [x] **Step 5: Commit** `refactor(web): shared ExportDialog with character formats`
 
 ### Task 6: List pages `/npcs` and `/characters` + navigation
 
@@ -117,9 +117,9 @@
 - Produces: `SavedList({ kind }: { kind: 'pc' | 'npc' })` page. Headings `Characters` / `NPCs`; New button → `/characters/new` / `/npcs/new`; search input (label `Search by name`, client-side, case-insensitive); rows: name (link to `/characters/:id` / `/npcs/:id`), `raceLabel(race)` · `CareerName`, `Edited <d MMM yyyy>` from UpdatedUtc; Export (dialog) and Delete. Delete: native `<dialog>` confirm (`Delete <name>? This can't be undone.` with Delete / Cancel), `apiDelete` with `ifMatch: version`; 409 → `ConflictBanner`, row kept; 404 → row removed. Unreadable rows: name + `Can't open — saved by a newer version`, no link/Export. Empty: `No saved characters yet.` / `No saved NPCs yet.` + New. `characterSummarySchema = z.object({ id: z.string(), name: z.string(), kind: z.enum(['pc','npc']), race: z.string().nullable(), careerName: z.string().nullable(), updatedUtc: z.string(), version: z.number(), unreadable: z.string().nullable() })`. Query key `['characters', 'list', kind]`.
 - `NAV_LINKS`: `{ to: '/npcs', label: 'NPCs' }`, `{ to: '/characters', label: 'Characters' }` replacing the two "New" entries; breadcrumb sections follow.
 
-- [ ] **Step 1: Failing tests:** renders rows from a stubbed list (name, `Wood Elf · Rat Catcher`); search filters by name; Delete → confirm → DELETE with If-Match → row gone; Delete 409 → conflict banner, row kept (Review Focus 3); 404 → row gone; unreadable row shows the exact copy and no link (Review Focus 2); empty state; `expectEveryButtonHasTooltip`; axe clean. SiteHeader test: menu has `NPCs` → `/npcs` and `Characters` → `/characters`.
-- [ ] **Step 2: Run** `npx vitest run src/features/library src/features/shared tests/app` — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `feat(web): saved NPC and character lists`
+- [x] **Step 1: Failing tests:** renders rows from a stubbed list (name, `Wood Elf · Rat Catcher`); search filters by name; Delete → confirm → DELETE with If-Match → row gone; Delete 409 → conflict banner, row kept (Review Focus 3); 404 → row gone; unreadable row shows the exact copy and no link (Review Focus 2); empty state; `expectEveryButtonHasTooltip`; axe clean. SiteHeader test: menu has `NPCs` → `/npcs` and `Characters` → `/characters`.
+- [x] **Step 2: Run** `npx vitest run src/features/library src/features/shared tests/app` — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
+- [x] **Step 5: Commit** `feat(web): saved NPC and character lists`
 
 ### Task 7: Open the right kind
 
@@ -130,9 +130,9 @@
 **Interfaces:**
 - Behaviour: after the GET resolves, if `document.kind` is `'npc'` on the PC page → `navigate('/npcs/' + id, { replace: true })`; `'pc'` on the NPC page → `/characters/:id`. No PUT/POST fires before the redirect.
 
-- [ ] **Step 1: Failing tests (Review Focus 4):** each page given the other kind's document navigates to the other route and makes no write request.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/character-builder tests/npc-maker` — PASS.
-- [ ] **Step 5: Commit** `fix(web): saved characters open on the page for their kind`
+- [x] **Step 1: Failing tests (Review Focus 4):** each page given the other kind's document navigates to the other route and makes no write request.
+- [x] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/character-builder tests/npc-maker` — PASS.
+- [x] **Step 5: Commit** `fix(web): saved characters open on the page for their kind`
 
 ### Task 8: Re-edit a saved PC's creation steps (with the lock)
 
@@ -148,10 +148,10 @@
 - `/characters/:id` (saved PC): renders the nine-step builder from `fromCharacterDocument`, posting re-rolls/picks to `/api/characters/generate` exactly as pre-save; Save → `apiPut('/api/characters/' + id, mergeForSave(loaded, built), { ifMatch: version })`, 409 → `ConflictBanner`, success → refetch. Locked: steps rendered read-only (no `onRoll`, no `picker`, no stale actions), Randomise all hidden, note `Creation steps are locked once advancement has started.` Below the steps the existing `AdvancementPanel`; its controls disabled while the step draft has unsaved changes; after a purchase, refetch (fresh version).
 - Wounds/Fate re-roll resets `state` current wounds/fate (falls out of `toCharacterDocument` writing state from the draft — assert it).
 
-- [ ] **Step 1: Failing adapter tests:** round-trip `fromCharacterDocument(toCharacterDocument(d))` keeps sex, race, characteristics, wounds/fate, random talents, career, career-choice selections, free advance; `isCreationLocked` false for a fresh creation doc, true with `xp.spent: 100`, true with two careerHistory entries; `mergeForSave` keeps `xp.total` and name, takes `state` from built.
-- [ ] **Step 2: Failing page tests:** saved unlocked PC shows Pick/Randomise on steps and Save PUTs with If-Match; saved PC with `xp.spent: 100` shows the exact lock note and no `Randomise Sex` / `Pick Sex` buttons (Review Focus 1); PUT 409 → conflict banner; advancement controls disabled after a step change until saved; `expectEveryButtonHasTooltip`; axe clean.
-- [ ] **Step 3: Run** `npx vitest run tests/character-builder` — FAIL. **Step 4: Implement.** **Step 5: Run** — PASS.
-- [ ] **Step 6: Commit** `feat(web): saved PCs reopen in their step builder until advancement starts`
+- [x] **Step 1: Failing adapter tests:** round-trip `fromCharacterDocument(toCharacterDocument(d))` keeps sex, race, characteristics, wounds/fate, random talents, career, career-choice selections, free advance; `isCreationLocked` false for a fresh creation doc, true with `xp.spent: 100`, true with two careerHistory entries; `mergeForSave` keeps `xp.total` and name, takes `state` from built.
+- [x] **Step 2: Failing page tests:** saved unlocked PC shows Pick/Randomise on steps and Save PUTs with If-Match; saved PC with `xp.spent: 100` shows the exact lock note and no `Randomise Sex` / `Pick Sex` buttons (Review Focus 1); PUT 409 → conflict banner; advancement controls disabled after a step change until saved; `expectEveryButtonHasTooltip`; axe clean.
+- [x] **Step 3: Run** `npx vitest run tests/character-builder` — FAIL. **Step 4: Implement.** **Step 5: Run** — PASS.
+- [x] **Step 6: Commit** `feat(web): saved PCs reopen in their step builder until advancement starts`
 
 ### Task 9: Export from the character pages
 
@@ -161,14 +161,14 @@
 
 **Interfaces:** Consumes Task 5 `ExportDialog` + `CHARACTER_EXPORT_FORMATS`. Shown only when saved (id present). Print view link stays as a link.
 
-- [ ] **Step 1: Failing tests:** saved PC and saved NPC pages show an `Export` button opening the dialog with four formats; unsaved drafts show none; old `Export Markdown`/`Export PDF` links gone.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/character-builder tests/npc-maker` — PASS.
-- [ ] **Step 5: Commit** `feat(web): Export dialog on saved PC and NPC pages`
+- [x] **Step 1: Failing tests:** saved PC and saved NPC pages show an `Export` button opening the dialog with four formats; unsaved drafts show none; old `Export Markdown`/`Export PDF` links gone.
+- [x] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run tests/character-builder tests/npc-maker` — PASS.
+- [x] **Step 5: Commit** `feat(web): Export dialog on saved PC and NPC pages`
 
 ### Task 10: Full verification and Chrome check (controller)
 
-- [ ] **Step 1:** web per directory green, `npx tsc -b --noEmit`, `node scripts/lint-tokens.mjs`, `npm run build`.
-- [ ] **Step 2:** Testing API stopped; `dotnet test` — all green.
-- [ ] **Step 3:** `dotnet ef database update --project src/WFRP.Api` against the dev DB (expand migration), start the Testing API, sign in via `/__test/simulate-login/Google/gm1`.
-- [ ] **Step 4:** Chrome at desktop and 375px: create + save a PC and an NPC; `/characters` and `/npcs` list them; search; Export each format (PNG downloads, text copies); reopen PC, re-roll a step, Save; buy one advance → steps lock with the note; delete from the list (confirm). No horizontal overflow; tooltips on all buttons.
-- [ ] **Step 5:** fix anything found (test-first where behaviour), commit `fix(web): saved library issues from Chrome check`.
+- [x] **Step 1:** web per directory green, `npx tsc -b --noEmit`, `node scripts/lint-tokens.mjs`, `npm run build`.
+- [x] **Step 2:** Testing API stopped; `dotnet test` — all green.
+- [x] **Step 3:** `dotnet ef database update --project src/WFRP.Api` against the dev DB (expand migration), start the Testing API, sign in via `/__test/simulate-login/Google/gm1`.
+- [x] **Step 4:** Chrome at desktop and 375px: create + save a PC and an NPC; `/characters` and `/npcs` list them; search; Export each format (PNG downloads, text copies); reopen PC, re-roll a step, Save; buy one advance → steps lock with the note; delete from the list (confirm). No horizontal overflow; tooltips on all buttons.
+- [x] **Step 5:** fix anything found (test-first where behaviour), commit `fix(web): saved library issues from Chrome check`.

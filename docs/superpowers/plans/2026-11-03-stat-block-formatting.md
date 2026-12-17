@@ -41,16 +41,16 @@
 **Interfaces:**
 - Produces: C# `public static string SkillName(string name, string? specialisation)` in new `src/WFRP.Rules/Derived/SkillNames.cs` → `name` or `"{name}: {Capitalised}"` (first char upper-invariant, rest unchanged). TS `export function skillDisplayName(name: string, specialisation?: string | null): string` in `src/WFRP.Web/src/features/stat-block/skillDisplayName.ts`, same rule. Task 7 uses `SkillNames.SkillName`.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - Vitest `skillDisplayName.test.ts`: `('Common Knowledge','the Empire')` → `'Common Knowledge: The Empire'`; `('Academic Knowledge','any three')` → `'Academic Knowledge: Any three'`; `('Speak Language',"Thieves' Tongue")` → `"Speak Language: Thieves' Tongue"`; `('Dodge Blow', null)` → `'Dodge Blow'`.
   - `StatBlock.test.tsx`: a skill `{ name: 'Common Knowledge', specialisation: 'the Empire' }` renders button name `Common Knowledge: The Empire`.
   - `TestTotalsTests.cs:134`: expected becomes `"Speak Language: Reikspiel"`.
   - xUnit `SkillNamesTests.SkillName_CapitalisesFirstLetterOnly` with the same four cases.
   - `CharacterExportEndpointsTests`: Markdown for a character with `Common Knowledge` spec `the Empire` contains `**Common Knowledge: The Empire**`.
-- [ ] **Step 2: Run, expect FAIL** — `cd src/WFRP.Web && npx vitest run src/features/stat-block` ; `dotnet test tests/WFRP.Rules.Tests --filter "TestTotals|SkillNames"` ; `dotnet test tests/WFRP.Api.Tests --filter CharacterExportEndpoints`
-- [ ] **Step 3: Implement** both helpers; `entryDisplayName` calls `skillDisplayName`; `TestTotals.DisplayName` calls `SkillNames.SkillName`; `CharacterMarkdownWriter` skill name uses `SkillNames.SkillName`.
-- [ ] **Step 4: Run same commands, expect PASS.** Also run full `dotnet test` + `npx vitest run` — fix any other assertion still expecting `Name (Spec)`/`Name Spec`.
-- [ ] **Step 5: Commit** `feat: show specialised skills as "Skill: Specialisation"`
+- [x] **Step 2: Run, expect FAIL** — `cd src/WFRP.Web && npx vitest run src/features/stat-block` ; `dotnet test tests/WFRP.Rules.Tests --filter "TestTotals|SkillNames"` ; `dotnet test tests/WFRP.Api.Tests --filter CharacterExportEndpoints`
+- [x] **Step 3: Implement** both helpers; `entryDisplayName` calls `skillDisplayName`; `TestTotals.DisplayName` calls `SkillNames.SkillName`; `CharacterMarkdownWriter` skill name uses `SkillNames.SkillName`.
+- [x] **Step 4: Run same commands, expect PASS.** Also run full `dotnet test` + `npx vitest run` — fix any other assertion still expecting `Name (Spec)`/`Name Spec`.
+- [x] **Step 5: Commit** `feat: show specialised skills as "Skill: Specialisation"`
 
 ---
 
@@ -68,20 +68,20 @@
 **Interfaces:**
 - Produces: seed field `specialRule: string | null` (minLength 1 when string); `Weapon.SpecialRule` entity property; SQLite `Weapon.SpecialRule`. Contract error text: `weapon: {slug} has the 'special' quality but no specialRule`.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - `test_validate_contracts.py::test_special_weapon_without_rule_is_flagged`: fixture tree with a weapon row `qualities: ["special"], specialRule: null` → errors contain `weapon: <slug> has the 'special' quality but no specialRule`.
   - `test_validate_contracts.py::test_special_weapon_with_rule_passes`.
   - build-rulesdb loader test: a weapon row with `specialRule: "x"` loads `SELECT SpecialRule FROM Weapon` = `"x"`.
-- [ ] **Step 2: Run, expect FAIL** — `uv run --with pytest --with jsonschema --with referencing pytest tools/contracts tools/build-rulesdb/tests -q`
-- [ ] **Step 3: Implement** schema field (`"oneOf": [{"type":"null"},{"type":"string","minLength":1}]`, description: plain text, no markdown); contract check; ingest emitter `None`; DB column + loader insert; entity property. Hand-edit seed: `"specialRule": null` on all 60 rows, then plain text (strip `**`) from `Sources/Equipment.md` for:
+- [x] **Step 2: Run, expect FAIL** — `uv run --with pytest --with jsonschema --with referencing pytest tools/contracts tools/build-rulesdb/tests -q`
+- [x] **Step 3: Implement** schema field (`"oneOf": [{"type":"null"},{"type":"string","minLength":1}]`, description: plain text, no markdown); contract check; ingest emitter `None`; DB column + loader insert; entity property. Hand-edit seed: `"specialRule": null` on all 60 rows, then plain text (strip `**`) from `Sources/Equipment.md` for:
   - `halberd` (l.281): `When you attack with a halberd you may treat it as a spear or as a great weapon — that is, it either has the Fast quality or both the Impact and Slow qualities.`
   - `shield` (l.311): `Due to its size, ranged attacks against you suffer a -10% BS penalty if you are aware of the attack.`
   - `sword-breaker` (l.321): `On a successful attack you may try to break your opponent's dagger, foil, main gauche, rapier, or sword. Resolve as an Opposed Strength Test. On a win, the blade is broken and counts as an improvised weapon thereafter.`
   - `repeater-crossbow` (l.307): `Features a 10-bolt magazine. The listed reload time applies only while bolts remain in the magazine; once empty it takes 4 full actions to refill.`
   - `repeater-firearm`, `repeater-pistol` (l.309): `Six barrels. The listed reload time applies only while barrels remain undischarged; after six shots it takes 6 full actions to refill.`
   (Use the actual slugs in the seed; verify all 6 `special` weapons are covered.)
-- [ ] **Step 4: Run tests, expect PASS**; run full contracts `uv run --with pytest --with jsonschema --with referencing pytest tools/contracts -q` (repo seed passes the new check); rebuild `uv run --with jsonschema --with referencing tools/build-rulesdb/build.py`.
-- [ ] **Step 5: Commit** (explicit paths, NOT the three user-edited seeds) `feat(data): weapon Special rules for the six Special weapons`
+- [x] **Step 4: Run tests, expect PASS**; run full contracts `uv run --with pytest --with jsonschema --with referencing pytest tools/contracts -q` (repo seed passes the new check); rebuild `uv run --with jsonschema --with referencing tools/build-rulesdb/build.py`.
+- [x] **Step 5: Commit** (explicit paths, NOT the three user-edited seeds) `feat(data): weapon Special rules for the six Special weapons`
 
 ---
 
@@ -99,16 +99,16 @@
 - Produces: `StatBlockWeaponDto(..., IReadOnlyList<WeaponQualityDto> Qualities, int? Damage, string? SpecialRule)` (appended); `CharacterWeaponDto(..., string? DisabledBookCode, int? Damage, string? SpecialRule)` (appended). JSON: `damage`, `specialRule`. `Damage` null iff SB null. Formula used = `x.DamageFormula ?? x.Weapon.DamageFormula` (override wins).
 - Produces: `internal static string DamageText(int? damage, string formula)` in new `src/WFRP.Api/Export/MarkdownText.cs` → `1d10+3` / `1d10` / `1d10-2`, or `1d10+{formula}` when null. Task 7 reuses it.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - `ToDetail_SbThree_WeaponDamageResolved`: SB 3, weapon `SB` → `Damage == 3`; override `SB-1` → `2`; flat `3` → `3`.
   - `ToDetail_NullSb_DamageIsNull`.
   - `ToDetail_SpecialWeapon_CarriesSpecialRule`: shield row with `SpecialRule = "Due to…"` → DTO `SpecialRule` equal.
   - Character: statblock endpoint for a character with SB 4 holding `hand-weapon` → `damage: 4`; Markdown contains `Dmg 1d10+4`.
   - `MarkdownTextTests.DamageText`: `(3,"SB")→"1d10+3"`, `(0,"SB-4")→"1d10"`, `(-2,"SB-4")→"1d10-2"`, `(null,"SB")→"1d10+SB"`.
-- [ ] **Step 2: Run, expect FAIL** — `dotnet test tests/WFRP.Api.Tests --filter "Enrichment|CharacterExport|MarkdownText"`
-- [ ] **Step 3: Implement.** In both projections: `sb is int s ? Damage.EvaluateDamageFormula(formula, s) : null`. Character Markdown weapons meta: `Dmg {DamageText(...)}` replacing `Damage {formula}`; quality body: `Special` quality's description replaced by `SpecialRule` when present.
-- [ ] **Step 4: Run, expect PASS**, then full `dotnet test`.
-- [ ] **Step 5: Commit** `feat(api): weapons carry resolved damage and their Special rule`
+- [x] **Step 2: Run, expect FAIL** — `dotnet test tests/WFRP.Api.Tests --filter "Enrichment|CharacterExport|MarkdownText"`
+- [x] **Step 3: Implement.** In both projections: `sb is int s ? Damage.EvaluateDamageFormula(formula, s) : null`. Character Markdown weapons meta: `Dmg {DamageText(...)}` replacing `Damage {formula}`; quality body: `Special` quality's description replaced by `SpecialRule` when present.
+- [x] **Step 4: Run, expect PASS**, then full `dotnet test`.
+- [x] **Step 5: Commit** `feat(api): weapons carry resolved damage and their Special rule`
 
 ---
 
@@ -128,7 +128,7 @@
 
 Line shape (decided): `{name} <atk>WS 41%</atk> <meta>(Dmg 1d10+3 · Range 16/32 · Reload Free · Defensive, Special)</meta>`; no `→`. `<atk>` = `font-bold text-blood-dark`; `<meta>` = `text-ink-muted`. Quality names listed in meta. When the weapon has `specialRule`, a line below it, always visible (not inside the disclosure): `<i>Special:</i> {specialRule}` (indented `ml-[var(--hanging-indent)]`). The disclosure body lists quality `Name: description` for every quality **except** `Special` when `specialRule` is set. A weapon with the `Special` quality but null `specialRule` keeps the generic quality text (contract test already guards data).
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - `damageText.test.ts`: `(3,'SB')→'1d10+3'`, `(0,'SB-4')→'1d10'`, `(-2,'SB-4')→'1d10-2'`, `(null,'SB')→'1d10+SB'`.
   - `StatBlock.test.tsx` `renders resolved damage`: weapon `{damage: 3, damageFormula: 'SB'}` → text `Dmg 1d10+3`.
   - `renders stored formula when damage is null` → `Dmg 1d10+SB`.
@@ -136,10 +136,10 @@ Line shape (decided): `{name} <atk>WS 41%</atk> <meta>(Dmg 1d10+3 · Range 16/32
   - `shows Special rule line instead of generic text`: shield with `specialRule: 'Due to its size…'` and qualities `[Defensive, Special(generic)]` → visible `Special:` + rule; `queryByText(/See the weapon description/)` null even after expanding.
   - `attack value styled as option D`: element with text `WS 41%` has class `text-blood-dark`.
   - axe clean on bandit fixture.
-- [ ] **Step 2: Run, expect FAIL** — `cd src/WFRP.Web && npx vitest run src/features/stat-block src/features/bestiary`
-- [ ] **Step 3: Implement** schema, types, adapters (`damage: w.damage, damageFormula: w.damageFormula, specialRule: w.specialRule ?? undefined`; `describeQualities` skips Special when `specialRule`), `WeaponRows`. Confirm `text-blood-dark` utility exists from tokens (Tailwind theme maps `--blood-dark`); if not, add the theme mapping in `tailwind.css`.
-- [ ] **Step 4: Run, expect PASS**; full `npx vitest run` and `npx tsc -b`.
-- [ ] **Step 5: Commit** `feat(web): weapon line shows resolved damage and its Special rule`
+- [x] **Step 2: Run, expect FAIL** — `cd src/WFRP.Web && npx vitest run src/features/stat-block src/features/bestiary`
+- [x] **Step 3: Implement** schema, types, adapters (`damage: w.damage, damageFormula: w.damageFormula, specialRule: w.specialRule ?? undefined`; `describeQualities` skips Special when `specialRule`), `WeaponRows`. Confirm `text-blood-dark` utility exists from tokens (Tailwind theme maps `--blood-dark`); if not, add the theme mapping in `tailwind.css`.
+- [x] **Step 4: Run, expect PASS**; full `npx vitest run` and `npx tsc -b`.
+- [x] **Step 5: Commit** `feat(web): weapon line shows resolved damage and its Special rule`
 
 ---
 
@@ -152,11 +152,11 @@ Line shape (decided): `{name} <atk>WS 41%</atk> <meta>(Dmg 1d10+3 · Range 16/32
 **Interfaces:**
 - Produces: `StatBlockProps { data; showName?; actions?: ReactNode; initialOpenIds?: string[] }`. `actions` renders in the same right-aligned row as Expand/Collapse (left of it). `initialOpenIds` seeds `useState` (used by print/export, Task 8). Exported `export function disclosableIds(data: StatBlockData): string[]` (existing list, lifted out) for Task 8.
 
-- [ ] **Step 1: Failing tests**: `Expand all sits in a right-aligned toolbar` (button's parent has class `justify-end`); `renders actions before Expand all`; `initialOpenIds opens those disclosures` (`aria-expanded="true"` on that entry only).
-- [ ] **Step 2: Run, expect FAIL** — `npx vitest run src/features/stat-block/StatBlock.test.tsx`
-- [ ] **Step 3: Implement**: a `div.flex.justify-end.gap-3.print:hidden` toolbar holding `actions` then the toggle; toolbar renders if `actions` or `disclosableIds.length > 3`.
-- [ ] **Step 4: Run, expect PASS** + full vitest.
-- [ ] **Step 5: Commit** `feat(web): stat-block toolbar right-aligned with an actions slot`
+- [x] **Step 1: Failing tests**: `Expand all sits in a right-aligned toolbar` (button's parent has class `justify-end`); `renders actions before Expand all`; `initialOpenIds opens those disclosures` (`aria-expanded="true"` on that entry only).
+- [x] **Step 2: Run, expect FAIL** — `npx vitest run src/features/stat-block/StatBlock.test.tsx`
+- [x] **Step 3: Implement**: a `div.flex.justify-end.gap-3.print:hidden` toolbar holding `actions` then the toggle; toolbar renders if `actions` or `disclosableIds.length > 3`.
+- [x] **Step 4: Run, expect PASS** + full vitest.
+- [x] **Step 5: Commit** `feat(web): stat-block toolbar right-aligned with an actions slot`
 
 ---
 
@@ -172,11 +172,11 @@ Line shape (decided): `{name} <atk>WS 41%</atk> <meta>(Dmg 1d10+3 · Range 16/32
 
 Rules (option B): `input[type=checkbox], input[type=radio]` — `appearance:none; width/height 1.15em; border 2px solid var(--blood-dark); background var(--parchment); display:inline-grid; place-content:center; margin:0`; radio `border-radius:50%`; `::before` `0.8em` square, `background: var(--blood-dark)`, `mask`/`-webkit-mask: var(--cross-pattee) center/contain no-repeat`, `transform: scale(0)` → `:checked::before { scale(1) }`, `transition: transform .12s ease-out` wrapped in `@media (prefers-reduced-motion: no-preference)`; `:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }`; `:disabled { opacity: .45; cursor: not-allowed }`; `print`: border black.
 
-- [ ] **Step 1: Failing test**: if a design-system test asserts no hex outside tokens / lists tokens, add `--cross-pattee`; add contrast assertion `--blood-dark` vs `--parchment` ≥ 3:1 (non-text UI, WCAG 1.4.11) using `contrast.ts`.
-- [ ] **Step 2: Run, expect FAIL** — `npx vitest run tests/design-system`
-- [ ] **Step 3: Implement** CSS.
-- [ ] **Step 4: Run PASS**; full vitest; visually check `/settings` (existing checkboxes) in the running app.
-- [ ] **Step 5: Commit** `feat(web): cross-pattée checkboxes and radios site-wide`
+- [x] **Step 1: Failing test**: if a design-system test asserts no hex outside tokens / lists tokens, add `--cross-pattee`; add contrast assertion `--blood-dark` vs `--parchment` ≥ 3:1 (non-text UI, WCAG 1.4.11) using `contrast.ts`.
+- [x] **Step 2: Run, expect FAIL** — `npx vitest run tests/design-system`
+- [x] **Step 3: Implement** CSS.
+- [x] **Step 4: Run PASS**; full vitest; visually check `/settings` (existing checkboxes) in the running app.
+- [x] **Step 5: Commit** `feat(web): cross-pattée checkboxes and radios site-wide`
 
 ---
 
@@ -194,11 +194,11 @@ Rules (option B): `input[type=checkbox], input[type=radio]` — `appearance:none
 
 Content rules (user decided): skills/talents bodies only when flag true (names + expression/lines always); special rules always full text; weapons: name, `WS 41%`/`BS 35%`, `Dmg …`, range/reload, quality **names**, plus `Special: {specialRule}` when present; spells and lore spells always with descriptions; profile tables as character writer.
 
-- [ ] **Step 1: Failing tests**: `ExportMd_Default_NoSkillDescriptions` (goblin: contains `**Dodge Blow**` but not its description text); `ExportMd_SkillsTrue_IncludesDescriptions`; `ExportMd_SpecialRulesAlwaysFull`; `ExportMd_WeaponQualitiesNamesOnly_SpecialRuleShown` (fixture with shield: contains `Special: Due to its size`, not `See the weapon description`); `ExportMd_UnknownSlug_404`; `ExportMd_ContentTypeAndFileName`; character export tests still green after helper move.
-- [ ] **Step 2: Run, expect FAIL** — `dotnet test tests/WFRP.Api.Tests --filter "StatBlockExport|CharacterExport"`
-- [ ] **Step 3: Implement.** Endpoint sits in the rules group (cache + ETag filter apply); confirm output cache varies by `skills`/`talents` query — test `ExportMd_DifferentFlags_DifferentBodies` back-to-back.
-- [ ] **Step 4: Run PASS** + full `dotnet test`.
-- [ ] **Step 5: Commit** `feat(api): bestiary entry Markdown export`
+- [x] **Step 1: Failing tests**: `ExportMd_Default_NoSkillDescriptions` (goblin: contains `**Dodge Blow**` but not its description text); `ExportMd_SkillsTrue_IncludesDescriptions`; `ExportMd_SpecialRulesAlwaysFull`; `ExportMd_WeaponQualitiesNamesOnly_SpecialRuleShown` (fixture with shield: contains `Special: Due to its size`, not `See the weapon description`); `ExportMd_UnknownSlug_404`; `ExportMd_ContentTypeAndFileName`; character export tests still green after helper move.
+- [x] **Step 2: Run, expect FAIL** — `dotnet test tests/WFRP.Api.Tests --filter "StatBlockExport|CharacterExport"`
+- [x] **Step 3: Implement.** Endpoint sits in the rules group (cache + ETag filter apply); confirm output cache varies by `skills`/`talents` query — test `ExportMd_DifferentFlags_DifferentBodies` back-to-back.
+- [x] **Step 4: Run PASS** + full `dotnet test`.
+- [x] **Step 5: Commit** `feat(api): bestiary entry Markdown export`
 
 ---
 
@@ -217,14 +217,14 @@ Content rules (user decided): skills/talents bodies only when flag true (names +
 - Print route contract: `/bestiary/:slug/print?skills=1&talents=1[&books=…]` renders `<div data-print-ready data-export-root>` with `StatBlock` (name shown, `initialOpenIds` = special rules + spells (+ skills if `skills=1`) (+ talents if `talents=1`); weapon disclosures closed), parchment styling (not print CSS). Screenshot = element `[data-export-root]`, viewport width 820, `DeviceScaleFactor = 2`, `Type = Png`.
 - Rate-limit partition key: user id if signed in, else `ip:{ctx.Connection.RemoteIpAddress}` (forwarded headers already applied). Default permits `RateLimits:ExportImage` = 10/min.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - Vitest `BestiaryPrint`: `skills=1` opens skill disclosures, talents closed; special rules open; `data-print-ready="true"` after load, `"false"` on 404.
   - `PdfRendererTests` style (overridden `LaunchAsync`): `ImageRender_UsesOwnSlot_DoesNotBlockPdf` (hold the image slot, PDF still acquires); `ImageRender_PrintBaseUrlMissing_Fails`.
   - `ImageEndpoint_RendererFails_503Envelope`; `ImageEndpoint_ForwardsBooksQuery` (fake renderer captures `books`); `ExportImage_AnonymousCallers_PartitionedByIp` (two remote IPs each get their own permits; third request from one IP over limit → 429 `rate_limited`).
-- [ ] **Step 2: Run, expect FAIL** — `npx vitest run src/features/bestiary` ; `dotnet test tests/WFRP.Api.Tests --filter "StatBlockExport|PdfRenderer|RateLimit"`
-- [ ] **Step 3: Implement.** Navigate to `/bestiary/{Uri.EscapeDataString(slug)}/print?skills=…&talents=…` (+`&books=` when given) on `PrintBaseUrl`, same same-origin route guard and `data-print-ready` wait as PDF.
-- [ ] **Step 4: Run PASS** + full suites.
-- [ ] **Step 5: Commit** `feat: bestiary entry PNG export on its own render slot`
+- [x] **Step 2: Run, expect FAIL** — `npx vitest run src/features/bestiary` ; `dotnet test tests/WFRP.Api.Tests --filter "StatBlockExport|PdfRenderer|RateLimit"`
+- [x] **Step 3: Implement.** Navigate to `/bestiary/{Uri.EscapeDataString(slug)}/print?skills=…&talents=…` (+`&books=` when given) on `PrintBaseUrl`, same same-origin route guard and `data-print-ready` wait as PDF.
+- [x] **Step 4: Run PASS** + full suites.
+- [x] **Step 5: Commit** `feat: bestiary entry PNG export on its own render slot`
 
 ---
 
@@ -241,8 +241,8 @@ Content rules (user decided): skills/talents bodies only when flag true (names +
 
 UI (mockup `export-dialog.html`): fieldset "Format" radios `Text (Markdown)` (default) / `Image (PNG)`; fieldset "Include descriptions for" checkboxes `Skills`, `Talents` (unticked); note `Special rules and weapon Special text are always included.`; buttons `Cancel`, `Copy`, `Download`. URL = `/api/statblocks/{slug}/export.{md|png}?skills={b}&talents={b}` (+ current `books` param the bestiary already sends, if any). Download = `<a download href>` click. Copy text = `fetch` → `navigator.clipboard.writeText`; Copy image = `fetch` blob → `navigator.clipboard.write([new ClipboardItem({'image/png': blob})])`. Status line (`role="status"`): `Copied.` / `Copying images isn't supported in this browser — use Download.` / envelope `message` on 429/503. Esc and Cancel close; focus returns to `Export`.
 
-- [ ] **Step 1: Failing tests**: opens on click with Text checked and boxes unticked; Download href reflects choices (`export.png?skills=true&talents=false`); Copy text calls `clipboard.writeText` with fetched body and shows `Copied.`; `copy image falls back with message when ClipboardItem missing`; 429 shows envelope message; Cancel closes and focus returns to trigger; axe clean with dialog open.
-- [ ] **Step 2: Run, expect FAIL** — `npx vitest run src/features/bestiary/ExportDialog.test.tsx`
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run PASS**; full vitest + `npx tsc -b`; manual check in running app: export Goblin as text and image, both flags.
-- [ ] **Step 5: Commit** `feat(web): export dialog on bestiary entries`
+- [x] **Step 1: Failing tests**: opens on click with Text checked and boxes unticked; Download href reflects choices (`export.png?skills=true&talents=false`); Copy text calls `clipboard.writeText` with fetched body and shows `Copied.`; `copy image falls back with message when ClipboardItem missing`; 429 shows envelope message; Cancel closes and focus returns to trigger; axe clean with dialog open.
+- [x] **Step 2: Run, expect FAIL** — `npx vitest run src/features/bestiary/ExportDialog.test.tsx`
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run PASS**; full vitest + `npx tsc -b`; manual check in running app: export Goblin as text and image, both flags.
+- [x] **Step 5: Commit** `feat(web): export dialog on bestiary entries`

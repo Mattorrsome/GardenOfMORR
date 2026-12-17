@@ -64,21 +64,21 @@ pytest; React 19 + Zod 4 + TanStack Query, Vitest.
 - Produces: seed field `vampireOnly: boolean` (required); SQLite column `CreatureCareer.VampireOnly INTEGER NOT NULL`;
   EF property `CreatureCareer.VampireOnly` (`bool`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `test_seed_schemas.py`: `test_creature_career_row_requires_vampire_only` — a row without `vampireOnly` fails validation
 naming `vampireOnly`. `test_build.py`: `test_creature_career_vampire_only_is_loaded` — after build,
 `SELECT Slug FROM CreatureCareer WHERE VampireOnly = 1 ORDER BY Slug` returns `['thrall', 'vampire-count', 'vampire-lord']`
 against the real seed (or the fixture equivalent the file already uses — follow its existing pattern).
 
-- [ ] **Step 2: Run to verify both fail** — Expected: missing-field assertion fails; `no such column: VampireOnly`.
+- [x] **Step 2: Run to verify both fail** — Expected: missing-field assertion fails; `no such column: VampireOnly`.
 
-- [ ] **Step 3: Implement** — schema property `"vampireOnly": {"type": "boolean"}` added to `required`; hand-edit the
+- [x] **Step 3: Implement** — schema property `"vampireOnly": {"type": "boolean"}` added to `required`; hand-edit the
   seed (`true` on the three, `false` on the other six, placed after `description`); column + loader insert; EF property.
 
-- [ ] **Step 4: Rebuild DB, run contracts + build tests** — Expected: PASS; `build.py` prints no errors.
+- [x] **Step 4: Rebuild DB, run contracts + build tests** — Expected: PASS; `build.py` prints no errors.
 
-- [ ] **Step 5: Commit** — `feat(data): mark vampire-only creature careers`
+- [x] **Step 5: Commit** — `feat(data): mark vampire-only creature careers`
 
 ### Task 2: Creature careers in the NPC options
 
@@ -98,7 +98,7 @@ against the real seed (or the fixture equivalent the file already uses — follo
   - `careerSlug` validation accepts a `Career` OR a `CreatureCareer` slug; still `career_not_found` for neither.
   - `FreeAdvanceKeys` is empty for a creature career.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `Options_ListCreatureCareers_WithoutVampireOnes_ForAnOrdinaryNpc` — `GET /api/npcs/options` → `creatureCareers`
     slugs set-equal `brute, sneak, chief, apprentice-shaman, shaman, shaman-lord`.
   - `Options_IncludeVampireCareers_ForAVampireBloodline` — `?race=human&vampireType=lahmian` → also `thrall,
@@ -107,14 +107,14 @@ against the real seed (or the fixture equivalent the file already uses — follo
     `?statBlockSlug=goblin` → does not.
   - `Options_AcceptACreatureCareerSlug_WithNoFreeAdvanceKeys` — `?careerSlug=brute` → 200, `freeAdvanceKeys` empty.
 
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter NpcStepOptionsTests` — Expected: FAIL (no
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter NpcStepOptionsTests` — Expected: FAIL (no
   `creatureCareers`; `career_not_found` for brute).
 
-- [ ] **Step 3: Implement** the Produces list; order `CreatureCareers` by `Name`.
+- [x] **Step 3: Implement** the Produces list; order `CreatureCareers` by `Name`.
 
-- [ ] **Step 4: Run the same filter** — Expected: PASS.
+- [x] **Step 4: Run the same filter** — Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat(api): offer creature careers in NPC options`
+- [x] **Step 5: Commit** — `feat(api): offer creature careers in NPC options`
 
 ### Task 3: Apply a creature career in `/api/npcs/generate`
 
@@ -142,7 +142,7 @@ against the real seed (or the fixture equivalent the file already uses — follo
   - Refusal: `vampire_career_requires_vampire` (field `careerSlug`) when a vampire-only career is picked for a draft
     where `IsVampireAsync(draft.Vampire?.Type, draft.StatBlockSlug)` is false.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `Generate_CreatureCareer_AddsItsFlatAdvances` — draft from `EmptyDraft` with race human, `careerSlug: "brute"` →
     `careerKind == "creature-career"`, `advances["WS"] == 20`, `advances["A"] == 1`, `advances["W"] == 6`,
     `freeAdvanceKey == null`.
@@ -158,18 +158,18 @@ against the real seed (or the fixture equivalent the file already uses — follo
   - `Generate_SwitchingFromCreatureCareerToCareer_ClearsCreatureAdvances` — brute, then `careerSlug: "soldier"` →
     `advances` has no `WS: 20`, `careerKind == "career"`.
 
-- [ ] **Step 2: Run** `--filter NpcGenerationEndpointsTests` — Expected: the new tests FAIL (`career_not_found`), the
+- [x] **Step 2: Run** `--filter NpcGenerationEndpointsTests` — Expected: the new tests FAIL (`career_not_found`), the
   existing ones PASS.
 
-- [ ] **Step 3: Implement.** Step 7 resolves `Career` then `CreatureCareer` (setting `CareerKind`). Step 8 builds specs
+- [x] **Step 3: Implement.** Step 7 resolves `Career` then `CreatureCareer` (setting `CareerKind`). Step 8 builds specs
   from `CreatureCareerProjection.ChoiceSpecsAsync` for a creature career, else the existing career specs (now with
   wildcard expansion); the selection-validation and resolution loop below stays shared — extract it from
   `ResolveCareerChoicesAsync` so both feed the same loop. For a creature career skip the Free Advance and the
   `NpcAdvanceSpending` block entirely and set `Advances` to `AdvancesAsync`'s result.
 
-- [ ] **Step 4: Run the filter, then the whole `WFRP.Api.Tests` in the background** — Expected: PASS.
+- [x] **Step 4: Run the filter, then the whole `WFRP.Api.Tests` in the background** — Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat(api): apply creature careers to NPC drafts`
+- [x] **Step 5: Commit** — `feat(api): apply creature careers to NPC drafts`
 
 ### Task 4: Merge a career skill into a held skill (+10)
 
@@ -183,13 +183,13 @@ against the real seed (or the fixture equivalent the file already uses — follo
   skill's mastery by 10, capped at 20; non-matching added skills are appended at their own mastery. Order: `held` order,
   then appended in `added` order.
 
-- [ ] **Step 1: Write the failing tests** — `Merge_RepeatedSkill_AddsTen` (`intimidate` 0 + `intimidate` 0 → one
+- [x] **Step 1: Write the failing tests** — `Merge_RepeatedSkill_AddsTen` (`intimidate` 0 + `intimidate` 0 → one
   `intimidate` at 10); `Merge_CapsAtTwenty` (held 20 + added → 20); `Merge_DifferentSpecialisation_IsANewSkill`
   (`speak-language`/`Reikspiel` + `speak-language`/`Dark Tongue` → two); `Merge_SpecialisationMatchIgnoresCase`.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter HeldSkillsTests` — Expected: FAIL, type missing.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat(rules): merge a repeated skill as +10 mastery`
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter HeldSkillsTests` — Expected: FAIL, type missing.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** — `feat(rules): merge a repeated skill as +10 mastery`
 
 ### Task 5: Carry a bestiary entry's content on the draft
 
@@ -213,7 +213,7 @@ against the real seed (or the fixture equivalent the file already uses — follo
     `ChosenEffectiveValue`.
   - Retired/missing `StatBlockSlug` → `Entry` null, no error.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `Generate_FromStatBlock_CarriesTheEntrysContent` — draft `{ statBlockSlug: "bestigor", characteristics from the
     entry }` → `entry.skills` contains `intimidate` with `bonus == 20` and `effectiveValue == 61` (same as
     `StatBlocksTests.Detail_Skill_FoldsAlwaysOnBonusesIntoItsTotal`), `entry.weapons` contains `horns`,
@@ -221,10 +221,10 @@ against the real seed (or the fixture equivalent the file already uses — follo
   - `Generate_CreatureCareerSkillAlreadyHeld_IsPlusTen` — `statBlockSlug: "gor"` + `careerSlug: "brute"` with the
     `intimidate` group picked → entry `intimidate` mastery is the entry's own + 10, and no duplicate skill.
   - `Generate_UnknownStatBlockSlug_HasNoEntry` — `statBlockSlug: "no-such-thing"` → 200, `entry == null`.
-- [ ] **Step 2: Run the filter** — Expected: FAIL.
-- [ ] **Step 3: Implement** the Produces list.
-- [ ] **Step 4: Run the filter, then `CharacterGenerationEndpointsTests`** — Expected: PASS (PC output unchanged).
-- [ ] **Step 5: Commit** — `feat(api): NPC drafts keep their bestiary entry's content`
+- [x] **Step 2: Run the filter** — Expected: FAIL.
+- [x] **Step 3: Implement** the Produces list.
+- [x] **Step 4: Run the filter, then `CharacterGenerationEndpointsTests`** — Expected: PASS (PC output unchanged).
+- [x] **Step 5: Commit** — `feat(api): NPC drafts keep their bestiary entry's content`
 
 ### Task 6: `character.v3` — `statBlockSlug`, migration, PC guard
 
@@ -247,20 +247,20 @@ against the real seed (or the fixture equivalent the file already uses — follo
   book filter) — field `statBlockSlug`; a `careerHistory[].careerSlug` that resolves to a creature career on a
   `kind: "pc"` document → 400 `creature_career_not_for_pc`, field `careerHistory[i].careerSlug`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - contracts: `test_character_v3_requires_stat_block_slug`, `test_character_v3_accepts_null_stat_block_slug`,
     `test_character_v2_is_untouched` (follow the file's existing v1/v2 freeze tests).
   - API: `Post_PcWithCreatureCareer_Returns400` (`creature_career_not_for_pc`); `Post_NpcWithCreatureCareer_Succeeds`;
     `Post_UnknownStatBlockSlug_Returns400`; `Get_V2Document_MigratesWithNullStatBlockSlug` (insert a v2 row directly, GET
     returns `schemaVersion` 3 and `statBlockSlug` null).
   - web: adapter tests assert `schemaVersion: 3` and `statBlockSlug` (`'bestigor'` for a seeded NPC, `null` for a PC).
-- [ ] **Step 2: Run contracts, `--filter CharacterEndpointsTests`, the two adapter test files** — Expected: FAIL.
-- [ ] **Step 3: Implement.** `npcDraftAdapter.toCharacterDocument` also writes the entry's skills/talents (deduped
+- [x] **Step 2: Run contracts, `--filter CharacterEndpointsTests`, the two adapter test files** — Expected: FAIL.
+- [x] **Step 3: Implement.** `npcDraftAdapter.toCharacterDocument` also writes the entry's skills/talents (deduped
   against chosen ones with the server-merged mastery already on `entry.skills`), weapons (`{weaponSlug, craftsmanship:
   "common", equipped: true}`), spells (`{spellSlug}`) and slugged trappings; `fromCharacterDocument` reads
   `statBlockSlug` back.
-- [ ] **Step 4: Run all of the above, then the full API suite in the background** — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat: character.v3 records the NPC's bestiary entry`
+- [x] **Step 4: Run all of the above, then the full API suite in the background** — Expected: PASS.
+- [x] **Step 5: Commit** — `feat: character.v3 records the NPC's bestiary entry`
 
 ### Task 7: Saved NPCs show their entry's rules, lores and armour
 
@@ -277,14 +277,14 @@ against the real seed (or the fixture equivalent the file already uses — follo
   `Armour` and `Trappings` append the stat block's text armour / text-only trappings; special rules feed `TestTotals`
   as bonus sources. Empty lists when `statBlockSlug` is null or no longer resolves (logged, never a 500).
 
-- [ ] **Step 1: Write the failing tests** — `Statblock_NpcFromBestiary_ShowsTheEntrysSpecialRulesAndArmour` (save an
+- [x] **Step 1: Write the failing tests** — `Statblock_NpcFromBestiary_ShowsTheEntrysSpecialRulesAndArmour` (save an
   NPC with `statBlockSlug: "bestigor"`, GET `/statblock` → special rules non-empty, armour contains the bestigor's
   armour text); `Statblock_RetiredStatBlockSlug_RendersWithoutEntryContent`; web: the saved-NPC stat block renders a
   special rule name.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, plus `npm test`** — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat: saved NPCs show their bestiary entry's rules`
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, plus `npm test`** — Expected: PASS.
+- [x] **Step 5: Commit** — `feat: saved NPCs show their bestiary entry's rules`
 
 ### Task 8: NPC Maker web — creature careers and entry content
 
@@ -301,11 +301,11 @@ against the real seed (or the fixture equivalent the file already uses — follo
 **Interfaces:**
 - Consumes: Tasks 2, 3, 5 DTO fields (camelCase on the wire).
 
-- [ ] **Step 1: Write the failing tests** — builder: options returning `creatureCareers: [{slug: 'brute', name: 'Brute'}]`
+- [x] **Step 1: Write the failing tests** — builder: options returning `creatureCareers: [{slug: 'brute', name: 'Brute'}]`
   render an option `Brute` inside a group named `Creature careers`, and picking it posts `careerSlug: 'brute'`; adapter:
   `fromStatBlockDetail` sets `statBlockSlug`; `toStatBlockData` with an `entry` carrying a weapon and a special rule
   emits both; axe-clean builder with the creature group present.
-- [ ] **Step 2: Run the two files** — Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: `npm run build` and `npm test`** — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat(web): creature careers and bestiary content in the NPC Maker`
+- [x] **Step 2: Run the two files** — Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: `npm run build` and `npm test`** — Expected: PASS.
+- [x] **Step 5: Commit** — `feat(web): creature careers and bestiary content in the NPC Maker`

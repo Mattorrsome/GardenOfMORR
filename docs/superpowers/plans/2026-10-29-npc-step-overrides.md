@@ -55,7 +55,7 @@
   ```
   Route: `GET /api/npcs/options?race=&vampireType=&careerSlug=` → 200 `NpcStepOptionsDto`; unknown race → 400 `unknown_race`; unknown bloodline → 400 `unknown_bloodline`; unknown career → 400 `career_not_found`. Careers are book-filtered by the existing global filter; `OtherCareers` excludes `StartingCareers`; both sorted by name. Random-talent names resolve to `db.Talents` by name (skip unresolved, as the roll does).
 
-- [ ] **Step 1: Write failing tests** (`[Collection(PostgresCollection.Name)]`, authed client as in `NpcGenerationEndpointsTests.AuthedClientAsync`)
+- [x] **Step 1: Write failing tests** (`[Collection(PostgresCollection.Name)]`, authed client as in `NpcGenerationEndpointsTests.AuthedClientAsync`)
   - `Options_WithoutAuthentication_Returns401`
   - `Options_NoRace_ListsSexesRacesAndCareers_ButNoRaceBoundSteps`: `sexes == ["female","male"]`, `races` contains `"wood-elf"`, `characteristics` null, `wounds` null, `startingCareers` empty, `otherCareers` non-empty.
   - `Options_Human_MatchesTable21AndRaceTables`: `characteristics["WS"] == {min: 22, max: 40}` (Human base 20), `randomTalentCount == 2`, `randomTalents` non-empty, `startingCareers` contains slug `"outlaw"`, `otherCareers` does not contain `"outlaw"`, `wounds`/`fate` non-empty and ascending.
@@ -63,10 +63,10 @@
   - `Options_Vampire_UsesBloodlineProfileAndZeroFate`: `race=human&vampireType=<first of NpcGenerationContent.VampireBloodlineSlugs>` → `fate == [0]`, `characteristics["WS"].min == bloodline base + 2`.
   - `Options_Career_ListsFreeAdvanceKeysWithHeadroom`: `careerSlug=outlaw` → `freeAdvanceKeys` non-empty, every key appears in Outlaw's advance scheme.
   - `Options_UnknownRace_Returns400`: `race=orc` → 400, `code == "unknown_race"`.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter NpcStepOptionsTests` — expect FAIL (404 / compile error).
-- [ ] **Step 3: Implement** `NpcStepOptions.LoadAsync` and the GET mapping. Characteristic ranges from `NpcGenerationContent.ProfileFor(race)` or `VampireProfileFor(bloodline)`: `base+2 .. base+20`. Wounds/Fate: parse table results as `int`, distinct, ascending.
-- [ ] **Step 4: Run** the same filter — expect PASS.
-- [ ] **Step 5: Commit** `feat(api): list each NPC step's legal values at /api/npcs/options`
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter NpcStepOptionsTests` — expect FAIL (404 / compile error).
+- [x] **Step 3: Implement** `NpcStepOptions.LoadAsync` and the GET mapping. Characteristic ranges from `NpcGenerationContent.ProfileFor(race)` or `VampireProfileFor(bloodline)`: `base+2 .. base+20`. Wounds/Fate: parse table results as `int`, distinct, ascending.
+- [x] **Step 4: Run** the same filter — expect PASS.
+- [x] **Step 5: Commit** `feat(api): list each NPC step's legal values at /api/npcs/options`
 
 ### Task 2: Explicit values in `POST /api/npcs/generate`
 
@@ -87,17 +87,17 @@ Behaviour per field:
 - `FreeAdvanceKey`: must be in `FreeAdvanceKeys`, else `invalid_free_advance`; replaces any existing key (unlike the roll, which only fills an empty one) and re-merges `Advances` via the existing advance-count block.
 - Requires a race for the first three and a career for the last; without one → 400 with the same code and message "Pick a race first." / "Pick a career first."
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `OverridingCharacteristics_SetsValuesAndRolls`: `{ race: "human", characteristics: { WS: 40, S: 22 } }` → `ws == 40`, `s == 22`, `sb == 2`, `characteristicRolls.WS == 20`.
   - `OverridingCharacteristic_OutOfRange_Returns400`: `{ race: "human", characteristics: { WS: 41 } }` → 400 `invalid_characteristic`.
   - `OverridingWoundsAndFate_FromTable_Applies` (take the first `wounds`/`fate` from `/api/npcs/options?race=human`) and `OverridingWounds_NotOnTable_Returns400` (`wounds: 99` → `invalid_wounds`).
   - `OverridingRandomTalents_HumanPicksTwoDistinct_Applies`; `OverridingRandomTalents_Duplicate_Returns400`; `OverridingRandomTalents_WrongCount_Returns400`.
   - `OverridingFreeAdvance_ReplacesExistingKey`: roll `careerSlug: "outlaw", steps: ["freeAdvance"]`, then send a different key from options → `freeAdvanceKey` equals it; unlisted key → 400 `invalid_free_advance`.
   - `OverridingCharacteristics_ClearsStaleFlag`: race human + roll characteristics, override race to dwarf (stale), then send dwarf-legal characteristics → `staleSteps` lacks `"characteristics"`.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter NpcGenerationEndpointsTests` — new tests FAIL.
-- [ ] **Step 3: Implement** in each step block: `if (request.X is not null) { validate against options; apply; ClearStale } else if (steps.Contains(...)) { existing roll }`. Load options once per request, only when any new field is present.
-- [ ] **Step 4: Run** the filter — all PASS (old and new).
-- [ ] **Step 5: Commit** `feat(api): accept picked characteristics, wounds, fate, talents and free advance`
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter NpcGenerationEndpointsTests` — new tests FAIL.
+- [x] **Step 3: Implement** in each step block: `if (request.X is not null) { validate against options; apply; ClearStale } else if (steps.Contains(...)) { existing roll }`. Load options once per request, only when any new field is present.
+- [x] **Step 4: Run** the filter — all PASS (old and new).
+- [x] **Step 5: Commit** `feat(api): accept picked characteristics, wounds, fate, talents and free advance`
 
 ### Task 3: Pick disclosure for single-value steps
 
@@ -118,13 +118,13 @@ Pickers (each `<select>` with a visible label, posts on change via the existing 
 - Free Advance → select of keys → `{ freeAdvanceKey }`; with no keys show "No characteristic in this career's scheme can take a Free Advance."
 - Career row: when `draft.rolledCareerSlug && draft.rolledCareerSlug !== draft.careerSlug`, show "Overridden — rolled {name} on Table 2-5: Starting Career." with a "Restore roll" button posting `{ careerSlug: draft.rolledCareerSlug }` (name from the options' career lists, slug as fallback).
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - StepRow: `picker` renders a closed `Pick Sex` button; clicking sets `aria-expanded="true"` and shows the picker; no picker → no button.
   - Builder (mock `/api/npcs/options` and `/api/npcs/generate` like the existing tests): opening `Pick Race` and choosing "Dwarf" POSTs a body with `race: "dwarf"`; `Pick Starting career` shows both optgroups and posts `careerSlug`; an overridden career shows "Restore roll" which posts the rolled slug; axe has zero violations with a picker open.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-maker` — new tests FAIL.
-- [ ] **Step 3: Implement** schema, `StepRow` picker slot, builder options query and the five pickers plus Restore roll.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-maker` — PASS.
-- [ ] **Step 5: Commit** `feat(web): pick sex, race, wounds, fate, career and free advance by hand`
+- [x] **Step 2: Run** `npx vitest run tests/npc-maker` — new tests FAIL.
+- [x] **Step 3: Implement** schema, `StepRow` picker slot, builder options query and the five pickers plus Restore roll.
+- [x] **Step 4: Run** `npx vitest run tests/npc-maker` — PASS.
+- [x] **Step 5: Commit** `feat(web): pick sex, race, wounds, fate, career and free advance by hand`
 
 ### Task 4: Characteristics and random-talent pickers
 
@@ -139,17 +139,17 @@ Pickers:
 - Characteristics: eight labelled `<input type="number">` (WS … Fel) with `min`/`max` from options and a hint "{min}–{max}", prefilled from the draft; an "Apply" button posts `{ characteristics: {…} }` with only the filled, changed keys. Uncontrolled inputs keyed on the draft value so typing never loses focus.
 - Random talents: `randomTalentCount` selects (`Talent 1`, `Talent 2`), each excluding the other's current pick; posts `{ randomTalents: [...] }` once every select has a value. Row shows no Pick button when `randomTalentCount === 0`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - Typing WS 35 and pressing Apply posts `characteristics: { WS: 35 }`; inputs carry `min`/`max` from options.
   - Human: two talent selects; the option chosen in "Talent 1" is absent from "Talent 2"; choosing both posts both slugs.
   - Dwarf options (`randomTalentCount: 0`): no `Pick Random talents` button.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-maker` — FAIL.
-- [ ] **Step 3: Implement** both pickers.
-- [ ] **Step 4: Run** full web suite `npx vitest run` and `npx tsc -b` — PASS, clean.
-- [ ] **Step 5: Commit** `feat(web): pick characteristics and random talents by hand`
+- [x] **Step 2: Run** `npx vitest run tests/npc-maker` — FAIL.
+- [x] **Step 3: Implement** both pickers.
+- [x] **Step 4: Run** full web suite `npx vitest run` and `npx tsc -b` — PASS, clean.
+- [x] **Step 5: Commit** `feat(web): pick characteristics and random talents by hand`
 
 ### Task 5: End-to-end check
 
-- [ ] **Step 1:** `dotnet test` (whole solution) — PASS.
-- [ ] **Step 2:** In Chrome at `/npcs/new` → From scratch: pick Female, Dwarf, set WS by hand, pick wounds/fate, pick a non-starting career (Restore roll appears after a roll), pick a Free Advance; preview updates each time; Save works. Repeat at 375px width (iframe overlay) for layout.
-- [ ] **Step 3:** Fix anything found, commit `fix(web): …` if needed.
+- [x] **Step 1:** `dotnet test` (whole solution) — PASS.
+- [x] **Step 2:** In Chrome at `/npcs/new` → From scratch: pick Female, Dwarf, set WS by hand, pick wounds/fate, pick a non-starting career (Restore roll appears after a roll), pick a Free Advance; preview updates each time; Save works. Repeat at 375px width (iframe overlay) for layout.
+- [x] **Step 3:** Fix anything found, commit `fix(web): …` if needed.

@@ -41,17 +41,17 @@
 **Interfaces:**
 - Produces: the v2 shape every later task writes. Root keys: `schemaVersion` (const 2), `name`, `mode` (enum `edit`,`run`), `phase` (enum `setup`,`combat`), `combatants`, `round` (int ≥ 1), `activeIndex` (int ≥ 0), `log` (as v1). Combatant keys: v1's seven plus `initiative` (`integer` 0–999 or `null`). `ref` is `oneOf` of v1's two shapes plus `{ "type": "manual" }` (closed, no other key).
 
-- [ ] **Step 1: Write failing contract tests** in `test_encounter_document_v2.py`, reusing `conftest.py` helpers the way `test_encounter_document.py` does:
+- [x] **Step 1: Write failing contract tests** in `test_encounter_document_v2.py`, reusing `conftest.py` helpers the way `test_encounter_document.py` does:
   - `test_minimal_v2_document_accepted` — `{schemaVersion:2,name:"A",mode:"edit",phase:"setup",combatants:[],round:1,activeIndex:0,log:[]}` accepts.
   - `test_v1_document_rejected` — same doc with `schemaVersion:1` and no mode/phase rejects.
   - `test_mode_and_phase_closed_enums` — `mode:"view"` and `phase:"ended"` reject.
   - `test_initiative_null_and_int_accepted` / `test_initiative_absent_rejected` / `test_initiative_negative_rejected` / `test_initiative_1000_rejected`.
   - `test_manual_ref_accepted` — `ref:{type:"manual"}`; `test_manual_ref_with_id_rejected` — `{type:"manual",id:"x"}` rejects.
   - `test_v1_file_untouched` — sha256 of `encounter.v1.schema.json` equals the value recorded in the test (compute once from the current file).
-- [ ] **Step 2: Run** contracts command. Expected: FAIL (file missing).
-- [ ] **Step 3: Write `encounter.v2.schema.json`.** Copy v1's structure and its `description`/`$comment` texts, updating only what changed; `$id` `https://gardenofmorr.local/schema/encounter.v2.schema.json`; root `$comment` states v2 adds stored initiative, mode, phase and manual entries (spec 2026-12-08), and that "order IS initiative order, kept by the server" replaces v1's "no initiative field" note. Add the csproj link.
-- [ ] **Step 4: Run** contracts command. Expected: PASS (v1 tests still pass too).
-- [ ] **Step 5: Commit** `feat(encounters): encounter.v2 schema with initiative, mode, phase, manual entries`.
+- [x] **Step 2: Run** contracts command. Expected: FAIL (file missing).
+- [x] **Step 3: Write `encounter.v2.schema.json`.** Copy v1's structure and its `description`/`$comment` texts, updating only what changed; `$id` `https://gardenofmorr.local/schema/encounter.v2.schema.json`; root `$comment` states v2 adds stored initiative, mode, phase and manual entries (spec 2026-12-08), and that "order IS initiative order, kept by the server" replaces v1's "no initiative field" note. Add the csproj link.
+- [x] **Step 4: Run** contracts command. Expected: PASS (v1 tests still pass too).
+- [x] **Step 5: Commit** `feat(encounters): encounter.v2 schema with initiative, mode, phase, manual entries`.
 
 ### Task 2: Initiative rules in `WFRP.Rules`
 
@@ -65,7 +65,7 @@
   - `public static (int D10, int Total) Initiative.Roll(int agility, IDieSource dice)` — `Total = agility + D10`.
   - `public static int Initiative.InsertionIndex(IReadOnlyList<InitiativeEntry> ordered, InitiativeEntry entry, IDieSource dice)` — index at which `entry` goes in `ordered` (already sorted, not containing `entry`).
 
-- [ ] **Step 1: Failing tests** (use `PresetDieSource` with queued d10 values):
+- [x] **Step 1: Failing tests** (use `PresetDieSource` with queued d10 values):
   - `Roll_AddsD10ToAgility` — Ag 31, d10 7 → `(7, 38)`.
   - `Insert_HigherInitiativeGoesFirst` — ordered `[20,10]`, entry 15 → 1.
   - `Insert_NullInitiativeGoesLast` — ordered `[20,null]`, entry null → 2; entry 5 into `[20,null]` → 1.
@@ -73,10 +73,10 @@
   - `Insert_EqualInitiativeEqualAgility_RollOffThenStable` — ordered `[(12,Ag30)]`, entry `(12,Ag30)`, dice d10 `[3,8]` (entry rolls first: 3 vs 8) → 1; then inserting a third `(5,Ag10)` into the resulting two-entry list → 2 and consumes no dice.
   - `Insert_RollOffTieRerolls` — dice `[4,4,9,2]` → entry wins on the second pair → 0.
   - `Insert_ManualEntrySortsAfterEqualCombatants` — ordered `[(12,Ag30)]`, entry `(12,null)` → 1; and a combatant `(12,Ag30)` into `[(12,null)]` → 0.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter InitiativeTests`. Expected: FAIL (type missing).
-- [ ] **Step 3: Implement.** Walk `ordered`: skip while `ordered[i]` beats `entry`. "Beats" = higher initiative (null is lowest); on equal initiative, a non-null Agility beats a null; higher Agility beats lower; equal non-null Agility → roll-off (entry rolls d10, other rolls d10, re-roll both on equal; entry wins on higher). Equal initiative with both Agility null → existing entry beats (stable). No ambient randomness.
-- [ ] **Step 4: Run** same filter. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(rules): initiative roll and stable insertion with Agility tie-break and roll-off`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter InitiativeTests`. Expected: FAIL (type missing).
+- [x] **Step 3: Implement.** Walk `ordered`: skip while `ordered[i]` beats `entry`. "Beats" = higher initiative (null is lowest); on equal initiative, a non-null Agility beats a null; higher Agility beats lower; equal non-null Agility → roll-off (entry rolls d10, other rolls d10, re-roll both on equal; entry wins on higher). Equal initiative with both Agility null → existing entry beats (stable). No ambient randomness.
+- [x] **Step 4: Run** same filter. Expected: PASS.
+- [x] **Step 5: Commit** `feat(rules): initiative roll and stable insertion with Agility tie-break and roll-off`.
 
 ### Task 3: API reads and writes v2 only
 
@@ -96,7 +96,7 @@
   - Invariants (codes, field): `initiative_order` (`combatants[i].initiative`) when any adjacent pair has a later non-null initiative greater than an earlier one, or a non-null after a null; `initiative_missing` (`combatants[i].initiative`) when `phase == "combat"` and any combatant's initiative is null; manual entries always need a non-null initiative (`initiative_missing`).
   - A row with `SchemaVersion == 1` reads as `encounter_migration_failed` (no step registered — existing `DocumentGuards.TryRead` behaviour; assert it).
 
-- [ ] **Step 1: Failing tests** (rename `Create_BuildsAnEmptyV1Document` → `Create_BuildsAnEmptyV2Document`, assert `schemaVersion 2`, `mode "edit"`, `phase "setup"`, `round 1`); add:
+- [x] **Step 1: Failing tests** (rename `Create_BuildsAnEmptyV1Document` → `Create_BuildsAnEmptyV2Document`, assert `schemaVersion 2`, `mode "edit"`, `phase "setup"`, `round 1`); add:
   - `AddManual_InsertsByInitiative_KeepsActiveTurn`
   - `AddManual_NoLabel_Is400` / `AddManual_NoInitiative_Is400`
   - `Get_ManualSlot_ResolvesAsManual`
@@ -104,10 +104,10 @@
   - `Put_NullInitiativeInCombat_Is400` (code `initiative_missing`)
   - `Get_V1Row_IsMigrationFailed` — insert an `EncounterDocument` row directly with `SchemaVersion = 1` and a valid v1 body; GET → 400 `encounter_migration_failed`.
   - Update the file's document builders/helpers so every existing test sends v2 bodies (add `mode`, `phase`, per-combatant `initiative`).
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Encounters"`. Expected: FAIL.
-- [ ] **Step 3: Implement** the Produces list. Keep `Check()` order: schema → invariants. Manual slots skip `HeldRefs`/AD-11 resolution.
-- [ ] **Step 4: Run** same filter, then the whole API suite. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): encounters read and write v2 documents with manual entries and initiative-order invariants`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Encounters"`. Expected: FAIL.
+- [x] **Step 3: Implement** the Produces list. Keep `Check()` order: schema → invariants. Manual slots skip `HeldRefs`/AD-11 resolution.
+- [x] **Step 4: Run** same filter, then the whole API suite. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): encounters read and write v2 documents with manual entries and initiative-order invariants`.
 
 ### Task 4: "Players roll their own initiative" setting (API)
 
@@ -121,11 +121,11 @@
 **Interfaces:**
 - Produces: `public record InitiativeSettingDto(bool PlayersRollInitiative);` `GET /api/settings/initiative` → 200 DTO; `PUT /api/settings/initiative` body `InitiativeSettingDto` → 204, antiforgery-filtered. Default false.
 
-- [ ] **Step 1: Failing tests:** `InitiativeSetting_DefaultsToFalse`, `InitiativeSetting_PutThenGet_RoundTrips`, `InitiativeSetting_IsPerUser` (user B still false), `InitiativeSetting_PutWithoutAntiforgery_IsRefused` (mirror the books test's pattern).
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter SettingsEndpointsTests`. Expected: FAIL.
-- [ ] **Step 3: Implement** column, migration, two routes in the existing `/api/settings` group.
-- [ ] **Step 4: Run** same filter. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): per-user players-roll-their-own-initiative setting`.
+- [x] **Step 1: Failing tests:** `InitiativeSetting_DefaultsToFalse`, `InitiativeSetting_PutThenGet_RoundTrips`, `InitiativeSetting_IsPerUser` (user B still false), `InitiativeSetting_PutWithoutAntiforgery_IsRefused` (mirror the books test's pattern).
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter SettingsEndpointsTests`. Expected: FAIL.
+- [x] **Step 3: Implement** column, migration, two routes in the existing `/api/settings` group.
+- [x] **Step 4: Run** same filter. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): per-user players-roll-their-own-initiative setting`.
 
 ### Task 5: Initiative and mode routes (API)
 
@@ -143,7 +143,7 @@
   - `POST /combatants/{combatantId}/initiative/fortune` — combatant must be a resolved character with initiative non-null (else 400 `fortune_not_applicable`); rolls d10, adds to initiative, re-inserts, logs "{label} spends Fortune: +{d10} initiative ({old} → {new})". Does not change the character's Fortune count (the client already writes that via `writeCharacterState`).
   - All mutate through `EncounterInitiative` then the existing `Check()` and `DocumentGuards.SaveAsync`.
 
-- [ ] **Step 1: Failing tests** (seeded `bandit` stat block Ag value from the fixture; PCs/NPCs built by the existing helper with a chosen Ag; deterministic dice by replacing `IDieSource` in `ApiFactory` services with a `PresetDieSource` — add an `ApiFactory` overload if none exists):
+- [x] **Step 1: Failing tests** (seeded `bandit` stat block Ag value from the fixture; PCs/NPCs built by the existing helper with a chosen Ag; deterministic dice by replacing `IDieSource` in `ApiFactory` services with a `PresetDieSource` — add an `ApiFactory` overload if none exists):
   - `EnterRun_Setup_RollsStatBlocksNpcsAndPcs_WhenSettingOff`
   - `EnterRun_Setup_LeavesPcNull_WhenSettingOn`
   - `EnterRun_LogsEachRoll` (exact copy)
@@ -154,20 +154,20 @@
   - `SetInitiative_ReSorts` / `SetInitiative_ActiveCombatantMoves_TurnFollowsIt` / `SetInitiative_OutOfRange_Is400`
   - `FortuneInitiative_AddsD10AndReSorts` / `FortuneInitiative_StatBlock_Is400`
   - `InitiativeRoutes_OtherUsersEncounter_Is404` / `InitiativeRoutes_StaleIfMatch_Is409`
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter EncounterInitiativeTests`. Expected: FAIL.
-- [ ] **Step 3: Implement** the Produces list.
-- [ ] **Step 4: Run** same filter and the full API suite. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): encounter mode, start, initiative and Fortune-initiative routes`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter EncounterInitiativeTests`. Expected: FAIL.
+- [x] **Step 3: Implement** the Produces list.
+- [x] **Step 4: Run** same filter and the full API suite. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): encounter mode, start, initiative and Fortune-initiative routes`.
 
 ### Task 6: One-off v1 delete script (not run)
 
 **Files:**
 - Create: `tools/ops/delete-v1-encounters.sql`
 
-- [ ] **Step 1: Write the script:** a transaction that `SELECT count(*) FROM "Encounters" WHERE "SchemaVersion" = 1;` then `DELETE FROM "Encounters" WHERE "SchemaVersion" = 1;` then `COMMIT;`, with a header comment: irreversible; run only after the user confirms the environment; run before deploying this slice (a leftover v1 row makes the encounter list return `encounter_migration_failed`).
-- [ ] **Step 2: Verify** against the local test database only (never Neon) inside `BEGIN; ... ROLLBACK;` that it parses and counts. Expected: a count, no error.
-- [ ] **Step 3: Commit** `chore(ops): one-off script deleting v1 encounters`.
-- [ ] **Step 4: STOP and ask the user** separately for local and for production before running it for real. Do not run it as part of this plan's execution without that yes.
+- [x] **Step 1: Write the script:** a transaction that `SELECT count(*) FROM "Encounters" WHERE "SchemaVersion" = 1;` then `DELETE FROM "Encounters" WHERE "SchemaVersion" = 1;` then `COMMIT;`, with a header comment: irreversible; run only after the user confirms the environment; run before deploying this slice (a leftover v1 row makes the encounter list return `encounter_migration_failed`).
+- [x] **Step 2: Verify** against the local test database only (never Neon) inside `BEGIN; ... ROLLBACK;` that it parses and counts. Expected: a count, no error.
+- [x] **Step 3: Commit** `chore(ops): one-off script deleting v1 encounters`.
+- [x] **Step 4: STOP and ask the user** separately for local and for production before running it for real. Do not run it as part of this plan's execution without that yes.
 
 ### Task 7: Web schemas, ops and writer for v2
 
@@ -183,11 +183,11 @@
   - `combatantRefSchema` adds `z.object({ type: z.literal('manual') })`; `combatantSchema` adds `initiative: z.number().int().nullable()`; `encounterDocumentSchema` has `schemaVersion: z.literal(2)`, `mode: z.enum(['edit','run'])`, `phase: z.enum(['setup','combat'])`; `resolutionSchema.status` adds `'manual'`.
   - `useEncounterWriter` adds `setMode(mode: 'edit'|'run', initiatives?: Record<string, number>)`, `start()`, `setInitiative(combatantId: string, initiative: number)`, `fortuneInitiative(combatantId: string)`, `addManual(label: string, initiative: number)` (POST `/combatants` with `ref {type:'manual'}`). Each queued through the existing serialised mutation with `ifMatch: current.version`, returning `EncounterResponse`. `setMode` rejects with an `ApiError` whose body code `initiative_required` the runner reads.
 
-- [ ] **Step 1: Failing tests:** `nextTurn` no-op in setup; schema parses a v2 fixture with a manual slot and rejects `schemaVersion: 1`; `setMode('run', {c3: 14})` sends the body and `If-Match`.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/encounterOps.test.ts src/features/encounters/useEncounter.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Remove every `moveCombatant` use (CombatantRow's Move up/down buttons go: initiative now owns order).
-- [ ] **Step 4: Run** the same, then `npx vitest run src/features/encounters`. Fix fixtures in existing encounter tests to v2. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): v2 encounter schemas and initiative/mode writer calls`.
+- [x] **Step 1: Failing tests:** `nextTurn` no-op in setup; schema parses a v2 fixture with a manual slot and rejects `schemaVersion: 1`; `setMode('run', {c3: 14})` sends the body and `If-Match`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/encounterOps.test.ts src/features/encounters/useEncounter.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement.** Remove every `moveCombatant` use (CombatantRow's Move up/down buttons go: initiative now owns order).
+- [x] **Step 4: Run** the same, then `npx vitest run src/features/encounters`. Fix fixtures in existing encounter tests to v2. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): v2 encounter schemas and initiative/mode writer calls`.
 
 ### Task 8: Settings page checkbox
 
@@ -198,11 +198,11 @@
 **Interfaces:**
 - Consumes: Task 4 routes.
 
-- [ ] **Step 1: Failing tests:** checkbox labelled "Players roll their own initiative" reflects GET; ticking PUTs `{ playersRollInitiative: true }`; help text present (exact copy); axe clean.
-- [ ] **Step 2: Run** `npx vitest run src/features/settings`. Expected: FAIL.
-- [ ] **Step 3: Implement** with its own `useQuery(['settings','initiative'])` and mutation (invalidate only that key), disabled while pending, same pattern as books.
-- [ ] **Step 4: Run** same. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): players-roll-their-own-initiative setting`.
+- [x] **Step 1: Failing tests:** checkbox labelled "Players roll their own initiative" reflects GET; ticking PUTs `{ playersRollInitiative: true }`; help text present (exact copy); axe clean.
+- [x] **Step 2: Run** `npx vitest run src/features/settings`. Expected: FAIL.
+- [x] **Step 3: Implement** with its own `useQuery(['settings','initiative'])` and mutation (invalidate only that key), disabled while pending, same pattern as books.
+- [x] **Step 4: Run** same. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): players-roll-their-own-initiative setting`.
 
 ### Task 9: Runner — Edit/Run toggle, setup step, manual entries
 
@@ -222,11 +222,11 @@
   - `mode === "run"`: hides `AddCombatantPanel` and rename. In `phase "setup"`: each row shows a labelled number input "Initiative for {label}" (commit on blur/Enter via `setInitiative`), the list re-renders in server order, `ManualEntryForm` (label + initiative, "Add entry"), and **Start round 1** (calls `start`; disabled while any non-manual initiative is null, with a status line naming who). Next turn hidden. In `phase "combat"`: today's run UI, initiative number shown on each row (still editable), `ManualEntryForm` available.
   - Entering Run gets 400 `initiative_required` → `InitiativeDialog` (`<dialog>`, title "Initiative for {label}?", one number input per named combatant, "Set and run") → `setMode('run', values)`.
   - Manual rows: label, initiative, notes, drop; italic, shaded with an existing token, visible "manual" tag; no wounds/roll/stat block.
-- [ ] **Step 1: Failing tests:** toggle shows correct controls per mode; setup row input calls `PUT .../initiative`; Start disabled with a null and enabled when all set; `initiative_required` opens the dialog and retries with values; manual entry add posts `{ref:{type:'manual'},label,initiative}`; manual row has the "manual" tag; Fortune extra-initiative posts the fortune route; axe clean in edit, setup and combat.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** full `npx vitest run` and `npm run build`; API suite once more. Expected: PASS, build clean.
-- [ ] **Step 5: Commit** `feat(web): encounter Edit/Run modes, initiative setup and manual entries`.
+- [x] **Step 1: Failing tests:** toggle shows correct controls per mode; setup row input calls `PUT .../initiative`; Start disabled with a null and enabled when all set; `initiative_required` opens the dialog and retries with values; manual entry add posts `{ref:{type:'manual'},label,initiative}`; manual row has the "manual" tag; Fortune extra-initiative posts the fortune route; axe clean in edit, setup and combat.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** full `npx vitest run` and `npm run build`; API suite once more. Expected: PASS, build clean.
+- [x] **Step 5: Commit** `feat(web): encounter Edit/Run modes, initiative setup and manual entries`.
 
 ---
 

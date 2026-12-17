@@ -98,7 +98,7 @@
     - then the existing exit / Basic / Advanced branches
   - **Charging:** `ChargeXp` charges 0 when `Character.IsNpc`. An NPC is never refused for XP.
 
-- [ ] **Step 1: Write the failing tests** in `AdvancementTests.cs`. Rewrite the `Career(...)` helper to build `SkillGroup`/`TalentGroup` lists (one single-option group per slug unless a test passes groups), and add `State(...)` / `Facts(...)` helpers. New cases (each asserts `Refusal.Code`, or `IsSuccess` + `XpCost`):
+- [x] **Step 1: Write the failing tests** in `AdvancementTests.cs`. Rewrite the `Career(...)` helper to build `SkillGroup`/`TalentGroup` lists (one single-option group per slug unless a test passes groups), and add `State(...)` / `Facts(...)` helpers. New cases (each asserts `Refusal.Code`, or `IsSuccess` + `XpCost`):
   - `SkillPurchase_GroupAlreadySatisfied_RefusesGroupTaken`: group [academic-knowledge(History), gossip], gossip known, buy AK(History) → `skill-group-taken`.
   - `SkillPurchase_WildcardSpec_Succeeds_AndLogsSpec`: option `speak-language("any two")`, buy `("speak-language","Eltharin")` → success, `Logged == new LoggedPurchase(PurchaseKind.Skill, "speak-language", "Eltharin", 100)`.
   - `SkillPurchase_WildcardWithoutSpec_RefusesMissingSpec`.
@@ -117,13 +117,13 @@
   - `Npc_PurchasesCostNothing_EvenWithZeroXp`: NPC with `XpState(0,0)` buys a characteristic → success, `XpCost == 0`, `Logged.Xp == 0`.
   - Delete `CareerEntry_TrappingsAbsent_SucceedsFlagged_EntryStillProceeds`.
 
-- [ ] **Step 2: Run them and confirm they fail to compile** (red): `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~AdvancementTests"`.
+- [x] **Step 2: Run them and confirm they fail to compile** (red): `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~AdvancementTests"`.
 
-- [ ] **Step 3: Implement** the types and rules above in the listed files. `WildcardCount` parses `^any (one|two|three|four)$` (case-insensitive) from `Spec`.
+- [x] **Step 3: Implement** the types and rules above in the listed files. `WildcardCount` parses `^any (one|two|three|four)$` (case-insensitive) from `Spec`.
 
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` and expect all to pass. `WFRP.Api` will not compile until Task 4; that is expected. Do not run the API tests.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` and expect all to pass. `WFRP.Api` will not compile until Task 4; that is expected. Do not run the API tests.
 
-- [ ] **Step 5: Commit** `feat(rules): advancement judges held skills and talents, choice groups, race/insanity entry, free NPC purchases`.
+- [x] **Step 5: Commit** `feat(rules): advancement judges held skills and talents, choice groups, race/insanity entry, free NPC purchases`.
 
 ---
 
@@ -174,7 +174,7 @@
   4. Finally, if the summed cost exceeds available → `insufficient-xp`: "Finishing costs {total} XP, but only {available} XP is available -- {total - available} more needed."
 - `Undo`: an index outside `CurrentPurchases` → `purchase-not-found` ("Only purchases made in the current career can be undone."). Otherwise returns the logged purchase.
 
-- [ ] **Step 1: Write the failing tests** in `CareerProgressTests.cs`:
+- [x] **Step 1: Write the failing tests** in `CareerProgressTests.cs`:
   - `Of_CountsStepsAndGroups`: scheme WS 10, A 1, two single-option skill groups, one known → `Total == 5` (2 + 1 + 2), `Taken == 1`.
   - `Of_MarksOptionStatuses`: covers `TakenEarlier`, `TakenThisCareer` (UndoIndex = log index), `Closed`, `Open`, and mastery-buyable (`BuyKind == PurchaseKind.Mastery`).
   - `Of_EverythingTaken_Completed`.
@@ -187,10 +187,10 @@
   - `Undo_IndexOutsideCurrentCareer_Refuses`.
   - `CreationChoicesOpen_UnpickedFreeAdvance_True`, `CreationChoicesOpen_UnresolvedTalentGroup_True`, `CreationChoicesOpen_TrappingsIgnored_AllResolved_False`.
   - `CreationLock_NoPurchasesOneCareer_Unlocked`, `CreationLock_SecondCareer_Locks`, `CreationLock_PreV4PaidSpend_Locks` (`IsLocked(1, 0, 100, 0) == true`).
-- [ ] **Step 2: Run them and confirm they fail** (compile): `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~CareerProgressTests"`.
-- [ ] **Step 3: Implement** `CareerProgress.cs` and the three engine methods.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` and expect it all to pass.
-- [ ] **Step 5: Commit** `feat(rules): career progress projection, finish career, undo and creation lock`.
+- [x] **Step 2: Run them and confirm they fail** (compile): `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~CareerProgressTests"`.
+- [x] **Step 3: Implement** `CareerProgress.cs` and the three engine methods.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` and expect it all to pass.
+- [x] **Step 5: Commit** `feat(rules): career progress projection, finish career, undo and creation lock`.
 
 ---
 
@@ -219,7 +219,7 @@
   - Exception: for an NPC with exactly one career entry whose slug is not in `creatureCareerSlugs`, each characteristic `k` gets (`advances[k]` minus the Free Advance's step, if `freeAdvance == k`) ÷ step of `{kind:"characteristic", target:k, spec:null, xp:0}` entries, in `AdvanceKey` order.
 - `Program.cs`: after `var app = builder.Build();`, read the creature career slugs once with `IgnoreQueryFilters()` from a scoped `RulesDbContext`, then `CharacterMigrations.Register(3, d => CharacterMigrationV3ToV4.Transform(d, slugs))`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - Contracts: `test_character_v4_requires_purchases`, `test_character_v4_purchase_shape` (bad kind, negative xp and an extra key each rejected), `test_character_v4_is_v3_plus_purchases_only` (`careerHistory` items differ only by `purchases`; every other property is equal), `test_character_v3_is_untouched`.
   - .NET `CharacterMigrationV3ToV4Tests`:
     - `Pc_GetsEmptyPurchases`
@@ -227,10 +227,10 @@
     - `Npc_CreatureCareer_NotConverted`
     - `Npc_TwoCareers_NotConverted`
     - `Read_V3Row_MigratesToV4`: insert a raw v3 row, `GET` returns `schemaVersion 4`
-- [ ] **Step 2: Run them and confirm they fail:** contracts command, then `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterMigrationV3ToV4Tests"`. The API build may still be broken from Task 1; if so, do Step 3 together with Task 4 Step 3 and verify both at Task 4 Step 4.
-- [ ] **Step 3: Implement** the schema file, migration, registration, version bump, test-helper bump and web adapter bump.
-- [ ] **Step 4: Run** the contracts and the web tests (`npm --prefix src/WFRP.Web test`) and expect them to pass. The API tests run green at Task 4.
-- [ ] **Step 5: Commit** `feat: saved character v4 logs each career's purchases; existing NPCs become resettable`.
+- [x] **Step 2: Run them and confirm they fail:** contracts command, then `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterMigrationV3ToV4Tests"`. The API build may still be broken from Task 1; if so, do Step 3 together with Task 4 Step 3 and verify both at Task 4 Step 4.
+- [x] **Step 3: Implement** the schema file, migration, registration, version bump, test-helper bump and web adapter bump.
+- [x] **Step 4: Run** the contracts and the web tests (`npm --prefix src/WFRP.Web test`) and expect them to pass. The API tests run green at Task 4.
+- [x] **Step 5: Commit** `feat: saved character v4 logs each career's purchases; existing NPCs become resettable`.
 
 ---
 
@@ -287,7 +287,7 @@
   - On success: append `WritePurchase(outcome.Logged)` to the current entry's `purchases`; write the skill row with its `spec` (no longer always null); set `xp.spent += XpCost`.
   - Then validate, save, and answer with a fresh `LoadAsync` + `Progress.Of`.
 
-- [ ] **Step 1: Write the failing tests** (adapt the helpers to v4 and to an `AdvancementActionResponse` body):
+- [x] **Step 1: Write the failing tests** (adapt the helpers to v4 and to an `AdvancementActionResponse` body):
   - `Advance_LogsPurchaseOnCurrentCareer`: WS buy → `careerHistory[0].purchases[0]` is `{kind:"characteristic", target:"WS", spec:null, xp:100}`.
   - `Advance_SkillWithSpec_SavesSpec`.
   - `Advance_Npc_ChargesNothing_LogsZeroXp`.
@@ -296,10 +296,10 @@
   - `Advance_MasteryInStartingCareer_Refuses` → `mastery-not-offered`.
   - `Advance_NpcInCreatureCareer_SpecialTrainingWorks_CharacteristicRefused`.
   - `GetAdvancement_OtherOwner_Returns404`, `GetAdvancement_Npc_XpIsNull`.
-- [ ] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterAdvancementEndpointsTests"`.
-- [ ] **Step 3: Implement** the loader, the DTO mapping, the two routes and the move.
-- [ ] **Step 4: Run** `dotnet test` and expect everything to pass (this includes the Task 3 tests).
-- [ ] **Step 5: Commit** `feat(api): purchases are logged per career and every advance answers with what is open next`.
+- [x] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterAdvancementEndpointsTests"`.
+- [x] **Step 3: Implement** the loader, the DTO mapping, the two routes and the move.
+- [x] **Step 4: Run** `dotnet test` and expect everything to pass (this includes the Task 3 tests).
+- [x] **Step 5: Commit** `feat(api): purchases are logged per career and every advance answers with what is open next`.
 
 ---
 
@@ -329,7 +329,7 @@
   3. Trapping groups: a single-option group is added automatically. A group with alternatives uses `Picks["trapping:{i}"]` (the option slug, e.g. `text:Shield`); if missing → `career-pick-missing` (field `trapping:{i}`).
   4. Creature target (NPC): add the flat bonus to `advances` and set it as the new entry's `advancesTaken`. Add skill groups (picks `skill:{i}`, or the single option) as skill rows with source `career:{slug}`, skipping ones already known. Add talent groups the same way, skipping talents already held. The bonus is never logged.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `ChangeCareer_AddsLinkedAndTextTrappings_Once`: entering a career whose trappings include an item already held and a text already held in another case → neither is duplicated.
   - `ChangeCareer_GroupWithAlternatives_NoPick_Refuses` → `career-pick-missing`.
   - `ChangeCareer_EverythingTaken_MarksCompleted`, `ChangeCareer_LeftEarly_StaysNotCompleted`, and `GetAdvancement_History_ShowsCompletedAndLeft`.
@@ -337,10 +337,10 @@
   - `CareerOptions_Pc_ExitsFirst_NoAdvancedNonExits_NoCreatureCareers`.
   - `CareerOptions_RaceRestricted_CarriesRefusal`: human PC sees `troll-slayer` with a refusal containing "Dwarf" (only if `troll-slayer` is an exit or Basic; otherwise use a Basic restricted career from the plan 1 list, such as `kithband-warrior` for a human).
   - `CareerOptions_Npc_ListsCreatureCareers_VampireOnlyOnlyForVampire`.
-- [ ] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterCareerChangeTests"`.
-- [ ] **Step 3: Implement** `CareerTrappings`, the entry changes and the picker route.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` and expect it all to pass.
-- [ ] **Step 5: Commit** `feat(api): change career adds its trappings, records completion, enters creature careers; career picker`.
+- [x] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterCareerChangeTests"`.
+- [x] **Step 3: Implement** `CareerTrappings`, the entry changes and the picker route.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` and expect it all to pass.
+- [x] **Step 5: Commit** `feat(api): change career adds its trappings, records completion, enters creature careers; career picker`.
 
 ---
 
@@ -365,7 +365,7 @@
   - Then `state.wounds = min(state.wounds, current W)` using `CharacterProfile.CurrentAsync`.
 - Creation choices open does **not** block undo or reset (they are the way out). It does block finish (`creation-choices-open`).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `Undo_Characteristic_RefundsAndLowersAdvance`: WS +5 bought, undo → `advances` has no WS, `xp.spent` 0, `purchases` empty.
   - `Undo_EarlierCareerPurchase_Refuses`: index 0 after a career change → `purchase-not-found`.
   - `UndoSkill_RemovesOnlyThatSpecialisation`.
@@ -375,10 +375,10 @@
   - `Finish_BuysEverythingInOneRequest_LogsEach`: costs match `advancement.finish.xp` from the previous `GET`.
   - `Finish_ShortOfXp_BuysNothing`: 400 `insufficient-xp`, document unchanged.
   - `Finish_MissingPick_Refuses` → `finish-pick-missing`.
-- [ ] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterUndoFinishTests"`.
-- [ ] **Step 3: Implement** the three routes and `UndoPurchase`.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` and expect it all to pass.
-- [ ] **Step 5: Commit** `feat(api): undo a purchase, reset the current career, finish a career in one request`.
+- [x] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterUndoFinishTests"`.
+- [x] **Step 3: Implement** the three routes and `UndoPurchase`.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` and expect it all to pass.
+- [x] **Step 5: Commit** `feat(api): undo a purchase, reset the current career, finish a career in one request`.
 
 ---
 
@@ -395,7 +395,7 @@
   - The first that differs → 400 `creation-locked`, message "Creation steps are locked while purchases exist. Reset {career name} to unlock." (or, after a career change, "Creation steps are locked for good after a career change."), with the field set to the differing name.
   - Everything else passes through unchanged.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `Put_Locked_ChangedBaseCharacteristics_Refused`.
   - `Put_Locked_ChangedSkills_Refused`.
   - `Put_Locked_NameNotesEquipmentTextTrappingsXpTotal_Accepted`.
@@ -404,10 +404,10 @@
   - `Put_Unlocked_CreationChangesAccepted`.
   - `Put_AfterCareerChange_MessageSaysForGood`.
   - `Put_PreV4PaidCharacter_StaysLocked`.
-- [ ] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterLockTests"`.
-- [ ] **Step 3: Implement** the guard.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` and expect it all to pass (existing PUT tests must not trip the lock; fix a test only if it really edits a locked character's creation fields).
-- [ ] **Step 5: Commit** `feat(api): a locked character's creation fields cannot change by PUT`.
+- [x] **Step 2: Run them and confirm they fail:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CharacterLockTests"`.
+- [x] **Step 3: Implement** the guard.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` and expect it all to pass (existing PUT tests must not trip the lock; fix a test only if it really edits a locked character's creation fields).
+- [x] **Step 5: Commit** `feat(api): a locked character's creation fields cannot change by PUT`.
 
 ---
 
@@ -423,11 +423,11 @@
 - `StatBlock.tsx` renders `Career: {career}` as a line under the name block when `career` is non-empty (no new component). Print and every export inherit it (AD-12). The markdown writer prints `**Career:** {career}`.
 - `npcDraftAdapter.toStatBlockData` builds the same line from the draft's career name (one career, so just the name).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - .NET `CareerLine_FormatsCurrentAndEarlier`.
   - `ExportMarkdown_IncludesCareerLine`.
   - Web `renders the career line` and `omits the career line when there is none`.
-- [ ] **Step 2: Run them and confirm they fail.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `dotnet test`, `npm --prefix src/WFRP.Web test` and `npm --prefix src/WFRP.Web run build`. Expect all green, `tsc` clean and axe tests green.
-- [ ] **Step 5: Commit** `feat: stat block shows the current and earlier careers`.
+- [x] **Step 2: Run them and confirm they fail.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `dotnet test`, `npm --prefix src/WFRP.Web test` and `npm --prefix src/WFRP.Web run build`. Expect all green, `tsc` clean and axe tests green.
+- [x] **Step 5: Commit** `feat: stat block shows the current and earlier careers`.

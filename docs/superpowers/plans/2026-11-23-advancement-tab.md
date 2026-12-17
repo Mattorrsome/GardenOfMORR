@@ -91,7 +91,7 @@
 
     The `PUT` guard returns this text.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `Advancement_ProfileRows_StartingCurrentAdvanceTaken`: Outlaw with `advances` WS 10, Int 5 (Free Advance), base WS 31. Expect the WS row to be Starting 31, Advance 10, Taken 10, Current 41. SB has Advance and Taken null. Expect 16 rows.
   - `Advancement_StartingNote_NamesTheTalent`: a character holding `very-strong`. Its S row has StartingNote "Includes Very Strong +5%" and Starting = base + 5.
   - `Advancement_CreatureCareer_ProfileShowsPackage`: an NPC entered into `brute` (as `ChangeCareer_NpcIntoCreatureCareer_AppliesPackage` does). The rows for the brute bonus keys have Advance = Taken = the bonus, and there are no buyable characteristics.
@@ -99,10 +99,10 @@
   - `Advancement_KnownSkill_LabelShowsMastery`: in a second career offering a skill already held at mastery 0, the option's label ends " +10%" and `buyKind` is `mastery`.
   - `CharacterLockTests.Put_PreV4PaidCharacter_StaysLocked` also asserts the message "Creation steps are locked: XP was spent before purchases were logged.".
   - Rules: `CreationLock_Note_EachCase` in `tests/WFRP.Rules.Tests/CareerProgressTests.cs`.
-- [ ] **Step 2: Run them and confirm they fail.**
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` and `dotnet test tests/WFRP.Api.Tests`; expect all green.
-- [ ] **Step 5: Commit** `feat(api): advancement projection carries profile rows, the lock note and wildcard flags`.
+- [x] **Step 2: Run them and confirm they fail.**
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` and `dotnet test tests/WFRP.Api.Tests`; expect all green.
+- [x] **Step 5: Commit** `feat(api): advancement projection carries profile rows, the lock note and wildcard flags`.
 
 ---
 
@@ -119,13 +119,13 @@
   - Advances: the draft's `advances`.
   - It is computed in the same place as `Current`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `Generate_Draft_CarriesProfileRows`: generate a human Outlaw with Free Advance Int. The Int row has Advance 5, Taken 5, Current = Starting + 5; 16 rows.
   - `NpcGenerate_Draft_CarriesProfileRows`: the same for an NPC draft.
-- [ ] **Step 2: Run them and confirm they fail.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests`; expect all green.
-- [ ] **Step 5: Commit** `feat(api): drafts carry the profile table rows`.
+- [x] **Step 2: Run them and confirm they fail.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests`; expect all green.
+- [x] **Step 5: Commit** `feat(api): drafts carry the profile table rows`.
 
 ---
 
@@ -149,15 +149,15 @@
   - `AdvancementDto.StartingTrappingsMissing`: true when the character holds none of the starting career's trapping options (`CareerTrappings.Holds` over every option of every group) and the career has any.
   - Fix the stacked doc comments on `AdvancementActionResponse`/`CareerOptionDto` in `AdvancementDtos.cs`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `EntryGroups_Outrider_ListsTrappingAlternatives`: the keys are `trapping:0`, `trapping:2`; `trapping:0` offers the Bow/Crossbow/Bolts options.
   - `EntryGroups_CreatureCareer_ListsSkillAndTalentPicks`: for an NPC, `brute` lists its skill/talent groups with alternatives; wildcard options have `needsSpec: true`.
   - `AddStartingTrappings_AddsThemAndClearsTheFlag`: an Outlaw saved with no equipment has `startingTrappingsMissing: true`. Posting the picks adds the trappings, and the response has it `false`.
   - `AddStartingTrappings_Locked_StillWorks`: after one purchase it still returns 200.
-- [ ] **Step 2: Run them and confirm they fail.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests`; expect all green.
-- [ ] **Step 5: Commit** `feat(api): career entry pick groups and adding a starting career's trappings`.
+- [x] **Step 2: Run them and confirm they fail.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests`; expect all green.
+- [x] **Step 5: Commit** `feat(api): career entry pick groups and adding a starting career's trappings`.
 
 ---
 
@@ -181,14 +181,14 @@
   - `useAnnouncer()` returns `{ message: string, announce(text: string): void, region: ReactNode }`. `region` is a `<p role="status" aria-live="polite" className="sr-only">`.
   - `useFieldPut(id: string, saved: CharacterResponse)` returns `{ save(edit: (doc) => doc): void, pending: boolean, error: unknown }`: a `useMutation` wrapper for the at-once `PUT`s (Award XP, Trappings, name when locked). It sends `edit(structuredClone(saved.document))` with `ifMatch: saved.version` and updates the same caches on success.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `parses a recorded /advancement response`: fixture `src/WFRP.Web/src/features/advancement/__fixtures__/advancement.ts` (Outlaw, WS bought once). `advancementSchema.parse` succeeds and the WS `profile` row has `current` 46.
   - `an action writes the character and the projection into the cache and announces`: stub `fetch` for `POST …/advance`. After `run`, the query cache holds the new version and `onDone` receives "Bought WS +5%. 900 XP left.".
   - `ignores run while a request is pending`: two `run` calls send one request.
-- [ ] **Step 2: Run** `npm --prefix src/WFRP.Web test -- --run tests/advancement/useAdvancement.test.tsx`; expect FAIL.
-- [ ] **Step 3: Implement.** Delete `advanceResponseSchema` and its only user, `AdvancementPanel`'s mutation; Task 10 removes the panel itself. Keep the build green by pointing `AdvancementPanel` at `advancementActionResponseSchema` until then.
-- [ ] **Step 4: Run** the test file and `npm --prefix src/WFRP.Web run build`; expect PASS and a clean `tsc`.
-- [ ] **Step 5: Commit** `feat(web): advancement schemas, query and action hook`.
+- [x] **Step 2: Run** `npm --prefix src/WFRP.Web test -- --run tests/advancement/useAdvancement.test.tsx`; expect FAIL.
+- [x] **Step 3: Implement.** Delete `advanceResponseSchema` and its only user, `AdvancementPanel`'s mutation; Task 10 removes the panel itself. Keep the build green by pointing `AdvancementPanel` at `advancementActionResponseSchema` until then.
+- [x] **Step 4: Run** the test file and `npm --prefix src/WFRP.Web run build`; expect PASS and a clean `tsc`.
+- [x] **Step 5: Commit** `feat(web): advancement schemas, query and action hook`.
 
 ---
 
@@ -213,7 +213,7 @@
     - Use `matchMedia` for the breakpoint (one listener, cleaned up).
   - Layout contract for Task 10: the grid is `lg:grid-cols-2` only when the preview is shown at `lg`; otherwise the working side spans the full width.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `BuilderTabs`: `arrow keys move and activate the tab`, `Home and End jump`, `both panels stay mounted; the inactive one is hidden`, and axe clean.
   - `PreviewToggle`:
     - `remembers the choice across mounts`
@@ -221,10 +221,10 @@
     - `a hidden preview is removed, not just invisible`: at lg with `shown` false, `queryByRole('region', { name: 'Preview' })` is null and the preview's buttons are not focusable
     - `below lg it opens a dialog and Escape returns focus to the toggle`
     - axe clean
-- [ ] **Step 2: Run** both files; expect FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** both files, then `npm --prefix src/WFRP.Web test -- --run tests/design-system/button-scheme.test.ts`; expect PASS.
-- [ ] **Step 5: Commit** `feat(web): builder tabs and the preview toggle`.
+- [x] **Step 2: Run** both files; expect FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** both files, then `npm --prefix src/WFRP.Web test -- --run tests/design-system/button-scheme.test.ts`; expect PASS.
+- [x] **Step 5: Commit** `feat(web): builder tabs and the preview toggle`.
 
 ---
 
@@ -249,7 +249,7 @@
   - While `pending`, every button is `aria-disabled`.
   - Below `sm`, the second markup has one row per key with columns Starting, Advance, Taken, Current and the buttons (Call 8).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `renders Main and Secondary blocks with four rows; SB shows — in Advance and Taken`.
   - `+ buys one step and − undoes the latest`: assert the posted path and body.
   - `an unaffordable + is aria-disabled with the needs-XP tooltip`.
@@ -258,10 +258,10 @@
   - `a draft table has no buttons`.
   - `the Starting tooltip names the talent`.
   - `axe clean at 375px and 1280px` (render inside a container of that width).
-- [ ] **Step 2: Run** the file; expect FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the file; expect PASS.
-- [ ] **Step 5: Commit** `feat(web): the advancement profile table`.
+- [x] **Step 2: Run** the file; expect FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the file; expect PASS.
+- [x] **Step 5: Commit** `feat(web): the advancement profile table`.
 
 ---
 
@@ -287,7 +287,7 @@
     - `purchases` render as chips with × undo and the tooltip "Bought as Special Training: outside this career, 200 XP".
     - `known` is read from the saved document by the caller.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `GroupChips`:
     - `each status renders its look`
     - `+ buys and × undoes with the right body`
@@ -300,10 +300,10 @@
     - `Buy sends a specialTraining purchase`
     - `bought items show as undoable chips`
     - axe clean
-- [ ] **Step 2: Run** both files; expect FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** both files; expect PASS.
-- [ ] **Step 5: Commit** `feat(web): skill and talent chips and Special Training`.
+- [x] **Step 2: Run** both files; expect FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** both files; expect PASS.
+- [x] **Step 5: Commit** `feat(web): skill and talent chips and Special Training`.
 
 ---
 
@@ -331,7 +331,7 @@
   - `ResetDialog`: "Undo every {careerName} purchase and refund its XP?"; confirm posts `/career/reset`.
   - All three are native `<dialog>`s like `BackButton`'s, and focus returns to their trigger.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `CareerPath`:
     - `lists Born, earlier careers with their status, and the current career's progress`
     - `Reset stays usable while creation choices are open; Finish and Change do not`
@@ -342,10 +342,10 @@
     - `Change collects trapping picks from the groups endpoint`
     - `Reset posts /career/reset`
     - axe clean with each dialog open
-- [ ] **Step 2: Run** both files; expect FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** both files; expect PASS.
-- [ ] **Step 5: Commit** `feat(web): career path and the career dialogs`.
+- [x] **Step 2: Run** both files; expect FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** both files; expect PASS.
+- [x] **Step 5: Commit** `feat(web): career path and the career dialogs`.
 
 ---
 
@@ -369,7 +369,7 @@
     - Every change saves at once through `onSave`. It works locked or unlocked and is never blocked.
     - When `addStarting` is given (`startingTrappingsMissing`), an "Add {careerName} trappings" button asks for any `PickGroups` picks, then posts `/career/trappings`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `XpStrip`:
     - `shows Awarded, Spent and Available`
     - `Award adds the typed amount`
@@ -380,10 +380,10 @@
     - `adds a text trapping with quantity`
     - `Add {Career} trappings posts the picks`
     - axe clean
-- [ ] **Step 2: Run** both files; expect FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** both files; expect PASS.
-- [ ] **Step 5: Commit** `feat(web): XP strip and the Trappings section`.
+- [x] **Step 2: Run** both files; expect FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** both files; expect PASS.
+- [x] **Step 5: Commit** `feat(web): XP strip and the Trappings section`.
 
 ---
 
@@ -412,7 +412,7 @@
   - **Rehydrate** after an action only when `dirty` is false (Review Focus 3). Otherwise mark it pending and rehydrate on the next clean state.
   - Delete Plan 2's stopgap test expectation "offers no Save" and replace it with the locked-save test below.
 
-- [ ] **Step 1: Write the failing tests** (in the two builder test files):
+- [x] **Step 1: Write the failing tests** (in the two builder test files):
   - `a new character shows Creation by default; the Advancement tab shows the draft table and "Save to start advancing"`.
   - `a locked character opens on Advancement and shows the server's lock note`.
   - `a locked character can be renamed: Save PUTs the stored document with the new name only`.
@@ -421,7 +421,7 @@
   - `the NPC page has no Advances box; locked steps are disabled`.
   - `the preview toggle is in the bar on both pages`.
   - `axe clean on both tabs` for each builder.
-- [ ] **Step 2: Run** both files; expect FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm --prefix src/WFRP.Web test` (whole suite) and `npm --prefix src/WFRP.Web run build`; expect all green, `tsc` clean, axe and button-scheme tests green. Then `dotnet test` once more.
-- [ ] **Step 5: Commit** `feat(web): the Advancement tab on the character and NPC pages`.
+- [x] **Step 2: Run** both files; expect FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `npm --prefix src/WFRP.Web test` (whole suite) and `npm --prefix src/WFRP.Web run build`; expect all green, `tsc` clean, axe and button-scheme tests green. Then `dotnet test` once more.
+- [x] **Step 5: Commit** `feat(web): the Advancement tab on the character and NPC pages`.

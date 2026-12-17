@@ -38,7 +38,7 @@
 - Modify: `src/WFRP.Api/Endpoints/Characters/CharacterAdvancementEndpoints.cs` (the groups handler, `starting`, ~line 220)
 - Test: `tests/WFRP.Api.Tests/Characters/CharacterAdvancementEndpointsTests.cs` (next to `CareerGroups_NoCareerHistory_Ok`)
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
   - `CareerGroups_MalformedFirstCareerEntry_Ok`:
     - Arrange: `BareCharacter("Malformed", careerHistory: new JsonArray("outlaw"))`.
     - Act: `GET /api/characters/{id}/career-options/outlaw/groups`.
@@ -46,14 +46,14 @@
   - `CareerGroups_MissingCareerHistory_Ok`:
     - Arrange: `BareCharacter("NoKey")`, then `doc.Remove("careerHistory")` before creating.
     - Act and assert: the same route returns OK.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CareerGroups_"`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CareerGroups_"`.
   - Expected: the Malformed test FAILS with a 500 (`InvalidOperationException`). The MissingCareerHistory test PASSES.
   - Fallback: if the create step for either document is refused (a 400 at write), that document is unreachable. Delete that test, keep the other, and report the refusal body. The controller ledgers it.
-- [ ] **Step 3: Implement** the guard:
+- [x] **Step 3: Implement** the guard:
   `owned!.Document["careerHistory"] is JsonArray { Count: > 0 } h && h[0] is JsonObject first ? first["careerSlug"]?.GetValue<string>() : null`.
-- [ ] **Step 4: Run** the same filter. Expected: all PASS.
+- [x] **Step 4: Run** the same filter. Expected: all PASS.
   - Mutation for MissingCareerHistory: temporarily change the guard to `owned!.Document["careerHistory"]![0]...`. Expected: FAIL. Then revert.
-- [ ] **Step 5: Commit** `fix(api): the groups route ignores a malformed first career entry`
+- [x] **Step 5: Commit** `fix(api): the groups route ignores a malformed first career entry`
 
 ### Task 2: Web — pin the preview's storage edges
 
@@ -67,7 +67,7 @@
   - `set` changes that value for later calls.
   - Existing callers ignore the return value.
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
   - `below lg, blocked storage never throws on a toggle`:
     - Setup: `stubMatchMedia(false)`. Spy `Storage.prototype.setItem` and `getItem` to throw.
     - Act: render the Harness, open with the toggle, close with the dialog's Close button.
@@ -77,14 +77,14 @@
     - Act: render, then `media.set(true)`, then click the toggle.
     - Assert: `localStorage.getItem('gom.preview')` is `'shown'`.
     - The state starts `false`, because the window was below lg at mount, so one click shows the preview.
-- [ ] **Step 2: Run** `npx vitest run src/features/shared/PreviewToggle.test.tsx` from `src/WFRP.Web`.
+- [x] **Step 2: Run** `npx vitest run src/features/shared/PreviewToggle.test.tsx` from `src/WFRP.Web`.
   Expected: PASS, because these tests pin existing behaviour.
   - Mutations, each reverted after watching it fail:
     - In `setShown`, read the lg match once at mount (a `useState`/`useRef` initial) instead of calling `media()`. Expected: the resize test FAILS.
     - In `setShown`, delete both the early `return` and the `try/catch`. Expected: the blocked-storage test FAILS.
-- [ ] **Step 3: Reflow** the `usePreviewShown` doc comment so no line is a ragged fragment. Keep the wording.
-- [ ] **Step 4: Run** the file again. Expected: 9/9 PASS.
-- [ ] **Step 5: Commit** `test(web): pin the preview's blocked-storage and resize edges`
+- [x] **Step 3: Reflow** the `usePreviewShown` doc comment so no line is a ragged fragment. Keep the wording.
+- [x] **Step 4: Run** the file again. Expected: 9/9 PASS.
+- [x] **Step 5: Commit** `test(web): pin the preview's blocked-storage and resize edges`
 
 ### Task 3: Web — one held-write stub per builder test file; a refused buy re-enables Save
 
@@ -102,14 +102,14 @@
   - It holds the `PUT /api/characters/{npcId}`.
   - Every other route matches the current inline stub exactly.
 
-- [ ] **Step 1: Refactor.** Replace each copied inline stub with the helper. Test names and assertions stay unchanged.
-- [ ] **Step 2: Run** both files. Expected: all PASS, with the same counts as before.
-- [ ] **Step 3: Write the test** `a refused purchase re-enables Save` (PC):
+- [x] **Step 1: Refactor.** Replace each copied inline stub with the helper. Test names and assertions stay unchanged.
+- [x] **Step 2: Run** both files. Expected: all PASS, with the same counts as before.
+- [x] **Step 3: Write the test** `a refused purchase re-enables Save` (PC):
   - Act: hold `/advance`, click Buy BS +5%.
   - Assert: `Save` is disabled.
   - Act: `refuse(400, { code: 'insufficient-xp', message: 'Not enough XP.', field: 'xp' })`.
   - Assert: `waitFor` that Save is enabled, and the refusal text 'Not enough XP.' is shown.
-- [ ] **Step 4: Run** the PC file. Expected: PASS.
+- [x] **Step 4: Run** the PC file. Expected: PASS.
   - Mutation: make the PC builder's `writing` stay true after an error. For example, temporarily replace it with a `useRef` set on mutate and never cleared. Expected: FAIL. Then revert.
-- [ ] **Step 5: Run** `npm --prefix src/WFRP.Web test -- --run` (about 20 minutes), then `npm --prefix src/WFRP.Web run build`. Expected: all pass, and the build is clean.
-- [ ] **Step 6: Commit** `test(web): shared held-write stubs; a refused purchase re-enables Save`
+- [x] **Step 5: Run** `npm --prefix src/WFRP.Web test -- --run` (about 20 minutes), then `npm --prefix src/WFRP.Web run build`. Expected: all pass, and the build is clean.
+- [x] **Step 6: Commit** `test(web): shared held-write stubs; a refused purchase re-enables Save`

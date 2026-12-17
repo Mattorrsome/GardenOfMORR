@@ -42,7 +42,7 @@
 **Interfaces:**
 - Produces: `internal static Dictionary<string, string> AdvancementStateLoader.LoreLabels(IEnumerable<(string Slug, string Name, string? Spec)> loreSkills)`. Keys are `SkillKey(new SkillRef(Slug, Spec))`. The value is `Name`, or `Name (Spec)` when there is a spec. On a duplicate key, the first entry wins.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `CareerGroups_NoCareerHistory_Ok`:
     - Arrange: `CreateCharacterAsync(fixture, "groups-no-career", BareCharacter("NoCareer", careerHistory: new JsonArray()))`.
     - Act: `GET /api/characters/{id}/career-options/outlaw/groups`.
@@ -50,16 +50,16 @@
   - `LoreLabels_SharedLoreSkill_FirstWins` (plain `[Fact]`, no fixture):
     - Input: `[("academic-knowledge", "Academic Knowledge", "Magic"), ("academic-knowledge", "Academic Knowledge", "Magic")]`.
     - Assert: a single entry, with value `"Academic Knowledge (Magic)"`.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CareerGroups_NoCareerHistory_Ok|FullyQualifiedName~LoreLabels_SharedLoreSkill_FirstWins"`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CareerGroups_NoCareerHistory_Ok|FullyQualifiedName~LoreLabels_SharedLoreSkill_FirstWins"`.
   Expected: FAIL. The first gets a 500 (`ArgumentOutOfRangeException`); the second does not compile, because `LoreLabels` is missing.
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
   - In the groups handler, read the starting career with the idiom from `CharacterEndpoints.cs:529`, using index `[0]`:
     `owned!.Document["careerHistory"] is JsonArray { Count: > 0 } h ? h[0]?["careerSlug"]?.GetValue<string>() : null`.
   - Add `LoreLabels`, built with `TryAdd`. `FactsAsync` calls it.
-- [ ] **Step 4: Run** the same filter.
+- [x] **Step 4: Run** the same filter.
   Expected: PASS. Then run the full API suite in the background.
   Expected: all pass.
-- [ ] **Step 5: Commit** `fix(api): groups for a careerless character and duplicate lore labels never 500`
+- [x] **Step 5: Commit** `fix(api): groups for a careerless character and duplicate lore labels never 500`
 
 ### Task 2: Web — the preview choice is saved at lg and up only
 
@@ -67,19 +67,19 @@
 - Modify: `src/WFRP.Web/src/features/shared/PreviewToggle.tsx` (`usePreviewShown`, `setShown`)
 - Test: `src/WFRP.Web/src/features/shared/PreviewToggle.test.tsx`
 
-- [ ] **Step 1: Write the failing test** `below lg a toggle leaves the remembered choice alone`:
+- [x] **Step 1: Write the failing test** `below lg a toggle leaves the remembered choice alone`:
   - Setup: `stubMatchMedia(false)`, and set `localStorage['gom.preview']` to `'shown'`.
   - Act: render `<Harness />`, click the toggle to open, then click again to close.
   - Assert: `localStorage.getItem('gom.preview')` is `'shown'`.
-- [ ] **Step 2: Run** `npx vitest run src/features/shared/PreviewToggle.test.tsx` from `src/WFRP.Web`.
+- [x] **Step 2: Run** `npx vitest run src/features/shared/PreviewToggle.test.tsx` from `src/WFRP.Web`.
   Expected: FAIL, because the value is `'hidden'`.
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
   - `setShown` always sets state.
   - It writes `localStorage` only when `media()?.matches !== false`, checked at call time.
   - Update the hook's doc comment to say so.
-- [ ] **Step 4: Run** the file.
+- [x] **Step 4: Run** the file.
   Expected: PASS, including 'remembers the choice across mounts'.
-- [ ] **Step 5: Commit** `fix(web): the preview choice is remembered at lg and up only`
+- [x] **Step 5: Commit** `fix(web): the preview choice is remembered at lg and up only`
 
 ### Task 3: Web — Save waits for an in-flight advancement write
 
@@ -91,7 +91,7 @@
 **Interfaces:**
 - Consumes: the `writing` constant each builder already has (`useAdvancementWriting(isExistingId ? id : undefined)`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - PC, `Save is disabled while a purchase is in flight`:
     - Setup: copy the stub from 'Creation steps are read-only while a purchase is in flight'. Hold `/advance`, then click Buy BS +5%.
     - Assert: `Save` is disabled.
@@ -100,10 +100,10 @@
     - Setup: in the 'an unlocked saved NPC mid-write' describe, use the same stub. Hold the PUT, then add the text trapping.
     - Assert: `Save` is disabled.
     - Then release the held write and assert Save becomes enabled.
-- [ ] **Step 2: Run** both builder test files with `-t "Save is disabled while"`.
+- [x] **Step 2: Run** both builder test files with `-t "Save is disabled while"`.
   Expected: FAIL, because Save is enabled.
-- [ ] **Step 3: Implement**: add `|| writing` to each Save button's `disabled` expression.
-- [ ] **Step 4: Run** `npm --prefix src/WFRP.Web test -- --run`.
+- [x] **Step 3: Implement**: add `|| writing` to each Save button's `disabled` expression.
+- [x] **Step 4: Run** `npm --prefix src/WFRP.Web test -- --run`.
   Expected: all pass. Then run `npm --prefix src/WFRP.Web run build`.
   Expected: clean.
-- [ ] **Step 5: Commit** `fix(web): Save waits for an in-flight advancement write`
+- [x] **Step 5: Commit** `fix(web): Save waits for an in-flight advancement write`

@@ -50,17 +50,17 @@
   - `CombatantResolutionDto` gains two trailing optional parameters after `HitLocations`: `string? HitLocationTableCode = null, IReadOnlyList<HitLocationRowDto>? HitLocationTable = null`. Resolved: both set, rows in table order (not de-duplicated). Manual and unresolved: both null. `HitLocations` stays as is (the damage form still reads it).
   - Client: `hitLocationRowSchema = z.object({ rollMin: z.number(), rollMax: z.number(), location: z.string(), armourPoints: z.number() })`, `export type HitLocationRow`; `resolutionSchema` gains `hitLocationTableCode: z.string().nullable()`, `hitLocationTable: z.array(hitLocationRowSchema).nullable()`.
 
-- [ ] **Step 1: Failing API tests:**
+- [x] **Step 1: Failing API tests:**
   - `Get_StatBlockCombatant_HasHitLocationTableWithArmour` — bandit: `hitLocationTableCode == "OWB:AP-1"`, 6 rows, row 0 `{rollMin 1, rollMax 15, location "Head", armourPoints 1}` (the bandit's head AP, as `Damage_…Head` already relies on), last row `rollMax 100`.
   - `Get_CharacterCombatant_HasHitLocationTableWithArmour` — `Character("Hero", armour: "leather-jerkin")`: code `"OWB:AP-1"`; row `Body` has `armourPoints 1`; row `Head` has `0`.
   - `Get_StatBlockCombatant_HitLocationTableIsItsOwn` — centigor: code `"OWB:AP-5"`, 8 rows, locations equal the existing `Get_StatBlockCombatant_HasItsOwnHitLocations` list.
   - `Get_HitLocationTable_IgnoresBookFilter` — `PUT /api/settings/books` with only `WFRPCore` enabled (pattern from `CharacterAdvancementEndpointsTests.Advancement_CareerFromADisabledBook_StillLoadsAndBuys`), then a character combatant still has 6 rows.
   - `Get_ManualSlot_ResolvesAsManual` and any test asserting an unresolved slot's null fields: add `"hitLocationTableCode"`, `"hitLocationTable"` to the asserted-null fields.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~EncounterEndpointsTests"`. Expected: FAIL (properties missing).
-- [ ] **Step 3: Implement.** In `ProjectAsync`, cache `MechanicsTables.EntriesAsync` results per table code (replace the `tables` string cache); build `HitLocations` (distinct `Result`, as today) and `HitLocationTable` (`ArmourAt(e.Result, profile.Armour)` per entry) from the same entries.
-- [ ] **Step 4: Run** same filter. Expected: PASS.
-- [ ] **Step 5: Client schema.** Add the Zod fields; give `resolved()` in `EncounterRunner.test.tsx` `hitLocationTableCode: 'OWB:AP-1'` and the six biped rows (Head 1–15 AP 0, Right Arm 16–35, Left Arm 36–55, Body 56–80 AP 1, Right Leg 81–90, Left Leg 91–100); `unresolved` and `manualResolution` get both null. Run `npx vitest run src/features/encounters`. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(encounters): hit-location table with armour per location on each resolution`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~EncounterEndpointsTests"`. Expected: FAIL (properties missing).
+- [x] **Step 3: Implement.** In `ProjectAsync`, cache `MechanicsTables.EntriesAsync` results per table code (replace the `tables` string cache); build `HitLocations` (distinct `Result`, as today) and `HitLocationTable` (`ArmourAt(e.Result, profile.Armour)` per entry) from the same entries.
+- [x] **Step 4: Run** same filter. Expected: PASS.
+- [x] **Step 5: Client schema.** Add the Zod fields; give `resolved()` in `EncounterRunner.test.tsx` `hitLocationTableCode: 'OWB:AP-1'` and the six biped rows (Head 1–15 AP 0, Right Arm 16–35, Left Arm 36–55, Body 56–80 AP 1, Right Leg 81–90, Left Leg 91–100); `unresolved` and `manualResolution` get both null. Run `npx vitest run src/features/encounters`. Expected: PASS.
+- [x] **Step 6: Commit** `feat(encounters): hit-location table with armour per location on each resolution`.
 
 ### Task 2: `StatBlock` roll hooks for skills and weapons
 
@@ -74,17 +74,17 @@
   - Absent → render exactly as today (skill total inside the disclosure trigger, weapon `WS 41%` as text).
   - Present → the skill's total (`{effectiveValue}%`, or "Test" when the server sent none) becomes a `.btn btn-sm` button, `aria-label` "Test {skillDisplayName(name, specialisation)}", in a `Tooltip` "Roll a {display name} test", placed **after** the disclosure trigger, never inside it. A weapon's attack fragment (`WS 41%` / `BS 30%`, or "Attack" when the weapon has no class) becomes a `.btn btn-sm` button, `aria-label` "Attack with {name}", `Tooltip` "Roll an attack with {name}", in the weapon line's `suffix` (already outside the trigger). Print and export pass no callbacks, so they render unchanged.
 
-- [ ] **Step 1: Failing tests** in a `describe('roll hooks')`:
+- [x] **Step 1: Failing tests** in a `describe('roll hooks')`:
   - `without callbacks there are no roll buttons` — bandit fixture: `queryByRole('button', { name: /^Test / })` and `/^Attack with /` are null.
   - `a skill total calls onSkillClick with that skill` — `vi.fn()`; click `Test {first bandit skill name}`; called once with `expect.objectContaining({ slug: bandit.skills[0].slug })`.
   - `two specialisations of one skill are separate buttons` — Speak Language Reikspiel / Breton → two buttons, each passes its own `specialisation`.
   - `a weapon attack calls onWeaponClick with that weapon` — `weaponData({})`: click `Attack with Sword` → called with `objectContaining({ slug: 'w:x' })`; the button's text is `WS {bandit ws}%`.
   - `roll buttons are never inside a disclosure trigger` — every `[id^="disclosure-trigger-"]` has no descendant `button`.
   - `is axe clean with callbacks`, and `expectEveryButtonHasTooltip`.
-- [ ] **Step 2: Run** `npx vitest run src/features/stat-block`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `LabelRow` gains an `after?: (entry) => ReactNode` slot rendered after the `Disclosure` (or plain name); `StatBlock` uses `after` instead of `trailing` for the skill total when `onSkillClick` is set. `WeaponRows` takes `onWeaponClick` and swaps the attack `<span>` for the button.
-- [ ] **Step 4: Run** `npx vitest run src/features/stat-block tests/design-system`. Expected: PASS (existing tests unchanged).
-- [ ] **Step 5: Commit** `feat(web): optional per-skill and per-weapon roll callbacks on StatBlock`.
+- [x] **Step 2: Run** `npx vitest run src/features/stat-block`. Expected: FAIL.
+- [x] **Step 3: Implement.** `LabelRow` gains an `after?: (entry) => ReactNode` slot rendered after the `Disclosure` (or plain name); `StatBlock` uses `after` instead of `trailing` for the skill total when `onSkillClick` is set. `WeaponRows` takes `onWeaponClick` and swaps the attack `<span>` for the button.
+- [x] **Step 4: Run** `npx vitest run src/features/stat-block tests/design-system`. Expected: PASS (existing tests unchanged).
+- [x] **Step 5: Commit** `feat(web): optional per-skill and per-weapon roll callbacks on StatBlock`.
 
 ### Task 3: `InitiativeList` with the gold selected row
 
@@ -115,7 +115,7 @@
 - Wide rendering: `<ol aria-label="Turn order">`; per `<li>`: `aria-current="true"` + `data-active` when `id === activeId` (dark `border-l-4 border-l-ink`, `bg-slab-light`); `data-selected` when `id === selectedId`: `bg-gold text-ink outline-2 outline-ink -outline-offset-2` (the ink outline carries the 3:1 edge gold cannot). The gold fill overrides `bg-slab-light` and `bg-parchment-mid`. The active row's `border-l-ink` bar and a manual row's italics and "manual" tag stay, so active and manual still read on a gold row; only the manual shading gives way. The row's select button is `.btn bg-transparent`, so the row fill shows through. Contents: `InitiativeField` (editable in Run, plain number in Edit), then a `.btn` select button (full width, left-aligned) containing the label, `HealthBar` for non-manual entries, and `sr-only` text: "Active turn:" prefix when active, "{current} of {max} wounds" for non-manual, " (viewing)" when selected. Manual rows: `bg-parchment-mid italic`, "manual" tag, no bar. Below the list in Run: an "Add entry…" caret disclosure (`aria-expanded`) revealing `ManualEntryForm`.
 - Narrow rendering: `<label>Combatant <select>` with one option per combatant, value = id, text `{initiative ?? '–'} {label}`, plus " (manual)" and " (active turn)" where they apply; `onChange` → `onSelect`. The "Add entry…" disclosure follows in Run.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - contrast: add `['ink', 'slab-light']` (active row) and `['ink', 'gold']` (selected row text); new `it('selected-row ink outline is at least 3:1 on parchment')`: `contrastRatio(tokens.ink, tokens.parchment) >= 3`, and the same against `parchment-light`.
   - `the selected row is gold with an ink outline, and still shows the active bar and manual tag`: a row both selected and active keeps `aria-current` and `data-active`; a selected manual row keeps italic and its tag.
   - `renders rows in the given order with their initiative` (no sorting: feed `[5, 20]`, expect `5` first).
@@ -126,10 +126,10 @@
   - `Add entry… is a closed caret disclosure that reveals the manual form` (absent in Edit).
   - `narrow: a Combatant select lists every entry and selects on change`.
   - `is axe clean, wide and narrow`; `expectEveryButtonHasTooltip`.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/InitiativeList.test.tsx tests/design-system/contrast.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement** the `--gold` comment and the component. `InitiativeField` moves here unchanged (its blank/refusal handling and 0–999 bounds are already tested through the runner).
-- [ ] **Step 4: Run** same plus `npx vitest run tests/design-system`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): initiative list with red health bars, active bar and gold selected row`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/InitiativeList.test.tsx tests/design-system/contrast.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement** the `--gold` comment and the component. `InitiativeField` moves here unchanged (its blank/refusal handling and 0–999 bounds are already tested through the runner).
+- [x] **Step 4: Run** same plus `npx vitest run tests/design-system`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): initiative list with red health bars, active bar and gold selected row`.
 
 ### Task 4: `HitLocationDialog`
 
@@ -150,11 +150,11 @@
   ```
   `<dialog aria-labelledby>` styled like `ConfirmDialog`; `<h2>` "{label}: hit locations"; a table with headers "Roll", "Location", "AP", one row per entry in served order; "Close" `.btn` in a `Tooltip`. Escape closes (native).
 
-- [ ] **Step 1: Failing tests:** `rollRange` cases above; `lists every row with its roll range, location and AP` (biped fixture, Body AP 1); `close returns focus to the trigger`; `is axe clean when open`; every button has a tooltip.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/HitLocationDialog.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** same. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): hit-location dialog with armour per location`.
+- [x] **Step 1: Failing tests:** `rollRange` cases above; `lists every row with its roll range, location and AP` (biped fixture, Body AP 1); `close returns focus to the trigger`; `is axe clean when open`; every button has a tooltip.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/HitLocationDialog.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** same. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): hit-location dialog with armour per location`.
 
 ### Task 5: `CombatantPanel` — the stat-block area
 
@@ -185,7 +185,7 @@
   ```
 - Layout, top to bottom, inside `<section aria-labelledby>`: name line `<h2>` "{label}" ("Active turn:" small prefix when active, "manual" tag for manual) followed by `WoundsReadout` and the ⌖ `.icon-button` (`HitLocationDialog` trigger; only when `resolution.status === 'resolved'` and `hitLocationTable` is non-null); `InitiativeField` when `showInitiative`; the unresolved and disabled-book notes (copy as today); `<StatBlock data={…} showName={false} onSkillClick onWeaponClick />` when resolved; wounds input (`data-wounds-input={id}`, label "Wounds for {label}"); conditions chips; notes; `children`; Remove (`ConfirmDialog`, "Drop {label}", in Edit or for a manual entry). Manual: name line, initiative (narrow), notes, Remove only.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `shows the stat block open, with no stat-block disclosure` — no button named /^Stat block for/; profile table caption "Main Profile" present.
   - `wounds are red text with state label and icon` — `Bandit A` LightlyWounded: text "5 / 12", "Lightly Wounded", icon; readout has `text-blood-dark`.
   - `shows Critical Value only when above 0`.
@@ -196,10 +196,10 @@
   - `initiative input only when showInitiative`.
   - `wounds edit commits on blur; conditions add and remove` (move the existing assertions from the runner tests if they live there).
   - `is axe clean` for resolved, unresolved and manual; `expectEveryButtonHasTooltip`.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/CombatantPanel.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Copy-move from `CombatantRow.tsx`; do not delete `CombatantRow.tsx` yet (Task 7 does, with its last import).
-- [ ] **Step 4: Run** same. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): combatant panel, the compact stat-block area`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/CombatantPanel.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.** Copy-move from `CombatantRow.tsx`; do not delete `CombatantRow.tsx` yet (Task 7 does, with its last import).
+- [x] **Step 4: Run** same. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): combatant panel, the compact stat-block area`.
 
 ### Task 6: Docked log bar
 
@@ -210,11 +210,11 @@
 **Interfaces:**
 - Produces: `EncounterLog({ log: LogLine[]; onAdd: (text: string) => void })` — unchanged signature. A `<section aria-labelledby>` with `sticky bottom-0 z-10 border-t border-woodcut bg-parchment-light`; header line: "Log" heading, the latest line (or "No log entries yet."), and a caret `.btn` "Show history" / "Hide history" (`aria-expanded`, `aria-controls`, closed by default). The history panel (`hidden` when closed) is an `<ol>` of all lines, newest first, in a `max-h-[40vh] overflow-y-auto` region with `tabIndex={0}` and an `aria-label` "Log history" (axe `scrollable-region-focusable`). The entry form (`data-log-input`, "Log entry", "Add to log") is always visible. Manual lines keep their "manual" tag in both the latest line and the history. No extra live region (the runner's "Latest" region already announces).
 
-- [ ] **Step 1: Failing tests:** `collapsed shows only the latest line and the entry input`; `empty log says No log entries yet.`; `Show history expands newest first and flips the label`; `a manual line keeps its manual tag`; `adds a trimmed entry and clears the input; blank adds nothing`; `is sticky at the bottom` (class `sticky` and `bottom-0`); `is axe clean collapsed and expanded`; tooltips.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/EncounterLog.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** same. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): log bar docked to the bottom, history on expand`.
+- [x] **Step 1: Failing tests:** `collapsed shows only the latest line and the entry input`; `empty log says No log entries yet.`; `Show history expands newest first and flips the label`; `a manual line keeps its manual tag`; `adds a trimmed entry and clears the input; blank adds nothing`; `is sticky at the bottom` (class `sticky` and `bottom-0`); `is axe clean collapsed and expanded`; tooltips.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/EncounterLog.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** same. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): log bar docked to the bottom, history on expand`.
 
 ### Task 7: Runner layout, selection and narrow screens
 
@@ -233,7 +233,7 @@
 - Layout: top bar (h1, Edit/Run toggles, round/setup line, Run: **Next turn** disabled in setup + **Start round 1** in setup, Edit: rename); then the Latest/conflict/error block as today; then `grid gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]` with `InitiativeList` left and `CombatantPanel` right (narrow: one column, select above the panel); then `AddCombatantPanel` in Edit (keep the `addFirst` rule); `EncounterLog` last, inside the section, so it docks. Previous/Next combatant buttons are removed (the select replaces them). Keys line: `n` and `r`/`d` listed only when running.
 - `w` focuses `input[data-wounds-input]` (the viewed combatant's; only one is rendered now).
 
-- [ ] **Step 1: Update and add failing tests** in `EncounterRunner.test.tsx`:
+- [x] **Step 1: Update and add failing tests** in `EncounterRunner.test.tsx`:
   - Replace `shows a single-combatant focus view below tablet` with `narrow: a Combatant select above the stat block, no list`; replace `keeps stat blocks closed until the disclosure button is pressed` with `shows the active combatant's stat block by default`.
   - `clicking a row shows that combatant without changing the turn` — no PUT sent.
   - `Next turn moves the view to the new active combatant` (Review Focus 3) — select Bandit C, click Next turn → panel heading "Bandit B"; same via `n`.
@@ -244,10 +244,10 @@
   - `r` / `d` / `w` / `/` shortcut test: `w` now focuses "Wounds for {viewed label}".
   - Update every test that clicked "Roll for this one" to click the list row instead; keep the damage, hit-location select, RollPanel, Fortune, initiative and manual-entry tests passing against the new layout (a manual entry is added via "Add entry…" first).
   - `is axe clean` in Edit, setup, combat (wide) and combat (narrow).
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement** the layout; delete `CombatantRow.tsx`.
-- [ ] **Step 4: Run** full `npx vitest run`, `npm run build`, and `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Encounters"`. Expected: PASS, build clean.
-- [ ] **Step 5: Commit** `feat(web): encounter run layout: initiative list, combatant panel, docked log, narrow select`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement** the layout; delete `CombatantRow.tsx`.
+- [x] **Step 4: Run** full `npx vitest run`, `npm run build`, and `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Encounters"`. Expected: PASS, build clean.
+- [x] **Step 5: Commit** `feat(web): encounter run layout: initiative list, combatant panel, docked log, narrow select`.
 
 ---
 

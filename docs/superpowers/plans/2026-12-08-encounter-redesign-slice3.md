@@ -68,7 +68,7 @@
 - Refusals (code, message): `aim-and-charge`, "Aim and Charge cannot be combined on one attack."; `charge-ranged`, "Only a melee attack can Charge."; `called-location-required`, "A called shot names the location it aims at."; `called-location-without-shot`, "A location is only named for a called shot."; `called-location-unknown`, "'{location}' is not on the target's hit-location table." Field `options` for all.
 - `Resolve` checks the options **before** the to-hit test, and checks the called location against `locations` (case-insensitive) before any die is consumed. For a called shot, `ResolveHit` uses the matching band's own `Location` text and `ArmourPoints`. `LocationRoll` still reports the reversed roll. `DuelSimulator` is untouched (it passes neither new argument).
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - `SkillTestTests.Difficulty_Modifiers_AreThePrintedSteps`: theory over all seven values.
   - `AttackResolutionTests`:
     - `OptionsModifier_Sums`: theory with none → 0; aim → 10; charge (melee) → 10; called → −20; aim+called → −10; charge+called → −10.
@@ -80,10 +80,10 @@
     - `Resolve_CalledShot_UsesTheNamedLocationAndItsArmour`: bands with Head AP 2; attack roll 47 (reverses to 74, Body); `new(CalledShot: true, CalledLocation: "head")` gives `Location == "Head"`, `ArmourPoints == 2`, `CalledShot`, `LocationRoll == 74`, `Test.Target == toHit − 20`.
     - `Resolve_CalledShot_UnknownLocation_RefusesBeforeAnyDie`: `QueueDieSource([])`, `"Tail"` gives `called-location-unknown`, no throw.
     - `Resolve_NoOptions_Unchanged`: the existing worked-example tests pass untouched.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~SkillTestTests|FullyQualifiedName~AttackResolutionTests"`. Expected: FAIL (types missing).
-- [ ] **Step 3: Implement** the enum, the switch, the record and the two optional parameters.
-- [ ] **Step 4: Run** the same filter, then the full `dotnet test tests/WFRP.Rules.Tests`. Expected: PASS (the DuelSimulator tests are unchanged).
-- [ ] **Step 5: Commit** `feat(rules): test difficulty steps and attack options (aim, charge, called shot)`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~SkillTestTests|FullyQualifiedName~AttackResolutionTests"`. Expected: FAIL (types missing).
+- [x] **Step 3: Implement** the enum, the switch, the record and the two optional parameters.
+- [x] **Step 4: Run** the same filter, then the full `dotnet test tests/WFRP.Rules.Tests`. Expected: PASS (the DuelSimulator tests are unchanged).
+- [x] **Step 5: Commit** `feat(rules): test difficulty steps and attack options (aim, charge, called shot)`.
 
 ### Task 2: `POST /api/roll/skill-test`
 
@@ -111,7 +111,7 @@
   - A refusal is a 400 with the `RuleRefusal` as the envelope (existing `ToError`).
   - `Skill` is `SkillNames.SkillName(name, specialisation)`. `Characteristic` is the skill row's key (`Int`).
 
-- [ ] **Step 1: Failing tests.** Give `Character(...)` an optional `JsonArray? skills = null`. Items are `{ skillSlug, spec, mastery, source: "career:outlaw" }`, the shape from `CharacterEndpointsTests:990`.
+- [x] **Step 1: Failing tests.** Give `Character(...)` an optional `JsonArray? skills = null`. Items are `{ skillSlug, spec, mastery, source: "career:outlaw" }`, the shape from `CharacterEndpointsTests:990`.
   - `SkillTest_HeldSkill_TotalPlusDifficulty`: `Character("Hans", skills: [perception, mastery 10])` (Int 30), `difficulty = "hard"`, `roll = 15` gives `target 20`, `modifier -20`, `difficulty "hard"`, `trained true`, `skill "Perception"`, `characteristic "Int"`, `success true`, `degrees 0`.
   - `SkillTest_DifficultyOmitted_IsAverage`: `modifier 0`, `difficulty "average"`.
   - `SkillTest_StatBlock_UsesItsSkillTotal`: GET `/api/statblocks/goblin` and take the first skill with a non-null `effectiveValue`. Roll it with `roll = 1`, `difficulty "easy"`. Expected: `target == effectiveValue + 20`.
@@ -123,10 +123,10 @@
   - `SkillTest_SuppliedRollOutOfRange_Is400`: roll 0 gives `invalid_die_value`.
   - Add `"/api/roll/skill-test"` to `Unauthenticated_Is401`'s route list.
   - `RateLimitingTests.RollAndInsanityTests_AreNeverLimited`: inside the loop, a POST to `/api/roll/skill-test` with a random character id is never 429 (it is a 404).
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~RollEndpointsTests|FullyQualifiedName~RateLimitingTests"`. Expected: FAIL (404 route).
-- [ ] **Step 3: Implement** `SkillTestAsync`. Reuse `OutOfRange`, `ToError` and the resolver error switch. Pull that switch into one private helper if it would be copied a third time.
-- [ ] **Step 4: Run** the same filter. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): skill-test roll route with difficulty, unlimited like the other roll routes`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~RollEndpointsTests|FullyQualifiedName~RateLimitingTests"`. Expected: FAIL (404 route).
+- [x] **Step 3: Implement** `SkillTestAsync`. Reuse `OutOfRange`, `ToError` and the resolver error switch. Pull that switch into one private helper if it would be copied a third time.
+- [x] **Step 4: Run** the same filter. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): skill-test roll route with difficulty, unlimited like the other roll routes`.
 
 ### Task 3: Attack options on `/api/roll/attack`
 
@@ -141,7 +141,7 @@
   - `AttackRollDto` gains a trailing `int Modifier`. `AttackHitDto` gains a trailing `bool CalledShot`.
   - The endpoint passes `new AttackOptions(request.Aim, request.Charge, request.CalledShot, request.CalledLocation)` and `ranged: usesBs`, and maps the new fields. A refusal is a 400 through `ToError`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `Attack_AimAndCalledShot_HeadIsHit_ModifierMinus10`:
     - Setup: the Ariel/Goblin setup, `Dice(25, 8)`, `aim = true, calledShot = true, calledLocation = "Head"`.
     - Expected: `target 32`, `modifier -10`, `hit`, `hitResult.location "Head"`, `calledShot true`, `locationRoll 52`, `armourPoints 0`, `damageAfterReduction 9`.
@@ -151,10 +151,10 @@
   - `Attack_CalledShotWithoutLocation_Is400`: `called-location-required`.
   - `Attack_CalledLocationNotOnTargetTable_Is400`: `"Tail"` against a character target gives `called-location-unknown`.
   - `Attack_NoOptions_ModifierZero_CalledShotFalse`: extend `Attack_ArielsWorkedExample_25_LeftArm_11_9` with these two assertions.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~RollEndpointsTests"`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same filter. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): aim, charge and called shot on the attack roll`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~RollEndpointsTests"`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same filter. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): aim, charge and called shot on the attack roll`.
 
 ### Task 4: Client schemas and `rolls.ts`
 
@@ -196,7 +196,7 @@
   - Skill: `{label}, {skill} test ({difficulty label}): rolled {roll} against {target}, {passed|failed} by {degrees} degree{s}.`
   - Attack: `describeAttack` moves here from `RollPanel.tsx`. Its head gains `, modifier {signed}` when the modifier is non-zero. Its location clause reads `Called shot: {location}.` when `hitResult.calledShot`, else `Location roll {n}: {location}.` as today.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `signed`: the three cases.
   - `sendRoll posts a skill test with the attacker's rollRef and the difficulty`: stub fetch, assert URL `/api/roll/skill-test` and body.
   - `sendRoll posts an attack with the target's current wounds`: change the target's wounds in the encounter between two calls, and the second body carries the new value.
@@ -205,10 +205,10 @@
   - `describeRoll attack called shot` contains `Called shot: Head.` and `modifier −10`.
   - `failed` covers both kinds.
   - `canRetarget` is false after the target is dropped.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/rolls.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): roll choices, requests and working text for skill tests and attacks`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/rolls.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): roll choices, requests and working text for skill tests and attacks`.
 
 ### Task 5: `CombatantPanel` turns clicked rows into picks
 
@@ -230,7 +230,7 @@
 - `StatBlock` must hand back the very entry object from `data` (no spread), so `indexOf` works.
 - The StatBlock wrapper gets `data-roll-area` (the runner's `r` key scopes to it).
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `picks carry the server's raw slug and specialisation` (Review Focus 3):
     - Setup: a character resolution holding two `dagger` weapons and Speak Language `reikspiel` / `breton`.
     - Click the second "Attack with …" button. Expected: called with `{ weaponSlug: 'dagger', … }`.
@@ -238,10 +238,10 @@
   - `a skill pick carries the heading values`: bandit-style stat block, Perception `Int` 30, `effectiveValue` 30 gives `{ characteristic: 'Int', characteristicValue: 30, effectiveValue: 30, name: 'Perception' }`.
   - `the unarmed row picks weaponSlug null; a missile weapon is not melee`.
   - The existing slice 2 test `passes onSkillClick and onWeaponClick through…` still passes.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/CombatantPanel.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same, plus `npx vitest run src/features/stat-block`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): combatant panel turns skill and weapon clicks into roll picks`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/CombatantPanel.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same, plus `npx vitest run src/features/stat-block`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): combatant panel turns skill and weapon clicks into roll picks`.
 
 ### Task 6: `SkillTestDialog`
 
@@ -262,7 +262,7 @@
   ```
   Mounted only while open. It follows the `InitiativeDialog` pattern: `showModal` in the ref callback, then focus **Roll**; the opener gets focus back on close. Its body is a `<form>` holding the `<h3>` heading (Global Constraints copy), `PickPills label="Difficulty"` (default `average`), the warning line, then Cancel and Roll (`type="submit"`). On submit it disables Roll while pending and calls `onRoll`. On resolve it closes; on reject it shows `message` and stays open.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `heading shows the server values`: "Perception test, Hans (Int 34, trained: target 34)".
   - `a null characteristic reads "(Int –)"`.
   - `lists the seven difficulties in order with Average checked`: labels exact.
@@ -272,10 +272,10 @@
   - `Roll is disabled while the request is pending` (Review Focus 2): two clicks give one call.
   - `Cancel closes without rolling and returns focus to the opener`.
   - `is axe clean`, plus `expectEveryButtonHasTooltip`.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/SkillTestDialog.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same, plus `npx vitest run tests/design-system`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): skill test dialog with difficulty`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/SkillTestDialog.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same, plus `npx vitest run tests/design-system`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): skill test dialog with difficulty`.
 
 ### Task 7: `AttackDialog`
 
@@ -303,7 +303,7 @@
   - Called shot is unticked and `disabled` with `aria-describedby` → "Pick a target to call a shot." while No target is selected *(controller's call)*. Otherwise ticking it reveals the "Called location" select (placeholder plus the target's `locations`).
   - Submitting a called shot with no location shows "Pick a location for the called shot.", focuses the select and sends nothing.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `heading and target options`: "Bandit A attacks with Hand Weapon". Options are "No target" followed by the given targets, and `initialTargetId` is selected.
   - `Roll has focus; Enter rolls with no options`: the choice is `{ targetId: 'c2', aim: false, charge: false, calledShot: false, calledLocation: null }`.
   - `Aim and Charge are mutually exclusive`.
@@ -319,10 +319,10 @@
   - `a refusal shows the rule text and keeps the dialog open`.
   - `Roll is disabled while the request is pending`.
   - `is axe clean` (Called shot ticked), plus `expectEveryButtonHasTooltip`.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/AttackDialog.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same, plus `npx vitest run tests/design-system`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): attack dialog with target, aim, charge and called shot`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/AttackDialog.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same, plus `npx vitest run tests/design-system`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): attack dialog with target, aim, charge and called shot`.
 
 ### Task 8: `LastRoll`, `OtherRolls` and `RawDamageForm`
 
@@ -366,7 +366,7 @@
     - Its own `locationFor` reset is dropped: the panel remounts it per combatant with `key={combatant.id}`.
     - The amount input keeps `data-damage-amount` (the `d` key).
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `LastRoll`:
     - `shows the working, and Apply only when apply is given`.
     - `Apply is disabled while pending and becomes "Damage applied."`: a double click gives one `onApply`.
@@ -388,10 +388,10 @@
     - `a refusal shows the server message; a later success clears it`.
     - `controls use the shared control height`.
     - axe, plus tooltips.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/LastRoll.test.tsx src/features/encounters/OtherRolls.test.tsx src/features/encounters/RawDamageForm.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Copy-move the form out of `EncounterRunner.tsx`. Task 9 deletes the runner's copy.
-- [ ] **Step 4: Run** the same. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): last-roll box, other rolls and the raw-damage form as panel pieces`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/LastRoll.test.tsx src/features/encounters/OtherRolls.test.tsx src/features/encounters/RawDamageForm.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement.** Copy-move the form out of `EncounterRunner.tsx`. Task 9 deletes the runner's copy.
+- [x] **Step 4: Run** the same. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): last-roll box, other rolls and the raw-damage form as panel pieces`.
 
 ### Task 9: Runner wiring; delete RollPanel, re-home the damage form
 
@@ -428,7 +428,7 @@
 - Delete: RollPanel, plus the runner's damage `<form>` with its `amount` / `location` / `ignoreArmour` / `formWarning` / `locationFor` state and refs (Task 8 moved them into `RawDamageForm`).
 - Keys: `d` stays as is (`[data-damage-amount]`, now in the panel). `r` focuses `[data-roll-area] [aria-label^="Attack with "]`, otherwise `[data-roll-area] [aria-label^="Test "]`.
 
-- [ ] **Step 1: Update and add failing tests** in `EncounterRunner.test.tsx`.
+- [x] **Step 1: Update and add failing tests** in `EncounterRunner.test.tsx`.
   - Fixture changes:
     - Give `banditBlock` one skill (`perception`, `Int`, effectiveValue 30) and one weapon (`hand-weapon`, Melee, displayName "Hand Weapon").
     - `stubApi` answers `/api/roll/skill-test` (overridable, including a refusal).
@@ -452,10 +452,10 @@
     - `the next attack defaults to the previous target`.
     - `Edit mode and setup: skills and weapons do not open dialogs` (no `Test …` / `Attack with …` buttons rendered).
     - `is axe clean with each dialog open and with Last roll showing`.
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement**; delete `RollPanel.tsx` and its test, and the runner's damage form.
-- [ ] **Step 4: Run** full `npx vitest run`, `npm run build`, `dotnet test tests/WFRP.Rules.Tests`, `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Roll|FullyQualifiedName~Encounters|FullyQualifiedName~RateLimiting"`. Expected: PASS, build clean.
-- [ ] **Step 5: Commit** `feat(web): click-to-roll in the encounter runner; RollPanel removed, raw damage moved into the panel`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement**; delete `RollPanel.tsx` and its test, and the runner's damage form.
+- [x] **Step 4: Run** full `npx vitest run`, `npm run build`, `dotnet test tests/WFRP.Rules.Tests`, `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Roll|FullyQualifiedName~Encounters|FullyQualifiedName~RateLimiting"`. Expected: PASS, build clean.
+- [x] **Step 5: Commit** `feat(web): click-to-roll in the encounter runner; RollPanel removed, raw damage moved into the panel`.
 
 ---
 

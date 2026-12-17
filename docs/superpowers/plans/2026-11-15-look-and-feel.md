@@ -54,7 +54,7 @@ Conditions the spec implies that are most likely to bite, each pinned by a test 
   - States come from attributes, not classes: `aria-pressed="true"` (On), `:disabled` / `aria-disabled="true"`, `:focus-visible`.
 - Produces (icons, each `(): JSX.Element`, `aria-hidden`, 20×20 SVG, `stroke="currentColor"`): `EditIcon`, `ExportIcon`, `DeleteIcon`, `BackIcon`. `DiceIcon()` loses its `size` prop.
 
-- [ ] **Step 1: Add the contrast pairs**
+- [x] **Step 1: Add the contrast pairs**
 
 In `PAIRS` (`tests/design-system/contrast.test.ts`) add:
 
@@ -67,12 +67,12 @@ In `PAIRS` (`tests/design-system/contrast.test.ts`) add:
   ['ink-faint', 'slab-light'],      // disabled
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `npx vitest run tests/design-system/contrast.test.ts`
 Expected: PASS (the tokens already exist; this pins the pairs the scheme uses).
 
-- [ ] **Step 3: Write the failing icon test**
+- [x] **Step 3: Write the failing icon test**
 
 Add to `src/features/shared/icons.test.tsx`:
 
@@ -88,7 +88,7 @@ it.each([['EditIcon', EditIcon], ['ExportIcon', ExportIcon], ['DeleteIcon', Dele
 
 Run: `npx vitest run src/features/shared/icons.test.tsx` — Expected: FAIL (icons not exported).
 
-- [ ] **Step 4: Add the icons and shrink the die**
+- [x] **Step 4: Add the icons and shrink the die**
 
 In `icons.tsx`, four components in the style of `PickIcon` (`viewBox="0 0 16 16"`, `width="20" height="20"`, `strokeWidth="1.4"`, round caps and joins), paths from the mockups:
 
@@ -101,7 +101,7 @@ In `icons.tsx`, four components in the style of `PickIcon` (`viewBox="0 0 16 16"
 
 `DiceIcon` takes no props and renders at `text-[1.6rem]`; remove `size="text-[2.6rem]"` at both call sites.
 
-- [ ] **Step 5: Write the scheme classes**
+- [x] **Step 5: Write the scheme classes**
 
 Replace the `.icon-button` rules in `@layer components` (keep the `prefers-reduced-motion` block as it is) with rules that give exactly this, using `@apply` with token utilities:
 
@@ -119,16 +119,16 @@ Replace the `.icon-button` rules in `@layer components` (keep the `prefers-reduc
 | `.pill` | `min-h-11 rounded-full border border-woodcut bg-parchment px-4 text-ink` |
 | `.pill[aria-checked='true']` | `bg-blood font-bold text-parchment-light` |
 
-- [ ] **Step 6: Point `PickPills` at `.pill`**
+- [x] **Step 6: Point `PickPills` at `.pill`**
 
 `pickers.tsx`: the pill button's `className` becomes `"pill"` (the conditional string goes; `aria-checked` already carries the state).
 
-- [ ] **Step 7: Verify**
+- [x] **Step 7: Verify**
 
 Run: `npx vitest run src/features/shared/icons.test.tsx tests/design-system` then `npm run build`
 Expected: PASS; build succeeds (catches a bad `@apply` and the removed `size` prop).
 
-- [ ] **Step 8: Commit** — `feat(web): slab button scheme classes, pill class, row icons`
+- [x] **Step 8: Commit** — `feat(web): slab button scheme classes, pill class, row icons`
 
 ---
 
@@ -143,7 +143,7 @@ Expected: PASS; build succeeds (catches a bad `@apply` and the removed `size` pr
 - Consumes: Task 1's classes.
 - Produces: the guard test; later tasks must keep it green.
 
-- [ ] **Step 1: Write the guard test**
+- [x] **Step 1: Write the guard test**
 
 `tests/design-system/button-scheme.test.ts` (reuse the `collectFiles` shape from `gold-usage.test.ts`):
 
@@ -172,9 +172,9 @@ describe('button scheme guard', () => {
 
 A class held in a constant (`className={btn}`, `className={STALE_ACTION}`) does not match on purpose: inline the class names and delete the constant.
 
-- [ ] **Step 2: Run it** — `npx vitest run tests/design-system/button-scheme.test.ts` — Expected: FAIL, listing strays in about twenty files.
+- [x] **Step 2: Run it** — `npx vitest run tests/design-system/button-scheme.test.ts` — Expected: FAIL, listing strays in about twenty files.
 
-- [ ] **Step 3: Move every button onto the scheme**
+- [x] **Step 3: Move every button onto the scheme**
 
 Default: a `<button>` not named below gets `className="btn"` (keep any layout utility it has, such as `w-full`). Named cases:
 
@@ -191,13 +191,13 @@ Default: a `<button>` not named below gets `className="btn"` (keep any layout ut
 
 Unchanged: `icon-button` users, `Disclosure.tsx`, the `StepRow` "About …" caret button, `pickers.tsx`, the two `EXEMPT` files.
 
-- [ ] **Step 4: Add the two behaviour assertions**
+- [x] **Step 4: Add the two behaviour assertions**
 
 In the existing `StepRow` test file, in the test that picks a career choice: the chosen option `toHaveAttribute('aria-checked', 'true')` and `toHaveClass('pill')`. In the existing `CombatantRow`/`EncounterRunner` test: the "Stat block for …" button has `data-state="closed"`, and `"open"` after a click.
 
-- [ ] **Step 5: Run everything** — `npm test` — Expected: guard PASS; fix any test that asserted an old class string.
+- [x] **Step 5: Run everything** — `npm test` — Expected: guard PASS; fix any test that asserted an old class string.
 
-- [ ] **Step 6: Commit** — `feat(web): every button uses the slab scheme; guard test`
+- [x] **Step 6: Commit** — `feat(web): every button uses the slab scheme; guard test`
 
 ---
 
@@ -211,7 +211,7 @@ In the existing `StepRow` test file, in the test that picks a career choice: the
 - Produces: `export function placeTooltip(trigger: { top: number; bottom: number; left: number }, box: { width: number; height: number }, viewport: { width: number; height: number }): { top: number; left: number; above: boolean }`
 - `Tooltip`'s props are unchanged.
 
-- [ ] **Step 1: Write the failing placement tests**
+- [x] **Step 1: Write the failing placement tests**
 
 ```ts
 describe('placeTooltip', () => {
@@ -236,7 +236,7 @@ And two component tests. Mock `getBoundingClientRect` per element with `vi.spyOn
 
 Replace the two tests this makes obsolete (`'sits flush under its trigger…'`, `'shifts left to stay inside its clipping pane…'`) with these. Run: `npx vitest run src/features/shared/Tooltip.test.tsx` — Expected: FAIL.
 
-- [ ] **Step 2: Implement `placeTooltip`**
+- [x] **Step 2: Implement `placeTooltip`**
 
 ```ts
 const GUTTER = 8;
@@ -251,13 +251,13 @@ export function placeTooltip(trigger, box, viewport) {
 }
 ```
 
-- [ ] **Step 3: Use it in the component**
+- [x] **Step 3: Use it in the component**
 
 The box wrapper becomes `fixed z-50` (no `absolute left-0 top-full`; delete the clip-ancestor walk). In the `useLayoutEffect` that runs while open: measure the outer wrapper span (trigger) and the box, call `placeTooltip` with `window.innerWidth/innerHeight`, write `top`/`left` to the box's style, and use `pb-1` instead of `pt-1` when `above`. The same function is the handler for `scroll` (capture, passive) and `resize` on `window`, added while open and removed on close. The box stays a DOM child of the wrapper, so hovering it still keeps it open. Everything else (focus rules, Escape, `aria-describedby`, `className` override) is untouched. If Task 10's live check finds a tooltip clipped or hidden under a modal dialog, show the box through the Popover API (`popover="manual"`, `showPopover()` when open) and keep the same placement; guard the call for jsdom.
 
-- [ ] **Step 4: Run** — `npx vitest run src/features/shared/Tooltip.test.tsx` — Expected: PASS, including the existing axe test.
+- [x] **Step 4: Run** — `npx vitest run src/features/shared/Tooltip.test.tsx` — Expected: PASS, including the existing axe test.
 
-- [ ] **Step 5: Commit** — `fix(web): tooltips are fixed-position, flip and stay inside the viewport`
+- [x] **Step 5: Commit** — `fix(web): tooltips are fixed-position, flip and stay inside the viewport`
 
 ---
 
@@ -271,7 +271,7 @@ The box wrapper becomes `fixed z-50` (no `absolute left-0 top-full`; delete the 
 - Consumes: `PickPills` (`shared/pickers.tsx`), `ExportIcon`, scheme classes.
 - Produces: `ExportDialog` gains `trigger?: 'button' | 'icon'` (default `'button'`). No other prop changes.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `'with PDF chosen, Copy stays in place, is disabled and fetches nothing'` (replaces the PDF half of `'lists four choices, no description options, and PDF offers Download only'`; keep that test's four-choices and no-options assertions): open with `CHARACTER_EXPORT_FORMATS`; click the `radio` named "PDF"; the "Copy" button is in the document with `aria-disabled="true"`; click it; `fetch` was not called; the three footer buttons are still Cancel, Copy, Download in that order.
 - `'the PDF Copy tooltip says why'`: hover Copy with PDF chosen → "PDF can only be downloaded".
@@ -280,16 +280,16 @@ The box wrapper becomes `fixed z-50` (no `absolute left-0 top-full`; delete the 
 
 Run: `npx vitest run src/features/shared/ExportDialog.test.tsx` — Expected: FAIL.
 
-- [ ] **Step 2: Implement**
+- [x] **Step 2: Implement**
 
 - Format: a visible "Format" label line, then `<PickPills label="Format" value={ext} options={formats.map((f) => ({ value: f.ext, label: f.label }))} onPick={(v) => setFormat(v as ExportFormat['ext'])} />`. The radios and their fieldset go. The "Include descriptions for" fieldset stays below it.
 - Copy is always rendered: `aria-disabled={busy || ext === 'pdf'}`, its click does nothing for PDF, tooltip text `ext === 'pdf' ? 'PDF can only be downloaded' : 'Copy the export to your clipboard'`.
 - Trigger: `'button'` → `<button className="btn">Export</button>` (tooltip as now); `'icon'` → `<button className="icon-button" aria-label={`Export ${name}`}><ExportIcon /></button>` in `<Tooltip text={`Export ${name}`} announce={false}>`.
 - The dialog must not scroll or resize: no fixed height, content-sized, `max-w-[calc(100vw-2rem)]` kept; the status line keeps its reserved height.
 
-- [ ] **Step 3: Run** — the file's whole suite — Expected: PASS (the existing radio-based tests still find `role="radio"`; both axe tests pass).
+- [x] **Step 3: Run** — the file's whole suite — Expected: PASS (the existing radio-based tests still find `role="radio"`; both axe tests pass).
 
-- [ ] **Step 4: Commit** — `feat(web): export dialog picks format with pills; Copy stays put for PDF`
+- [x] **Step 4: Commit** — `feat(web): export dialog picks format with pills; Copy stays put for PDF`
 
 ---
 
@@ -302,7 +302,7 @@ Run: `npx vitest run src/features/shared/ExportDialog.test.tsx` — Expected: FA
 **Interfaces:**
 - Consumes: `ExportDialog` `trigger="icon"`, `EditIcon`, `DeleteIcon`, scheme classes.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `'renders a table named after the page with the five columns'`: `getByRole('table', { name: 'NPCs' })`; column headers Name, Race, Career, Edited, Actions.
 - `'each row: name links to the edit page; Edit, Export and Delete are named after it'`: `getByRole('rowheader', { name: 'JoJo' })` contains a link to `/npcs/<id>`; `getByRole('link', { name: 'Edit JoJo' })` has the same href and class `icon-button`; `getByRole('button', { name: 'Export JoJo' })`; `getByRole('button', { name: 'Delete JoJo' })`.
@@ -312,16 +312,16 @@ Run: `npx vitest run src/features/shared/ExportDialog.test.tsx` — Expected: FA
 
 Update `'renders a row per saved NPC…'`, `'characters link to /characters/:id…'` and the tooltip/axe test to the new roles and names. Run — Expected: FAIL.
 
-- [ ] **Step 2: Implement**
+- [x] **Step 2: Implement**
 
 - `<table>` with `<caption className="sr-only">{copy.heading}</caption>`; `<th scope="col">` headers; each row's name in `<th scope="row">` (a `Link`, or plain text when unreadable); Race = `raceLabel(r.race)` or `—`; Career = `r.careerName ?? '—'` (the reason text when unreadable); Edited = `formatDate(r.updatedUtc)`.
 - Header band `table-header-bg` / `table-header-fg`; rules `table-rule`; even rows `table-cell-alt`; Race and Edited cells and headers `hidden sm:table-cell`.
 - Actions cell (right-aligned, no wrap): `<Link className="icon-button" aria-label={`Edit ${r.name}`}>` with `EditIcon`; `<ExportDialog trigger="icon" …>`; `<button className="icon-button btn-danger" aria-label={`Delete ${r.name}`}>` with `DeleteIcon`. Each in a `Tooltip` with `announce={false}` (texts: "Edit {name}", "Delete {name} for good, after you confirm").
 - `COPY.pc.newLabel` → `'New Character'`. Confirm dialog footer: Cancel `btn`, Delete `btn btn-primary`.
 
-- [ ] **Step 3: Run** — `npx vitest run src/features/library` and the guard test — Expected: PASS.
+- [x] **Step 3: Run** — `npx vitest run src/features/library` and the guard test — Expected: PASS.
 
-- [ ] **Step 4: Commit** — `feat(web): saved lists are tables with icon row actions`
+- [x] **Step 4: Commit** — `feat(web): saved lists are tables with icon row actions`
 
 ---
 
@@ -337,7 +337,7 @@ Update `'renders a row per saved NPC…'`, `'characters link to /characters/:id�
   - `export function BackButton({ label, onBack, dirty = false }: { label: string; onBack: () => void; dirty?: boolean }): JSX.Element` — icon button (`BackIcon`, `aria-label={label}`, tooltip `label`). Not dirty: calls `onBack`. Dirty: opens a `<dialog>` reading "Discard unsaved changes?" with "Keep Editing" (`btn`) and "Discard" (`btn btn-primary`); only Discard calls `onBack`.
   - `export function BuilderBar({ back, children, actions }: { back: ReactNode; children?: ReactNode; actions?: ReactNode }): JSX.Element` — `<div role="group" aria-label="Page actions">`: `back`, `children`, a flexible gap, `actions`. Classes: `mb-3 flex flex-wrap items-center gap-3 border-b border-table-rule bg-parchment pb-3 lg:sticky lg:top-0 lg:z-20 lg:pt-2`.
 
-- [ ] **Step 1: Write the failing `BuilderBar.test.tsx`**
+- [x] **Step 1: Write the failing `BuilderBar.test.tsx`**
 
 - `'Back leaves straight away when nothing is unsaved'`: click "Back to Characters" → `onBack` called once; no dialog.
 - `'Back asks first when there are unsaved changes'`: `dirty` → dialog text "Discard unsaved changes?"; `onBack` not called; "Keep Editing" closes it, still not called.
@@ -347,9 +347,9 @@ Update `'renders a row per saved NPC…'`, `'characters link to /characters/:id�
 
 Run — Expected: FAIL (module missing).
 
-- [ ] **Step 2: Implement `BuilderBar.tsx`** to those interfaces. Dialog markup as `SavedList`'s delete confirm; focus returns to the Back button on close, as `ExportDialog` does for its trigger. Both dialog buttons get tooltips ("Stay on this page", "Leave without saving").
+- [x] **Step 2: Implement `BuilderBar.tsx`** to those interfaces. Dialog markup as `SavedList`'s delete confirm; focus returns to the Back button on close, as `ExportDialog` does for its trigger. Both dialog buttons get tooltips ("Stay on this page", "Leave without saving").
 
-- [ ] **Step 3: Write the failing character-page tests**
+- [x] **Step 3: Write the failing character-page tests**
 
 - `'the top bar holds Back, Name, Randomise All and Save on a new character'`: all four inside `getByRole('group', { name: 'Page actions' })`; no Export.
 - `'a saved character adds Print View and Export to the bar'`.
@@ -358,7 +358,7 @@ Run — Expected: FAIL (module missing).
 - `'save and roll errors show under the bar'`: a failed save's message appears before the steps column in document order.
 - `CharacterBuilderStart.test.tsx`: exactly one level-1 heading, it has class `sr-only`, and there is no visible "New Character" title.
 
-- [ ] **Step 4: Adopt the bar in `CharacterBuilder.tsx`**
+- [x] **Step 4: Adopt the bar in `CharacterBuilder.tsx`**
 
 - Above the two-pane grid: `<BuilderBar back={<BackButton label="Back to Characters" dirty={dirty} onBack={() => navigate('/characters')} />} actions={…}>`.
 - Children (only when not `locked`): the existing Name label+input and Randomise All button, moved.
@@ -367,9 +367,9 @@ Run — Expected: FAIL (module missing).
 - The lock note stays at the top of the steps column. The preview pane's `nav aria-label="Export"` goes.
 - `CharacterBuilderStart.tsx` returns only `<CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />` (no wrapper, no `<h1>`, no `usePageHeading`).
 
-- [ ] **Step 5: Run** — `npx vitest run src/features/shared/BuilderBar.test.tsx tests/character-builder` and the guard test — Expected: PASS.
+- [x] **Step 5: Run** — `npx vitest run src/features/shared/BuilderBar.test.tsx tests/character-builder` and the guard test — Expected: PASS.
 
-- [ ] **Step 6: Commit** — `feat(web): shared top bar with Back; character pages use it`
+- [x] **Step 6: Commit** — `feat(web): shared top bar with Back; character pages use it`
 
 ---
 
@@ -382,7 +382,7 @@ Run — Expected: FAIL (module missing).
 **Interfaces:**
 - Consumes: `BuilderBar`, `BackButton` (Task 6).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `'the top bar holds Back, Name, Randomise All and Save; Export joins once saved'`.
 - `'an untouched new NPC: Back goes to /npcs without asking'`.
@@ -393,16 +393,16 @@ Run — Expected: FAIL (module missing).
 
 Run — Expected: FAIL.
 
-- [ ] **Step 2: Implement**
+- [x] **Step 2: Implement**
 
 - `const [dirty, setDirty] = useState(false)` and `const edit = (body: Record<string, unknown>) => { setDirty(true); generate.mutate(body); }`, mirroring `CharacterBuilder`. Every user-triggered `generate.mutate(…)` becomes `edit(…)` (step rows, pickers, Randomise All, Advances `onBlur`, Shallya's Mercy); the two calls inside the rehydrate effect stay `generate.mutate`/`mutateAsync`. Name `onChange` also sets dirty. `save.onSuccess` and the rehydrate branch call `setDirty(false)`.
 - Bar above the grid: `BackButton label="Back to NPCs"` → `navigate('/npcs')`; children Name + Randomise All; actions `ExportDialog` (when `saved`) then Save (`btn btn-primary`, same `disabled` expression and tooltip).
 - Under the bar: the save `ConflictBanner` / `InlineError` (moved from under the preview) and the roll `InlineError`.
 - The "Advances" label becomes the first row of the steps column. The block under the preview that held Export and Save goes.
 
-- [ ] **Step 3: Run** — `npx vitest run tests/npc-maker/NpcMakerBuilder.test.tsx` and the guard test — Expected: PASS.
+- [x] **Step 3: Run** — `npx vitest run tests/npc-maker/NpcMakerBuilder.test.tsx` and the guard test — Expected: PASS.
 
-- [ ] **Step 4: Commit** — `feat(web): NPC builder uses the top bar and tracks unsaved changes`
+- [x] **Step 4: Commit** — `feat(web): NPC builder uses the top bar and tracks unsaved changes`
 
 ---
 
@@ -416,7 +416,7 @@ Run — Expected: FAIL.
 - Consumes: `BackButton`.
 - Produces: CSS classes `lead` and `lead-ask`. `NpcMakerBuilder` no longer accepts `entryLabel`.
 
-- [ ] **Step 1: Update and add tests (failing)**
+- [x] **Step 1: Update and add tests (failing)**
 
 - Card names: `/As PC from Scratch/`, `/From a NPC Template/`, `/From a Bestiary Entry/`, `/From Scratch as A Vampire/`; costs "9 Steps", "Pick a Template", "Pick a Creature".
 - `'the builder shows no path label'`: after picking scratch, vampire, and a bestiary creature, none of "As PC from Scratch", "From Scratch as A Vampire", "bestiary entry" appears as text (replace the two `// entryLabel` assertions at lines 139 and 174).
@@ -424,16 +424,16 @@ Run — Expected: FAIL.
 - `'a pick page has Back to Start Options instead of a label line'`: after picking the template path, `getByRole('button', { name: 'Back to Start Options' })` returns to the four cards; there is no "Start over" button and no "From a NPC Template." text.
 - `'the intro lines carry the lead styles'`: "Create a New Warhammer Fantasy Roleplay Second Edition NPC" has class `lead`; "How would you like to start?" has class `lead-ask`.
 
-- [ ] **Step 2: Implement**
+- [x] **Step 2: Implement**
 
 - `NpcMakerBuilder`: delete the `entryLabel` prop and its `<p>`.
 - `NpcMakerStart`: `seed` holds only the draft; `StatBlockPicker`'s `onPick` is `(draft: NpcDraft) => void`; `ENTRY_CARDS` text per Global Constraints; cards page gets `<BackButton label="Back to NPCs" onBack={() => navigate('/npcs')} />` above the title; pick pages replace the "{title}. Start over" paragraph with `<BackButton label="Back to Start Options" onBack={startOver} />`; the two intro `<p>`s get `className="lead"` and `className="lead-ask"`.
 - `tailwind.css` (`@layer components`): `.lead` — centred, italic, `1.1em`, `ink`; `.lead-ask` — centred, display font, small caps, `letter-spacing: 0.05em`, `blood-dark`, with `::before` / `::after` em-dash rules in `table-rule` (`content: '\2014'; content: '\2014' / '';`).
 - Update `EXEMPT` in the guard test only if the stray count for `NpcMakerStart.tsx` changed (it should stay 2).
 
-- [ ] **Step 3: Run** — `npx vitest run tests/npc-maker` and `tests/design-system` — Expected: PASS.
+- [x] **Step 3: Run** — `npx vitest run tests/npc-maker` and `tests/design-system` — Expected: PASS.
 
-- [ ] **Step 4: Commit** — `feat(web): NPC start page drops the path label, gains Back and styled intro`
+- [x] **Step 4: Commit** — `feat(web): NPC start page drops the path label, gains Back and styled intro`
 
 ---
 
@@ -446,7 +446,7 @@ Run — Expected: FAIL.
 **Interfaces:**
 - Produces: token `--fs-label: 1.3rem` (today's `--fs-h3` value, for the stat-block name and the site header, which do not follow the heading scale).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { readTokensCss } from './parse-tokens';
@@ -464,11 +464,11 @@ it('the stat block and the site header keep their size', () => {
 });
 ```
 
-- [ ] **Step 2: Implement** — set the three tokens, add `--fs-label`, and switch the three `text-[length:var(--fs-h3)]` uses in `StatBlock.tsx` and `SiteHeader.tsx` to `--fs-label`.
+- [x] **Step 2: Implement** — set the three tokens, add `--fs-label`, and switch the three `text-[length:var(--fs-h3)]` uses in `StatBlock.tsx` and `SiteHeader.tsx` to `--fs-label`.
 
-- [ ] **Step 3: Run** — `npm test` — Expected: PASS.
+- [x] **Step 3: Run** — `npm test` — Expected: PASS.
 
-- [ ] **Step 4: Commit** — `feat(web): headings about a quarter smaller; stat block and site header unchanged`
+- [x] **Step 4: Commit** — `feat(web): headings about a quarter smaller; stat block and site header unchanged`
 
 ---
 
@@ -477,16 +477,16 @@ it('the stat block and the site header keep their size', () => {
 **Files:**
 - Modify: `.claude/skills/gardenofmorr-parchment-style/SKILL.md`, `docs/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/DESIGN.md` (`### entry-card`, `### button-primary · …`, Typography), `EXPERIENCE.md` (`### entry-card`, NPC Maker start, Print and Export)
 
-- [ ] **Step 1: Update the docs** to state, in their own style:
+- [x] **Step 1: Update the docs** to state, in their own style:
   - Buttons: the class names and looks from Task 1; main action is `blood-dark`; focus ring is 2px `blood`; one look per control (pick one = pill, on/off = button with On state, open/close = caret, else plain); exempt patterns; the guard test.
   - Saved lists are tables with icon row actions. Export dialog uses format pills with a fixed footer.
   - Tooltips are fixed-position, flip, and never affect layout.
   - Create/edit pages share one top bar; Back asks before discarding unsaved changes; the NPC builder shows no path label; entry-card text is capitalised.
   - Heading sizes and `--fs-label`.
 
-- [ ] **Step 2: Full verification** — `npm test` and `npm run build`. Expected: both pass.
+- [x] **Step 2: Full verification** — `npm test` and `npm run build`. Expected: both pass.
 
-- [ ] **Step 3: Live check in Chrome** against the app run as the README's "Without OAuth (Testing environment)" section describes. At 1400px and at 375px wide, confirm and record:
+- [x] **Step 3: Live check in Chrome** against the app run as the README's "Without OAuth (Testing environment)" section describes. At 1400px and at 375px wide, confirm and record:
   - `/characters`, `/npcs`: table reads correctly; at 375px no horizontal scroll and Race/Edited are gone; a tooltip on the last row flips above.
   - Export dialog (from a list row, a saved character, a saved NPC, a bestiary entry): no scrollbar; choosing each format and hovering each button moves nothing; tooltip shows above the dialog; Copy is greyed for PDF.
   - Tooltips in the steps pane near its right and bottom edges are whole and unclipped.
@@ -496,4 +496,4 @@ it('the stat block and the site header keep their size', () => {
   - Keyboard: Tab order follows the visual order; every button shows the blood focus outline.
   - Headers are visibly smaller; the title's outline does not look heavy at the new size (thin `-webkit-text-stroke` on `h1` if it does); a character's Print View and exported PDF/PNG look as they did before.
 
-- [ ] **Step 4: Commit** — `docs: button scheme, tables, tooltips, top bar and type scale`
+- [x] **Step 4: Commit** — `docs: button scheme, tables, tooltips, top bar and type scale`

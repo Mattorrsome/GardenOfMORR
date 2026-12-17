@@ -43,7 +43,7 @@
 **Interfaces:**
 - Produces: `TEST_BONUSES: dict[str, list[dict]]`, keyed by talent or special-rule slug. Each bonus is `{"skillSlug": str|None, "specialisations": list[str]|None, "characteristic": str|None, "bonus": int, "condition": str|None}`, with exactly one of `skillSlug` and `characteristic` set. Every talent row and special_rule row gains `"testBonuses": TEST_BONUSES.get(slug, [])`.
 
-- [ ] **Step 1: Failing tests** in `test_test_bonuses.py`:
+- [x] **Step 1: Failing tests** in `test_test_bonuses.py`:
   - `test_every_keyed_slug_exists`: every key is a real talent or special_rule slug in the committed seeds, and every `skillSlug` is a real skill slug.
   - `test_always_on_values`:
     - `TEST_BONUSES["keen-senses"] == [{"skillSlug": "perception", "specialisations": None, "characteristic": None, "bonus": 20, "condition": None}]`
@@ -55,8 +55,8 @@
     - `frenzy` has four characteristic rows: S +10, WP +10, WS −10, Int −10, all with condition `"frenzied"`
   - `test_exactly_one_target`: every row sets exactly one of `skillSlug` and `characteristic`.
   - In `test_seed_schemas.py`, add `"testBonuses": []` to the talent and special_rule fixtures. Add one schema test that a row with both `skillSlug` and `characteristic` set fails.
-- [ ] **Step 2:** `py -m pytest tools/ingest/tests/test_test_bonuses.py -q`. Expected: FAIL (module missing).
-- [ ] **Step 3:** Write `test_bonuses.py` with every row of the spec's three tables, values and condition labels copied verbatim.
+- [x] **Step 2:** `py -m pytest tools/ingest/tests/test_test_bonuses.py -q`. Expected: FAIL (module missing).
+- [x] **Step 3:** Write `test_bonuses.py` with every row of the spec's three tables, values and condition labels copied verbatim.
   - Dwarfcraft's `specialisations` are `["Armourer","Brewer","Gem Cutter","Gunsmith","Miner","Smith","Stoneworker","Weaponsmith"]`.
   - Mimic's are `["Actor","Clown","Comedian","Jester","Storyteller"]`.
   - Of Shifting Aspect has two rows: T +20 `"Ash aspect"` and S +20 `"Oak aspect"`.
@@ -69,8 +69,8 @@
   - `characteristic` enum: `WS BS S T Ag Int WP Fel`.
   - `bonus`: a non-zero integer.
   - `condition`: string or null.
-- [ ] **Step 4:** `py -m pytest tools/ingest -q`, then `py -m pytest tools/contracts -q`. Expected: PASS once the seeds are regenerated with `py tools/ingest/ingest.py` and `py tools/ingest/ingest.py --check` exits 0.
-- [ ] **Step 5: Commit** `feat(ingest): authored talent and special-rule test bonuses`.
+- [x] **Step 4:** `py -m pytest tools/ingest -q`, then `py -m pytest tools/contracts -q`. Expected: PASS once the seeds are regenerated with `py tools/ingest/ingest.py` and `py tools/ingest/ingest.py --check` exits 0.
+- [x] **Step 5: Commit** `feat(ingest): authored talent and special-rule test bonuses`.
 
 ### Task 2: rules.sqlite TestBonus table
 
@@ -81,11 +81,11 @@
 - A CHECK constraint enforces exactly one owner and exactly one target.
 - `skillSlug` resolves through the existing `resolve(ids, "skill", …)`. A miss is a build error naming the owner row.
 
-- [ ] **Step 1:** Failing test `test_test_bonuses_are_loaded`. Give the conftest talent row `testBonuses: [{skillSlug: <a fixture skill slug>, specialisations: None, characteristic: None, bonus: 20, condition: None}]` and the special rule row one characteristic bonus. Assert the rows are present in `TestBonus` with the right owner ids. Add `"testBonuses": []` to every other fixture talent and special_rule row.
-- [ ] **Step 2:** `py -m pytest tools/build-rulesdb/tests -q`. Expected: FAIL.
-- [ ] **Step 3:** Add the DDL and inserts.
-- [ ] **Step 4:** Same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(build-rulesdb): TestBonus table`.
+- [x] **Step 1:** Failing test `test_test_bonuses_are_loaded`. Give the conftest talent row `testBonuses: [{skillSlug: <a fixture skill slug>, specialisations: None, characteristic: None, bonus: 20, condition: None}]` and the special rule row one characteristic bonus. Assert the rows are present in `TestBonus` with the right owner ids. Add `"testBonuses": []` to every other fixture talent and special_rule row.
+- [x] **Step 2:** `py -m pytest tools/build-rulesdb/tests -q`. Expected: FAIL.
+- [x] **Step 3:** Add the DDL and inserts.
+- [x] **Step 4:** Same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(build-rulesdb): TestBonus table`.
 
 ### Task 3: TestTotals in WFRP.Rules
 
@@ -124,7 +124,7 @@ public static class TestTotals
   - Characteristic bonus: a line on the raw characteristic (`Halved` false). A null characteristic gives no line.
   - A held skill's `Total` = characteristic + `Bonus`, or null.
 
-- [ ] **Step 1: Failing tests.** Characteristics are `{WS:27, S:41, Ag:37, Int:30, Fel:25, WP:null}`. The catalog holds the needed real skills, with names, characteristics and types copied from `data/seed/skill.seed.json`.
+- [x] **Step 1: Failing tests.** Characteristics are `{WS:27, S:41, Ag:37, Int:30, Fel:25, WP:null}`. The catalog holds the needed real skills, with names, characteristics and types copied from `data/seed/skill.seed.json`.
   - `Bestigor_FoldsAlwaysOnBonusesIntoSkills`:
     - Skills: intimidate m10, silent-move m0, concealment m0.
     - Sources: menacing (intimidate +10, torture +10) and silent-as-the-beasts-of-the-woods (silent-move +20, concealment +10).
@@ -140,10 +140,10 @@ public static class TestTotals
   - `SpecialisedSkills_EachGetTheBonus`: speak-language (Reikspiel) m0 and (Dark Tongue) m10, with linguistics and seasoned-traveller (both speak-language +10). Totals are `(20, 50)` and `(30, 60)`.
   - `SpecialisationScopedBonus_OnlyMatchingSpecialisation`: artistic trade ["Artist"] +20. Trade (Artist) gets 20 and Trade (Smith) gets 0.
   - `DuplicateSource_CountsOnce`: menacing passed twice still gives intimidate a bonus of 20.
-- [ ] **Step 2:** `dotnet test tests/WFRP.Rules.Tests --filter TestTotalsTests`. Expected: build FAIL.
-- [ ] **Step 3:** Implement `Compute`. Reuse `Math.Ceiling(v / 2.0)`, the same as `SkillTest.cs:54`.
-- [ ] **Step 4:** Same command. Expected: PASS. Then run the full `dotnet test tests/WFRP.Rules.Tests`.
-- [ ] **Step 5: Commit** `feat(rules): TestTotals — skill totals and conditional test lines`.
+- [x] **Step 2:** `dotnet test tests/WFRP.Rules.Tests --filter TestTotalsTests`. Expected: build FAIL.
+- [x] **Step 3:** Implement `Compute`. Reuse `Math.Ceiling(v / 2.0)`, the same as `SkillTest.cs:54`.
+- [x] **Step 4:** Same command. Expected: PASS. Then run the full `dotnet test tests/WFRP.Rules.Tests`.
+- [x] **Step 5: Commit** `feat(rules): TestTotals — skill totals and conditional test lines`.
 
 ### Task 4: Bestiary API
 
@@ -161,15 +161,15 @@ public static class TestTotals
   - `StatBlockTalentDto` and `SpecialRuleDto` gain `IReadOnlyList<TestLineDto> Lines` (empty when none).
   - `TestTotalsInput` holds `static BonusSource FromTalent(Talent t)`, `FromSpecialRule(SpecialRule r)`, `Catalog(IEnumerable<Skill>)` and `Characteristics(...)`. Tasks 5 and 6 reuse it.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `GET /api/statblocks/bestigor`: Intimidate `bonus == 20`, `effectiveValue == 61`; Silent Move `bonus == 20`; Concealment `bonus == 10`.
   - Gor: the `rover` talent `lines` has two entries with condition `"rural"`.
   - The Night Goblin stat block (find its slug in the seed): the `night-goblins` special rule `lines[0]` is `{skill: null, characteristic: "WS", bonus: 5, condition: "vs Dwarfs"}`.
   - Update `SkillEffectiveValue_IsCharacteristicPlusMastery_FromTheCore` so it uses a skill with no bonus source.
-- [ ] **Step 2:** `dotnet build tests/WFRP.Api.Tests`, then the filtered tests. Expected: FAIL.
-- [ ] **Step 3:** Implement. The stat-block query includes `Talents.Talent.TestBonuses.Skill` and `SpecialRules.SpecialRule.TestBonuses.Skill`. Load the skill catalog once per request (`db.Skills.IgnoreQueryFilters()`). Remove the old `EffectiveValue` helper if nothing else uses it.
-- [ ] **Step 4:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Rules"`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): stat-block skill totals and conditional test lines`.
+- [x] **Step 2:** `dotnet build tests/WFRP.Api.Tests`, then the filtered tests. Expected: FAIL.
+- [x] **Step 3:** Implement. The stat-block query includes `Talents.Talent.TestBonuses.Skill` and `SpecialRules.SpecialRule.TestBonuses.Skill`. Load the skill catalog once per request (`db.Skills.IgnoreQueryFilters()`). Remove the old `EffectiveValue` helper if nothing else uses it.
+- [x] **Step 4:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Rules"`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): stat-block skill totals and conditional test lines`.
 
 ### Task 5: Saved characters and Markdown export
 
@@ -183,15 +183,15 @@ public static class TestTotals
   - `WS (vs Dwarfs) + 5% = **32%**`
   - `½ Int + 20% = **35%**` for a halved line, prefixed `Perception: `
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - A saved character with Keen Senses and Perception m0 at Int 31 gives Perception bonus 20, total 51.
   - The same character with the talent's book disabled in settings still gives a bonus of 20.
   - The Markdown export contains `Int + 20% = **51%**`.
   - A Rover character with no Concealment and Ag 35 gives the line `Concealment (rural): ½ Ag + 10% = **28%**`.
-- [ ] **Step 2:** Run the character tests. Expected: FAIL.
-- [ ] **Step 3:** Implement through `TestTotalsInput` + `TestTotals.Compute`. The Markdown formatter is a private helper whose shape matches the web formatter in Task 7.
-- [ ] **Step 4:** Same tests PASS.
-- [ ] **Step 5: Commit** `feat(api): character skill totals and Markdown export`.
+- [x] **Step 2:** Run the character tests. Expected: FAIL.
+- [x] **Step 3:** Implement through `TestTotalsInput` + `TestTotals.Compute`. The Markdown formatter is a private helper whose shape matches the web formatter in Task 7.
+- [x] **Step 4:** Same tests PASS.
+- [x] **Step 5: Commit** `feat(api): character skill totals and Markdown export`.
 
 ### Task 6: Character and NPC drafts
 
@@ -204,14 +204,14 @@ public static class TestTotals
 - Bonus sources are the draft's racial talents plus the chosen options of resolved talent groups. Unresolved groups add nothing.
 - Held skills are the racial skills plus the chosen options of resolved skill groups.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - An NPC draft whose resolved talent group picks Keen Senses, with Perception held, gives that skill `bonus == 20`.
   - With the same group unresolved, `bonus == 0`.
   - A Character draft carries the same `bonus` on `ChosenBonus` for a chosen Perception.
-- [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** Replace both `EnrichSkillsAsync` bodies and the `ChosenEffectiveValue` computations with one call to `TestTotals.Compute` per draft response.
-- [ ] **Step 4:** PASS. Then run the full `dotnet test` (about 14 min) and record the counts.
-- [ ] **Step 5: Commit** `feat(api): draft skill totals include talent bonuses`.
+- [x] **Step 2:** FAIL.
+- [x] **Step 3:** Replace both `EnrichSkillsAsync` bodies and the `ChosenEffectiveValue` computations with one call to `TestTotals.Compute` per draft response.
+- [x] **Step 4:** PASS. Then run the full `dotnet test` (about 14 min) and record the counts.
+- [x] **Step 5: Commit** `feat(api): draft skill totals include talent bonuses`.
 
 ### Task 7: Web display
 
@@ -230,7 +230,7 @@ public static class TestTotals
   - skill line: `Skill[ (condition)]: <TestExpression/>`
   - characteristic line: `Char[ (condition)][ ± N%] = <strong>T%</strong>`
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `TestExpression` with S, 20, 61 has textContent `S + 20% = 61%`, and `container.querySelector('strong')?.textContent === '61%'`.
   - Bonus 0 gives `Ag = 37%`.
   - −10 gives `WS − 10% = 17%`.
@@ -239,14 +239,14 @@ public static class TestTotals
     - A skill with `bonus: 20, effectiveValue: 61, characteristic: 'S'` shows the expression with a `<strong>` holding `61%`.
     - A talent with lines shows `Concealment (rural): Ag + 20% = 57%`.
     - axe stays clean.
-- [ ] **Step 2:** `npx vitest run src/features/stat-block`. Expected: FAIL.
-- [ ] **Step 3:** Implement. Zod requires the new fields on the stat-block and character schemas, and they are optional (default 0 / `[]`) on the draft schemas.
+- [x] **Step 2:** `npx vitest run src/features/stat-block`. Expected: FAIL.
+- [x] **Step 3:** Implement. Zod requires the new fields on the stat-block and character schemas, and they are optional (default 0 / `[]`) on the draft schemas.
   - A skill with no description shows the expression inline in brackets.
   - A talent or special rule with lines but no description still renders as a disclosure.
   - Update DESIGN.md's anatomy paragraph with the expression and the result lines.
-- [ ] **Step 4:** `npm test` in `src/WFRP.Web` (token lint + Vitest) and `npx tsc -b`. Expected: PASS.
-- [ ] **Step 5: Browser check.** Restart the API on a rebuilt `rules.sqlite` (`uv run --with jsonschema --with referencing tools/build-rulesdb/build.py`). In Chrome:
+- [x] **Step 4:** `npm test` in `src/WFRP.Web` (token lint + Vitest) and `npx tsc -b`. Expected: PASS.
+- [x] **Step 5: Browser check.** Restart the API on a rebuilt `rules.sqlite` (`uv run --with jsonschema --with referencing tools/build-rulesdb/build.py`). In Chrome:
   - `/bestiary/bestigor`: Intimidate's panel reads `S + 20% = 61%`, and the page HTML has `<strong>61%</strong>`.
   - Gor's Rover entry shows the two rural lines.
   - A Night Goblin's special rule shows `WS (vs Dwarfs) + 5% = …`.
-- [ ] **Step 6: Commit** `feat(web): skill totals and conditional test lines on every stat block`.
+- [x] **Step 6: Commit** `feat(web): skill totals and conditional test lines on every stat block`.

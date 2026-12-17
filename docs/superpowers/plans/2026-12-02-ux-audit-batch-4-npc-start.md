@@ -39,17 +39,17 @@
 - Consumes: `NoMatchStatus({ text: string | null })` from `../shared/RulesListPage`.
 - Produces: nothing new for Task 2 beyond unchanged `StatBlockPicker({ kind, onPick })` (Task 2 adds a prop).
 
-- [ ] **Step 1: Failing tests** (mock the list as existing picker tests do, e.g. Clanrat, Giant Rat, Bandit):
+- [x] **Step 1: Failing tests** (mock the list as existing picker tests do, e.g. Clanrat, Giant Rat, Bandit):
   - typing "rat" in the field labelled "Search" → Clanrat and Giant Rat cards (buttons by name) shown, Bandit not.
   - typing "  RAT " → same result.
   - typing "zzz" → no card buttons; `getByRole('status')` has text "No stat blocks match.".
   - clearing the field → all three back; status empty.
   - template path (`kind=NPC`) also has the Search field.
   - axe clean with a query typed.
-- [ ] **Step 2:** Run `npx vitest run tests/npc-maker/NpcMakerStart.test.tsx` — FAIL.
-- [ ] **Step 3:** In `StatBlockPicker`: `useState('')` search; filter `data.items` by `name.toLowerCase().includes(search.trim().toLowerCase())`; above the list a row `flex control-h items-center gap-2` with `<label className="title-label text-[length:var(--fs-h3)]">Search</label>` + `<NoMatchStatus text={filtered.length === 0 && data.items.length > 0 ? 'No stat blocks match.' : null} />`, then `<input type="search">` styled like `RulesListPage`'s search input (copy its classes). Keep the existing empty-list `<p>No stat blocks match.</p>` only for an empty server list.
-- [ ] **Step 4:** Run test — PASS; full suite + build.
-- [ ] **Step 5:** Commit `feat(web): search the NPC Maker's template and bestiary pickers`.
+- [x] **Step 2:** Run `npx vitest run tests/npc-maker/NpcMakerStart.test.tsx` — FAIL.
+- [x] **Step 3:** In `StatBlockPicker`: `useState('')` search; filter `data.items` by `name.toLowerCase().includes(search.trim().toLowerCase())`; above the list a row `flex control-h items-center gap-2` with `<label className="title-label text-[length:var(--fs-h3)]">Search</label>` + `<NoMatchStatus text={filtered.length === 0 && data.items.length > 0 ? 'No stat blocks match.' : null} />`, then `<input type="search">` styled like `RulesListPage`'s search input (copy its classes). Keep the existing empty-list `<p>No stat blocks match.</p>` only for an empty server list.
+- [x] **Step 4:** Run test — PASS; full suite + build.
+- [x] **Step 5:** Commit `feat(web): search the NPC Maker's template and bestiary pickers`.
 
 ### Task 2: "Make NPC from this"
 
@@ -64,13 +64,13 @@
 - `NpcMakerStart`: reads `useLocation().state as NpcStartState | null`; if present, initial `entryPath` = `'bestiary'` for Creature, `'template'` for NPC, and passes `initialSlug` to the picker.
 - `BestiaryDetail`: when `data.kind` is `Creature` or `NPC`, renders in `StatBlock`'s `actions` (beside `ExportDialog`) a `<Tooltip text={`Start an NPC from ${data.name}`}>` `<button className="btn print:hidden">Make NPC from this</button>` that calls `navigate('/npcs/new', { state: { fromStatBlock: { slug: data.slug, kind: data.kind } } satisfies NpcStartState })`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - BestiaryDetail: kind Creature → button "Make NPC from this" present; kind NPC → present; kind Animal, Mount → absent (`queryByRole('button', { name: 'Make NPC from this' })` null).
   - BestiaryDetail: click (with `extraRoutes` `/npcs/new` rendering `<NpcMakerStart />`, detail fetch mocked) → NPC Maker builder shows seeded from that creature (assert something `fromStatBlockDetail` carries, as existing picker-seed tests do).
   - NpcMakerStart with no state → the four entry cards shown (Review Focus 3).
   - NpcMakerStart with state for a slug whose detail fetch 404s → picker heading/search visible plus the InlineError for "start this NPC" (Review Focus 4).
   - Seeded via state, click "Back to NPCs" → dialog "Discard unsaved changes?" (Review Focus 5; stub `HTMLDialogElement.prototype.showModal` as the other tests in that file do).
-- [ ] **Step 2:** Run both test files — FAIL.
-- [ ] **Step 3:** Implement per Interfaces.
-- [ ] **Step 4:** Run tests — PASS; full suite + build.
-- [ ] **Step 5:** Commit `feat(web): Make NPC from this on Creature and NPC bestiary pages`.
+- [x] **Step 2:** Run both test files — FAIL.
+- [x] **Step 3:** Implement per Interfaces.
+- [x] **Step 4:** Run tests — PASS; full suite + build.
+- [x] **Step 5:** Commit `feat(web): Make NPC from this on Creature and NPC bestiary pages`.

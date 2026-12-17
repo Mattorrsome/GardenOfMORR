@@ -35,15 +35,15 @@
 
 **Interfaces:** none produced for later tasks.
 
-- [ ] **Step 1: Failing tests** (against the built rules DB via the API, as other `Rules/` tests do):
+- [x] **Step 1: Failing tests** (against the built rules DB via the API, as other `Rules/` tests do):
   - `NoFactionRepeatsKind` — no stat block faction contains "Common, Animal" or "Common, NPC"; Bear (an Animal) and a Common NPC (e.g. `bandit` if present — pick one from the seed) have faction "Common".
   - `FactionSpellingsAreConsistent` — no faction token "Monsters" or "Beastman".
   - `NoLeakedSecondaryProfileHeading` — no description equals "Secondary Profile" or ends with "Secondary Profile"; `destriers` description ends with "military organizations.".
   - `CoreBookDestrierIsGone` — GET `/api/statblocks/destrier` → 404; `/api/statblocks/destriers` → 200, kind "Mount".
-- [ ] **Step 2:** Run filtered — FAIL.
-- [ ] **Step 3:** Hand-edit the seed per the spec's BL2 list (24 faction edits, 2 spelling edits, delete the `destrier` object, 12 description fixes — trailing `"\n\nSecondary Profile"` stripped; the 2 exact `"Secondary Profile"` → `null`). Rebuild `rules.sqlite`; the build must pass schema validation.
-- [ ] **Step 4:** Run filtered tests — PASS; then the full API suite once; `uv run ... tools/build-rulesdb` tests if present (`tools/build-rulesdb/tests`).
-- [ ] **Step 5:** Commit (seed + tests; `rules.sqlite` is gitignored) `fix(data): bestiary factions stop repeating kind; drop core-book Destrier; strip leaked "Secondary Profile"`.
+- [x] **Step 2:** Run filtered — FAIL.
+- [x] **Step 3:** Hand-edit the seed per the spec's BL2 list (24 faction edits, 2 spelling edits, delete the `destrier` object, 12 description fixes — trailing `"\n\nSecondary Profile"` stripped; the 2 exact `"Secondary Profile"` → `null`). Rebuild `rules.sqlite`; the build must pass schema validation.
+- [x] **Step 4:** Run filtered tests — PASS; then the full API suite once; `uv run ... tools/build-rulesdb` tests if present (`tools/build-rulesdb/tests`).
+- [x] **Step 5:** Commit (seed + tests; `rules.sqlite` is gitignored) `fix(data): bestiary factions stop repeating kind; drop core-book Destrier; strip leaked "Secondary Profile"`.
 
 ### Task 2: Desktop navigation (SH4)
 
@@ -53,15 +53,15 @@
 
 **Interfaces:** uses existing `NAV_LINKS`, `firstSegment`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - a `navigation` landmark labelled "Sections" (outside the ☰ menu) contains six links with `NAV_LINKS` labels/hrefs; its wrapper has classes `hidden lg:flex`.
   - on `/bestiary/x`, the "Bestiary" inline link has `aria-current="page"` and an underline class; others have none.
   - the ☰ button is still present (Tooltip "Show or hide the site menu") and its menu still opens with the six links and the sign-in/out item.
   - axe clean.
-- [ ] **Step 2:** Run — FAIL.
-- [ ] **Step 3:** Add `<nav aria-label="Sections" className="hidden lg:flex …">` between wordmark and ☰; links styled with band colours (`text-band-ink`), `control-h`, current link `underline underline-offset-4` + `aria-current="page"`. The breadcrumb section text may hide at `lg` (`lg:hidden`) since the current link shows it — builder's call, keep the wordmark.
-- [ ] **Step 4:** Run SiteHeader tests + full suite + build — PASS. Headless capture at 1400 and 390 px if available (no element past the viewport).
-- [ ] **Step 5:** Commit `feat(web): section links in the header on desktop`.
+- [x] **Step 2:** Run — FAIL.
+- [x] **Step 3:** Add `<nav aria-label="Sections" className="hidden lg:flex …">` between wordmark and ☰; links styled with band colours (`text-band-ink`), `control-h`, current link `underline underline-offset-4` + `aria-current="page"`. The breadcrumb section text may hide at `lg` (`lg:hidden`) since the current link shows it — builder's call, keep the wordmark.
+- [x] **Step 4:** Run SiteHeader tests + full suite + build — PASS. Headless capture at 1400 and 390 px if available (no element past the viewport).
+- [x] **Step 5:** Commit `feat(web): section links in the header on desktop`.
 
 ### Task 3: Book names (SH6)
 
@@ -71,11 +71,11 @@
 
 **Interfaces:** `BookCode({ code }: { code: string })` keeps its name and props (call sites unchanged).
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - with `/api/books` returning `{ code: 'OWB', title: 'Old World Bestiary' }`, `<BookCode code="OWB" />` renders text "Old World Bestiary".
   - before the books response (pending) and on error, renders "OWB".
   - unknown code renders the code.
-- [ ] **Step 2:** Run — FAIL.
-- [ ] **Step 3:** Render `title ?? code` as plain text (drop the `<abbr>`; the name is the full text now). Update the doc comment.
-- [ ] **Step 4:** Run the BookCode + list tests + full suite + build — PASS.
-- [ ] **Step 5:** Commit `feat(web): Book columns show the book's name`.
+- [x] **Step 2:** Run — FAIL.
+- [x] **Step 3:** Render `title ?? code` as plain text (drop the `<abbr>`; the name is the full text now). Update the doc comment.
+- [x] **Step 4:** Run the BookCode + list tests + full suite + build — PASS.
+- [x] **Step 5:** Commit `feat(web): Book columns show the book's name`.

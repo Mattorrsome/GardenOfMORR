@@ -63,37 +63,37 @@
   - `TalentProfileBonus(Id, TalentId NOT NULL REFERENCES Talent, Characteristic TEXT NOT NULL, Bonus INTEGER NOT NULL)`.
 - Fixed tables: `TRAPPING_LINKS: dict[str, tuple[list[dict], str | None]]` keyed by exact option text (the approved list, 165 texts); `ENTRY_RACE_LIMITS: dict[str, list[str]]` (the nine careers); `PROFILE_BONUSES: dict[str, list[dict]]` (the ten talents: coolheaded WP 5, fleet-footed M 1, hardy W 1, lightning-reflexes Ag 5, marksman BS 5, savvy Int 5, suave Fel 5, very-resilient T 5, very-strong S 5, warrior-born WS 5). The approved trapping map is in `C:\Users\matto\AppData\Local\Temp\claude\b5fbd91865e93587\b386e327-86b1-4c7c-b765-938e1d1c499e\scratchpad\matches.js` (`map`); if that scratch file is gone, rebuild it from the review file's section 2 table, row for row.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `tools/contracts/test_seed_schemas.py`: update `VALID_ROWS` (career `flagellant`, creature career `vampire-thrall`, talent `strike-mighty-blow` gains `startingProfileBonus: []`, plus a talent fixture with `[{"characteristic": "S", "bonus": 5}]`) and `GROUPS["trappingOptions"]` to the new option shape. Add `test_a_trapping_link_names_its_kind_and_slug` (rejects unknown `kind`, missing `slug`, `quantity` 0 and 101), `test_a_remainder_needs_linked_items` (a non-null `remainder` with `items: []` is rejected — express with `if/then` or `dependentSchemas`), `test_a_starting_profile_bonus_is_positive_and_names_a_profile_key` (rejects `bonus: 0`, `characteristic: "SB"`).
   - `tools/ingest/tests/test_career.py:172,180`: `build_trapping_option` returns `{"text", "quantity", "items", "remainder"}`, with the `TRAPPING_LINKS` entry when the text is listed and `items: []`, `remainder: None` otherwise. New `test_race_restriction_comes_from_the_entry_table` (troll-slayer `["dwarf"]`, agitator `None`, hedge-wizard `["human","wood-elf"]`).
   - New `tools/ingest/tests/test_career_data_tables.py`: every `TRAPPING_LINKS` slug exists in the committed weapon/armour/trapping seed of its kind; every key is an option text in the committed career or creature-career seed; `ENTRY_RACE_LIMITS` has exactly the nine careers; `PROFILE_BONUSES` has exactly the ten talents with the values above.
   - `tools/build-rulesdb/tests/conftest.py`: `outlaw`'s option becomes `{"text": "Rope", "quantity": 1, "items": [{"kind": "trapping", "slug": "rope", "quantity": 1, "craftsmanship": null}], "remainder": null}`; add a weapon-linked option to the same career (`hand-weapon`, remainder `"Spare Strap"`); one synthetic talent gains `startingProfileBonus`. `tools/build-rulesdb/tests/test_build.py`: new `test_trapping_option_items_are_loaded` (one row per item, right FK per kind, `Remainder` stored) and `test_talent_profile_bonuses_are_loaded`.
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
   Run: `uv run --with pytest --with jsonschema --with referencing pytest tools/contracts tools/ingest tools/build-rulesdb -q`
   Expected: FAIL — unknown properties `items`/`remainder`/`startingProfileBonus`, missing `career_data_tables` module, missing tables.
 
-- [ ] **Step 3: Implement schemas, fixed tables, parsers, DDL and loader**
+- [x] **Step 3: Implement schemas, fixed tables, parsers, DDL and loader**
   Schemas as in Interfaces (both career families' `trappingOption` stay identical — `test_both_career_families_carry_the_same_child_shapes`). Parsers read the fixed tables; `career.py` takes `raceRestriction` from `ENTRY_RACE_LIMITS` instead of Table 2-5. Loader: `_insert_trapping_options` writes the option row (with `Remainder`) then one item row per `items[]` entry, resolving the slug against its own family; a miss is logged like today. `load_talent` writes `TalentProfileBonus` rows.
 
-- [ ] **Step 4: Run the Python suite**
+- [x] **Step 4: Run the Python suite**
 
   Run: `uv run --with pytest --with jsonschema --with referencing pytest -q`
   Expected: PASS, except tests that validate the committed seeds (they still carry `trappingSlug`) — those pass after step 5.
 
-- [ ] **Step 5: Write the seeds with a one-off script (scratchpad, not committed)**
+- [x] **Step 5: Write the seeds with a one-off script (scratchpad, not committed)**
   The script loads the three seeds, and for every career/creature-career trapping option replaces `trappingSlug` with `items`/`remainder` from `TRAPPING_LINKS` (else `[]`/`null`), sets every career's `raceRestriction` from `ENTRY_RACE_LIMITS` (else `null`), and adds `startingProfileBonus` from `PROFILE_BONUSES` (else `[]`) to every talent. It changes no other key and keeps key order and file formatting (`json.dump(..., indent=2, ensure_ascii=False)` plus the trailing newline the files already have — check `git diff` shows only those fields). Then run the Python suite (expected PASS) and rebuild `rules.sqlite` (expected: build succeeds; the unresolved-slug log is empty).
 
-- [ ] **Step 6: Show the user the seed diff and wait**
+- [x] **Step 6: Show the user the seed diff and wait**
   Report `git diff --stat data/seed` and three sample hunks (a weapon+remainder option, a race limit, a talent). Wait for the user's OK before committing. This is the user's own condition for the seed edit.
 
-- [ ] **Step 7: Run .NET to confirm nothing broke (the API still reads `TrappingId`, now always NULL as before)**
+- [x] **Step 7: Run .NET to confirm nothing broke (the API still reads `TrappingId`, now always NULL as before)**
 
   Run: `dotnet test`
   Expected: PASS except `CareersTests` asserting agitator `raceRestriction == ["dwarf","halfling","human"]` (`tests/WFRP.Api.Tests/Rules/CareersTests.cs:34-41`) — update it to `null`, and add a `ghost-strider` → `["wood-elf"]` assertion.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
   `git add data/schema tools data/seed tests/WFRP.Api.Tests/Rules/CareersTests.cs` then commit `feat(data): entry race limits, career trapping links, Starting Profile talent bonuses`.
 
 ### Task 2: Map the new rules tables in EF; careers read the links
@@ -116,24 +116,24 @@
 - Produces — DTOs: `TrappingItemDto(string Kind, string Slug, string Name, int Quantity, string? Craftsmanship)`; `CareerTrappingOptionDto(string Text, IReadOnlyList<TrappingItemDto> Items, string? Remainder, int? Quantity)` (replaces the `TrappingRef? Trapping` member). Zod `careerTrappingOptionSchema` mirrors it.
 - Produces — `ComputeTrappingsHeldAsync` keeps its signature and meaning: a group counts as held when the document holds every item of at least one of its linked options (trapping by `trappingSlug`, weapon by `weaponSlug`, armour by `armourSlug`); groups with no linked option are skipped (as today).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `CareersTests`: `GetCareer_Mercenary_TrappingsCarryLinkedItems` — the "Crossbow (10 Bolts)" option has one item `{kind: "weapon", slug: "crossbow", quantity: 1, craftsmanship: "Common"}` and remainder `"10 Bolts"`; "Healing Draught" has `items: []`.
   - `CharacterAdvancementEndpointsTests` (existing career-entry tests): `CareerEntry_HoldingTheTargetsLinkedWeapon_IsNotFlaggedIncomplete` — a document holding `equipment.weapons` crossbow enters a career whose only linked group is the crossbow: `trappingsIncomplete == false`; without it, `true`.
   - `CareerDetail.test.tsx`: the trappings list still shows each option's text (no visual change).
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
   Run: `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~CareersTests|FullyQualifiedName~CharacterAdvancementEndpointsTests"`
   Expected: FAIL (no `items` on the DTO; held check ignores weapons).
 
-- [ ] **Step 3: Implement** — drop `TrappingId` from both option tables in DDL and loader; entities, `Include`s and DTO mapping as above; every `ThenInclude(o => o.Trapping)` becomes an `Include` of `Items` with its three navigations. In the two `CareerChoiceSpecs` copies and `CreatureCareerProjection`, keep today's behaviour for now (Task 3 changes it): an option with exactly one trapping-kind item maps to that trapping's slug/name; everything else is excluded from careers (and text-keyed for creature careers, as today).
+- [x] **Step 3: Implement** — drop `TrappingId` from both option tables in DDL and loader; entities, `Include`s and DTO mapping as above; every `ThenInclude(o => o.Trapping)` becomes an `Include` of `Items` with its three navigations. In the two `CareerChoiceSpecs` copies and `CreatureCareerProjection`, keep today's behaviour for now (Task 3 changes it): an option with exactly one trapping-kind item maps to that trapping's slug/name; everything else is excluded from careers (and text-keyed for creature careers, as today).
 
-- [ ] **Step 4: Rebuild `rules.sqlite`, then run the suites**
+- [x] **Step 4: Rebuild `rules.sqlite`, then run the suites**
 
   Run: `uv run --with jsonschema --with referencing tools/build-rulesdb/build.py` then `dotnet test` then `npm --prefix src/WFRP.Web test`
   Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat(api): map career trapping links and talent profile bonuses`.
+- [x] **Step 5: Commit** — `feat(api): map career trapping links and talent profile bonuses`.
 
 ### Task 3: Starting-career trappings at creation
 
@@ -148,25 +148,25 @@
 - Produces — client write rule (both `toCharacterDocument`s): for each chosen trapping option, linked items go to `equipment.weapons` (`{weaponSlug, craftsmanship, equipped: false}`), `equipment.armour` (`{armourSlug, craftsmanship}`), `equipment.trappings` (`{trappingSlug, quantity}`); `remainder` (when set) or, for an option with no items, the text with its `quantity ?? 1` goes to `textTrappings`. An item or text already written (from another group or the bestiary entry) is not written again. The PC document now carries `textTrappings` when it has any.
 - Produces — reopen rule: `careerPicksFromDocument` + `selectionsForPicks` restore a trapping group's pick to the first option whose items are all held and whose remainder/text (when it has one) is in `textTrappings`. Existing saved NPCs with creature-career picks (`text:Flail`) still reopen.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - API, NPC: `Generate_Mercenary_OffersEveryTrappingGroupWithItems` — every Mercenary trapping group is present; the crossbow option carries its weapon item and remainder `"10 Bolts"`; single-option groups come back chosen. Keep `Generate_CreatureCareer_TextTrappingsAreChoosable` passing.
   - API, PC: `Generate_PcCareerChoices_OfferTrappingGroups` — same for a PC draft with career `mercenary`.
   - Web, `npcDraftAdapter.test.ts`: `writes linked trapping items into equipment and the remainder as text`; `an item gained twice is written once` (bestiary entry weapon + career option with the same weapon; and two groups with the same text); `reopening restores a linked trapping pick`; keep `writes a text-only trapping pick to textTrappings, never as a slug`.
   - Web, `characterDraftAdapter.test.ts`: `a PC's starting trappings are written to equipment and textTrappings`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
   Run: `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~GenerationEndpointsTests"` and `npm --prefix src/WFRP.Web test -- npcDraftAdapter characterDraftAdapter`
   Expected: FAIL (groups dropped; no items on options).
 
-- [ ] **Step 3: Implement** in both choice-spec copies (the PC file stays a deliberate parallel copy — `CharacterGenerationEndpoints.cs:70-79`), the creature projection and both adapters. Validation of a selection (`choice_not_in_group`) works on the new keys unchanged.
+- [x] **Step 3: Implement** in both choice-spec copies (the PC file stays a deliberate parallel copy — `CharacterGenerationEndpoints.cs:70-79`), the creature projection and both adapters. Validation of a selection (`choice_not_in_group`) works on the new keys unchanged.
 
-- [ ] **Step 4: Run the suites**
+- [x] **Step 4: Run the suites**
 
   Run: `dotnet test` and `npm --prefix src/WFRP.Web test`
   Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: starting-career trappings at creation, linked items into equipment`.
+- [x] **Step 5: Commit** — `feat: starting-career trappings at creation, linked items into equipment`.
 
 ### Task 4: Starting Profile talents, everywhere the profile is read
 
@@ -187,35 +187,35 @@
 - Produces — Current = `Characteristics.CurrentCharacteristic(starting, advance)` where starting = `Apply(base, BonusesFor(...))`, in: the saved stat block projection (and so `CombatantResolver`, every export, print and the encounter runner); the insanity offer endpoints' WP; `CharacterInvariants` max wounds (callers pass the resolved bonuses — its signature gains them); the NPC draft's `current` (racial, random and chosen talents; never `draft.Entry.Talents`); and a new PC draft `Current` (`CharacterDraftDto` gains `NpcCharacteristicsDto? Current`; base + bonuses + `draft.Advances`, the Free Advance included), which also feeds the PC `DraftTestTotals` call instead of the raw base. `draft.Characteristics` stays the raw roll (Shallya's Mercy reads it).
 - Produces — client: the PC preview uses `draft.current ?? draft.characteristics` (as the NPC one does); both `toCharacterDocument`s write `state.wounds` from the current W when the draft has one.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Rules: `Apply_AddsEachBonusToItsKey`, `Apply_NullBaseStaysNull`, `BonusesFor_SameTalentTwice_CountsOnce`, `BonusesFor_StatblockSource_AddsNothing`, `BonusesFor_HardyAndFleetFooted_RaiseWAndM` (W +1, M +1).
   - API: `StatBlock_VeryStrongHeld_RaisesStartingStrength` (S = base + 5 + advances, SB from it); `StatBlock_BestiaryTalent_AddsNoStartingBonus` (an NPC document with `statBlockSlug: "footpad"` and very-strong sourced `statblock:footpad`); `FearTest_CoolheadedHeld_UsesRaisedWillPower`; `Put_HardyWounds_UpToStartingPlusAdvances` (base W + 1 accepted, + 2 refused with today's code); `NpcDraft_RandomSavvy_RaisesCurrentIntelligence`; `PcDraft_Current_IncludesTalentBonusesAndFreeAdvance`.
   - Web: `the PC preview shows the server's current profile`; `state.wounds is written from the current W`.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
   Run: `dotnet test tests/WFRP.Rules.Tests --filter "FullyQualifiedName~StartingProfileTests"` and `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~StatBlock|FullyQualifiedName~Insanity|FullyQualifiedName~GenerationEndpointsTests|FullyQualifiedName~CharacterEndpointsTests"`
   Expected: FAIL (no `StartingProfile`; values without bonuses).
 
-- [ ] **Step 3: Implement** — one API-side reader (builder's choice of home under `src/WFRP.Api/Characters/`) turns a document's `baseCharacteristics`, `advances` and `talents` plus the resolved bonus catalogue into the current profile through `StartingProfile`; the projection, `ReadCharacteristic`'s callers and `CharacterInvariants` all use it, so there is one path, not four. The two generation files keep their parallel copies, each calling `StartingProfile`.
+- [x] **Step 3: Implement** — one API-side reader (builder's choice of home under `src/WFRP.Api/Characters/`) turns a document's `baseCharacteristics`, `advances` and `talents` plus the resolved bonus catalogue into the current profile through `StartingProfile`; the projection, `ReadCharacteristic`'s callers and `CharacterInvariants` all use it, so there is one path, not four. The two generation files keep their parallel copies, each calling `StartingProfile`.
 
-- [ ] **Step 4: Run the suites**
+- [x] **Step 4: Run the suites**
 
   Run: `dotnet test` and `npm --prefix src/WFRP.Web test`
   Expected: PASS. Existing pins that change only because a fixture's random talent is now applied are updated with a one-line reason in the test.
 
-- [ ] **Step 5: Commit** — `feat(rules): talents that modify the Starting Profile apply everywhere`.
+- [x] **Step 5: Commit** — `feat(rules): talents that modify the Starting Profile apply everywhere`.
 
 ### Task 5: Docs, full verification and a live check
 
 **Files:**
 - Modify: `docs/specs/spec-wfrp2e-toolkit/data-model.md` (career trapping option and talent seed shapes, `raceRestriction` meaning), `docs/specs/spec-wfrp2e-toolkit/rules-engine.md` (Starting Profile talents), `.claude/skills/gardenofmorr-parchment-style/SKILL.md` only if a visible pattern changed (none expected)
 
-- [ ] **Step 1: Update the docs** to the shapes and rules above (only the sections that describe them).
-- [ ] **Step 2: Full verification**
+- [x] **Step 1: Update the docs** to the shapes and rules above (only the sections that describe them).
+- [x] **Step 2: Full verification**
 
   Run: `uv run --with pytest --with jsonschema --with referencing pytest -q`; `uv run --with jsonschema --with referencing tools/build-rulesdb/build.py`; `dotnet test`; `npm --prefix src/WFRP.Web test`; `npm --prefix src/WFRP.Web run build`
   Expected: all PASS; build OK.
-- [ ] **Step 3: Live check in Chrome** (API in Testing mode, `/__test/simulate-login/Google/gm1`): a new PC Mercenary shows its trapping picks in Career choices and, once saved, the crossbow in the preview's weapons and "10 Bolts" in Trappings; a new NPC with a random talent from the ten shows the raised characteristic; `/careers/troll-slayer` shows its race limit and `/careers/agitator` none; a bestiary NPC from `footpad` keeps its printed S.
-- [ ] **Step 4: Commit** — `docs: career trapping links, entry race limits, Starting Profile talents`.
-- [ ] **Step 5: Final report notes for the user:** saved characters already holding one of the ten talents now show the bonus; existing saved characters gain no trappings retroactively (plan 2's "Add {Career} trappings" button covers that).
+- [x] **Step 3: Live check in Chrome** (API in Testing mode, `/__test/simulate-login/Google/gm1`): a new PC Mercenary shows its trapping picks in Career choices and, once saved, the crossbow in the preview's weapons and "10 Bolts" in Trappings; a new NPC with a random talent from the ten shows the raised characteristic; `/careers/troll-slayer` shows its race limit and `/careers/agitator` none; a bestiary NPC from `footpad` keeps its printed S.
+- [x] **Step 4: Commit** — `docs: career trapping links, entry race limits, Starting Profile talents`.
+- [x] **Step 5: Final report notes for the user:** saved characters already holding one of the ten talents now show the bonus; existing saved characters gain no trappings retroactively (plan 2's "Add {Career} trappings" button covers that).

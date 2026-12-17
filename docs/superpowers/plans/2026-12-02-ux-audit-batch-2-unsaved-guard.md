@@ -40,11 +40,11 @@
 **Interfaces:**
 - Produces: `App` renders `<QueryClientProvider><RouterProvider router={router} /></QueryClientProvider>`; `router = createBrowserRouter([{ element: <Layout />, children: [...same routes...] }])` at module scope. `Layout` = current `GoShortcuts` + `SiteHeader` + wrapper div/`<main>` with `<Outlet />` + footer, same classes. `renderWithProviders` keeps its signature and builds `createMemoryRouter([{ path, element: ui }, ...extraRoutes], { initialEntries: [route] })` inside `RouterProvider`.
 
-- [ ] **Step 1:** Convert `renderWithProviders` to `createMemoryRouter` + `RouterProvider` (same props, same return). Convert `GoShortcuts.test.tsx` the same way.
-- [ ] **Step 2:** Convert `App.tsx` as above. Unmatched `*` route stays last.
-- [ ] **Step 3:** Run `npx vitest run` — expect all pass (no behaviour change). Fix any test that relied on `MemoryRouter` specifics.
-- [ ] **Step 4:** `npm run build` — expect success.
-- [ ] **Step 5:** Commit `refactor(web): data router (createBrowserRouter) so navigation can be blocked`.
+- [x] **Step 1:** Convert `renderWithProviders` to `createMemoryRouter` + `RouterProvider` (same props, same return). Convert `GoShortcuts.test.tsx` the same way.
+- [x] **Step 2:** Convert `App.tsx` as above. Unmatched `*` route stays last.
+- [x] **Step 3:** Run `npx vitest run` — expect all pass (no behaviour change). Fix any test that relied on `MemoryRouter` specifics.
+- [x] **Step 4:** `npm run build` — expect success.
+- [x] **Step 5:** Commit `refactor(web): data router (createBrowserRouter) so navigation can be blocked`.
 
 ### Task 2: `useUnsavedGuard` + `UnsavedChangesDialog`; plain ← button
 
@@ -62,7 +62,7 @@
     - `dialog` = `<UnsavedChangesDialog blocker={blocker} />`: opens via `showModal()` when `blocker.state === 'blocked'`; Keep Editing → `blocker.reset()` + close; Discard → `blocker.proceed()`; Escape/close → `reset()`. Copy/classes per Global Constraints.
   - `BackButton({ label, onBack })` — no `dirty`.
 
-- [ ] **Step 1: Failing tests** (`useUnsavedGuard.test.tsx`, harness: a test component calling the hook with a `guarded` prop, rendering `dialog`, a `<Link to="/other">` and a "Save" button that calls `skipGuard()` then `navigate('/saved')`, via `renderWithProviders` with `extraRoutes` for `/other` and `/saved`):
+- [x] **Step 1: Failing tests** (`useUnsavedGuard.test.tsx`, harness: a test component calling the hook with a `guarded` prop, rendering `dialog`, a `<Link to="/other">` and a "Save" button that calls `skipGuard()` then `navigate('/saved')`, via `renderWithProviders` with `extraRoutes` for `/other` and `/saved`):
   - `guarded=false`: click link → `/other` content shown, no dialog.
   - `guarded=true`: click link → dialog with text "Discard unsaved changes?" open; still on page.
   - Keep Editing → dialog closed, still on page.
@@ -70,10 +70,10 @@
   - `guarded=true`, Save button → `/saved` shown, no dialog.
   - `beforeunload`: dispatch `new Event('beforeunload', { cancelable: true })` on window → `defaultPrevented` true when guarded, false when not; false after unmount.
   - dialog is axe-clean (`vitest-axe`, as other tests do).
-- [ ] **Step 2:** Run — FAIL (module missing).
-- [ ] **Step 3:** Implement hook + dialog; strip `BackButton` to a plain button.
-- [ ] **Step 4:** Run the new test and `BuilderBar.test.tsx` — PASS. (Builders still pass `dirty` → TS error expected until Task 3; if the build check blocks, remove the `dirty` prop at the two call sites in this task, nothing else.)
-- [ ] **Step 5:** Commit `feat(web): useUnsavedGuard -- block in-app navigation and tab close while unsaved`.
+- [x] **Step 2:** Run — FAIL (module missing).
+- [x] **Step 3:** Implement hook + dialog; strip `BackButton` to a plain button.
+- [x] **Step 4:** Run the new test and `BuilderBar.test.tsx` — PASS. (Builders still pass `dirty` → TS error expected until Task 3; if the build check blocks, remove the `dirty` prop at the two call sites in this task, nothing else.)
+- [x] **Step 5:** Commit `feat(web): useUnsavedGuard -- block in-app navigation and tab close while unsaved`.
 
 ### Task 3: Wire both builders
 
@@ -88,13 +88,13 @@
 - Guard value in both builders: `dirty || (!saved && !draftIsEmpty)` — i.e. edited since load/save, or a new never-saved draft with content (covers the seeded NPC from `/npcs/new`). Use each file's existing names for "saved"/"is existing id" and the empty-draft check (`NpcMakerBuilder` has `draftIsEmpty`; add the same one-line check in `CharacterBuilder` if absent).
 - Call `skipGuard()` immediately before each save-driven `navigate` (`created` in CharacterBuilder, `navigate('/npcs/${saved.id}', …)` in NpcMakerBuilder). Render `{dialog}` once in each builder.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - NpcMakerBuilder: edit a step (dirty) then click ← "Back to NPCs" → dialog "Discard unsaved changes?" shown; Discard → `/npcs` route rendered.
   - NpcMakerBuilder: clean saved NPC, click ← → `/npcs` with no dialog.
   - NpcMakerStart: seed a draft (existing test path for picking an entry path), click ← → dialog shown.
   - NpcMakerBuilder new draft: Save → lands on `/npcs/:id` with no dialog (mock API as existing save tests do).
   - CharacterBuilder: same four, for "Back to Characters" / `/characters` / create → `/characters/:id`.
-- [ ] **Step 2:** Run — FAIL.
-- [ ] **Step 3:** Wire as in Interfaces; update the doc comments.
-- [ ] **Step 4:** `npx vitest run` — all pass; `npm run build` — success.
-- [ ] **Step 5:** Commit `feat(web): builders warn before leaving unsaved work (Back, links, g n, tab close)`.
+- [x] **Step 2:** Run — FAIL.
+- [x] **Step 3:** Wire as in Interfaces; update the doc comments.
+- [x] **Step 4:** `npx vitest run` — all pass; `npm run build` — success.
+- [x] **Step 5:** Commit `feat(web): builders warn before leaving unsaved work (Back, links, g n, tab close)`.

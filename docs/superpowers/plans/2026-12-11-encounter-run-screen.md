@@ -54,7 +54,7 @@ Execute slice-4 plan **Task 3** exactly as written (writer `addCombatants`, runn
 
 **Interfaces:** Produces writer `end(): Promise<…>` (same shape as `start`).
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 ```csharp
 End_ResetsEveryCombatant_KeepsLabelsNotesLog()
 // run+combat, round 3; combatant A wounds 0/12, conditions ["Prone"], criticalValue 4, initiative 41, notes "x"
@@ -65,10 +65,10 @@ End_OutsideCombat_Is400NotInCombat()      // edit mode, and run+setup: 400 code 
 End_OtherUsersEncounter_Is404()
 End_StaleIfMatch_Is409()                   // same version check as /start (InitiativeRoutes_StaleIfMatch_Is409 pattern)
 ```
-- [ ] **Step 2:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~EncounterInitiativeTests"` — FAIL.
-- [ ] **Step 3: Implement.** `EndAsync`: refuse unless `mode == "run" && phase == "combat"` with `ErrorEnvelope("not_in_combat", "Combat isn't running.", "phase")`; else `EncounterInitiative.End(document)` (reset per test; log through the existing private `Log(document, text, "rolled")`). Map with `AntiforgeryEndpointFilter`.
-- [ ] **Step 4:** same filter — PASS.
-- [ ] **Step 5: Commit** `feat(api): end combat resets the encounter for a rematch`
+- [x] **Step 2:** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~EncounterInitiativeTests"` — FAIL.
+- [x] **Step 3: Implement.** `EndAsync`: refuse unless `mode == "run" && phase == "combat"` with `ErrorEnvelope("not_in_combat", "Combat isn't running.", "phase")`; else `EncounterInitiative.End(document)` (reset per test; log through the existing private `Log(document, text, "rolled")`). Map with `AntiforgeryEndpointFilter`.
+- [x] **Step 4:** same filter — PASS.
+- [x] **Step 5: Commit** `feat(api): end combat resets the encounter for a rematch`
 
 ### Task 5: Unarmed on the combatant resolution
 
@@ -79,14 +79,14 @@ End_StaleIfMatch_Is409()                   // same version check as /start (Init
 
 **Interfaces:** Produces `resolution.unarmedDamage` (= `AttackDamage.UnarmedDamage(SB)`, null when SB unknown) and `resolution.hasNaturalWeapon` (any profile weapon with `Natural`), for bestiary, saved NPC and PC combatants.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 ```csharp
 Resolution_Character_UnarmedDamageIsSbMinus4()   // PC with SB 3 -> UnarmedDamage -1, HasNaturalWeapon false
 Resolution_NaturalWeapon_SuppressesUnarmed()     // bestiary entry with a Natural weapon (e.g. a bite) plus another weapon -> HasNaturalWeapon true
 Resolution_UnresolvedOrManual_UnarmedNull()
 ```
-- [ ] **Step 2:** filter `EncounterEndpointsTests` — FAIL. **Step 3:** implement from the `CombatProfile` the resolver already builds (`CombatWeapon.Natural`, SB). **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat(api): unarmed damage and natural-weapon flag on combatant resolution`
+- [x] **Step 2:** filter `EncounterEndpointsTests` — FAIL. **Step 3:** implement from the `CombatProfile` the resolver already builds (`CombatWeapon.Natural`, SB). **Step 4:** PASS.
+- [x] **Step 5: Commit** `feat(api): unarmed damage and natural-weapon flag on combatant resolution`
 
 ### Task 6: Interactive compact card
 
@@ -103,7 +103,7 @@ onToggleDescription?: (key: string) => void
 onToggleAll?: () => void                 // renders the scroll icon button on the identity line
 headerAction?: ReactNode                 // right-aligned on the name line (Hit locations)
 ```
-- [ ] **Step 1: Failing tests** (RTL, by role):
+- [x] **Step 1: Failing tests** (RTL, by role):
 ```ts
 'compact without interactive props renders exactly as before'   // snapshot of an existing fixture's text + no buttons
 'skill and weapon names are buttons that call the handlers'
@@ -115,8 +115,8 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 'headerAction renders on the name line'
 'axe-clean with interactive props'
 ```
-- [ ] **Step 2:** `npx vitest run src/features/stat-block` — FAIL. **Step 3:** implement (talent/rule name buttons carry `aria-expanded`; describe-all `aria-pressed`). **Step 4:** PASS + `src/features/bestiary` and `tests/character-builder` still green.
-- [ ] **Step 5: Commit** `feat(web): compact card rolls, unarmed and on-demand descriptions`
+- [x] **Step 2:** `npx vitest run src/features/stat-block` — FAIL. **Step 3:** implement (talent/rule name buttons carry `aria-expanded`; describe-all `aria-pressed`). **Step 4:** PASS + `src/features/bestiary` and `tests/character-builder` still green.
+- [x] **Step 5: Commit** `feat(web): compact card rolls, unarmed and on-demand descriptions`
 
 ### Task 7: Icons and the two roll dialogs; hit-location heading
 
@@ -126,9 +126,9 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 - Modify: `OtherRolls.tsx` (drop `onUnarmed` + button), `HitLocationDialog.tsx` (heading "Hit locations")
 - Test: `RollDiceDialog.test.tsx`, `RawDamageDialog.test.tsx`, `HitLocationDialog.test.tsx`, `OtherRolls.test.tsx`
 
-- [ ] **Step 1: Failing tests:** dialogs open as modal labelled "Roll dice" / "Roll damage"; Escape returns focus to trigger; Fear/Terror/expression still post as before; raw damage apply closes the dialog and a refusal keeps it open with the message; hit-location heading text is exactly "Hit locations"; icons `aria-hidden`.
-- [ ] **Step 2:** `npx vitest run src/features/encounters src/features/shared` — FAIL. **Step 3:** implement. **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat(web): roll dice and roll damage dialogs, new icons`
+- [x] **Step 1: Failing tests:** dialogs open as modal labelled "Roll dice" / "Roll damage"; Escape returns focus to trigger; Fear/Terror/expression still post as before; raw damage apply closes the dialog and a refusal keeps it open with the message; hit-location heading text is exactly "Hit locations"; icons `aria-hidden`.
+- [x] **Step 2:** `npx vitest run src/features/encounters src/features/shared` — FAIL. **Step 3:** implement. **Step 4:** PASS.
+- [x] **Step 5: Commit** `feat(web): roll dice and roll damage dialogs, new icons`
 
 ### Task 8: Turn-order bar, Add entry, combatant column
 
@@ -138,7 +138,7 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 - Modify: `EncounterRunner.tsx` (Add combatants trigger under the turn-order bar in Edit; drop `OtherRolls`/`RawDamageForm` inline blocks in favour of the dialogs)
 - Test: `InitiativeList.test.tsx`, `CombatantPanel.test.tsx`, `EncounterRunner.test.tsx`
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
 ```ts
 'clicking anywhere on a turn row selects it'
 'no manual-entry toggle in the turn order; clicking a manual entry opens no add UI'
@@ -153,8 +153,8 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 'Hit locations button is on the card name line and opens the dialog'
 'open descriptions reset when another combatant is selected'
 ```
-- [ ] **Step 2:** `npx vitest run src/features/encounters` — FAIL. **Step 3:** implement. **Step 4:** PASS; `npx tsc -b`; `npm run lint-tokens`.
-- [ ] **Step 5: Commit** `feat(web): turn-order bar, inline add entry, compact rollable profile`
+- [x] **Step 2:** `npx vitest run src/features/encounters` — FAIL. **Step 3:** implement. **Step 4:** PASS; `npx tsc -b`; `npm run lint-tokens`.
+- [x] **Step 5: Commit** `feat(web): turn-order bar, inline add entry, compact rollable profile`
 
 ### Task 9: Header line, round line, End combat, shortcuts
 
@@ -163,7 +163,7 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 - Create: `EndCombatDialog.tsx` (confirm, exact copy; calls `writer.end()`)
 - Test: `EncounterRunner.test.tsx`, `EndCombatDialog.test.tsx`
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
 ```ts
 'End combat is on the header line, enabled only in run+combat'
 'End combat confirms with the exact text; confirm calls end(); Cancel does nothing'
@@ -173,8 +173,8 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 'shortcuts are ignored inside a dialog and while typing'
 'button tooltips name their shortcut'
 ```
-- [ ] **Step 2:** `npx vitest run src/features/encounters` — FAIL. **Step 3:** implement. **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat(web): encounter header with end combat, round line, tooltip shortcuts`
+- [x] **Step 2:** `npx vitest run src/features/encounters` — FAIL. **Step 3:** implement. **Step 4:** PASS.
+- [x] **Step 5: Commit** `feat(web): encounter header with end combat, round line, tooltip shortcuts`
 
 ### Task 10: Dark compact log; site rule in docs
 
@@ -183,6 +183,6 @@ headerAction?: ReactNode                 // right-aligned on the name line (Hit 
 - Modify: `.claude/skills/gardenofmorr-parchment-style/SKILL.md`, `AGENTS.md` (WFRP.Web): rule "No search or picker drops a long inline list of options — open a dialog."
 - Test: `EncounterLog.test.tsx`
 
-- [ ] **Step 1: Failing tests:** no heading element; region named "Encounter log"; entry box hidden until the toggle is pressed; Enter adds and clears; history toggle is an icon button with `aria-expanded`; axe-clean (band/band-ink contrast is an existing AA pair).
-- [ ] **Step 2:** `npx vitest run src/features/encounters/EncounterLog.test.tsx` — FAIL. **Step 3:** implement. **Step 4:** PASS, then `npx vitest run src/features/encounters`, `npx tsc -b`, `npm run lint-tokens`, `npm run build`.
-- [ ] **Step 5: Commit** `feat(web): dark compact encounter log; dialog-not-list rule`
+- [x] **Step 1: Failing tests:** no heading element; region named "Encounter log"; entry box hidden until the toggle is pressed; Enter adds and clears; history toggle is an icon button with `aria-expanded`; axe-clean (band/band-ink contrast is an existing AA pair).
+- [x] **Step 2:** `npx vitest run src/features/encounters/EncounterLog.test.tsx` — FAIL. **Step 3:** implement. **Step 4:** PASS, then `npx vitest run src/features/encounters`, `npx tsc -b`, `npm run lint-tokens`, `npm run build`.
+- [x] **Step 5: Commit** `feat(web): dark compact encounter log; dialog-not-list rule`

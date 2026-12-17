@@ -63,7 +63,7 @@
 **Interfaces:**
 - Produces: `public static Task HandleRemoteFailureAsync(RemoteFailureContext ctx)` in `AllowlistValidation` — logs one stdout JSON line `{"event":"signin_failed","provider":<scheme>,"reason":<failure message>}` (no email/identity, AD-15/story 10), redirects to `/auth/sign-in-failed`, calls `ctx.HandleResponse()`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```csharp
 [Theory]
@@ -81,10 +81,10 @@ public async Task OAuthCallbackFailure_RedirectsToSignInFailedPage(string callba
 }
 ```
 
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter OAuthCallbackFailure` — Expected: FAIL (500 / unhandled remote failure, not a redirect).
-- [ ] **Step 3: Implement** `HandleRemoteFailureAsync` and assign it to `options.Events.OnRemoteFailure` for Google and in Discord's `OAuthEvents` initializer. Allowlist refusal stays in `OnTicketReceived` → `/auth/not-authorized`, unchanged.
-- [ ] **Step 4: Run** the filter again — Expected: PASS 2/2; then `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Allowlist|FullyQualifiedName~FirstLogin"` — Expected: all pass.
-- [ ] **Step 5: Commit** — `fix(auth): a failed or cancelled Google/Discord sign-in lands on /auth/sign-in-failed`
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter OAuthCallbackFailure` — Expected: FAIL (500 / unhandled remote failure, not a redirect).
+- [x] **Step 3: Implement** `HandleRemoteFailureAsync` and assign it to `options.Events.OnRemoteFailure` for Google and in Discord's `OAuthEvents` initializer. Allowlist refusal stays in `OnTicketReceived` → `/auth/not-authorized`, unchanged.
+- [x] **Step 4: Run** the filter again — Expected: PASS 2/2; then `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Allowlist|FullyQualifiedName~FirstLogin"` — Expected: all pass.
+- [x] **Step 5: Commit** — `fix(auth): a failed or cancelled Google/Discord sign-in lands on /auth/sign-in-failed`
 
 ---
 
@@ -103,15 +103,15 @@ public async Task OAuthCallbackFailure_RedirectsToSignInFailedPage(string callba
   - `FadeIn({ children })` — wraps content in `<div className="fade-in">` (opacity 0→1, 250ms, motion-safe only).
   - `LocalLoader({ busy, children, label = 'Updating…' }: { busy: boolean; children: ReactNode; label?: string })` — `relative` wrapper with `aria-busy={busy}`; children always rendered (height kept); when the delayed flag is on, children get `opacity-40` (transitioned) and a corner local hourglass + `<span role="status">{label}</span>`.
 
-- [ ] **Step 1: Write the failing tests** (fake timers)
+- [x] **Step 1: Write the failing tests** (fake timers)
   - `useDelayedFlag`: active for 150ms then inactive → never true; active 250ms → true at 200ms; goes inactive at 210ms → stays true until 500ms (200+300), false after.
   - `PageLoader`: nothing with role status before 200ms; `getByRole('status')` has text "Loading…" after 200ms; axe clean.
   - `LocalLoader busy`: children text present throughout; after 200ms `getByRole('status')` "Updating…" and container `aria-busy="true"`; `busy=false` → no status; axe clean.
   - `Hourglass`: root svg has `aria-hidden="true"`; two instances on one page have different clipPath ids.
-- [ ] **Step 2: Run** `cd src/WFRP.Web && npx vitest run src/lib/useDelayedFlag.test.ts src/features/shared/Loaders.test.tsx` — Expected: FAIL (modules missing).
-- [ ] **Step 3: Implement** the hook, components and CSS (keyframes + classes only inside `@media (prefers-reduced-motion: no-preference)`; outside it the hourglass is static with top bulb full).
-- [ ] **Step 4: Run** the same tests — Expected: PASS; `npm test` (includes `lint-tokens`, gold-usage, contrast) — Expected: all pass.
-- [ ] **Step 5: Commit** — `feat(web): hourglass page and local loaders`
+- [x] **Step 2: Run** `cd src/WFRP.Web && npx vitest run src/lib/useDelayedFlag.test.ts src/features/shared/Loaders.test.tsx` — Expected: FAIL (modules missing).
+- [x] **Step 3: Implement** the hook, components and CSS (keyframes + classes only inside `@media (prefers-reduced-motion: no-preference)`; outside it the hourglass is static with top bulb full).
+- [x] **Step 4: Run** the same tests — Expected: PASS; `npm test` (includes `lint-tokens`, gold-usage, contrast) — Expected: all pass.
+- [x] **Step 5: Commit** — `feat(web): hourglass page and local loaders`
 
 ---
 
@@ -133,7 +133,7 @@ public async Task OAuthCallbackFailure_RedirectsToSignInFailedPage(string callba
   - `InlineError({ error, action }: { error: unknown; action: string })` — renders nothing when `error` is null/undefined; `ApiError` status 401 → signed-out text + `<SignInLinks newTab />`; otherwise "Couldn't {action}: {message}" where message is `error` itself when it is a string, else `Error.message`.
   - `SignInLinks({ newTab = false, className }: { newTab?: boolean; className?: string })` — two `<a>`s to the login URLs; `newTab` adds `target="_blank" rel="noopener"`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `ErrorPanel kind="not-found"` without `onRetry`: heading "Not found", no "Try again" button, "Back to home" link to `/`.
   - `ErrorPanel kind="general" text="We couldn't load this NPC." code="npc_gone" onRetry={fn}`: clicking "Try again" calls `fn`; "Error code: npc_gone" shown.
   - `ErrorPanel kind="sign-in-failed"`: links "Sign in with Google" → `/api/auth/login/google`, Discord likewise.
@@ -141,10 +141,10 @@ public async Task OAuthCallbackFailure_RedirectsToSignInFailedPage(string callba
   - `InlineError error="Out of fortune" action="roll"`: "Couldn't roll: Out of fortune".
   - `InlineError error={null}`: renders nothing.
   - axe clean for each.
-- [ ] **Step 2: Run** `npx vitest run src/features/shared/Errors.test.tsx` — Expected: FAIL (modules missing).
-- [ ] **Step 3: Implement**; swap `SiteHeader`'s two anchors for `<SignInLinks className={menuLink} />`; `ConflictBanner` wraps its content in `InlineFrame`.
-- [ ] **Step 4: Run** the test file plus `src/features/shared/SiteHeader.test.tsx` — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat(web): error panel, inline error and shared sign-in links`
+- [x] **Step 2: Run** `npx vitest run src/features/shared/Errors.test.tsx` — Expected: FAIL (modules missing).
+- [x] **Step 3: Implement**; swap `SiteHeader`'s two anchors for `<SignInLinks className={menuLink} />`; `ConflictBanner` wraps its content in `InlineFrame`.
+- [x] **Step 4: Run** the test file plus `src/features/shared/SiteHeader.test.tsx` — Expected: PASS.
+- [x] **Step 5: Commit** — `feat(web): error panel, inline error and shared sign-in links`
 
 ---
 
@@ -159,16 +159,16 @@ public async Task OAuthCallbackFailure_RedirectsToSignInFailedPage(string callba
 - Produces: `RulesQueryBoundary` same props (`query`, `title?`, `children`). Behaviour: `isPending` → `<PageLoader />`; `isError` → `<ErrorPanel kind={isNotFound ? 'not-found' : 'general'} code={errorCode(e)} text={message} onRetry={isNotFound ? undefined : () => void query.refetch()} headingLevel={title ? 1 : 2} />` (message = server/shape error message as today, else general copy); success → `<FadeIn><LocalLoader busy={query.isPlaceholderData}>{children(data)}</LocalLoader></FadeIn>`.
 - Covers: BestiaryDetail, BestiaryList, CareerDetail, CareerGraphPanel (×2), CareerList, EncounterList, EncounterRunner, NpcMakerStart, BookSettings.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - pending query → after 200ms `role="status"` "Loading…"; no "Updating…" present (never both).
   - 404 `ApiError` → heading "Not found", no Try again.
   - 500 `ApiError('boom_code', …)` → "Error code: boom_code"; Try again triggers a second fetch (count the stubbed `fetch` calls).
   - success with `isPlaceholderData` true → old children visible, `aria-busy="true"`, after 200ms "Updating…".
   - Routes: `/auth/not-authorized` → heading "You can't sign in"; `/auth/sign-in-failed` → heading "Sign-in didn't finish" + both sign-in links; `/no/such/page` → heading "Not found".
-- [ ] **Step 2: Run** `npx vitest run src/features/shared/RulesQueryBoundary.test.tsx tests/app/Routes.test.tsx` — Expected: FAIL.
-- [ ] **Step 3: Implement**; in `App.tsx` replace `NotFound` body with `<ErrorPanel kind="not-found" />` and add the two `/auth/*` routes rendering `<ErrorPanel kind="not-authorized" />` / `<ErrorPanel kind="sign-in-failed" />`.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: all pass (fix existing assertions on old copy; behaviour, not wording, is what they guard).
-- [ ] **Step 5: Commit** — `feat(web): pages load behind the hourglass and fail onto the error panel; sign-in error pages`
+- [x] **Step 2: Run** `npx vitest run src/features/shared/RulesQueryBoundary.test.tsx tests/app/Routes.test.tsx` — Expected: FAIL.
+- [x] **Step 3: Implement**; in `App.tsx` replace `NotFound` body with `<ErrorPanel kind="not-found" />` and add the two `/auth/*` routes rendering `<ErrorPanel kind="not-authorized" />` / `<ErrorPanel kind="sign-in-failed" />`.
+- [x] **Step 4: Run** `npx vitest run` — Expected: all pass (fix existing assertions on old copy; behaviour, not wording, is what they guard).
+- [x] **Step 5: Commit** — `feat(web): pages load behind the hourglass and fail onto the error panel; sign-in error pages`
 
 ---
 
@@ -192,15 +192,15 @@ Not changed, on purpose: `SiteHeader` `me` query (header stays, spec); `shared/B
 
 **Interfaces:** Consumes Tasks 2–3.
 
-- [ ] **Step 1: Write the failing tests** (extend each feature's existing test file)
+- [x] **Step 1: Write the failing tests** (extend each feature's existing test file)
   - NpcMakerBuilder `/npcs/:id` with characters endpoint 404 → heading "Not found"; with 500 → "We couldn't load this NPC." and Try again refetches.
   - NpcMakerBuilder: `generate` held pending (unresolved promise) → after 200ms preview region `aria-busy="true"` and "Updating…", preview content still present.
   - CharacterBuilder: existing-character 500 → "We couldn't load this character."; preview pending → "Updating…" not "Loading preview…".
   - BestiaryPrint / CharacterPrint: error → error panel text above; `data-print-ready="false"` unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-maker tests/character-builder src/features/bestiary src/features/encounters` — Expected: new tests FAIL.
-- [ ] **Step 3: Implement** each row of the inventory.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: all pass.
-- [ ] **Step 5: Commit** — `feat(web): builders, previews, print pages and panels use the loaders and error panel`
+- [x] **Step 2: Run** `npx vitest run tests/npc-maker tests/character-builder src/features/bestiary src/features/encounters` — Expected: new tests FAIL.
+- [x] **Step 3: Implement** each row of the inventory.
+- [x] **Step 4: Run** `npx vitest run` — Expected: all pass.
+- [x] **Step 5: Commit** — `feat(web): builders, previews, print pages and panels use the loaders and error panel`
 
 ---
 
@@ -224,11 +224,11 @@ Not changed: Shallya's Mercy offer box (a prompt, not an error) — it may adopt
 
 **Interfaces:** Consumes Task 3 (`InlineError`, `InlineFrame`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - NpcMakerBuilder: save returns 401 with no body → "You're signed out" shown, the name input still holds the typed name, sign-in links `target="_blank"`.
   - CharacterBuilder: same 401 on save.
   - RollPanel: a failing roll shows "Couldn't roll: …" inside an element with `role="alert"`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-maker tests/character-builder src/features/encounters` — Expected: new tests FAIL.
-- [ ] **Step 3: Implement** each row.
-- [ ] **Step 4: Run** full web suite `npm test` and `npm run build` — Expected: pass; then a final sweep `grep -rn "Loading…\|Couldn&apos;t" src --include=*.tsx` shows hits only inside `features/shared/` (PageLoader, InlineError) — no feature file keeps its own loading line or error sentence.
-- [ ] **Step 5: Commit** — `feat(web): every inline action failure uses the inline error, signed-out opens sign-in in a new tab`
+- [x] **Step 2: Run** `npx vitest run tests/npc-maker tests/character-builder src/features/encounters` — Expected: new tests FAIL.
+- [x] **Step 3: Implement** each row.
+- [x] **Step 4: Run** full web suite `npm test` and `npm run build` — Expected: pass; then a final sweep `grep -rn "Loading…\|Couldn&apos;t" src --include=*.tsx` shows hits only inside `features/shared/` (PageLoader, InlineError) — no feature file keeps its own loading line or error sentence.
+- [x] **Step 5: Commit** — `feat(web): every inline action failure uses the inline error, signed-out opens sign-in in a new tab`

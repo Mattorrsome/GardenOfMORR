@@ -54,7 +54,7 @@ career dialog triggers and the Creation steps; three small component fixes follo
 - Produces: refusal codes `finish-pick-invalid` (field = the group key) and `career-already-current`
   (field `targetCareerSlug`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `Finish_TwoTalentGroupsSharingATalent_BuysItOnce`: a career with talent groups `[a, b]` and `[a, c]`,
     picks `talent:0 = a`, `talent:1 = c` → success, bought talents `a` and `c` (today: the second group is
     filtered against the starting talents and `a` is bought twice → `talent-already-held`).
@@ -72,8 +72,8 @@ career dialog triggers and the Creation steps; three small component fixes follo
     career → option `TakenThisCareer` with `UndoIndex` = the mastery purchase's index.
   - `Progress_ArcaneLore_SkipsSkillsTheCareerOffers` (Review Focus 3): the current career's group 0
     offers the lore skill → no `skill:arcane:*` group.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter "Finish_|EnterCareer_CurrentCareer|Progress_ArcaneLore"` — expect FAIL.
-- [ ] **Step 3: Implement**
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Rules.Tests --filter "Finish_|EnterCareer_CurrentCareer|Progress_ArcaneLore"` — expect FAIL.
+- [x] **Step 3: Implement**
   - Finish talent loop: filter with `current.Character.Talents` (the lazy `Where` sees the state each buy leaves).
   - Finish: before buying, a skill pick must satisfy `group.Options.Any(o => Groups.Matches(o, skillRef))`;
     a talent pick must be in `group.Options`; else
@@ -81,8 +81,8 @@ career dialog triggers and the Creation steps; three small component fixes follo
   - `EnterCareer`: first check, `target.Slug == character.CurrentCareer.Slug` →
     `Refuse("career-already-current", $"{target.Name} is already the current career.", "targetCareerSlug")`.
   - `Progress.Of`: append the Arcane Lore groups after `skills` is built and after the totals are summed.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` — expect all PASS.
-- [ ] **Step 5: Commit** `fix(rules): Finish judges picks against their groups and the talents it bought; refuse re-entering the current career; Arcane Lore skills get their own groups`
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Rules.Tests` — expect all PASS.
+- [x] **Step 5: Commit** `fix(rules): Finish judges picks against their groups and the talents it bought; refuse re-entering the current career; Arcane Lore skills get their own groups`
 
 ### Task 2: API — reload check (M-6), starting-career groups ignore the book filter, Arcane Lore labels
 
@@ -95,7 +95,7 @@ career dialog triggers and the Creation steps; three small component fixes follo
 - Consumes: Task 1's `skill:arcane:{n}` groups and refusal codes.
 - Produces: `/advancement` `skills[]` may hold `skill:arcane:{n}` groups (labels from `SkillLabel`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `CareerGroups_StartingCareerFromDisabledBook_Ok`: the user's book settings disable the starting
     career's book → `GET career-options/{startingSlug}/groups` is 200 with its trapping groups.
   - `CareerGroups_OtherCareerFromDisabledBook_NotFound` (Review Focus 4): another career from that
@@ -105,16 +105,16 @@ career dialog triggers and the Creation steps; three small component fixes follo
     `skillOptions[g.Key]` throws `KeyNotFoundException` → 500.
   - `Advance_CareerEntry_CurrentCareer_400`: `/advance` `careerEntry` to the current career → 400
     `career-already-current`.
-- [ ] **Step 2: Run** the four by name — expect FAIL (200/404/500/200 respectively wrong).
-- [ ] **Step 3: Implement**
+- [x] **Step 2: Run** the four by name — expect FAIL (200/404/500/200 respectively wrong).
+- [x] **Step 3: Implement**
   - Groups endpoint: `saved: slug == <starting career slug from the owned document's careerHistory[0]>`
     — the existing `CareerAsync(saved: true)` path is the centralised exemption (AD-10).
   - `Project`: `skillOptions.GetValueOrDefault(g.Key, [])`.
   - `SaveAndRespondAsync`: `if (!reloaded.IsSuccess) return TypedResults.BadRequest(ToError(reloaded.Refusal!));`
     No test (unreachable while the rules DB is immutable); ledger it as a ruling.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` (set
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests` (set
   `DOTNET_HOST_FACTORY_RESOLVER_DEFAULT_TIMEOUT_IN_SECONDS=1200`) — expect all PASS.
-- [ ] **Step 5: Commit** `fix(api): starting-career groups ignore the book filter; project Arcane Lore groups; check the reload`
+- [x] **Step 5: Commit** `fix(api): starting-career groups ignore the book filter; project Arcane Lore groups; check the reload`
 
 ### Task 3: Web — one in-flight signal for every advancement write
 
@@ -134,7 +134,7 @@ career dialog triggers and the Creation steps; three small component fixes follo
   Trappings add/remove and every career dialog trigger are `aria-disabled` while any write is in flight.
   `XpStrip`'s Award and `TrappingsSection`'s Remove/Add buttons take the same `pending`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `useAdvancement.test.tsx` `a field PUT in flight marks the character as writing`: start a held
     `useFieldPut` save → `useAdvancementWriting(id)` is true; release → false.
   - `CareerDialogs.test.tsx` `a dialog closed with Escape while posting cannot be re-sent`: open Finish,
@@ -143,11 +143,11 @@ career dialog triggers and the Creation steps; three small component fixes follo
   - `useAdvancement.test.tsx` `a refused buy re-enables every action` (Review Focus 2): a 400 from
     `/advance` → `useAdvancementWriting` back to false.
   - `useAdvancement.test.tsx` `run calls its onSuccess only on success`.
-- [ ] **Step 2: Run** `npm --prefix src/WFRP.Web test -- --run tests/advancement src/features/advancement` — expect FAIL.
-- [ ] **Step 3: Implement** per Interfaces. `GroupChips.buyOption` passes `() => setAsking(null)` as
+- [x] **Step 2: Run** `npm --prefix src/WFRP.Web test -- --run tests/advancement src/features/advancement` — expect FAIL.
+- [x] **Step 3: Implement** per Interfaces. `GroupChips.buyOption` passes `() => setAsking(null)` as
   `onSuccess` and no longer calls `setAsking(null)` at click time (design goal 9).
-- [ ] **Step 4: Run** the same command — expect PASS.
-- [ ] **Step 5: Commit** `fix(web): one in-flight signal covers buys, XP, trappings and the career dialogs`
+- [x] **Step 4: Run** the same command — expect PASS.
+- [x] **Step 5: Commit** `fix(web): one in-flight signal covers buys, XP, trappings and the career dialogs`
 
 ### Task 4: Web — Creation steps locked while a write is in flight
 
@@ -162,17 +162,17 @@ career dialog triggers and the Creation steps; three small component fixes follo
   writing ? undefined : edit}`; Randomise all hidden or disabled the same way.
 - NPC: the steps' `<fieldset disabled={locked || writing}>`; Randomise all likewise.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - PC `Creation steps are read-only while a purchase is in flight`: hold `/advance`, click Buy, switch to
     Creation → no `Randomise Wounds & Fate` button usable; release → it is back. (Replaces the Plan 3
     test "a purchase landing after the user switched to Creation and edited keeps the edited step",
     whose edit is now impossible — delete that test.)
   - NPC `the steps are disabled while a trapping save is in flight`: unlocked saved NPC, hold the PUT,
     Advancement → add a text trapping, Creation → `Randomise Sex` disabled; release → enabled.
-- [ ] **Step 2: Run** both builder test files — expect FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npm --prefix src/WFRP.Web test -- --run` — expect all PASS.
-- [ ] **Step 5: Commit** `fix(web): Creation steps lock while an advancement write is in flight`
+- [x] **Step 2: Run** both builder test files — expect FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npm --prefix src/WFRP.Web test -- --run` — expect all PASS.
+- [x] **Step 5: Commit** `fix(web): Creation steps lock while an advancement write is in flight`
 
 ### Task 5: Web — wildcard text never switches the pick
 
@@ -180,14 +180,14 @@ career dialog triggers and the Creation steps; three small component fixes follo
 - Modify: `src/WFRP.Web/src/features/advancement/PickGroups.tsx` (`type`)
 - Test: `src/WFRP.Web/src/features/advancement/CareerDialogs.test.tsx` (PickGroups is exercised there)
 
-- [ ] **Step 1: Write the failing test** `typing a wildcard text keeps the pick, and picking it later
+- [x] **Step 1: Write the failing test** `typing a wildcard text keeps the pick, and picking it later
   uses the text` (Review Focus 5): a pick-one group "Speak Language (any one) or Dodge Blow", Dodge Blow
   picked, type "Reikspiel" in the wildcard box → Dodge Blow still checked; pick the wildcard → the
   confirm POST's pick is `{ slug: 'speak-language', spec: 'Reikspiel' }`.
-- [ ] **Step 2: Run** — expect FAIL (typing switched the pick).
-- [ ] **Step 3: Implement** `type`: always store the text; call `setGroup` only when `isPicked(g.key, o)`.
-- [ ] **Step 4: Run** the file — expect PASS.
-- [ ] **Step 5: Commit** `fix(web): typing a wildcard specialisation never switches the pick`
+- [x] **Step 2: Run** — expect FAIL (typing switched the pick).
+- [x] **Step 3: Implement** `type`: always store the text; call `setGroup` only when `isPicked(g.key, o)`.
+- [x] **Step 4: Run** the file — expect PASS.
+- [x] **Step 5: Commit** `fix(web): typing a wildcard specialisation never switches the pick`
 
 ### Task 6: Web — remembered preview applies at lg and up only
 
@@ -195,11 +195,11 @@ career dialog triggers and the Creation steps; three small component fixes follo
 - Modify: `src/WFRP.Web/src/features/shared/PreviewToggle.tsx` (`usePreviewShown`)
 - Test: `src/WFRP.Web/src/features/shared/PreviewToggle.test.tsx`
 
-- [ ] **Step 1: Write the failing test** `below lg a remembered "shown" still starts closed`: stub
+- [x] **Step 1: Write the failing test** `below lg a remembered "shown" still starts closed`: stub
   `matchMedia` to not match lg, `localStorage['gom.preview'] = 'shown'` → hook returns false. Keep
   `remembers the choice across mounts` passing at lg.
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement**: initial state is `false` when `media()` exists and does not match; otherwise
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement**: initial state is `false` when `media()` exists and does not match; otherwise
   the stored choice, then the media default. Toggling below lg still writes the choice.
-- [ ] **Step 4: Run** `npm --prefix src/WFRP.Web test -- --run` — expect all PASS; `npm --prefix src/WFRP.Web run build` clean.
-- [ ] **Step 5: Commit** `fix(web): a remembered open preview applies at lg and up only`
+- [x] **Step 4: Run** `npm --prefix src/WFRP.Web test -- --run` — expect all PASS; `npm --prefix src/WFRP.Web run build` clean.
+- [x] **Step 5: Commit** `fix(web): a remembered open preview applies at lg and up only`

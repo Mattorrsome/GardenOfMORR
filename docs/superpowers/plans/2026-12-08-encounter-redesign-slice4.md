@@ -80,7 +80,7 @@
     - All other per-item codes are unchanged (`unresolved_reference`, `invalid_count`, `absent-characteristic`).
   - All items are appended in request order into the in-memory document, then one `SaveAddedAsync`. Any refusal returns before the save, so nothing persists.
 
-- [ ] **Step 1: Write failing tests** in `EncounterBatchAddTests`. Post to `$"/api/encounters/{id}/combatants/batch"`; build characters with `Character("Hero")` and `Character("Villain", kind: "npc")`.
+- [x] **Step 1: Write failing tests** in `EncounterBatchAddTests`. Post to `$"/api/encounters/{id}/combatants/batch"`; build characters with `Character("Hero")` and `Character("Villain", kind: "npc")`.
   - `Batch_MixedCharacterNpcAndBestiary_AddsAllInOrder`: items `[{ref:{type:"character",id:hero}}, {ref:{type:"character",id:villain}}, {ref:{type:"statblock",slug:"bandit"},count:3}]`.
     - Combatant ids are `["c1","c2","c3","c4","c5"]`.
     - Labels are `["Hero","Villain","Bandit A","Bandit B","Bandit C"]`.
@@ -102,10 +102,10 @@
     - Single-route Hero twice: the second is 400 `already_in_encounter`, field `ref`.
   - `Batch_OtherUsersEncounter_Is404` → code `encounter_not_found`.
   - `Batch_WithoutAntiforgeryToken_Returns400_AndPersistsNothing`: mirror `CharacterEndpointsTests.Post_WithoutAntiforgeryToken_Returns400_AndPersistsNothing`.
-- [ ] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter EncounterBatchAddTests`. Expected: FAIL (404 route).
-- [ ] **Step 3: Implement** the Produces list. Do the extraction first and re-run `--filter "FullyQualifiedName~Encounters"` so the single-add tests prove that refactor alone, then add the batch route.
-- [ ] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Encounters"`, then the whole API suite. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(api): batch add-combatants route; refuse duplicate PCs; copies continue lettering`.
+- [x] **Step 2: Run** `dotnet test tests/WFRP.Api.Tests --filter EncounterBatchAddTests`. Expected: FAIL (404 route).
+- [x] **Step 3: Implement** the Produces list. Do the extraction first and re-run `--filter "FullyQualifiedName~Encounters"` so the single-add tests prove that refactor alone, then add the batch route.
+- [x] **Step 4: Run** `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~Encounters"`, then the whole API suite. Expected: PASS.
+- [x] **Step 5: Commit** `feat(api): batch add-combatants route; refuse duplicate PCs; copies continue lettering`.
 
 ### Task 2: `AddCombatantsDialog` component
 
@@ -138,7 +138,7 @@
     - On resolve: `dialog.close()`.
     - On reject: stay open, keep the basket, and render `<InlineError error={e} action="add combatants" />` in the footer.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `opens on Bestiary with its search focused, tabs in order Characters, NPCs, Bestiary`: three `tab`s in that order; `aria-selected` on Bestiary; the other tabs have `tabIndex -1`; focus is on "Search the bestiary"; ArrowRight wraps to Characters.
   - `lists kind pc on Characters and kind npc on NPCs`: fetched URLs include `/api/characters?kind=pc` and `/api/characters?kind=npc`.
   - `search filters saved characters by name` / `bestiary search asks the server with q` (a URL containing `/api/statblocks?q=gob`).
@@ -155,10 +155,10 @@
   - `Escape discards the basket and returns focus to the trigger`: build a basket, close, reopen → "Nothing picked yet." and "Add 0" disabled.
   - `no books switched on says so on the Bestiary tab` (`booksExplicitlyEmpty: true` → "No books are switched on." and a "Choose books" link).
   - `has zero axe violations` when open on each tab with a two-item basket (`results.violations` equals `[]`).
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/AddCombatantsDialog.test.tsx`. Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** `AddCombatantsDialog` per the behaviour list. A small `SourceTab` function in the same file serves all three tabs. Props: `{ searchLabel, items: { key, name, note, disabled }[], search, onSearch, busy, error, errorAction, emptyText, onAdd(key), preview(key) }`. Characters filter client-side; Bestiary passes `search` into the query key.
-- [ ] **Step 4: Run** the same file, then `npx vitest run tests/design-system`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(web): add-combatants dialog with tabs, preview and Adding basket`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/AddCombatantsDialog.test.tsx`. Expected: FAIL (module missing).
+- [x] **Step 3: Implement** `AddCombatantsDialog` per the behaviour list. A small `SourceTab` function in the same file serves all three tabs. Props: `{ searchLabel, items: { key, name, note, disabled }[], search, onSearch, busy, error, errorAction, emptyText, onAdd(key), preview(key) }`. Characters filter client-side; Bestiary passes `search` into the query key.
+- [x] **Step 4: Run** the same file, then `npx vitest run tests/design-system`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(web): add-combatants dialog with tabs, preview and Adding basket`.
 
 ### Task 3: Writer call, runner swap, old panel removed
 
@@ -177,13 +177,13 @@
   - `onAdd` is `(items) => writer.addCombatants(items).then(() => announce(<count copy>))`, where N is the sum of `count`. It must not catch: the dialog shows the refusal.
   - Nothing else in the file changes.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `useEncounter.test.tsx` `addCombatants posts the items to /combatants/batch`: one POST to `/api/encounters/e1/combatants/batch` with body `{ items: [...] }`; the cache then holds the response.
   - In `EncounterRunner.test.tsx`, extend `stubApi`: `/api/characters?kind=` returns `[]` (today it matches only `endsWith('/api/characters')`), and `/combatants/batch` returns the encounter.
   - Re-point the tests that look up `heading 'Add combatants'` (empty-encounter order, with-combatants order, the Edit/Run visibility tests) to `button 'Add combatants…'`.
   - Delete `adding the first combatant keeps the add panel and its typed text in place`; the panel no longer exists.
   - Add `Add combatants commits through the batch route and announces it`: stub `/combatants/batch` to return the encounter plus one bandit. Open the dialog (it opens on Bestiary), ArrowDown, Enter on Bandit, click "Add 1" → one POST to `/combatants/batch`; live region "Added 1 combatant."
-- [ ] **Step 2: Run** `npx vitest run src/features/encounters/useEncounter.test.tsx src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
-- [ ] **Step 3: Implement** the Produces and swap. Delete both `AddCombatantPanel` files; `rg AddCombatantPanel src` then finds nothing.
-- [ ] **Step 4: Run** the full `npx vitest run`, then `npm run build`, then the API suite once more. Expected: all PASS, build clean.
-- [ ] **Step 5: Commit** `feat(web): Edit mode adds combatants through the dialog; AddCombatantPanel removed`.
+- [x] **Step 2: Run** `npx vitest run src/features/encounters/useEncounter.test.tsx src/features/encounters/EncounterRunner.test.tsx`. Expected: FAIL.
+- [x] **Step 3: Implement** the Produces and swap. Delete both `AddCombatantPanel` files; `rg AddCombatantPanel src` then finds nothing.
+- [x] **Step 4: Run** the full `npx vitest run`, then `npm run build`, then the API suite once more. Expected: all PASS, build clean.
+- [x] **Step 5: Commit** `feat(web): Edit mode adds combatants through the dialog; AddCombatantPanel removed`.

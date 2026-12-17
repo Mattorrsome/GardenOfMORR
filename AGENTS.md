@@ -212,6 +212,13 @@ At the end of each gated stage:
 
 This applies even if a skill says to continue automatically.
 
+## Plan checkboxes (MANDATORY)
+
+When work reaches `superpowers:finishing-a-development-branch`, tick every completed
+step in its plan under `docs/superpowers/plans/` (`- [ ]` → `- [x]`) and commit that
+on the feature branch before it merges. Leave a step unticked only if it was skipped or
+dropped, with a one-line note saying why.
+
 ## Merging into main (MANDATORY)
 
 Run required tests on the feature branch before merging into `main`.

@@ -33,28 +33,28 @@
 
 **Files:** Modify `src/WFRP.Web/src/features/shared/SiteHeader.tsx`; Test `src/WFRP.Web/src/features/shared/SiteHeader.test.tsx`.
 
-- [ ] **Step 1: Failing tests:** the "Sections" nav wrapper has classes `hidden xl:flex` (not `lg:flex`); the breadcrumb arrow and section crumb carry `xl:hidden` (not `lg:hidden`); links have no `lg:`-only padding/gap/font classes left (they use the `xl` values plainly).
-- [ ] **Step 2:** Run — FAIL.
-- [ ] **Step 3:** Switch the breakpoint to `xl`; drop the batch-6 `lg`/`xl` link tightening (links exist only at `xl`; keep the `xl` sizes); update the header comments.
-- [ ] **Step 4:** SiteHeader tests + full suite + build PASS; capture `/bestiary` at 1024, 1280, 1400, 390 — no overflow; at 1024 the wordmark is not truncated (look at the PNG).
-- [ ] **Step 5:** Commit `fix(web): header section links from 1280px; full site name on laptops`.
+- [x] **Step 1: Failing tests:** the "Sections" nav wrapper has classes `hidden xl:flex` (not `lg:flex`); the breadcrumb arrow and section crumb carry `xl:hidden` (not `lg:hidden`); links have no `lg:`-only padding/gap/font classes left (they use the `xl` values plainly).
+- [x] **Step 2:** Run — FAIL.
+- [x] **Step 3:** Switch the breakpoint to `xl`; drop the batch-6 `lg`/`xl` link tightening (links exist only at `xl`; keep the `xl` sizes); update the header comments.
+- [x] **Step 4:** SiteHeader tests + full suite + build PASS; capture `/bestiary` at 1024, 1280, 1400, 390 — no overflow; at 1024 the wordmark is not truncated (look at the PNG).
+- [x] **Step 5:** Commit `fix(web): header section links from 1280px; full site name on laptops`.
 
 ### Task 2: Phone headings + damage form sizing (items 7, 8)
 
 **Files:** Modify `src/WFRP.Web/src/features/advancement/ProfileTable.tsx` (phone-only table header cells), `src/WFRP.Web/src/features/encounters/EncounterRunner.tsx` (apply-damage form); Tests `src/WFRP.Web/src/features/advancement/ProfileTable.test.tsx` (or its existing test file), `src/WFRP.Web/src/features/encounters/EncounterRunner.test.tsx`.
 
-- [ ] **Step 1: Failing tests:** phone header cells no longer carry `[overflow-wrap:anywhere]` and carry a smaller-than-current font class below `sm`; the damage amount input, hit-location select and Ignore-armour label carry `control-h`.
-- [ ] **Step 2:** Run — FAIL.
-- [ ] **Step 3:** Implement (font size: pick the smallest existing token that fits "Taken" in the 30% column at 320 px — check by capture; `whitespace-nowrap` on the abbreviation if needed).
-- [ ] **Step 4:** Tests + full suite + build PASS; capture `/characters/<an existing id>` with `CLICK=Advancement` at 320 and 390 (no overflow, headings whole — look at the 320 PNG) and `/encounters/<an existing id>` at 390 and 1024.
-- [ ] **Step 5:** Commit `fix(web): whole-word phone profile headings; damage form controls at standard size`.
+- [x] **Step 1: Failing tests:** phone header cells no longer carry `[overflow-wrap:anywhere]` and carry a smaller-than-current font class below `sm`; the damage amount input, hit-location select and Ignore-armour label carry `control-h`.
+- [x] **Step 2:** Run — FAIL.
+- [x] **Step 3:** Implement (font size: pick the smallest existing token that fits "Taken" in the 30% column at 320 px — check by capture; `whitespace-nowrap` on the abbreviation if needed).
+- [x] **Step 4:** Tests + full suite + build PASS; capture `/characters/<an existing id>` with `CLICK=Advancement` at 320 and 390 (no overflow, headings whole — look at the 320 PNG) and `/encounters/<an existing id>` at 390 and 1024.
+- [x] **Step 5:** Commit `fix(web): whole-word phone profile headings; damage form controls at standard size`.
 
 ### Task 3: Grant ▶ tap area + phone step rows (items 9, 10)
 
 **Files:** Modify `src/WFRP.Web/src/features/npc-maker/StepRow.tsx`; Test `src/WFRP.Web/tests/npc-maker/StepRow.test.tsx`.
 
-- [ ] **Step 1: Failing tests:** the fixed-grant ▶ button has a coarse-pointer hit-area extension (e.g. classes `relative` and a `pointer-coarse:after:…` inset pseudo-element giving ≥44px width) and no added visible width/margin; the step value cell carries a phone column start aligned to the label (e.g. `col-start-2` below `sm`) and keeps its `sm:` classes unchanged.
-- [ ] **Step 2:** Run — FAIL.
-- [ ] **Step 3:** Implement per spec items 9 and 10.
-- [ ] **Step 4:** Tests + full suite + build PASS; capture `/npcs/<an existing id>` at 390 and 1024 (no overflow; value under label on phone; desktop unchanged — compare with a pre-change capture).
-- [ ] **Step 5:** Commit `fix(web): finger-sized tap on grant rule text; phone step values align with their label`.
+- [x] **Step 1: Failing tests:** the fixed-grant ▶ button has a coarse-pointer hit-area extension (e.g. classes `relative` and a `pointer-coarse:after:…` inset pseudo-element giving ≥44px width) and no added visible width/margin; the step value cell carries a phone column start aligned to the label (e.g. `col-start-2` below `sm`) and keeps its `sm:` classes unchanged.
+- [x] **Step 2:** Run — FAIL.
+- [x] **Step 3:** Implement per spec items 9 and 10.
+- [x] **Step 4:** Tests + full suite + build PASS; capture `/npcs/<an existing id>` at 390 and 1024 (no overflow; value under label on phone; desktop unchanged — compare with a pre-change capture).
+- [x] **Step 5:** Commit `fix(web): finger-sized tap on grant rule text; phone step values align with their label`.
