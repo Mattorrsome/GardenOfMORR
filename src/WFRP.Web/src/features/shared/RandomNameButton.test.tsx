@@ -43,3 +43,21 @@ describe('RandomNameButton', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 });
+
+describe('RandomNameButton failure', () => {
+  it('shows the failed roll and hands back no name', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('antiforgery')
+          ? new Response(JSON.stringify({ token: 't', headerName: 'X-CSRF' }), { status: 200 })
+          : new Response(JSON.stringify({ title: 'Boom' }), { status: 500 }),
+      ),
+    );
+    const onName = vi.fn();
+    renderWithProviders(<RandomNameButton race="dwarf" sex="female" onName={onName} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Random name' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't roll a name");
+    expect(onName).not.toHaveBeenCalled();
+  });
+});

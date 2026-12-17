@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiPost } from '../../lib/api-client';
 import { DiceIcon } from './icons';
+import { InlineError } from './InlineError';
 import { Tooltip } from './Tooltip';
 
 // Tables 2-18 to 2-21, keyed by race slug (Elf = Wood Elf).
@@ -19,18 +20,21 @@ export function RandomNameButton({ race, sex, onName }: { race: string | null; s
   const blocked = !tableCode || !sex;
   const disabled = blocked || roll.isPending;
   return (
-    <Tooltip text={blocked ? NEEDS : 'Roll a random name'}>
-      <button
-        type="button"
-        aria-label="Random name"
-        aria-disabled={disabled}
-        onClick={() => {
-          if (!disabled) roll.mutate();
-        }}
-        className="icon-button"
-      >
-        <DiceIcon />
-      </button>
-    </Tooltip>
+    <>
+      <Tooltip text={blocked ? NEEDS : 'Roll a random name'}>
+        <button
+          type="button"
+          aria-label="Random name"
+          aria-disabled={disabled}
+          onClick={() => {
+            if (!disabled) roll.mutate();
+          }}
+          className="icon-button"
+        >
+          <DiceIcon />
+        </button>
+      </Tooltip>
+      <InlineError error={roll.error} action="roll a name" />
+    </>
   );
 }
