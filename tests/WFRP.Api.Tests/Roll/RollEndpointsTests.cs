@@ -110,6 +110,19 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         await AssertError(client, "/api/roll", new { test = new { target = 42 }, roll }, HttpStatusCode.BadRequest, "invalid_die_value");
     }
 
+    [Theory]
+    [InlineData("WFRPCore:2-18", "female", 3, "Alexa")]
+    [InlineData("WFRPCore:2-18", "male", 100, "Wolfgang")]
+    [InlineData("WFRPCore:2-21", "male", 1, "Adam")]
+    public async Task NameTables_RollAName(string code, string column, int roll, string expected)
+    {
+        var client = await SignInAsync($"names-{code[^3..]}-{column}-{roll}");
+
+        var body = await PostOk(client, "/api/roll", new { tableCode = code, column, roll });
+
+        Assert.Equal(expected, body.GetProperty("result").GetString());
+    }
+
     [Fact]
     public async Task Table_RollsTheTable_AndNamesTheRolledCode()
     {
