@@ -185,11 +185,22 @@ decisions.
 
 ## Superpowers step gating (MANDATORY)
 
-Never move from one Superpowers skill or phase to the next on your own.
-At the end of every skill/phase (brainstorming, writing-plans, worktree setup,
-each task or batch in execution, code review, finishing-a-branch):
+Pause only at the end of these stages, not at every sub-step inside them:
 
-1. STOP. Do not call the next skill. Do not start the next task.
+- `superpowers:brainstorming`
+- `superpowers:writing-plans`
+- execution: `superpowers:executing-plans` / `superpowers:subagent-driven-development`
+  together with `superpowers:test-driven-development` (one stage, no pause between TDD steps)
+- review: `superpowers:requesting-code-review` / `superpowers:receiving-code-review`
+- `superpowers:finishing-a-development-branch`
+
+Skip the gate when the skill already stops for my input at that point (e.g. brainstorming's
+spec approval, finishing-a-branch's options). Other skills and sub-steps (worktree setup,
+TDD red/green/refactor, verification) run on without pausing.
+
+At the end of each gated stage:
+
+1. STOP. Do not call the next skill. Do not start the next stage.
 2. Report exactly in this format:
 
    ✅ Done: <skill/phase just finished> — <one-line summary>
@@ -200,6 +211,12 @@ each task or batch in execution, code review, finishing-a-branch):
    Silence, questions, or feedback are NOT approval.
 
 This applies even if a skill says to continue automatically.
+
+## Merging into main (MANDATORY)
+
+Run required tests on the feature branch before merging into `main`.
+Do not run tests after merging into `main`. This overrides the post-merge
+test step in `superpowers:finishing-a-development-branch`.
 
 ## Seed files (MANDATORY)
 
