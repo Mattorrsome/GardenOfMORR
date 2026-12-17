@@ -47,10 +47,10 @@ const names = (careers: { name: string }[]) =>
 /** The picker's side pane: a career's entry in brief, fetched as the list's active option moves. */
 /** `fullEntryLink={false}` when the host dialog offers its own Entry button. */
 export function CareerSnapshot({ slug, fullEntryLink = true }: { slug: string; fullEntryLink?: boolean }) {
-  // The previous career stays (dimmed by the local loader) until the next one arrives.
+  // The previous career stays (hidden under the centred local loader) until the next one arrives.
   const query = useQuery({ ...careerQuery(slug), placeholderData: keepPreviousData });
   return (
-    <RulesQueryBoundary query={query} local>
+    <RulesQueryBoundary query={query} local cover>
       {(c) => (
         <div className="text-[length:var(--fs-small)]">
           <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 border-b border-table-rule pb-1">
