@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import type { CharacterDraft, characterStepOptionsSchema } from '../../lib/schemas';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from '../npc-maker/StepRow';
-import { PickPills, PickSelect } from '../shared/pickers';
+import { CareerPicker } from '../careers/CareerPicker';
+import { PickPills } from '../shared/pickers';
 import { capitalise, characteristicLabel, raceLabel, titleCase } from '../npc-maker/npcDraftAdapter';
 
 type Options = z.infer<typeof characterStepOptionsSchema>;
@@ -117,13 +118,14 @@ export function PcSteps({ draft, options, careerOptionsReady, edit, saved = fals
         }
         picker={
           edit && options && draft.race && careerOptionsReady ? (
-            <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => edit({ careerSlug })}>
-              {options.startingCareers.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </PickSelect>
+            <CareerPicker
+              label="Starting career"
+              heading="Choose a starting career"
+              placeholder="Pick a career"
+              groups={[{ heading: 'Starting careers', items: options.startingCareers }]}
+              value={draft.careerSlug}
+              onPick={(careerSlug) => edit({ careerSlug })}
+            />
           ) : undefined
         }
       />

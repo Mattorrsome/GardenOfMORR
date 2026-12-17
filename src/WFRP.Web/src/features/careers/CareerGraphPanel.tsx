@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { apiGet } from '../../lib/api-client';
 import { careerGraphSchema, careerPathSchema, type CareerGraphNode } from '../../lib/schemas';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
-import { CareerPicker } from './CareerPicker';
+import { byCareerType, CareerPicker } from './CareerPicker';
 import { PreviewPill, useCareerPreview, type OpenPreview, type SelectHref } from './CareerPreview';
 
 const linkClass = 'text-terracotta underline underline-offset-[0.15em]';
@@ -169,7 +169,7 @@ export function CareerGraphPanel() {
                   label="Career"
                   heading="Choose a career"
                   placeholder="Pick a career"
-                  careers={graph.nodes}
+                  groups={byCareerType(graph.nodes)}
                   value={selected?.slug ?? null}
                   onPick={(slug) => setParams(selecting(slug))}
                 />
@@ -178,10 +178,9 @@ export function CareerGraphPanel() {
                     label="Path to"
                     heading={`Path from ${selected.name} to…`}
                     placeholder="Choose a destination"
-                    careers={graph.nodes}
+                    groups={byCareerType(graph.nodes).map((g) => ({ ...g, items: g.items.map((c) => ({ ...c, note: exitSlugs.has(c.slug) ? 'direct exit' : null })) }))}
                     value={destination?.slug ?? null}
                     onPick={(slug) => setParams(withParam('to', slug))}
-                    tag={(c) => (exitSlugs.has(c.slug) ? 'direct exit' : null)}
                   />
                 ) : null}
               </div>

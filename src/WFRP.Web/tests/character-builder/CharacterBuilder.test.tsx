@@ -470,15 +470,16 @@ describe('CharacterBuilder -- picking a step by hand', () => {
     expect(screen.queryByRole('button', { name: 'Pick Starting career' })).not.toBeInTheDocument();
   });
 
-  it('Pick Starting career lists only the starting careers and posts careerSlug; axe clean', async () => {
+  it('starting career is picked from the career dialog', async () => {
     const calls = stubPicker();
     const user = userEvent.setup();
     const { container } = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
     await user.click(await screen.findByRole('button', { name: 'Pick Starting career' }));
-    const select = await screen.findByRole('combobox', { name: 'Starting career' });
-    expect(within(select).getAllByRole('option').map((o) => o.textContent).filter((t) => t !== 'Choose…')).toEqual(['Outlaw', 'Rat Catcher']);
+    await user.click(await screen.findByRole('button', { name: /Starting career:/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Choose a starting career' });
+    expect(within(dialog).getAllByRole('option').map((o) => o.textContent)).toEqual(['Outlaw', 'Rat Catcher']);
     expect((await axe(container)).violations).toEqual([]);
-    await user.selectOptions(select, 'rat-catcher');
+    await user.click(within(dialog).getByRole('option', { name: 'Rat Catcher' }));
     await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ careerSlug: 'rat-catcher' }));
   });
 

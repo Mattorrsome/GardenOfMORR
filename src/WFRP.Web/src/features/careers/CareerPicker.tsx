@@ -5,30 +5,37 @@ import { useBackdropClose } from '../shared/dialogBackdrop';
 import { Tooltip } from '../shared/Tooltip';
 import { CareerSnapshot } from './CareerSnapshot';
 
-/** The book's two career tiers, in its order; the picker groups its options by them. */
-const CAREER_TYPES = ['Basic', 'Advanced'];
+/** One option in the list; `refusal` greys it out and is shown in place of the note. */
+export type PickerItem = { slug: string; name: string; note?: string | null; refusal?: string | null };
+export type PickerGroup = { heading: string; items: PickerItem[] };
+
+/** The book's two career tiers, in its order. */
+export function byCareerType(careers: CareerGraphNode[]): PickerGroup[] {
+  return ['Basic', 'Advanced'].map((type) => ({
+    heading: `${type} careers`,
+    items: careers.filter((c) => c.type === type).map((c) => ({ slug: c.slug, name: c.name })),
+  }));
+}
 
 /**
  * A button showing the current pick that opens a modal career list (Dragonbane's picker): a Filter
- * combobox above Basic/Advanced groups, the active career's entry in brief beside them. Focus stays in
+ * combobox above the caller's groups, the active career's entry in brief beside them. Focus stays in
  * the filter; arrows move the active option (aria-activedescendant), Enter or a click picks it.
  */
-export function CareerPicker({ label, heading, placeholder, careers, value, onPick, tag }: {
+export function CareerPicker({ label, heading, placeholder, groups, value, onPick }: {
   label: string;
   heading: string;
   placeholder: string;
-  careers: CareerGraphNode[];
+  groups: PickerGroup[];
   value: string | null;
   onPick: (slug: string) => void;
-  /** A short note beside an option ("direct exit"); null for none. */
-  tag?: (career: CareerGraphNode) => string | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const backdrop = useBackdropClose(() => dialog.current?.close());
-  const current = careers.find((c) => c.slug === value);
+  const current = groups.flatMap((g) => g.items).find((c) => c.slug === value);
 
   return (
     <div className="flex flex-col text-[length:var(--fs-small)]">
@@ -65,11 +72,10 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
         <CornerClose onClick={() => dialog.current?.close()} tooltip="Close without changing anything" />
         <h3 id={titleId} className="mb-3">{heading}</h3>
         {open ? (
-          <PickerBody
+          <CareerListPanel
             titleId={titleId}
-            careers={careers}
+            groups={groups}
             value={value}
-            tag={tag}
             onPick={(slug) => {
               dialog.current?.close();
               if (slug !== value) onPick(slug);
@@ -83,26 +89,24 @@ export function CareerPicker({ label, heading, placeholder, careers, value, onPi
 }
 
 /** Mounted only while open, so each opening starts with an empty filter on the current pick. */
-function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
+export function CareerListPanel({ titleId, groups: allGroups, value, onPick, onCancel }: {
   titleId: string;
-  careers: CareerGraphNode[];
+  groups: PickerGroup[];
   value: string | null;
-  tag?: (career: CareerGraphNode) => string | null;
   onPick: (slug: string) => void;
   onCancel: () => void;
 }) {
   const id = useId();
   const [filter, setFilter] = useState('');
   const text = filter.trim().toLowerCase();
-  const groups = CAREER_TYPES.map((type) => ({
-    type,
-    items: careers.filter((c) => c.type === type && c.name.toLowerCase().includes(text)),
-  })).filter((g) => g.items.length > 0);
+  const groups = allGroups
+    .map((g) => ({ ...g, items: g.items.filter((c) => c.name.toLowerCase().includes(text)) }))
+    .filter((g) => g.items.length > 0);
   // Every option in display order: the arrow keys step through this.
   const options = groups.flatMap((g) => g.items);
   const [active, setActive] = useState(() => Math.max(0, options.findIndex((c) => c.slug === value)));
   const activeCareer = options[active] ?? null;
-  const optionId = (c: CareerGraphNode) => `${id}-option-${c.slug}`;
+  const optionId = (c: PickerItem) => `${id}-option-${c.slug}`;
   const listRef = useRef<HTMLDivElement>(null);
 
   const moveTo = (i: number) => {
@@ -136,7 +140,7 @@ function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
               if (options.length) moveTo(Math.max(0, Math.min(options.length - 1, active + (e.key === 'ArrowDown' ? 1 : -1))));
             } else if (e.key === 'Enter') {
               e.preventDefault();
-              if (activeCareer) onPick(activeCareer.slug);
+              if (activeCareer && !activeCareer.refusal) onPick(activeCareer.slug);
             }
           }}
           className="control-h flex-1 border border-table-rule bg-parchment-light px-2 py-1 text-ink"
@@ -147,14 +151,14 @@ function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
         <div ref={listRef} className="overflow-auto border border-table-rule bg-parchment-light">
           {options.length === 0 ? <p role="status" className="p-2">No matches</p> : null}
           <div role="listbox" id={`${id}-list`} aria-labelledby={titleId} hidden={options.length === 0}>
-            {groups.map((g) => (
-              <div key={g.type} role="group" aria-labelledby={`${id}-group-${g.type}`}>
-                <div role="presentation" id={`${id}-group-${g.type}`} className="sticky top-0 bg-parchment-shade px-2 font-[family-name:var(--font-display)]">
-                  {g.type} careers
+            {groups.map((g, gi) => (
+              <div key={g.heading} role="group" aria-labelledby={`${id}-group-${gi}`}>
+                <div role="presentation" id={`${id}-group-${gi}`} className="sticky top-0 bg-parchment-shade px-2 font-[family-name:var(--font-display)]">
+                  {g.heading}
                 </div>
                 {g.items.map((c) => {
                   const i = options.indexOf(c);
-                  const note = c.slug === value ? 'current' : tag?.(c);
+                  const note = c.refusal ?? (c.slug === value ? 'current' : c.note);
                   return (
                     // Options are never focused (focus stays in the filter), so they take no key handlers.
                     <div
@@ -163,8 +167,9 @@ function PickerBody({ titleId, careers, value, tag, onPick, onCancel }: {
                       role="option"
                       aria-selected={i === active}
                       onMouseMove={() => i !== active && setActive(i)}
-                      onClick={() => onPick(c.slug)}
-                      className={`flex cursor-pointer justify-between gap-2 px-2 ${i === active ? 'bg-ink text-parchment' : ''}`}
+                      aria-disabled={c.refusal ? true : undefined}
+                      onClick={() => !c.refusal && onPick(c.slug)}
+                      className={`flex justify-between gap-2 px-2 ${c.refusal ? 'cursor-not-allowed' : 'cursor-pointer'} ${i === active ? 'bg-ink text-parchment' : ''}`}
                     >
                       <span>{c.name}</span>
                       {note ? <span className={`text-[length:var(--fs-micro)] italic ${i === active ? 'text-parchment-mid' : 'text-ink-faint'}`}>{note}</span> : null}
