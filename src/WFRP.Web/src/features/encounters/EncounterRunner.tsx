@@ -262,6 +262,19 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
     announce(`${c.label} restores Fortune.`);
   };
 
+  const burnFate = (c: Combatant) => {
+    const cid = characterIdOf(c);
+    if (!cid) return;
+    void writer
+      .writeCharacterState(cid, (s) => {
+        s.fate = Math.max(0, Number(s.fate) - 1);
+        s.fortune = Math.min(Number(s.fortune), Number(s.fate));
+      })
+      .then(() => writer.edit((d) => appendLog(d, `${c.label} burns a Fate Point to cheat death`, 'rolled')))
+      .catch(() => undefined); // surfaced through writer.error
+    announce(`${c.label} burns a Fate Point to cheat death.`);
+  };
+
   const acceptInsanity = (c: Combatant) => {
     const cid = characterIdOf(c);
     if (!cid) return;
@@ -516,6 +529,7 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
                       } else spendFortune(selected, reason, false);
                     }}
                     onRestore={() => restoreFortune(selected)}
+                    onBurnFate={() => burnFate(selected)}
                   />
                 ) : null}
               </>

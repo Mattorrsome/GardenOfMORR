@@ -1494,6 +1494,37 @@ describe('EncounterRunner', () => {
       await waitFor(() => expect(encounterLogPuts(calls)).toHaveLength(1));
     });
 
+    describe('Burn Fate', () => {
+      const charPuts = (calls: { method: string; url: string; body?: unknown }[]) => calls.filter((c) => c.method === 'PUT' && c.url.endsWith('/api/characters/ch1'));
+      it('asks first, then writes fate - 1 and clamps fortune, and logs it', async () => {
+        const { user, calls } = await load(hansDoc);
+        await user.click(screen.getByRole('button', { name: 'Burn Fate' }));
+        const dialog = screen.getByRole('dialog', { name: 'Burn a Fate Point?' });
+        expect(charPuts(calls)).toHaveLength(0);
+        await user.click(within(dialog).getByRole('button', { name: 'Burn Fate Point' }));
+        await waitFor(() => expect(charPuts(calls)).toHaveLength(1));
+        const doc = charPuts(calls)[0]!.body as { state: object };
+        expect(doc.state).toMatchObject({ fate: 1, fortune: 1 });
+        await waitFor(() =>
+          expect(calls.some((c) => c.method === 'PUT' && c.url.endsWith('/api/encounters/e1') && JSON.stringify(c.body).includes('Hans burns a Fate Point to cheat death'))).toBe(true),
+        );
+      });
+      it('Cancel writes nothing', async () => {
+        const { user, calls } = await load(hansDoc);
+        await user.click(screen.getByRole('button', { name: 'Burn Fate' }));
+        await user.click(within(screen.getByRole('dialog', { name: 'Burn a Fate Point?' })).getByRole('button', { name: 'Cancel' }));
+        expect(charPuts(calls)).toHaveLength(0);
+      });
+      it('has no button at fate 0', async () => {
+        await load({ ...hansDoc, resolutions: { c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 0, fate: 0, insanity: 0 } }) } });
+        expect(screen.queryByRole('button', { name: 'Burn Fate' })).not.toBeInTheDocument();
+      });
+      it('bestiary combatants have no button', async () => {
+        await load();
+        expect(screen.queryByRole('button', { name: 'Burn Fate' })).not.toBeInTheDocument();
+      });
+    });
+
     it('Set and run is disabled while its submit is pending', async () => {
       let release!: () => void;
       const modeGate = new Promise<void>((r) => (release = r));
