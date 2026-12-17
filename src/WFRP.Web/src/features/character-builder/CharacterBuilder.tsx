@@ -23,7 +23,7 @@ import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { DiceIcon } from '../shared/icons';
+import { RandomNameButton } from '../shared/RandomNameButton';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, fromCharacterDocument, isCreationLocked, mergeForSave, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { PcSteps } from './PcSteps';
@@ -277,6 +277,13 @@ export function CharacterBuilder({
           back={<BackButton label="Back to Characters" onBack={() => navigate('/characters')} />}
           actions={
             <>
+              {locked || writing ? null : (
+                <Tooltip text="Roll every step at random">
+                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                    Randomise all
+                  </button>
+                </Tooltip>
+              )}
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
               {saved ? (
                 <ExportDialog
@@ -312,17 +319,14 @@ export function CharacterBuilder({
             />
           </label>
           {locked || writing ? null : (
-            <Tooltip text="Randomise all" announce={false}>
-              <button
-                type="button"
-                onClick={() => edit({ randomiseAll: true })}
-                disabled={generate.isPending}
-                aria-label="Randomise all"
-                className="icon-button"
-              >
-                <DiceIcon />
-              </button>
-            </Tooltip>
+            <RandomNameButton
+              race={draft.race}
+              sex={draft.sex}
+              onName={(n) => {
+                setName(n);
+                setDirty(true);
+              }}
+            />
           )}
         </BuilderBar>
         {draftIsEmpty && !saved ? <p className="mb-3 px-3 text-ink-muted">Roll or pick Sex and Race to begin — or roll everything with the d10.</p> : null}

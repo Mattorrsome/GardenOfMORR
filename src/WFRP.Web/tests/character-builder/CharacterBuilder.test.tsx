@@ -128,16 +128,22 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(container.querySelector('.lg\\:overflow-y-auto, .overflow-y-auto')).toBeNull();
   });
 
-  it('Randomise all is the dice icon button the NPC Maker uses, not a text button', async () => {
+  it('the bar has Random name after the Name box and Randomise all right before Preview', async () => {
     stubFetch({ '/api/settings/books': [] });
     renderWithProviders(
       <CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />,
       { route: '/characters/new', path: '/characters/new' },
     );
 
-    const button = await screen.findByRole('button', { name: 'Randomise all' });
-    expect(button).toHaveClass('icon-button');
-    expect(button).not.toHaveTextContent('Randomise all');
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const nameBox = within(bar).getByRole('textbox', { name: 'Name' });
+    const rn = within(bar).getByRole('button', { name: 'Random name' });
+    expect(precedes(nameBox, rn)).toBe(true);
+    const all = within(bar).getByRole('button', { name: 'Randomise all' });
+    expect(all).toHaveClass('btn');
+    expect(all).toHaveTextContent('Randomise all');
+    const preview = within(bar).getByRole('button', { name: 'Preview' });
+    expect(all.closest('[data-tooltip]')?.nextElementSibling).toBe(preview.closest('[data-tooltip]'));
   });
 
   it('hovering a random talent name in the step list shows its rule text from the server', async () => {

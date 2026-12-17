@@ -17,7 +17,7 @@ import { isCreationLocked } from '../character-builder/characterDraftAdapter';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, mergeForSave, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
-import { DiceIcon } from '../shared/icons';
+import { RandomNameButton } from '../shared/RandomNameButton';
 import { PickPills, PickSelect } from '../shared/pickers';
 import { characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
@@ -608,6 +608,13 @@ export function NpcMakerBuilder({
           back={<BackButton label="Back to NPCs" onBack={() => navigate('/npcs')} />}
           actions={
             <>
+              {locked || writing ? null : (
+                <Tooltip text="Roll every step at random">
+                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                    Randomise all
+                  </button>
+                </Tooltip>
+              )}
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
               {saved ? (
                 <ExportDialog
@@ -644,17 +651,14 @@ export function NpcMakerBuilder({
             />
           </label>
           {locked || writing ? null : (
-            <Tooltip text="Randomise all" announce={false}>
-              <button
-                type="button"
-                onClick={() => edit({ randomiseAll: true })}
-                disabled={generate.isPending}
-                aria-label="Randomise all"
-                className="icon-button"
-              >
-                <DiceIcon />
-              </button>
-            </Tooltip>
+            <RandomNameButton
+              race={draft.race}
+              sex={draft.sex}
+              onName={(n) => {
+                setName(n);
+                setDirty(true);
+              }}
+            />
           )}
         </BuilderBar>
         {draftIsEmpty && !saved ? <p className="mb-3 px-3 text-ink-muted">Roll or pick Sex and Race to begin — or roll everything with the d10.</p> : null}

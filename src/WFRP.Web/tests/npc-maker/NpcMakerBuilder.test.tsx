@@ -1197,13 +1197,19 @@ describe('NpcMakerBuilder -- 2026-11-09 polish', () => {
     expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
   });
 
-  it('Randomise all is an icon button named "Randomise all"', async () => {
+  it('the bar has Random name after the Name box and Randomise all right before Preview', async () => {
     stubPickerFetch();
     renderWithProviders(<NpcMakerBuilder />, route);
 
-    const button = await screen.findByRole('button', { name: 'Randomise all' });
-    expect(button).toHaveClass('icon-button');
-    expect(button.textContent).not.toMatch(/Randomise/);
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const nameBox = within(bar).getByRole('textbox', { name: 'Name' });
+    const rn = within(bar).getByRole('button', { name: 'Random name' });
+    expect(precedes(nameBox, rn)).toBe(true);
+    const all = within(bar).getByRole('button', { name: 'Randomise all' });
+    expect(all).toHaveClass('btn');
+    expect(all).toHaveTextContent('Randomise all');
+    const preview = within(bar).getByRole('button', { name: 'Preview' });
+    expect(all.closest('[data-tooltip]')?.nextElementSibling).toBe(preview.closest('[data-tooltip]'));
   });
 
 
