@@ -1009,4 +1009,46 @@ describe('CharacterBuilder -- step 10, starting money and gear', () => {
     expect(screen.queryByRole('button', { name: ROLL })).toBeNull();
     expect(screen.queryByText('Dagger')).toBeNull();
   });
+
+  it('Save on a saved PC after a step edit never adds the regenerated kit again', async () => {
+    const id = 'saved-pc-id';
+    const dagger = { weaponSlug: 'dagger', craftsmanship: 'Common', equipped: false };
+    const document = validCharacterDocument({
+      advances: { WS: 5 }, freeAdvance: 'WS', xp: { total: 0, spent: 0 },
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
+      equipment: { weapons: [dagger], armour: [], trappings: [{ trappingSlug: 'cloak', quantity: 1 }], money: { gc: 30, s: 0, p: 0 } },
+    });
+    const kit2 = [
+      { kind: 'weapon', slug: 'dagger', name: 'Dagger', quantity: 1 },
+      { kind: 'trapping', slug: 'rope', name: 'Rope', quantity: 1 },
+      { kind: 'trapping', slug: 'cloak', name: 'Cloak', quantity: 1 },
+    ];
+    const calls = stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      // A step edit's regenerate rebuilds the kit even for a saved PC's draft (the reopen rebuild does not carry it).
+      '/api/characters/generate': ({ body }: { body: { draft: Record<string, unknown>; steps?: string[] } }) => ({ ...EMPTY_CHARACTER_DRAFT, ...body.draft, startingKit: body.steps ? kit2 : [] }),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: { ...outlawAdvancement, locked: false, lockNote: null },
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
+      [`/api/characters/${id}`]: ({ method }: { method: string }) => {
+        const r = { id, schemaVersion: 4, name: 'G', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: method === 'PUT' ? 2 : 1 };
+        return r;
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await waitFor(() => expect(calls.filter((c) => c.url.includes('/generate'))).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 100)); // let the regenerated draft land
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const eq = (calls.find((c) => c.method === 'PUT')!.body as { equipment: { weapons: { weaponSlug: string }[]; trappings: { trappingSlug: string; quantity: number }[] } }).equipment;
+    // The player dropped the rope from the saved PC; a regenerated kit must not bring it back.
+    expect(eq.trappings.some((t) => t.trappingSlug === 'rope')).toBe(false);
+    expect(eq.weapons.filter((w) => w.weaponSlug === 'dagger')).toHaveLength(1);
+    expect(eq.trappings.find((t) => t.trappingSlug === 'cloak')?.quantity).toBe(1);
+  });
 });
