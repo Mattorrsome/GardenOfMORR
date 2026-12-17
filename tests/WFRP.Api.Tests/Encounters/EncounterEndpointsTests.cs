@@ -176,6 +176,20 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Add_PaddedCharacterName_SharesTheTrimmedCounter()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("add-padded", Character(" Rat "), Character("Rat"));
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
+        var body = await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[1] } });
+
+        var doc = body.GetProperty("document");
+        Assert.Equal(2, doc.GetProperty("nameCounters").GetProperty("Rat").GetInt32());
+        Assert.Equal(new[] { "Rat #1", "Rat #2" },
+            doc.GetProperty("combatants").EnumerateArray().Select(c => c.GetProperty("label").GetString()));
+    }
+
+    [Fact]
     public async Task Add_ForeignCharacter_Is400Unresolved()
     {
         var (_, theirs) = await SignInWithCharactersAsync("add-foreign-owner", Character("Theirs"));
@@ -1102,6 +1116,33 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         await SendError(client, HttpMethod.Post, $"/api/encounters/{id}/combatants",
             new { @ref = new { type = "statblock", slug = "bandit" } }, HttpStatusCode.BadRequest);
         Assert.True(JsonNode.DeepEquals(doc, await StoredDocument(id)));
+    }
+
+    [Fact]
+    public async Task MalformedLegacyRows_ReturnMigrationFailureForGetAndList()
+    {
+        var client = await SignInAsync("malformed-legacy");
+        var id = await CreateEncounter(client);
+        foreach (var (version, json) in new[]
+        {
+            (1, "null"), (1, "{}"), (1, """{"combatants":[null]}"""),
+            (2, "{}"), (2, """{"combatants":[null]}"""),
+            (2, """{"combatants":[{"label":"Rat"}]}"""),
+            (2, """{"combatants":[{"ref":{}}]}"""),
+            (2, """{"combatants":[{"ref":{"type":"character"}}]}"""),
+        })
+        {
+            await RewriteRow(id, row =>
+            {
+                row.SchemaVersion = version;
+                row.Document = json;
+            });
+            foreach (var path in new[] { $"/api/encounters/{id}", "/api/encounters" })
+            {
+                var error = await SendError(client, HttpMethod.Get, path, null, HttpStatusCode.BadRequest);
+                Assert.Equal("encounter_migration_failed", error.GetProperty("code").GetString());
+            }
+        }
     }
 
     [Fact]

@@ -22,8 +22,8 @@ public static class EncounterMigrations
         upgraded["schemaVersion"] = 2;
         upgraded["mode"] = "edit";
         upgraded["phase"] = "setup";
-        foreach (var slot in upgraded["combatants"]!.AsArray())
-            slot!["initiative"] = null;
+        foreach (var slot in Combatants(upgraded))
+            slot["initiative"] = null;
         return upgraded;
     }
 
@@ -31,8 +31,16 @@ public static class EncounterMigrations
     {
         var upgraded = document.DeepClone().AsObject();
         upgraded["schemaVersion"] = 3;
-        EncounterNumbering.Initialize(upgraded);
+        EncounterNumbering.Initialize(upgraded, Combatants(upgraded));
         return upgraded;
+    }
+
+    private static IEnumerable<JsonObject> Combatants(JsonNode document)
+    {
+        if (document["combatants"] is not JsonArray slots)
+            throw new InvalidOperationException("Missing combatant list.");
+        foreach (var slot in slots)
+            yield return slot as JsonObject ?? throw new InvalidOperationException("Invalid combatant entry.");
     }
 
     public static void Register(int fromVersion, Func<JsonNode, JsonNode> transform) => Steps[fromVersion] = transform;

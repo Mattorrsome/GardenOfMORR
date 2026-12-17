@@ -21,21 +21,27 @@ public static class EncounterNumbering
         return next == 1 ? baseName : $"{baseName} #{next}";
     }
 
-    internal static void Initialize(JsonObject document)
+    // Legacy labels made entirely of whitespace are valid and must remain readable.
+    internal static string BaseName(string name) => string.IsNullOrWhiteSpace(name) ? name : name.Trim();
+
+    internal static void Initialize(JsonObject document, IEnumerable<JsonObject> combatants)
     {
         var counters = new JsonObject();
         document["nameCounters"] = counters;
         var entries = new List<(JsonNode Slot, string Label, string Base, int Position)>();
-        foreach (var slot in document["combatants"]!.AsArray())
+        foreach (var slot in combatants)
         {
-            if (slot!["ref"]!["type"]!.GetValue<string>() == "manual")
+            if (slot["ref"]?["type"]?.GetValue<string>() is not { } type ||
+                slot["label"]?.GetValue<string>() is not { } original)
+                throw new InvalidOperationException("Missing combatant reference type or label.");
+
+            if (type == "manual")
             {
                 slot["baseName"] = null;
                 continue;
             }
 
-            var original = slot["label"]!.GetValue<string>();
-            var label = string.IsNullOrWhiteSpace(original) ? original : original.Trim();
+            var label = BaseName(original);
             var (name, position) = LegacyPosition(label);
             entries.Add((slot, label, name, position));
         }

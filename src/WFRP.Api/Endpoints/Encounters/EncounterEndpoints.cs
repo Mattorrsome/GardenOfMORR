@@ -481,7 +481,7 @@ public static partial class EncounterEndpoints
             }
         }
 
-        var baseLabel = string.IsNullOrWhiteSpace(item.Label) ? profile.Ref.Name : item.Label.Trim();
+        var baseLabel = EncounterNumbering.BaseName(string.IsNullOrWhiteSpace(item.Label) ? profile.Ref.Name : item.Label);
         for (var n = 0; n < count; n++)
         {
             string label;

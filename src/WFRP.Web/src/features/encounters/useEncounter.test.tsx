@@ -42,13 +42,14 @@ describe('encounter v3 schemas', () => {
   });
 });
 
-function stub(failMode?: object) {
+function stub(failMode?: object, added?: object) {
   const calls: { method: string; url: string; body?: unknown; headers?: Record<string, string> }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
     calls.push({ method, url, body: init?.body ? JSON.parse(init.body as string) : undefined, headers: init?.headers as Record<string, string> });
     if (url.endsWith('/antiforgery-token')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
     if (failMode && url.endsWith('/mode')) return { ok: false, status: 400, statusText: 'Bad Request', json: async () => failMode };
+    if (added && url.endsWith('/combatants/batch')) return { ok: true, status: 200, json: async () => added };
     return { ok: true, status: 200, json: async () => response() };
   }));
   return calls;
@@ -63,6 +64,20 @@ async function setup() {
 }
 
 describe('useEncounterWriter v3 calls', () => {
+  it('keeps __proto__ as a counter through a batch addition and the next edit', async () => {
+    const added = response();
+    const ref = { type: 'statblock' as const, slug: 'bandit' };
+    const label = '__proto__';
+    const nameCounters = { Goblin: 3, [label]: 1 };
+    added.document.nameCounters = nameCounters;
+    added.document.combatants.push({ ...combatant('c3', ref, null), label, baseName: label });
+    const calls = stub(undefined, added);
+    const { result } = await setup();
+    await act(() => result.current.writer.addCombatants([{ ref, count: 1 }]));
+    await act(() => result.current.writer.edit((doc) => ({ ...doc, name: 'Renamed' })));
+    expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ nameCounters });
+  });
+
   it('preserves counters on removing every slot', async () => {
     const calls = stub();
     const { result } = await setup();
