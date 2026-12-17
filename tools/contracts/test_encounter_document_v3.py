@@ -1,12 +1,14 @@
 """Persistent encounter numbering. Reuse the v2 document fixture."""
 
 import json
+from copy import deepcopy
 
 import pytest
 from conftest import SCHEMA_SRC
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from test_encounter_document_v2 import COMBATANT, doc
+from validate_contracts import _check_user_document_objects
 
 
 @pytest.fixture(scope="module")
@@ -27,9 +29,38 @@ def test_numbered_and_manual(validator):
     validator.validate(doc(schemaVersion=3, nameCounters={}))
 
 
-@pytest.mark.parametrize("count", [0, -1, 0.5, 2147483648, None, "1"])
+@pytest.mark.parametrize("count", [0, -1, 0.5, 2147483648, None, "1", True])
 def test_bad_counter(validator, count):
     assert not validator.is_valid(doc(schemaVersion=3, nameCounters={"Bandit": count}))
+
+
+@pytest.mark.parametrize("name", ["", "a" * 201])
+def test_bad_counter_name(validator, name):
+    assert not validator.is_valid(doc(schemaVersion=3, nameCounters={name: 1}))
+
+
+def test_contract_guard_accepts_only_bounded_counters_and_existing_fields(validator):
+    schema = deepcopy(validator.schema)
+
+    def check():
+        return _check_user_document_objects("encounter.v3.schema.json", schema)
+
+    assert not check()
+    counters = schema["properties"]["nameCounters"]
+    for key in ("propertyNames", "additionalProperties"):
+        original = counters.pop(key)
+        assert any("nameCounters" in error for error in check())
+        counters[key] = original
+    for limits, key in ((counters["propertyNames"], "maxLength"),
+                        (counters["additionalProperties"], "maximum")):
+        original = limits.pop(key)
+        assert any("nameCounters" in error for error in check())
+        limits[key] = original
+    slot = schema["properties"]["combatants"]["items"]
+    slot["if"]["properties"]["ref"]["properties"]["unknown"] = {"const": "manual"}
+    assert any("/if " in error for error in check())
+    slot["then"]["properties"]["unexpected"] = {"type": "string"}
+    assert any("/then " in error for error in check())
 
 
 def test_required_closed_fields(validator):

@@ -47,6 +47,7 @@ USER_DOCUMENTS = (
     "character.v4.schema.json",
     "encounter.v1.schema.json",
     "encounter.v2.schema.json",
+    "encounter.v3.schema.json",
 )
 # A duplicated entry would collapse in the `set()` the partition check compares
 # against and pass while naming one file twice.
