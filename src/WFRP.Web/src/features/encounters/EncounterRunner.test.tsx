@@ -1515,9 +1515,12 @@ describe('EncounterRunner', () => {
         await user.click(within(screen.getByRole('dialog', { name: 'Burn a Fate Point?' })).getByRole('button', { name: 'Cancel' }));
         expect(charPuts(calls)).toHaveLength(0);
       });
-      it('has no button at fate 0', async () => {
-        await load({ ...hansDoc, resolutions: { c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 0, fate: 0, insanity: 0 } }) } });
-        expect(screen.queryByRole('button', { name: 'Burn Fate' })).not.toBeInTheDocument();
+      it('stays rendered but aria-disabled at fate 0, and opens nothing', async () => {
+        const { user } = await load({ ...hansDoc, resolutions: { c1: resolved('Unhurt', { kind: 'character', rollRef: { kind: 'character', id: 'ch1', slug: null }, characterState: { fortune: 0, fate: 0, insanity: 0 } }) } });
+        const button = screen.getByRole('button', { name: 'Burn Fate' });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        await user.click(button);
+        expect(screen.queryByRole('dialog', { name: 'Burn a Fate Point?' })).not.toBeInTheDocument();
       });
       it('bestiary combatants have no button', async () => {
         await load();

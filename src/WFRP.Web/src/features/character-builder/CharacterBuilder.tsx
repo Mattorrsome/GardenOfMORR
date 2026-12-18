@@ -98,7 +98,8 @@ export function CharacterBuilder({
 
   const generate = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiPost('/api/characters/generate', { draft, ...body }, characterDraftSchema),
-    onSuccess: setDraft,
+    // A saved PC's money is never re-rolled: keep the loaded gc so the shown value is the saved one.
+    onSuccess: (d) => setDraft((prev) => (isExistingId ? { ...d, startingGc: prev.startingGc } : d)),
   });
   const edit = (body: Record<string, unknown>) => {
     setDirty(true);

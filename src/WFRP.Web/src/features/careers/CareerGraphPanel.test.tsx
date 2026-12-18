@@ -99,6 +99,7 @@ describe('CareerGraphPanel', () => {
     expect(within(dialog).getByRole('link', { name: 'Entry' })).toHaveAttribute('href', '/careers/peasant');
     // A new career drops "Path to".
     expect(within(dialog).getByRole('link', { name: 'Select career' })).toHaveAttribute('href', '/careers?career=peasant');
+    expect(within(dialog).getByRole('link', { name: 'Select career' })).toHaveClass('btn-primary');
     expect(within(dialog).queryByRole('link', { name: /Open the full/ })).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(entry).toHaveFocus();

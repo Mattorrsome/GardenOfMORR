@@ -60,7 +60,7 @@ export function useCareerPreview(select?: { current: string; hrefFor: SelectHref
             ) : null}
             {select && preview && preview.slug !== select.current ? (
               <Tooltip text={`Show ${preview.name}'s entries and exits`}>
-                <Link to={select.hrefFor(preview.slug)} className="btn" onClick={() => dialog.current?.close()}>
+                <Link to={select.hrefFor(preview.slug)} className="btn btn-primary" onClick={() => dialog.current?.close()}>
                   Select career
                 </Link>
               </Tooltip>

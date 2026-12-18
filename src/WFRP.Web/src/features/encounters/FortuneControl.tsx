@@ -44,21 +44,20 @@ export function FortuneControl({ label, state, onSpend, onRestore, onBurnFate, b
             Restore Fortune
           </button>
         </Tooltip>
-        {state.fate > 0 ? (
-          <ConfirmDialog
-            title="Burn a Fate Point?"
-            confirmLabel="Burn Fate Point"
-            confirmTooltip="Permanently spend one Fate Point to cheat death"
-            onConfirm={onBurnFate}
-            trigger={(open) => (
-              <Tooltip text="Burn a Fate Point to cheat death">
-                <button type="button" className="btn" onClick={open}>
-                  Burn Fate
-                </button>
-              </Tooltip>
-            )}
-          />
-        ) : null}
+        {/* Stays rendered at 0 Fate (aria-disabled) so focus survives burning the last point. */}
+        <ConfirmDialog
+          title="Burn a Fate Point?"
+          confirmLabel="Burn Fate Point"
+          confirmTooltip="Permanently spend one Fate Point to cheat death"
+          onConfirm={onBurnFate}
+          trigger={(open) => (
+            <Tooltip text={state.fate > 0 ? 'Burn a Fate Point to cheat death' : 'No Fate Points left to burn'}>
+              <button type="button" className="btn" aria-disabled={state.fate <= 0 || undefined} onClick={state.fate > 0 ? open : undefined}>
+                Burn Fate
+              </button>
+            </Tooltip>
+          )}
+        />
       </div>
     </fieldset>
   );

@@ -1017,6 +1017,35 @@ describe('CharacterBuilder -- step 10, starting money and gear', () => {
     expect(screen.queryByText('Dagger')).toBeNull();
   });
 
+  it('Randomise all on a reopened unlocked PC keeps the saved money shown and saved', async () => {
+    const id = 'saved-pc-id';
+    const document = validCharacterDocument({
+      advances: { WS: 5 }, freeAdvance: 'WS', xp: { total: 0, spent: 0 },
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 30, s: 0, p: 0 } },
+    });
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      '/api/characters/generate': ({ body }: { body: { draft: Record<string, unknown>; randomiseAll?: boolean } }) => ({ ...EMPTY_CHARACTER_DRAFT, ...body.draft, ...(body.randomiseAll ? { startingGc: 7 } : {}) }),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: { ...outlawAdvancement, locked: false, lockNote: null },
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
+      [`/api/characters/${id}`]: ({ method }: { method: string }) => ({ id, schemaVersion: 4, name: 'G', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: method === 'PUT' ? 2 : 1 }),
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/generate') && (c.body as { randomiseAll?: boolean }).randomiseAll === true)).toBe(true));
+    await new Promise((r) => setTimeout(r, 100)); // let the regenerated draft land
+    expect(screen.getByText('Money: 30 gc')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect((calls.find((c) => c.method === 'PUT')!.body as { equipment: { money: { gc: number } } }).equipment.money.gc).toBe(30);
+  });
+
   it('Save on a saved PC after a step edit never adds the regenerated kit again', async () => {
     const id = 'saved-pc-id';
     const dagger = { weaponSlug: 'dagger', craftsmanship: 'Common', equipped: false };

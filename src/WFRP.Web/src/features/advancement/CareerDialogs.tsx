@@ -20,7 +20,8 @@ type DialogProps = { advancement: Advancement; buy: CareerBuy };
 /** A trigger plus a native modal dialog (as `BackButton`'s). The body mounts only while open, so each
  * opening starts clean; closing returns focus to the trigger. Each dialog owns its request, so a
  * refusal shows inside it and it stays open; success closes it and hands the result to `onDone`. */
-function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }: {
+function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, wide = false, children }: {
+  wide?: boolean;
   trigger: string; triggerTooltip: string; title: string; buy: CareerBuy; blocked: string | null;
   children: (close: () => void, titleId: string) => ReactNode;
 }) {
@@ -44,7 +45,7 @@ function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }
         ref={dialog}
         aria-labelledby={titleId}
         // open:flex-col lets each body's list shrink to fit, so it scrolls instead of the dialog.
-        className="m-auto w-[52rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-auto open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
+        className={`m-auto ${wide ? 'w-[52rem]' : 'w-[36rem]'} max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-auto open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50`}
         onClose={() => {
           setOpen(false);
           document.getElementById(triggerId)?.focus();
@@ -203,7 +204,7 @@ function ChangeBody({ advancement, buy, close, titleId }: DialogProps & { close:
 
 export function ChangeDialog({ advancement, buy }: DialogProps) {
   return (
-    <CareerDialog trigger="Change career…" triggerTooltip={`Leave ${advancement.careerName} for another career`} title="Change career" buy={buy} blocked={buy.blocked}>
+    <CareerDialog trigger="Change career…" triggerTooltip={`Leave ${advancement.careerName} for another career`} title="Change career" wide buy={buy} blocked={buy.blocked}>
       {(close, titleId) => <ChangeBody advancement={advancement} buy={buy} close={close} titleId={titleId} />}
     </CareerDialog>
   );

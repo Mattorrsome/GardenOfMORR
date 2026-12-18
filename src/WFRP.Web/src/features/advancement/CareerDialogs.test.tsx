@@ -57,6 +57,7 @@ describe('FinishDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Finish career…' }));
     const dialog = screen.getByRole('dialog', { name: 'Finish Outlaw' });
+    expect(dialog).toHaveClass('w-[36rem]');
     expect(dialog).toHaveTextContent('6 advances, 3 skills, 1 talents: 1000 XP');
     // skill:1 has two open options, one a wildcard: asked. skill:0 is satisfied: not asked.
     const group = within(dialog).getByRole('group', { name: /Common Knowledge \(the Empire\) or Trade \(any one\)/ });
@@ -159,6 +160,7 @@ describe('ChangeDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Change career…' }));
     const dialog = screen.getByRole('dialog', { name: 'Change career' });
+    expect(dialog).toHaveClass('w-[52rem]');
     await within(dialog).findByRole('combobox', { name: 'Filter' });
     expect(within(within(dialog).getByRole('listbox')).getAllByRole('group').map((g) => document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent))
       .toEqual(['Exits (100 XP)', 'Other Basic careers (200 XP, needs GM approval)']);
