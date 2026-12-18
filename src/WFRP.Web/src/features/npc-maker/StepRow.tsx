@@ -19,6 +19,8 @@ export interface StepRowProps {
   stale?: { reason: string; onRestore?: () => void; restoreLabel?: string };
   /** Hand-pick controls (EXPERIENCE.md "Override") -- shown in a disclosure, closed by default. */
   picker?: ReactNode;
+  /** Shown in the picker slot (left of the dice) when there is no `picker`. */
+  note?: string;
   children?: ReactNode;
 }
 
@@ -98,7 +100,7 @@ export function RacialLists({
 
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,
  * the stale banner, and a slot for a nested choice-group picker. Shared by all nine steps. */
-export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, picker, children }: StepRowProps) {
+export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, picker, note, children }: StepRowProps) {
   const [picking, setPicking] = useState(false);
   const panelId = useId();
 
@@ -124,7 +126,7 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             </button>
           </Tooltip>
         ) : (
-          <span />
+          <span className="text-ink-muted">{note}</span>
         )}
         {onRoll ? (
           <Tooltip text={`Randomise ${label}`} announce={false}>
@@ -234,7 +236,7 @@ function ChoiceOption({
               // Grant names are plain text: the box is just the caret wide so the comma hugs it (WCAG 2.5.8
               // spacing exception); on touch an invisible 44px pseudo-element widens the tap without moving
               // anything. A pill's caret keeps its 24px box, pulled back so "or" still hugs.
-              className={`inline-flex min-h-6 items-center justify-start pr-0.5 ${fixed ? GRANT_CARET_TOUCH : '-ml-1 mr-0.5 min-w-6'}`}
+              className={`inline-flex min-h-6 items-center justify-start ${fixed ? `pl-0.5 pr-0 ${GRANT_CARET_TOUCH}` : 'ml-0.5 -mr-1 min-w-6 pr-0.5'}`}
             >
               <span aria-hidden="true" className="caret" />
             </button>

@@ -17,6 +17,7 @@ export function RulesQueryBoundary<T>({
   title,
   ownLocalLoader,
   local,
+  cover,
   children,
 }: {
   query: UseQueryResult<T>;
@@ -27,6 +28,8 @@ export function RulesQueryBoundary<T>({
   ownLocalLoader?: boolean;
   /** A change on a working page (not a page load): pending shows the local loader, never the page one. */
   local?: boolean;
+  /** Passed to the LocalLoader: hides the stale content and centres the loader over it. */
+  cover?: boolean;
   children: (data: T, busy: boolean) => ReactNode;
 }) {
   const held = usePageHold(query.isPending && !local);
@@ -52,7 +55,7 @@ export function RulesQueryBoundary<T>({
       {ownLocalLoader ? (
         children(query.data as T, query.isPlaceholderData)
       ) : (
-        <LocalLoader busy={query.isPlaceholderData}>{children(query.data as T, false)}</LocalLoader>
+        <LocalLoader busy={query.isPlaceholderData} cover={cover}>{children(query.data as T, false)}</LocalLoader>
       )}
     </FadeIn>
   );

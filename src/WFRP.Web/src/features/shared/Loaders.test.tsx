@@ -63,6 +63,35 @@ describe('loaders', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it('loader labels are blood-dark', () => {
+    const { unmount } = render(<LocalLoader busy>rows here</LocalLoader>);
+    advance(200);
+    expect(screen.getByRole('status')).toHaveClass('text-blood-dark');
+    unmount();
+    const bare = render(<LocalLoader busy label="Loading…">{null}</LocalLoader>);
+    advance(200);
+    expect(screen.getByRole('status')).toHaveClass('text-blood-dark');
+    bare.unmount();
+    render(<PageLoader />);
+    advance(200);
+    expect(screen.getByRole('status')).toHaveClass('text-blood-dark');
+  });
+
+  it('cover hides the stale content and centres the loader', () => {
+    render(<LocalLoader busy cover>rows here</LocalLoader>);
+    advance(200);
+    expect(screen.getByText('rows here')).toHaveClass('invisible');
+    const status = screen.getByRole('status');
+    expect(status.parentElement).toHaveClass('justify-center', 'inset-0');
+  });
+
+  it('cover loader is axe clean', async () => {
+    const { container } = render(<LocalLoader busy cover>rows here</LocalLoader>);
+    advance(200);
+    vi.useRealTimers();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   it('ChaosStarLoader is aria-hidden: eight spinning arrows, a skull outside the spinning group', () => {
     const { container } = render(
       <>

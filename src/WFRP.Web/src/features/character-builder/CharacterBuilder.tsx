@@ -23,7 +23,7 @@ import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { DiceIcon } from '../shared/icons';
+import { RandomNameButton } from '../shared/RandomNameButton';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, fromCharacterDocument, isCreationLocked, mergeForSave, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { PcSteps } from './PcSteps';
@@ -98,7 +98,8 @@ export function CharacterBuilder({
 
   const generate = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiPost('/api/characters/generate', { draft, ...body }, characterDraftSchema),
-    onSuccess: setDraft,
+    // A saved PC's money is never re-rolled: keep the loaded gc so the shown value is the saved one.
+    onSuccess: (d) => setDraft((prev) => (isExistingId ? { ...d, startingGc: prev.startingGc } : d)),
   });
   const edit = (body: Record<string, unknown>) => {
     setDirty(true);
@@ -175,6 +176,7 @@ export function CharacterBuilder({
   const save = useMutation({
     mutationFn: async () => {
       const books = (booksQuery.data ?? []).filter((b) => b.enabled).map((b) => b.code);
+      // The kit goes in on a new PC's first save only: a saved PC already holds it in its equipment.
       const built = toCharacterDocument(draft, name || 'Unnamed Character', books);
       // Locked (Call 4): the steps are read-only, so Save renames the stored document and nothing else.
       if (base && isCreationLocked(base.document)) {
@@ -182,7 +184,8 @@ export function CharacterBuilder({
         return { updated: await apiPut(`/api/characters/${id}`, document, { ifMatch: base.version }, characterResponseSchema) };
       }
       if (base) {
-        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, built, baseDraft.current ? toCharacterDocument(baseDraft.current, '', books) : built), { ifMatch: base.version }, characterResponseSchema);
+        const builtNoKit = toCharacterDocument({ ...draft, startingKit: [] }, name || 'Unnamed Character', books);
+        const updated = await apiPut(`/api/characters/${id}`, mergeForSave(base.document, builtNoKit, baseDraft.current ? toCharacterDocument({ ...baseDraft.current, startingKit: [] }, '', books) : builtNoKit), { ifMatch: base.version }, characterResponseSchema);
         baseDraft.current = draft;
         return { updated };
       }
@@ -254,7 +257,7 @@ export function CharacterBuilder({
         </div>
       ) : null}
 
-      <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked || writing ? undefined : edit} />
+      <PcSteps draft={draft} options={optionsQuery.data} careerOptionsReady={!optionsQuery.isPlaceholderData} edit={locked || writing ? undefined : edit} saved={isExistingId} />
 
       {draft.unresolvedGroupCount > 0 ? (
         <p className="mt-3 text-[length:var(--fs-small)] text-ink-muted">You can save with choices still open.</p>
@@ -275,6 +278,13 @@ export function CharacterBuilder({
           back={<BackButton label="Back to Characters" onBack={() => navigate('/characters')} />}
           actions={
             <>
+              {locked || writing ? null : (
+                <Tooltip text="Roll every step at random">
+                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                    Randomise all
+                  </button>
+                </Tooltip>
+              )}
               <PreviewToggle shown={shown} onToggle={() => setShown(!shown)} controls={previewId} />
               {saved ? (
                 <ExportDialog
@@ -310,17 +320,14 @@ export function CharacterBuilder({
             />
           </label>
           {locked || writing ? null : (
-            <Tooltip text="Randomise all" announce={false}>
-              <button
-                type="button"
-                onClick={() => edit({ randomiseAll: true })}
-                disabled={generate.isPending}
-                aria-label="Randomise all"
-                className="icon-button"
-              >
-                <DiceIcon />
-              </button>
-            </Tooltip>
+            <RandomNameButton
+              race={draft.race}
+              sex={draft.sex}
+              onName={(n) => {
+                setName(n);
+                setDirty(true);
+              }}
+            />
           )}
         </BuilderBar>
         {draftIsEmpty && !saved ? <p className="mb-3 px-3 text-ink-muted">Roll or pick Sex and Race to begin — or roll everything with the d10.</p> : null}

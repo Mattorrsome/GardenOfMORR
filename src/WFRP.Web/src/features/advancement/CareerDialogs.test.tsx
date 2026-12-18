@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
@@ -44,7 +45,7 @@ function stubFetch(handlers: Record<string, Reply>) {
 const buy = (onDone = vi.fn()) => ({ blocked: null, pending: false, run: vi.fn(), xpAvailable: 900, characterId: 'c1', onDone });
 
 function renderWithClient(ui: ReactElement) {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 }
 
 describe('FinishDialog', () => {
@@ -56,6 +57,7 @@ describe('FinishDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Finish career…' }));
     const dialog = screen.getByRole('dialog', { name: 'Finish Outlaw' });
+    expect(dialog).toHaveClass('w-[36rem]');
     expect(dialog).toHaveTextContent('6 advances, 3 skills, 1 talents: 1000 XP');
     // skill:1 has two open options, one a wildcard: asked. skill:0 is satisfied: not asked.
     const group = within(dialog).getByRole('group', { name: /Common Knowledge \(the Empire\) or Trade \(any one\)/ });
@@ -151,44 +153,27 @@ const careerOptions = [
 ];
 
 describe('ChangeDialog', () => {
-  it('Change lists exits first, greys refused careers with the reason, and confirm states cost, GM note and permanence', async () => {
+  it('Change career lists careers in the filter + snapshot layout and goes to the confirm step', async () => {
     stubFetch({ '/api/characters/c1/career-options': careerOptions, '/api/characters/c1/career-options/agitator/groups': [] });
     const user = userEvent.setup();
     const { container } = renderWithClient(<ChangeDialog advancement={advancement} buy={buy()} />);
 
     await user.click(screen.getByRole('button', { name: 'Change career…' }));
     const dialog = screen.getByRole('dialog', { name: 'Change career' });
-    const headings = (await within(dialog).findAllByRole('heading', { level: 4 })).map((h) => h.textContent);
-    expect(headings[0]).toMatch(/^Exits/);
-    const refused = within(dialog).getByRole('button', { name: 'Kislevite Kossar' });
+    expect(dialog).toHaveClass('w-[52rem]');
+    await within(dialog).findByRole('combobox', { name: 'Filter' });
+    expect(within(within(dialog).getByRole('listbox')).getAllByRole('group').map((g) => document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent))
+      .toEqual(['Exits (100 XP)', 'Other Basic careers (200 XP, needs GM approval)']);
+    const refused = within(dialog).getByRole('option', { name: /Kislevite Kossar/ });
     expect(refused).toHaveAttribute('aria-disabled', 'true');
-    await user.hover(refused);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Only a Kislevite can enter Kislevite Kossar.');
-    await user.unhover(refused);
+    expect(refused).toHaveTextContent('Only a Kislevite can enter Kislevite Kossar.');
     expect((await axe(container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(container);
 
-    await user.type(within(dialog).getByRole('searchbox', { name: 'Search careers' }), 'agi');
-    expect(within(dialog).queryByRole('button', { name: 'Bounty Hunter' })).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: 'Agitator' }));
-
+    await user.click(within(dialog).getByRole('option', { name: /Agitator/ }));
     expect(await within(dialog).findByText(/Entering Agitator costs 200 XP\. Needs GM approval\./)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Enter Agitator' })).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Your Outlaw purchases become permanent.');
-  });
-
-  it('career options are .choice-button, refused ones aria-disabled with the refusal tooltip', async () => {
-    stubFetch({ '/api/characters/c1/career-options': careerOptions });
-    const user = userEvent.setup();
-    renderWithClient(<ChangeDialog advancement={advancement} buy={buy()} />);
-    await user.click(screen.getByRole('button', { name: 'Change career…' }));
-    const ok = await screen.findByRole('button', { name: 'Bounty Hunter' });
-    expect(ok).toHaveClass('choice-button');
-    expect(ok).not.toHaveClass('btn');
-    const refused = screen.getByRole('button', { name: 'Kislevite Kossar' });
-    expect(refused).toHaveClass('choice-button');
-    expect(refused).toHaveAttribute('aria-disabled', 'true');
-    await user.hover(refused);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Only a Kislevite can enter Kislevite Kossar.');
   });
 
   it('Back, Cancel and Enter share one row', async () => {
@@ -196,7 +181,7 @@ describe('ChangeDialog', () => {
     const user = userEvent.setup();
     renderWithClient(<ChangeDialog advancement={advancement} buy={buy()} />);
     await user.click(screen.getByRole('button', { name: 'Change career…' }));
-    await user.click(await screen.findByRole('button', { name: 'Agitator' }));
+    await user.click(await screen.findByRole('option', { name: /Agitator/ }));
     const back = await screen.findByRole('button', { name: 'Back' });
     const row = back.closest('.items-center')!;
     expect(row).toContainElement(screen.getByRole('button', { name: 'Cancel' }));
@@ -221,7 +206,7 @@ describe('ChangeDialog', () => {
     renderWithClient(<ChangeDialog advancement={advancement} buy={buy(onDone)} />);
 
     await user.click(screen.getByRole('button', { name: 'Change career…' }));
-    await user.click(await screen.findByRole('button', { name: 'Bounty Hunter' }));
+    await user.click(await screen.findByRole('option', { name: /Bounty Hunter/ }));
     const dialog = screen.getByRole('dialog', { name: 'Change career' });
     expect(await within(dialog).findByText(/Entering Bounty Hunter costs 100 XP\./)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Net');

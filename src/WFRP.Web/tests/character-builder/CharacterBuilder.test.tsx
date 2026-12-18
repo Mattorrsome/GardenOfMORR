@@ -128,16 +128,22 @@ describe('CharacterBuilder -- dual-mode routing', () => {
     expect(container.querySelector('.lg\\:overflow-y-auto, .overflow-y-auto')).toBeNull();
   });
 
-  it('Randomise all is the dice icon button the NPC Maker uses, not a text button', async () => {
+  it('the bar has Random name after the Name box and Randomise all right before Preview', async () => {
     stubFetch({ '/api/settings/books': [] });
     renderWithProviders(
       <CharacterBuilder initialDraft={EMPTY_CHARACTER_DRAFT} initialName="" />,
       { route: '/characters/new', path: '/characters/new' },
     );
 
-    const button = await screen.findByRole('button', { name: 'Randomise all' });
-    expect(button).toHaveClass('icon-button');
-    expect(button).not.toHaveTextContent('Randomise all');
+    const bar = await screen.findByRole('group', { name: 'Page actions' });
+    const nameBox = within(bar).getByRole('textbox', { name: 'Name' });
+    const rn = within(bar).getByRole('button', { name: 'Random name' });
+    expect(precedes(nameBox, rn)).toBe(true);
+    const all = within(bar).getByRole('button', { name: 'Randomise all' });
+    expect(all).toHaveClass('btn');
+    expect(all).toHaveTextContent('Randomise all');
+    const preview = within(bar).getByRole('button', { name: 'Preview' });
+    expect(all.closest('[data-tooltip]')?.nextElementSibling).toBe(preview.closest('[data-tooltip]'));
   });
 
   it('hovering a random talent name in the step list shows its rule text from the server', async () => {
@@ -464,15 +470,16 @@ describe('CharacterBuilder -- picking a step by hand', () => {
     expect(screen.queryByRole('button', { name: 'Pick Starting career' })).not.toBeInTheDocument();
   });
 
-  it('Pick Starting career lists only the starting careers and posts careerSlug; axe clean', async () => {
+  it('starting career is picked from the career dialog', async () => {
     const calls = stubPicker();
     const user = userEvent.setup();
     const { container } = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
     await user.click(await screen.findByRole('button', { name: 'Pick Starting career' }));
-    const select = await screen.findByRole('combobox', { name: 'Starting career' });
-    expect(within(select).getAllByRole('option').map((o) => o.textContent).filter((t) => t !== 'Choose…')).toEqual(['Outlaw', 'Rat Catcher']);
+    await user.click(await screen.findByRole('button', { name: /Starting career:/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Choose a starting career' });
+    expect(within(dialog).getAllByRole('option').map((o) => o.textContent)).toEqual(['Outlaw', 'Rat Catcher']);
     expect((await axe(container)).violations).toEqual([]);
-    await user.selectOptions(select, 'rat-catcher');
+    await user.click(within(dialog).getByRole('option', { name: 'Rat Catcher' }));
     await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ careerSlug: 'rat-catcher' }));
   });
 
@@ -958,5 +965,126 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+});
+
+describe('CharacterBuilder -- step 10, starting money and gear', () => {
+  const ROLL = 'Randomise Starting money & gear';
+  const kit = [
+    { kind: 'weapon', slug: 'dagger', name: 'Dagger', quantity: 1 },
+    { kind: 'text', slug: null, name: 'Common clothing (shirt, breeches, worn boots)', quantity: 1 },
+  ];
+
+  it('step 10 shows the rolled money with a re-roll and lists the kit', async () => {
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [] },
+      '/api/characters/generate': { ...EMPTY_CHARACTER_DRAFT, startingGc: 12, startingKit: kit },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, startingGc: 12, startingKit: kit as never }} initialName="" />, { route: '/characters/new', path: '/characters/new' });
+
+    expect(await screen.findByText('2d10 gc: 12')).toBeInTheDocument();
+    expect(screen.getByText('Dagger')).toBeInTheDocument();
+    expect(screen.getByText('Common clothing (shirt, breeches, worn boots)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: ROLL }));
+    await waitFor(() => expect(calls.find((c) => c.url.includes('/generate'))?.body).toMatchObject({ steps: ['money'] }));
+  });
+
+  it('a reopened PC shows saved money read-only', async () => {
+    const id = 'saved-pc-id';
+    const document = validCharacterDocument({
+      advances: { WS: 5 }, freeAdvance: 'WS', xp: { total: 0, spent: 0 },
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 30, s: 0, p: 0 } },
+    });
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      // The server echoes the saved money and always rebuilds the kit; a saved PC must not show it.
+      '/api/characters/generate': ({ body }: { body: { draft: object } }) => ({ ...EMPTY_CHARACTER_DRAFT, ...body.draft, startingKit: kit }),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: { ...outlawAdvancement, locked: false, lockNote: null },
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
+      [`/api/characters/${id}`]: { id, schemaVersion: 4, name: 'G', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: 1 },
+    });
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    expect(await screen.findByText('Money: 30 gc')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ROLL })).toBeNull();
+    expect(screen.queryByText('Dagger')).toBeNull();
+  });
+
+  it('Randomise all on a reopened unlocked PC keeps the saved money shown and saved', async () => {
+    const id = 'saved-pc-id';
+    const document = validCharacterDocument({
+      advances: { WS: 5 }, freeAdvance: 'WS', xp: { total: 0, spent: 0 },
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
+      equipment: { weapons: [], armour: [], trappings: [], money: { gc: 30, s: 0, p: 0 } },
+    });
+    const calls = stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      '/api/characters/generate': ({ body }: { body: { draft: Record<string, unknown>; randomiseAll?: boolean } }) => ({ ...EMPTY_CHARACTER_DRAFT, ...body.draft, ...(body.randomiseAll ? { startingGc: 7 } : {}) }),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: { ...outlawAdvancement, locked: false, lockNote: null },
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
+      [`/api/characters/${id}`]: ({ method }: { method: string }) => ({ id, schemaVersion: 4, name: 'G', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: method === 'PUT' ? 2 : 1 }),
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/generate') && (c.body as { randomiseAll?: boolean }).randomiseAll === true)).toBe(true));
+    await new Promise((r) => setTimeout(r, 100)); // let the regenerated draft land
+    expect(screen.getByText('Money: 30 gc')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect((calls.find((c) => c.method === 'PUT')!.body as { equipment: { money: { gc: number } } }).equipment.money.gc).toBe(30);
+  });
+
+  it('Save on a saved PC after a step edit never adds the regenerated kit again', async () => {
+    const id = 'saved-pc-id';
+    const dagger = { weaponSlug: 'dagger', craftsmanship: 'Common', equipped: false };
+    const document = validCharacterDocument({
+      advances: { WS: 5 }, freeAdvance: 'WS', xp: { total: 0, spent: 0 },
+      careerHistory: [{ careerSlug: 'outlaw', completed: false, advancesTaken: { WS: 5 }, purchases: [] }],
+      equipment: { weapons: [dagger], armour: [], trappings: [{ trappingSlug: 'cloak', quantity: 1 }], money: { gc: 30, s: 0, p: 0 } },
+    });
+    const kit2 = [
+      { kind: 'weapon', slug: 'dagger', name: 'Dagger', quantity: 1 },
+      { kind: 'trapping', slug: 'rope', name: 'Rope', quantity: 1 },
+      { kind: 'trapping', slug: 'cloak', name: 'Cloak', quantity: 1 },
+    ];
+    const calls = stubFetch({
+      '/api/settings/books': [{ code: 'WFRPCore', title: 'Core Rulebook', description: null, enabled: true }],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { sexes: ['male', 'female'], races: ['human'], startingCareers: [{ slug: 'outlaw', name: 'Outlaw' }] },
+      // A step edit's regenerate rebuilds the kit even for a saved PC's draft (the reopen rebuild does not carry it).
+      '/api/characters/generate': ({ body }: { body: { draft: Record<string, unknown>; steps?: string[] } }) => ({ ...EMPTY_CHARACTER_DRAFT, ...body.draft, startingKit: body.steps ? kit2 : [] }),
+      [`/api/characters/${id}/statblock`]: casterStatBlock(),
+      [`/api/characters/${id}/advancement`]: { ...outlawAdvancement, locked: false, lockNote: null },
+      '/api/weapons': [], '/api/armour': [], '/api/trappings': [],
+      [`/api/characters/${id}`]: ({ method }: { method: string }) => {
+        const r = { id, schemaVersion: 4, name: 'G', document, createdUtc: '2026-01-01T00:00:00Z', updatedUtc: '2026-01-01T00:00:00Z', version: method === 'PUT' ? 2 : 1 };
+        return r;
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await waitFor(() => expect(calls.filter((c) => c.url.includes('/generate'))).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 100)); // let the regenerated draft land
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const eq = (calls.find((c) => c.method === 'PUT')!.body as { equipment: { weapons: { weaponSlug: string }[]; trappings: { trappingSlug: string; quantity: number }[] } }).equipment;
+    // The player dropped the rope from the saved PC; a regenerated kit must not bring it back.
+    expect(eq.trappings.some((t) => t.trappingSlug === 'rope')).toBe(false);
+    expect(eq.weapons.filter((w) => w.weaponSlug === 'dagger')).toHaveLength(1);
+    expect(eq.trappings.find((t) => t.trappingSlug === 'cloak')?.quantity).toBe(1);
   });
 });

@@ -435,6 +435,14 @@ export const characterDraftSchema = z.object({
   careerEquipment: z.lazy(() => draftEquipmentSchema).nullable().default(null),
   // Server enrichment (2026-11-23): the Advancement profile table; null until a race is rolled.
   profile: z.array(profileRowSchema).nullable().default(null),
+  // Server-rolled 2d10 starting money and the universal kit (2026-12-17); only the first save of a new PC uses them.
+  startingGc: z.number().nullable().default(null),
+  startingKit: z.array(z.object({
+    kind: z.enum(['weapon', 'trapping', 'text']),
+    slug: z.string().nullable(),
+    name: z.string(),
+    quantity: z.number(),
+  })).default([]),
 });
 export type CharacterDraft = z.infer<typeof characterDraftSchema>;
 

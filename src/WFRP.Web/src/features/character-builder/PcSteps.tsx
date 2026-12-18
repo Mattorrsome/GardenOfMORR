@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import type { CharacterDraft, characterStepOptionsSchema } from '../../lib/schemas';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from '../npc-maker/StepRow';
-import { PickPills, PickSelect } from '../shared/pickers';
+import { CareerPicker } from '../careers/CareerPicker';
+import { PickPills } from '../shared/pickers';
 import { capitalise, characteristicLabel, raceLabel, titleCase } from '../npc-maker/npcDraftAdapter';
 
 type Options = z.infer<typeof characterStepOptionsSchema>;
@@ -11,12 +12,14 @@ type Options = z.infer<typeof characterStepOptionsSchema>;
  * it the steps are read-only (a saved PC whose advancement has started): values only, no Pick,
  * Randomise or stale-row actions.
  */
-export function PcSteps({ draft, options, careerOptionsReady, edit }: {
+export function PcSteps({ draft, options, careerOptionsReady, edit, saved = false }: {
   draft: CharacterDraft;
   options: Options | undefined;
   /** The race's starting careers have loaded (not the previous race's placeholder list). */
   careerOptionsReady: boolean;
   edit?: (body: Record<string, unknown>) => void;
+  /** A saved PC: its money and kit are already in its equipment, so they show read-only. */
+  saved?: boolean;
 }) {
   const roll = (step: string) => (edit ? () => edit({ steps: [step] }) : undefined);
   const stale = (step: string) =>
@@ -88,6 +91,7 @@ export function PcSteps({ draft, options, careerOptionsReady, edit }: {
         onRoll={roll('randomTalents')}
         rollDisabled={!draft.race}
         stale={stale('randomTalents')}
+        note={draft.randomTalents.length > 0 ? 'Resolved' : undefined}
       />
       <StepRow
         number={6}
@@ -115,13 +119,14 @@ export function PcSteps({ draft, options, careerOptionsReady, edit }: {
         }
         picker={
           edit && options && draft.race && careerOptionsReady ? (
-            <PickSelect label="Starting career" value={draft.careerSlug} onPick={(careerSlug) => edit({ careerSlug })}>
-              {options.startingCareers.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </PickSelect>
+            <CareerPicker
+              label="Starting career"
+              heading="Choose a starting career"
+              placeholder="Pick a career"
+              groups={[{ heading: 'Starting careers', items: options.startingCareers }]}
+              value={draft.careerSlug}
+              onPick={(careerSlug) => edit({ careerSlug })}
+            />
           ) : undefined
         }
       />
@@ -149,6 +154,21 @@ export function PcSteps({ draft, options, careerOptionsReady, edit }: {
         onRoll={roll('freeAdvance')}
         rollDisabled={!draft.careerSlug}
       />
+      <StepRow
+        number={10}
+        label="Starting money & gear"
+        value={saved ? `Money: ${draft.startingGc ?? 0} gc` : draft.startingGc === null ? '' : `2d10 gc: ${draft.startingGc}`}
+        isResolved={draft.startingGc !== null}
+        onRoll={saved || !edit ? undefined : roll('money')}
+      >
+        {saved || draft.startingKit.length === 0 ? null : (
+          <ul className="mt-1 list-disc pl-6 text-[length:var(--fs-small)] text-ink-muted">
+            {draft.startingKit.map((item) => (
+              <li key={`${item.kind}:${item.slug ?? item.name}`}>{item.name}{item.quantity > 1 ? ` ×${item.quantity}` : ''}</li>
+            ))}
+          </ul>
+        )}
+      </StepRow>
     </div>
   );
 }

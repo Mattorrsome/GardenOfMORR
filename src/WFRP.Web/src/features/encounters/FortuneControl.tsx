@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { Tooltip } from '../shared/Tooltip';
 const SPENDS = [
   { reason: 'Extra parry or dodge', extraRoll: false },
@@ -12,10 +13,11 @@ interface Props {
   /** A Fortune initiative request is in flight: no spend may start. */
   busy?: boolean;
   onRestore: () => void;
+  onBurnFate: () => void;
 }
 
 /** Offers only: a spend writes `state.fortune - 1` to the character (never below 0) when the GM chooses it. */
-export function FortuneControl({ label, state, onSpend, onRestore, busy = false }: Props) {
+export function FortuneControl({ label, state, onSpend, onRestore, onBurnFate, busy = false }: Props) {
   const none = state.fortune <= 0;
   return (
     <fieldset>
@@ -42,6 +44,20 @@ export function FortuneControl({ label, state, onSpend, onRestore, busy = false 
             Restore Fortune
           </button>
         </Tooltip>
+        {/* Stays rendered at 0 Fate (aria-disabled) so focus survives burning the last point. */}
+        <ConfirmDialog
+          title="Burn a Fate Point?"
+          confirmLabel="Burn Fate Point"
+          confirmTooltip="Permanently spend one Fate Point to cheat death"
+          onConfirm={onBurnFate}
+          trigger={(open) => (
+            <Tooltip text={state.fate > 0 ? 'Burn a Fate Point to cheat death' : 'No Fate Points left to burn'}>
+              <button type="button" className="btn" aria-disabled={state.fate <= 0 || undefined} onClick={state.fate > 0 ? open : undefined}>
+                Burn Fate
+              </button>
+            </Tooltip>
+          )}
+        />
       </div>
     </fieldset>
   );

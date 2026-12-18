@@ -8,7 +8,7 @@ export function PageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="fade-in flex flex-col items-center gap-3 py-16 print:hidden">
       <ChaosStarLoader size="page" />
-      <p role="status">{label}</p>
+      <p role="status" className="text-blood-dark">{label}</p>
     </div>
   );
 }

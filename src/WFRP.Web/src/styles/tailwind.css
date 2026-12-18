@@ -379,8 +379,8 @@ button:disabled {
 }
 
 /* The one button scheme (2026-11-15 look and feel, "Slab"; ordinary buttons blue, 2026-12-08 feedback). Every button is `.btn`, or the square
- * `.icon-button` for a glyph (dice, quill, row actions, Back). `.btn-primary` is a bar's or
- * dialog's main action, `.btn-danger` a delete trigger, `.btn-sm` a button inside a sentence.
+ * `.icon-button` for a glyph (dice, quill, row actions, Back). Red `.btn-primary` is the one main action of a dialog or bar (save, confirm, accept, delete-confirm); every other `.btn` and `.icon-button` is blue.
+ * `.btn-danger` is a delete trigger, `.btn-sm` a button inside a sentence.
  * State comes from attributes, never a class: `aria-pressed="true"` is the On look (with a tick, so
  * it is not colour alone), `disabled` / `aria-disabled="true"` the disabled one (dashed border).
  * `.pill` is the pick-one-of-several control (`aria-checked`). An icon button still grows on hover

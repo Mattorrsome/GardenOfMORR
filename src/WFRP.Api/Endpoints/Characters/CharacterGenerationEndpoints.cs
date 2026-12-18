@@ -60,7 +60,16 @@ public sealed record CharacterDraftDto(
 
     /// <summary>Enrichment (2026-11-18): the chosen career trappings, for the preview. Rebuilt every call.</summary>
     public DraftEquipmentDto? CareerEquipment { get; init; }
+
+    /// <summary>Starting money in gold crowns (2d10, rolled by <c>StartingKit.RollStartingMoney</c>); round-trips.</summary>
+    public int? StartingGc { get; init; }
+
+    /// <summary>Enrichment (2026-12-17): the universal PC starting kit, names resolved through the
+    /// book-filtered catalogue (slug fallback when filtered out). Rebuilt every call.</summary>
+    public IReadOnlyList<StartingKitItemDto> StartingKit { get; init; } = [];
 }
+
+public sealed record StartingKitItemDto(string Kind, string? Slug, string Name, int Quantity);
 
 public sealed record CharacterStepOptionsDto(
     IReadOnlyList<string> Sexes, IReadOnlyList<string> Races, IReadOnlyList<NpcOption> StartingCareers);
@@ -68,8 +77,8 @@ public sealed record CharacterStepOptionsDto(
 public sealed record CharacterGenerateRequest(
     CharacterDraftDto? Draft,
     /// <summary>Step keys to (re)roll: "sex", "race", "characteristics", "woundsFate",
-    /// "randomTalents", "career", "careerChoices", "freeAdvance" -- the same eight WFRPCore steps
-    /// `NpcGenerateRequest.Steps` names, minus the two vampire-only steps.</summary>
+    /// "randomTalents", "career", "careerChoices", "freeAdvance", "money" -- the eight WFRPCore steps
+    /// `NpcGenerateRequest.Steps` names (minus the two vampire-only steps) plus starting money.</summary>
     IReadOnlyList<string>? Steps,
     bool RandomiseAll,
     string? Sex,
@@ -91,7 +100,7 @@ public sealed record CharacterGenerateRequest(
 public static class CharacterGenerationEndpoints
 {
     private static readonly string[] AllSteps =
-        ["sex", "race", "characteristics", "woundsFate", "randomTalents", "career", "careerChoices", "freeAdvance"];
+        ["sex", "race", "characteristics", "woundsFate", "randomTalents", "career", "careerChoices", "freeAdvance", "money"];
 
     public static void MapCharacterGenerationEndpoints(this IEndpointRouteBuilder app)
     {
@@ -431,6 +440,30 @@ public static class CharacterGenerationEndpoints
                     ct),
             };
 
+            // ---- Starting money + kit (2026-12-17) ---------------------------------------------
+            if (steps.Contains("money") || draft.StartingGc is null)
+            {
+                draft = draft with { StartingGc = WFRP.Rules.Generation.StartingKit.RollStartingMoney(dice) };
+            }
+
+            var kitWeaponSlugs = WFRP.Rules.Generation.StartingKit.Items
+                .Where(i => i.Kind == StartingKitItemKind.Weapon).Select(i => i.Slug!).ToList();
+            var kitTrappingSlugs = WFRP.Rules.Generation.StartingKit.Items
+                .Where(i => i.Kind == StartingKitItemKind.Trapping).Select(i => i.Slug!).ToList();
+            var weaponNames = await db.Weapons.Where(w => kitWeaponSlugs.Contains(w.Slug))
+                .ToDictionaryAsync(w => w.Slug, w => w.Name, ct);
+            var trappingNames = await db.Trappings.Where(t => kitTrappingSlugs.Contains(t.Slug))
+                .ToDictionaryAsync(t => t.Slug, t => t.Name, ct);
+            draft = draft with
+            {
+                StartingKit = WFRP.Rules.Generation.StartingKit.Items.Select(i => i.Kind switch
+                {
+                    StartingKitItemKind.Weapon => new StartingKitItemDto("weapon", i.Slug, KitName(weaponNames, i.Slug!), i.Quantity),
+                    StartingKitItemKind.Trapping => new StartingKitItemDto("trapping", i.Slug, KitName(trappingNames, i.Slug!), i.Quantity),
+                    _ => new StartingKitItemDto("text", null, i.Text!, i.Quantity),
+                }).ToList(),
+            };
+
             return TypedResults.Ok(draft);
         }).RequireRateLimiting("generation");
     }
@@ -642,6 +675,12 @@ public static class CharacterGenerationEndpoints
         entries.Count == 0
             ? new ErrorEnvelope("table_not_seeded", $"No {tableCode} entries are seeded for race '{race}'.", field)
             : null;
+
+    /// <summary>Catalogue name, or the title-cased slug when the book filter hides the entry.</summary>
+    private static string KitName(Dictionary<string, string> names, string slug) =>
+        names.TryGetValue(slug, out var name)
+            ? name
+            : string.Join(" ", slug.Split('-').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
 
     private static async Task<IReadOnlyList<NpcSkillDto>> EnrichSkillsAsync(
         RulesDbContext db, IReadOnlyList<NpcSkillDto> skills, NpcCharacteristicsDto characteristics, CancellationToken ct)

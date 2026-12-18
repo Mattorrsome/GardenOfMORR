@@ -3816,6 +3816,1162 @@
       "supersededBy": "OWB:2-1",
       "entries": [],
       "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-18",
+      "name": "Human Names",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "female",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Alexa",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Adelbert",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Alfrida",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Albrecht",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Beatrix",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Berthold",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Bianka",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Dieter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Carlott",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Eckhardt",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Elfrida",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Felix",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Elise",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Gottfried",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Gabrielle",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Gustav",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Gretchen",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Heinz",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Hanna",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Johann",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Ilsa",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Konrad",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Klara",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Leopold",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Jarla",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Magnus",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Ludmilla",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Otto",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Mathilde",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Pieter",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Regina",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Rudiger",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Solveig",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Siegfried",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Theodora",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Ulrich",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Ulrike",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Waldemar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Wertha",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Wolfgang",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-19",
+      "name": "Dwarf Names",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "female",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Anika",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Bardin",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Asta",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Brokk",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Astrid",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Dimzad",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Berta",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Durak",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Birgit",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Garil",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Dagmar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Gottri",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Elsa",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Grundi",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Erika",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Hargin",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Franziska",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Imrak",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Greta",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Kargun",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Hunni",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Jotunn",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Ingrid",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Magnar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Janna",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Mordrin",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Karin",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Nargond",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Petra",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Orzad",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Sigrid",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Ragnar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Sigrun",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Snorri",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Silma",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Storri",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Thylda",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Thingrim",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Ulla",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Urgrim",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-20",
+      "name": "Elf Names",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "female",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Alane",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Authol",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Altronia",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Amendil",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Davandrel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Angran",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Eldril",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Cavindel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Eponia",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Dolwen",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Fanriel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Eldillor",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Filamir",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Falandar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Gallina",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Farnoth",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Halion",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Gildiril",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Iludil",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Harrond",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Ionor",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Imhol",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Lindara",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Larandar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Lorandara",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Laurenor",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Maruviel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Mellion",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Pelgrana",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Mormacar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Siluvaine",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Ravandil",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Tallana",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Torendil",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Ulliana",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Urdithane",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Vivandrel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Valahuir",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Yuviel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Yavandir",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:2-21",
+      "name": "Halfling Names",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": "female",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Agnes",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 1,
+          "rollMax": 5,
+          "result": "Adam",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Alice",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 6,
+          "rollMax": 10,
+          "result": "Albert",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Elena",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 11,
+          "rollMax": 15,
+          "result": "Alfred",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Eva",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 16,
+          "rollMax": 20,
+          "result": "Axel",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Frida",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 21,
+          "rollMax": 25,
+          "result": "Carl",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Greta",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 26,
+          "rollMax": 30,
+          "result": "Edgar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Hanna",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 31,
+          "rollMax": 35,
+          "result": "Hugo",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Heidi",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 36,
+          "rollMax": 40,
+          "result": "Jakob",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Hilda",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 41,
+          "rollMax": 45,
+          "result": "Ludo",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Janna",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 46,
+          "rollMax": 50,
+          "result": "Max",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Karin",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 51,
+          "rollMax": 55,
+          "result": "Niklaus",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Leni",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 56,
+          "rollMax": 60,
+          "result": "Oskar",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Marie",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 61,
+          "rollMax": 65,
+          "result": "Paul",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Petra",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 66,
+          "rollMax": 70,
+          "result": "Ralf",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Silma",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 71,
+          "rollMax": 75,
+          "result": "Rudi",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Sophia",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 76,
+          "rollMax": 80,
+          "result": "Theo",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Susi",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 81,
+          "rollMax": 85,
+          "result": "Thomas",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Theda",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 86,
+          "rollMax": 90,
+          "result": "Udo",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Ulla",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 91,
+          "rollMax": 95,
+          "result": "Viktor",
+          "resultRef": null
+        },
+        {
+          "columnKey": "female",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Wanda",
+          "resultRef": null
+        },
+        {
+          "columnKey": "male",
+          "rollMin": 96,
+          "rollMax": 100,
+          "result": "Walter",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
     }
   ]
 }

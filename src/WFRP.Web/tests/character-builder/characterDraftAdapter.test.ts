@@ -344,3 +344,52 @@ describe('the PC preview shows the career equipment (2026-11-18)', () => {
     expect(block.trappings?.map((t) => t.name)).toEqual(['10 Arrows']);
   });
 });
+
+describe('starting money and kit', () => {
+  const kit: CharacterDraft['startingKit'] = [
+    { kind: 'weapon', slug: 'dagger', name: 'Dagger', quantity: 1 },
+    { kind: 'trapping', slug: 'cloak', name: 'Cloak', quantity: 1 },
+    { kind: 'text', slug: null, name: 'Common clothing (shirt, breeches, worn boots)', quantity: 1 },
+  ];
+  const trappingGroup: CharacterDraft['careerChoiceGroups'][number] = {
+    kind: 'trapping',
+    groupIndex: 0,
+    options: [{
+      slug: 'dagger-and-cloak', label: 'Dagger and cloak', characteristic: null, specialisation: null,
+      items: [
+        { kind: 'weapon', slug: 'dagger', quantity: 1 },
+        { kind: 'trapping', slug: 'cloak', quantity: 1 },
+      ],
+    }],
+    chosenSlug: 'dagger-and-cloak',
+    chosenEffectiveValue: null,
+  };
+  const draft = buildDraft({ startingGc: 12, startingKit: kit, careerChoiceGroups: [trappingGroup] });
+
+  it('toCharacterDocument writes startingGc as money.gc and adds the kit next to career trappings', () => {
+    const doc = toCharacterDocument(draft, 'G', []);
+    expect(doc.equipment.money).toEqual({ gc: 12, s: 0, p: 0 });
+    expect(doc.equipment.weapons.filter((w) => w.weaponSlug === 'dagger')).toHaveLength(2);
+    expect(doc.equipment.trappings.find((t) => t.trappingSlug === 'cloak')).toEqual({ trappingSlug: 'cloak', quantity: 2 });
+    expect(doc.textTrappings).toContainEqual({ text: 'Common clothing (shirt, breeches, worn boots)', quantity: 1 });
+  });
+
+  it('fromCharacterDocument reads money.gc back as startingGc', () => {
+    const doc = toCharacterDocument(buildDraft({ startingGc: 9 }), 'G', []);
+    expect(fromCharacterDocument(doc).startingGc).toBe(9);
+  });
+
+  it('re-saving a reopened PC keeps its money and does not add the kit twice', () => {
+    const original = toCharacterDocument(draft, 'G', []);
+    const loaded = {
+      ...original,
+      equipment: { ...original.equipment, money: { gc: 30, s: 0, p: 0 }, weapons: original.equipment.weapons.slice(1) },
+    };
+    const base = fromCharacterDocument(loaded);
+    const built = toCharacterDocument(base, 'G', []);
+    const merged = mergeForSave(loaded, built, toCharacterDocument(base, 'G', [])) as typeof original;
+    expect(merged.equipment.money.gc).toBe(30);
+    expect(merged.equipment.weapons.filter((w) => w.weaponSlug === 'dagger')).toHaveLength(1);
+    expect(merged.equipment.trappings.find((t) => t.trappingSlug === 'cloak')?.quantity).toBe(2);
+  });
+});

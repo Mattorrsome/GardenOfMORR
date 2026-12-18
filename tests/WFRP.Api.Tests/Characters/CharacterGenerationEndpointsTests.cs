@@ -42,6 +42,66 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task FirstGenerate_RollsStartingGc_AndCarriesTheKit()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-money-first");
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "male" });
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.InRange(body.GetProperty("startingGc").GetInt32(), 2, 20);
+        var kit = body.GetProperty("startingKit").EnumerateArray().ToList();
+        Assert.Equal(8, kit.Count);
+        Assert.Equal("weapon", kit[0].GetProperty("kind").GetString());
+        Assert.Equal("dagger", kit[0].GetProperty("slug").GetString());
+        Assert.Equal("Dagger", kit[0].GetProperty("name").GetString());
+        Assert.Equal(1, kit[0].GetProperty("quantity").GetInt32());
+        Assert.Equal("text", kit[^1].GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, kit[^1].GetProperty("slug").ValueKind);
+        Assert.Equal("Common clothing (shirt, breeches, worn boots)", kit[^1].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task DraftWithStartingGc_KeepsIt_UnlessMoneyStepRequested()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-money-keep");
+        var seed = await (await client.PostAsJsonAsync("/api/characters/generate", new { sex = "male" }))
+            .Content.ReadFromJsonAsync<JsonObject>();
+        seed!["startingGc"] = 7;
+
+        var kept = await (await client.PostAsJsonAsync("/api/characters/generate", new { draft = seed, steps = new[] { "characteristics" } }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(7, kept.GetProperty("startingGc").GetInt32());
+
+        var differed = false;
+        for (var i = 0; i < 20 && !differed; i++)
+        {
+            var rerolled = await (await client.PostAsJsonAsync("/api/characters/generate", new { draft = seed, steps = new[] { "money" } }))
+                .Content.ReadFromJsonAsync<JsonElement>();
+            var gc = rerolled.GetProperty("startingGc").GetInt32();
+            Assert.InRange(gc, 2, 20);
+            differed = gc != 7;
+        }
+        Assert.True(differed);
+    }
+
+    [Fact]
+    public async Task RandomiseAll_RollsMoney()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-money-all");
+        var seed = await (await client.PostAsJsonAsync("/api/characters/generate", new { sex = "male" }))
+            .Content.ReadFromJsonAsync<JsonObject>();
+        seed!["startingGc"] = 7;
+
+        var body = await (await client.PostAsJsonAsync("/api/characters/generate", new { draft = seed, randomiseAll = true }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.InRange(body.GetProperty("startingGc").GetInt32(), 2, 20);
+        Assert.Equal(8, body.GetProperty("startingKit").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Generate_Draft_CarriesProfileRows()
     {
         var client = await AuthedClientAsync(fixture, "char-gen-profile-rows");

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { apiGet } from '../../lib/api-client';
+import { CareerListPanel } from '../careers/CareerPicker';
 import { InlineError } from '../shared/InlineError';
 import { LocalLoader } from '../shared/LocalLoader';
 import { Tooltip } from '../shared/Tooltip';
@@ -19,9 +20,10 @@ type DialogProps = { advancement: Advancement; buy: CareerBuy };
 /** A trigger plus a native modal dialog (as `BackButton`'s). The body mounts only while open, so each
  * opening starts clean; closing returns focus to the trigger. Each dialog owns its request, so a
  * refusal shows inside it and it stays open; success closes it and hands the result to `onDone`. */
-function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }: {
+function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, wide = false, children }: {
+  wide?: boolean;
   trigger: string; triggerTooltip: string; title: string; buy: CareerBuy; blocked: string | null;
-  children: (close: () => void) => ReactNode;
+  children: (close: () => void, titleId: string) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const triggerId = useId();
@@ -43,7 +45,7 @@ function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }
         ref={dialog}
         aria-labelledby={titleId}
         // open:flex-col lets each body's list shrink to fit, so it scrolls instead of the dialog.
-        className="m-auto w-[36rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-auto open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50"
+        className={`m-auto ${wide ? 'w-[52rem]' : 'w-[36rem]'} max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-auto open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-left text-ink backdrop:bg-ink/50`}
         onClose={() => {
           setOpen(false);
           document.getElementById(triggerId)?.focus();
@@ -52,7 +54,7 @@ function CareerDialog({ trigger, triggerTooltip, title, buy, blocked, children }
         <h3 id={titleId} className="mb-3">
           {title}
         </h3>
-        {open ? children(close) : null}
+        {open ? children(close, titleId) : null}
       </dialog>
     </>
   );
@@ -119,10 +121,8 @@ const GROUP_HEADINGS: Record<CareerOption['group'], string> = {
   creature: 'Creature careers',
 };
 
-function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => void }) {
+function ChangeBody({ advancement, buy, close, titleId }: DialogProps & { close: () => void; titleId: string }) {
   const action = useDialogAction(buy, close);
-  const searchId = useId();
-  const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<CareerOption | null>(null);
   const [picks, setPicks] = useState<Picks>({});
   const options = useQuery({
@@ -176,55 +176,36 @@ function ChangeBody({ advancement, buy, close }: DialogProps & { close: () => vo
     );
   }
 
-  const q = search.trim().toLowerCase();
-  const shown = (options.data ?? []).filter((o) => o.name.toLowerCase().includes(q));
+  const groupsOfOptions = (['exit', 'basic', 'creature'] as const).map((group) => ({
+    heading: GROUP_HEADINGS[group],
+    items: (options.data ?? []).filter((o) => o.group === group).map((o) => ({
+      slug: o.slug,
+      name: o.name,
+      note: o.cost !== null && advancement.xp ? `${o.cost} XP` : null,
+      refusal: o.refusal,
+    })),
+  }));
   return (
     <>
-      <div className="mb-3">
-        <label htmlFor={searchId} className="mr-2 [font-variant-caps:all-small-caps]">
-          Search careers
-        </label>
-        <input id={searchId} type="search" className="control-h" value={search} onChange={(e) => setSearch(e.target.value)} />
-      </div>
       <InlineError error={options.error} action="load the careers" />
       {options.isPending ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
-      <div className="min-h-0 overflow-y-auto">
-      {(['exit', 'basic', 'creature'] as const).map((group) => {
-        const inGroup = shown.filter((o) => o.group === group);
-        if (inGroup.length === 0) return null;
-        return (
-          <section key={group} className="mb-3">
-            <h4 className="[font-variant-caps:all-small-caps]">{GROUP_HEADINGS[group]}</h4>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
-              {inGroup.map((o) => (
-                <li key={o.slug}>
-                  <ActionButton look="choice" label={o.name} buy={{ blocked: null, pending: false }} unusable={o.refusal}
-                    tooltip={`Choose ${o.name}${o.cost !== null && advancement.xp ? ` (${o.cost} XP)` : ''}`}
-                    onRun={() => setChosen(o)}>
-                    {o.name}
-                  </ActionButton>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      </div>
-      <div className="mt-4 flex justify-end">
-        <Tooltip text="Close without changing anything">
-          <button type="button" className="btn" onClick={close}>
-            Cancel
-          </button>
-        </Tooltip>
-      </div>
+      {options.data ? (
+        <CareerListPanel
+          titleId={titleId}
+          groups={groupsOfOptions}
+          value={null}
+          onPick={(slug) => setChosen(options.data.find((o) => o.slug === slug) ?? null)}
+          onCancel={close}
+        />
+      ) : null}
     </>
   );
 }
 
 export function ChangeDialog({ advancement, buy }: DialogProps) {
   return (
-    <CareerDialog trigger="Change career…" triggerTooltip={`Leave ${advancement.careerName} for another career`} title="Change career" buy={buy} blocked={buy.blocked}>
-      {(close) => <ChangeBody advancement={advancement} buy={buy} close={close} />}
+    <CareerDialog trigger="Change career…" triggerTooltip={`Leave ${advancement.careerName} for another career`} title="Change career" wide buy={buy} blocked={buy.blocked}>
+      {(close, titleId) => <ChangeBody advancement={advancement} buy={buy} close={close} titleId={titleId} />}
     </CareerDialog>
   );
 }
