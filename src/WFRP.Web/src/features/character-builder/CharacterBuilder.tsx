@@ -19,6 +19,7 @@ import { ConflictBanner } from '../shared/ConflictBanner';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode, isNotFound } from '../shared/errorCopy';
 import { InlineError } from '../shared/InlineError';
+import { useToast } from '../shared/Toast';
 import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
@@ -51,6 +52,7 @@ export function CharacterBuilder({
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
 
@@ -192,6 +194,7 @@ export function CharacterBuilder({
       return { created: await apiPost('/api/characters', built, characterResponseSchema) };
     },
     onSuccess: ({ created, updated }) => {
+      toast?.push({ kind: 'success', text: `Saved ${(created ?? updated)?.name || 'character'}` });
       if (created) {
         skipGuard();
         return navigate(`/characters/${created.id}`);

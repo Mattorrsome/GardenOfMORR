@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { ToastProvider } from '../../src/features/shared/Toast';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
 import { EMPTY_NPC_DRAFT } from '../../src/features/npc-maker/npcDraftAdapter';

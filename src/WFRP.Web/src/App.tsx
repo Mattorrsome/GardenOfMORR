@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from './features/shared/Toast';
 import { createBrowserRouter, Link, Outlet, RouterProvider, useNavigate } from 'react-router';
 import { BestiaryDetail } from './features/bestiary/BestiaryDetail';
 import { BestiaryList } from './features/bestiary/BestiaryList';
@@ -154,7 +155,9 @@ export const router = createBrowserRouter([
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

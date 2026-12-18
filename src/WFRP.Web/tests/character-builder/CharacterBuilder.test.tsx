@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { ToastProvider } from '../../src/features/shared/Toast';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
 import { EMPTY_CHARACTER_DRAFT, isCreationLocked } from '../../src/features/character-builder/characterDraftAdapter';
@@ -585,6 +586,15 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
       kind: 'pc', name: 'Grethe Vogel', notes: 'Owes Hans 3 gc.', books: ['WFRPCore'],
       xp: { total: 0, spent: 0 }, state: { wounds: 9, fate: 2 },
     });
+  });
+
+  it('save success shows "Saved Grethe Vogel" toast', async () => {
+    stubSaved(freshDocument());
+    renderWithProviders(<ToastProvider><CharacterBuilder /></ToastProvider>, { route: `/characters/${id}`, path: '/characters/:id' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Saved Grethe Vogel/)).toBeInTheDocument();
   });
 
   it('a saved character adds Export to the bar, before Save', async () => {

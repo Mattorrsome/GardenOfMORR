@@ -17,6 +17,7 @@ import { isCreationLocked } from '../character-builder/characterDraftAdapter';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, mergeForSave, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
+import { useToast } from '../shared/Toast';
 import { RandomNameButton } from '../shared/RandomNameButton';
 import { PickPills, PickSelect } from '../shared/pickers';
 import { characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
@@ -166,6 +167,7 @@ export function NpcMakerBuilder({
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const toast = useToast();
   const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
 
   const loadQuery = useQuery({
@@ -312,6 +314,7 @@ export function NpcMakerBuilder({
       return apiPost('/api/characters', document, characterResponseSchema);
     },
     onSuccess: (saved) => {
+      toast?.push({ kind: 'success', text: `Saved ${saved.name || 'NPC'}` });
       baseDraft.current = draft;
       setBaseVersion(saved.version);
       setDirty(false);
