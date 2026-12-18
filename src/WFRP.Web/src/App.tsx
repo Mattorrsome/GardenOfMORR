@@ -31,11 +31,11 @@ const queryClient = new QueryClient({
 
 /** Landing page: the title plus one card per destination (the header's menu holds the same links). */
 function Home() {
-  const headingRef = usePageHeading<HTMLHeadingElement>('Garden of Morr');
+  const headingRef = usePageHeading<HTMLHeadingElement>('The Garden of MORR');
   return (
     <section className="mx-auto max-w-4xl">
       <h1 ref={headingRef} tabIndex={-1}>
-        The Garden of Morr
+        The Garden of MORR
       </h1>
       <nav aria-label="Home">
         <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">

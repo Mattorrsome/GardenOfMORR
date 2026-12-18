@@ -16,7 +16,7 @@ export function usePageHeading<T extends HTMLElement>(title: string) {
   const focusedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    document.title = `${title} · GardenOfMORR`;
+    document.title = `${title} · The Garden of MORR`;
   }, [title]);
 
   return useCallback(

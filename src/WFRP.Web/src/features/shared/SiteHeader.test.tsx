@@ -88,7 +88,7 @@ describe('SiteHeader', () => {
     renderWithProviders(<SiteHeader />, { route: '/', path: '*' });
 
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link');
-    expect(crumbs.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['The Garden of Morr', '/']]);
+    expect(crumbs.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['The Garden of MORR', '/']]);
     expect(crumbs[0]).toHaveClass('truncate');
   });
 
@@ -103,7 +103,7 @@ describe('SiteHeader', () => {
 
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link');
     expect(crumbs.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
-      ['The Garden of Morr', '/'],
+      ['The Garden of MORR', '/'],
       [label, to],
     ]);
   });

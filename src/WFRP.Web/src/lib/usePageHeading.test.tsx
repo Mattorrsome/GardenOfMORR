@@ -66,6 +66,6 @@ describe('usePageHeading', () => {
 
     expect(box).toHaveFocus();
     expect(box).toHaveValue('Gunther');
-    expect(document.title).toBe('Gunther · GardenOfMORR');
+    expect(document.title).toBe('Gunther · The Garden of MORR');
   });
 });
