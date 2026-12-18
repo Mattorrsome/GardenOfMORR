@@ -18,7 +18,7 @@ import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRA
 import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { useToast } from '../shared/Toast';
-import { RandomNameButton } from '../shared/RandomNameButton';
+import { RandomNameButton, RANDOMISE_OFF } from '../shared/RandomNameButton';
 import { PickPills, PickSelect } from '../shared/pickers';
 import { characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
@@ -357,8 +357,9 @@ export function NpcMakerBuilder({
     draft.ruleTexts[`talent:${slug}`]?.name ?? options?.randomTalents.find((t) => t.slug === slug)?.name ?? titleCase(slug);
 
   const advancement = advancementQuery.data;
-  // Default: Advancement once a saved NPC is locked, else Creation; the user's pick wins after.
-  const tab = chosenTab ?? (saved && advancement?.locked ? 'advancement' : 'creation');
+  // Default: Advancement for a saved character, Creation for a new one; the user's pick wins after.
+  const tab = chosenTab ?? (saved ? 'advancement' : 'creation');
+  const randomiseOff = tab === 'advancement' ? RANDOMISE_OFF : undefined;
   const reload = () => {
     rehydrateNext.current = true;
     void loadQuery.refetch();
@@ -613,8 +614,16 @@ export function NpcMakerBuilder({
           actions={
             <>
               {locked || writing ? null : (
-                <Tooltip text="Roll every step at random">
-                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                <Tooltip text={randomiseOff ?? 'Roll every step at random'}>
+                  <button
+                    type="button"
+                    aria-disabled={randomiseOff ? true : undefined}
+                    onClick={() => {
+                      if (!randomiseOff) edit({ randomiseAll: true });
+                    }}
+                    disabled={generate.isPending}
+                    className="btn"
+                  >
                     Randomise all
                   </button>
                 </Tooltip>
@@ -658,6 +667,7 @@ export function NpcMakerBuilder({
             <RandomNameButton
               race={draft.race}
               sex={draft.sex}
+              disabledReason={randomiseOff}
               onName={(n) => {
                 setName(n);
                 setDirty(true);

@@ -566,6 +566,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     const calls = stubSaved(freshDocument());
     const user = userEvent.setup();
     const { container } = render();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     expect(await screen.findByRole('button', { name: 'Pick Sex' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
@@ -588,9 +589,31 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     });
   });
 
+  it('a saved, unlocked PC opens on Advancement; there Randomise all and Random name are aria-disabled, on Creation they are enabled', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    render();
+
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(adv).toHaveAttribute('aria-selected', 'true'));
+    const all = screen.getByRole('button', { name: 'Randomise all' });
+    const name = screen.getByRole('button', { name: 'Random name' });
+    expect(all).toHaveAttribute('aria-disabled', 'true');
+    expect(name).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(all);
+    expect(all).toHaveAccessibleDescription('Switch to Creation to randomise');
+    await user.hover(name);
+    expect(name).toHaveAccessibleDescription('Switch to Creation to randomise');
+
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    expect(screen.getByRole('button', { name: 'Randomise all' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Random name' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('save success shows "Saved Grethe Vogel" toast', async () => {
     stubSaved(freshDocument());
     renderWithProviders(<ToastProvider><CharacterBuilder /></ToastProvider>, { route: `/characters/${id}`, path: '/characters/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -630,6 +653,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
     renderWithList();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
     await screen.findByText('9 · 2');
@@ -906,6 +930,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     }));
     const user = userEvent.setup();
     render();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Save' }));
     const alert = await screen.findByRole('alert');
@@ -972,6 +997,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
       return ok([]);
     }));
     render();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -1046,6 +1072,7 @@ describe('CharacterBuilder -- step 10, starting money and gear', () => {
     });
     const user = userEvent.setup();
     renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
     await waitFor(() => expect(calls.some((c) => c.url.includes('/generate') && (c.body as { randomiseAll?: boolean }).randomiseAll === true)).toBe(true));
@@ -1085,6 +1112,7 @@ describe('CharacterBuilder -- step 10, starting money and gear', () => {
     });
     const user = userEvent.setup();
     renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
     await waitFor(() => expect(calls.filter((c) => c.url.includes('/generate'))).toHaveLength(2));

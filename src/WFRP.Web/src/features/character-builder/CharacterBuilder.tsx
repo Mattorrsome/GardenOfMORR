@@ -24,7 +24,7 @@ import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { RandomNameButton } from '../shared/RandomNameButton';
+import { RandomNameButton, RANDOMISE_OFF } from '../shared/RandomNameButton';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, fromCharacterDocument, isCreationLocked, mergeForSave, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { PcSteps } from './PcSteps';
@@ -228,8 +228,9 @@ export function CharacterBuilder({
   const locked = saved !== undefined && isCreationLocked(saved.document);
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
   const advancement = advancementQuery.data;
-  // Default: Advancement once a saved character is locked, else Creation; the user's pick wins after.
-  const tab = chosenTab ?? (saved && advancement?.locked ? 'advancement' : 'creation');
+  // Default: Advancement for a saved character, Creation for a new one; the user's pick wins after.
+  const tab = chosenTab ?? (saved ? 'advancement' : 'creation');
+  const randomiseOff = tab === 'advancement' ? RANDOMISE_OFF : undefined;
   const reload = () => {
     rehydrateNext.current = true;
     void loadQuery.refetch();
@@ -282,8 +283,16 @@ export function CharacterBuilder({
           actions={
             <>
               {locked || writing ? null : (
-                <Tooltip text="Roll every step at random">
-                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                <Tooltip text={randomiseOff ?? 'Roll every step at random'}>
+                  <button
+                    type="button"
+                    aria-disabled={randomiseOff ? true : undefined}
+                    onClick={() => {
+                      if (!randomiseOff) edit({ randomiseAll: true });
+                    }}
+                    disabled={generate.isPending}
+                    className="btn"
+                  >
                     Randomise all
                   </button>
                 </Tooltip>
@@ -326,6 +335,7 @@ export function CharacterBuilder({
             <RandomNameButton
               race={draft.race}
               sex={draft.sex}
+              disabledReason={randomiseOff}
               onName={(n) => {
                 setName(n);
                 setDirty(true);

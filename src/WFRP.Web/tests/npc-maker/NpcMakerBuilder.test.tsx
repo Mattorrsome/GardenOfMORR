@@ -444,11 +444,33 @@ describe('NpcMakerBuilder -- an unlocked saved NPC mid-write', () => {
     return { release: () => release() };
   };
 
+  it('a saved NPC opens on Advancement; there Randomise all and Random name are aria-disabled, on Creation they are enabled', async () => {
+    stubHeldPut();
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${npcId}`, path: '/npcs/:id' });
+
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(adv).toHaveAttribute('aria-selected', 'true'));
+    const all = screen.getByRole('button', { name: 'Randomise all' });
+    const name = screen.getByRole('button', { name: 'Random name' });
+    expect(all).toHaveAttribute('aria-disabled', 'true');
+    expect(name).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(all);
+    expect(all).toHaveAccessibleDescription('Switch to Creation to randomise');
+    await user.hover(name);
+    expect(name).toHaveAccessibleDescription('Switch to Creation to randomise');
+
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    expect(screen.getByRole('button', { name: 'Randomise all' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Random name' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('the steps are disabled while a trapping save is in flight', async () => {
     const { release } = stubHeldPut();
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${npcId}`, path: '/npcs/:id' });
 
+    await user.click(await screen.findByRole('tab', { name: 'Creation' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeEnabled());
     await user.click(screen.getByRole('tab', { name: 'Advancement' }));
     await user.click(screen.getByRole('button', { name: /^Add item/ }));
@@ -649,6 +671,7 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     stubSaved(409);
     const user = userEvent.setup();
     renderSaved();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
     await user.type(await screen.findByDisplayValue('Grethe Vogel'), ' the Bold');
     const save = screen.getByRole('button', { name: 'Save' });
     await waitFor(() => expect(save).toBeEnabled());
@@ -898,6 +921,7 @@ describe('NpcMakerBuilder -- 409 edit_conflict (story 29b)', () => {
     }));
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     const nameInput = await screen.findByDisplayValue('Grethe Vogel');
     await user.clear(nameInput);
