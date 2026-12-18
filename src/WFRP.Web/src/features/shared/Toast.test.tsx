@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { InlineError } from './InlineError';
 import { ToastProvider, useToast } from './Toast';
 
@@ -51,9 +52,8 @@ describe('Toast', () => {
   it('close button removes the toast', () => {
     render(<ToastProvider><Pusher text="one" /></ToastProvider>);
     click('push one');
-    const close = screen.getByRole('button', { name: 'Dismiss notification' });
-    expect(close.parentElement).toBeTruthy();
-    fireEvent.click(close);
+    expectEveryButtonHasTooltip(screen.getByRole('status'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('status')).not.toHaveTextContent('one');
   });
 
@@ -79,6 +79,21 @@ describe('Toast', () => {
     render(<ToastProvider><InlineError error={new Error('nope')} action="load the careers" /></ToastProvider>);
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load the careers: nope");
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('InlineError error A -> null -> A again pushes two toasts', () => {
+    const view = (error: unknown) => <ToastProvider><InlineError error={error} action="save" /></ToastProvider>;
+    const { rerender } = render(view('A'));
+    rerender(view(null));
+    rerender(view('A'));
+    expect(screen.getAllByText(/Couldn't save: A/)).toHaveLength(2);
+  });
+
+  it('InlineError inside an open dialog renders inline and pushes no toast', () => {
+    render(<ToastProvider><dialog open><InlineError error={new Error('boom')} action="save" /></dialog></ToastProvider>);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save: boom");
+    expect(screen.getByRole('alert').closest('dialog')).not.toBeNull();
   });
 
   it('InlineError without provider renders inline', () => {

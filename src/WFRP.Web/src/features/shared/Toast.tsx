@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CloseIcon } from './icons';
-import { Tooltip } from './Tooltip';
+import { CornerClose } from './CornerClose';
 
 export type ToastInput = { kind: 'success' | 'error'; text: string };
 type ToastApi = { push: (t: ToastInput) => void };
@@ -28,22 +27,18 @@ function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
   const error = item.kind === 'error';
   return (
     <div
-      className="pointer-events-auto flex items-start gap-2 border-2 border-blood bg-parchment-light px-3 py-2 text-[length:var(--fs-body)] font-semibold shadow"
+      className="pointer-events-auto relative flex items-start gap-2 border-2 border-blood bg-parchment-light px-3 py-2 text-[length:var(--fs-body)] font-semibold shadow"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <p className="flex-1">
+      <p className="flex-1 pr-5">
         <span aria-hidden="true">{error ? '\u26A0 ' : '\u2713 '}</span>
-        {error ? <span className="text-blood">Error: </span> : null}
+        {error ? <span className="text-blood-dark">Error: </span> : null}
         {item.text}
       </p>
-      <Tooltip text="Dismiss this notification">
-        <button type="button" className="icon-button" aria-label="Dismiss notification" onClick={onClose}>
-          <CloseIcon />
-        </button>
-      </Tooltip>
+      <CornerClose onClick={onClose} tooltip="Dismiss this notification" />
     </div>
   );
 }
