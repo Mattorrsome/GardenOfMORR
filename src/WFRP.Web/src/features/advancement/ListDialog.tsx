@@ -134,7 +134,16 @@ export function FilteredList<T extends ListItem>({
             </h3>
             <ul aria-label={g.label}>
               {g.items.map((item) => (
-                <li key={item.key} className="flex items-center gap-2 border-b border-table-rule py-1">
+                <li
+                  key={item.key}
+                  className="flex items-center gap-2 border-b border-table-rule py-1 has-[button]:cursor-pointer"
+                  // Mouse convenience only: keyboard users keep the row's own button. Clicking the row presses it,
+                  // so its blocked/pending rules apply; a click already on a control is left alone.
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('button, input, label')) return;
+                    e.currentTarget.querySelector('button')?.click();
+                  }}
+                >
                   <span className="flex-1">{item.name}</span>
                   {row(item)}
                 </li>

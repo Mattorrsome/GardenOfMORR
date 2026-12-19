@@ -72,6 +72,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
   const blocked = dirty ? SAVE_FIRST : advancement.creationChoicesOpen ? CREATION_CHOICES_OPEN : null;
   const buy: BuyProps = { blocked, pending, run: action.run, xpAvailable: advancement.xp?.available ?? null, message, error: action.error };
   const doc = saved.document;
+  const fate = (doc.state as { fate?: number } | undefined)?.fate ?? null;
   const skills = (doc.skills as { skillSlug: string; spec: string | null }[] | undefined) ?? [];
   const talents = (doc.talents as { talentSlug: string; times: number }[] | undefined) ?? [];
   const known = {
@@ -88,6 +89,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
       {advancement.xp ? (
         <XpStrip
           xp={advancement.xp}
+          fate={fate}
           pending={pending}
           error={xpPut.error instanceof ConflictError ? null : xpPut.error}
           onAward={(amount) => xpPut.save((d) => {

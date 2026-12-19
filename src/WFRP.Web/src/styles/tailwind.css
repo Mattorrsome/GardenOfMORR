@@ -419,7 +419,8 @@ button:disabled {
   }
 
   .step-button,
-  .remove-button {
+  .remove-button,
+  .add-button {
     @apply inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0 font-bold leading-none;
   }
   .step-button {
@@ -460,7 +461,7 @@ button:disabled {
     @apply cursor-not-allowed font-normal text-ink-faint;
   }
   .add-button {
-    @apply inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0 font-bold leading-none text-button;
+    @apply text-button;
   }
   .add-button:not([aria-disabled='true']):hover {
     @apply text-button-edge;
