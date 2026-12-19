@@ -22,7 +22,7 @@ export function FortuneControl({ label, state, onSpend, onRestore, onBurnFate, b
   return (
     <fieldset>
       <legend>
-        <span className="stat-label">Fortune</span> {state.fortune} of {state.fate}
+        <span className="stat-label">Fortune</span> {state.fortune} · Fate {state.fate}
         <span className="sr-only"> for {label}</span>
       </legend>
       {none ? <p className="m-0">No Fortune Points left to spend.</p> : null}

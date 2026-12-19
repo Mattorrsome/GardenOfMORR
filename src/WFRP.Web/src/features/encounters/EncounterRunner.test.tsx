@@ -717,6 +717,11 @@ describe('EncounterRunner', () => {
       expectEveryButtonHasTooltip(document.body);
     });
 
+    it('Fortune reads "Fortune N · Fate F"', async () => {
+      await load(hansDoc);
+      expect(await screen.findByRole('group', { name: /Fortune 2 · Fate 2/ })).toBeInTheDocument();
+    });
+
     describe('Fortune re-roll', () => {
       const reroll = () => screen.getByRole('button', { name: /^Spend Fortune: re-roll/ });
       const characterPuts = (calls: { method: string; url: string }[]) => calls.filter((c) => c.method === 'PUT' && c.url.endsWith('/api/characters/ch1'));
@@ -1011,12 +1016,29 @@ describe('EncounterRunner', () => {
     });
   });
 
+  it('the turn-order column does not scroll on its own', async () => {
+    stubApi({ empty: true, doc: { mode: 'edit' } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    const column = screen.getByRole('heading', { name: 'Combatants' }).parentElement!.parentElement!.parentElement!;
+    expect(column.className).not.toMatch(/overflow-y-auto|max-h/);
+  });
+
+  it('an empty encounter centres a prompt to add combatants in the main area', async () => {
+    stubApi({ empty: true, doc: { mode: 'edit' } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    expect(screen.getByText('Select Add Combatants to add to the encounter')).toHaveClass('text-center');
+  });
+
   it('an empty encounter offers Add combatants under the empty turn order', async () => {
     stubApi({ empty: true, doc: { mode: 'edit' } });
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const add = screen.getByRole('button', { name: 'Add combatants…' });
+    const add = screen.getByRole('button', { name: '+ Add combatants' });
     const log = screen.getByRole('region', { name: 'Encounter log' });
     expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1028,7 +1050,7 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    await user.click(screen.getByRole('button', { name: 'Add combatants…' }));
+    await user.click(screen.getByRole('button', { name: '+ Add combatants' }));
     await screen.findByRole('option', { name: /Bandit/ });
     await user.keyboard('{ArrowDown}{Enter}');
     await user.click(screen.getByRole('button', { name: 'Add 1' }));
@@ -1077,8 +1099,8 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const bar = screen.getByRole('heading', { name: 'Turn order' }).parentElement!;
-    const trigger = screen.getByRole('button', { name: 'Add combatants…' });
+    const bar = screen.getByRole('heading', { name: 'Combatants' }).parentElement!;
+    const trigger = screen.getByRole('button', { name: '+ Add combatants' });
     expect(bar.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bar.contains(trigger)).toBe(false);
     await user.click(trigger);
@@ -1086,7 +1108,7 @@ describe('EncounterRunner', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     await user.click(screen.getByRole('button', { name: 'Add 1' }));
     await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Added 1 combatant.'));
-    expect(screen.getByRole('button', { name: 'Add combatants…' })).toBe(trigger);
+    expect(screen.getByRole('button', { name: '+ Add combatants' })).toBe(trigger);
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -1095,7 +1117,7 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const add = screen.getByRole('button', { name: 'Add combatants…' });
+    const add = screen.getByRole('button', { name: '+ Add combatants' });
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1157,7 +1179,7 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByLabelText('Encounter name')).toHaveValue('Ambush');
-      expect(screen.getByRole('button', { name: 'Add combatants…' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '+ Add combatants' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Remove Bandit A' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Next turn' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
@@ -1248,7 +1270,7 @@ describe('EncounterRunner', () => {
       const { user, calls } = await load();
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.queryByLabelText('Encounter name')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Add combatants…' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '+ Add combatants' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Remove Bandit A' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next turn' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: "Change Bandit A's initiative" })).toHaveTextContent('10');

@@ -72,7 +72,7 @@ function stubApi(options: { booksExplicitlyEmpty?: boolean } = {}) {
 async function openDialog(props: { heldCharacterIds?: string[]; onAdd?: (items: never) => Promise<unknown> } = {}) {
   const onAdd = props.onAdd ?? vi.fn().mockResolvedValue(undefined);
   renderWithProviders(<AddCombatantsDialog heldCharacterIds={props.heldCharacterIds ?? []} onAdd={onAdd as never} />);
-  const trigger = screen.getByRole('button', { name: 'Add combatants…' });
+  const trigger = screen.getByRole('button', { name: '+ Add combatants' });
   await userEvent.click(trigger);
   return { trigger, onAdd: onAdd as ReturnType<typeof vi.fn> };
 }
@@ -299,4 +299,11 @@ describe('AddCombatantsDialog', () => {
     const results = await axe(document.body);
     expect(results.violations).toEqual([]);
   });
+});
+
+it('the trigger is an add-box with no ellipsis', () => {
+  renderWithProviders(<AddCombatantsDialog heldCharacterIds={[]} onAdd={vi.fn() as never} />);
+  const trigger = screen.getByRole('button', { name: '+ Add combatants' });
+  expect(trigger).toHaveClass('add-box');
+  expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
 });

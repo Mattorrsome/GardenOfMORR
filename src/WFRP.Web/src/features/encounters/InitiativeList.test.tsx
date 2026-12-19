@@ -283,6 +283,24 @@ describe('InitiativeList', () => {
     });
   });
 
+  it('heading is Combatants in edit, Turn order in run', () => {
+    const { unmount } = render(<InitiativeList {...base({ mode: 'edit' })} />);
+    expect(screen.getByRole('heading', { name: 'Combatants' })).toBeInTheDocument();
+    unmount();
+    render(<InitiativeList {...base({ mode: 'run' })} />);
+    expect(screen.getByRole('heading', { name: 'Turn order' })).toBeInTheDocument();
+  });
+
+  it('an empty list is only 1rem tall; a filled one keeps the four-row minimum', () => {
+    const { unmount } = render(<InitiativeList {...base({ combatants: [] })} />);
+    const empty = screen.getByRole('list', { name: 'Turn order' });
+    expect(empty).toHaveClass('min-h-4');
+    expect(empty.className).not.toMatch(/4\*var/);
+    unmount();
+    render(<InitiativeList {...base()} />);
+    expect(screen.getByRole('list', { name: 'Turn order' }).className).toMatch(/min-h-\[calc\(4\*var/);
+  });
+
   it('+ Add entry exists only in Edit', () => {
     render(<InitiativeList {...base({ mode: 'run' })} />);
     expect(screen.queryByRole('button', { name: '+ Add entry' })).toBeNull();
