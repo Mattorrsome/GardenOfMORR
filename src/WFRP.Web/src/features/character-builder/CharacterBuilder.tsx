@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { AdvancementTab } from '../advancement/AdvancementTab';
 import { advancementKey, useAdvancement, useAdvancementWriting } from '../advancement/useAdvancement';
@@ -84,7 +84,7 @@ export function CharacterBuilder({
   const baseDraft = useRef<CharacterDraft | null>(null);
   const [shown, setShown] = usePreviewShown();
   const previewId = useId();
-  const [chosenTab, setChosenTab] = useState<string | null>(null);
+  const [chosenTab, setChosenTab] = useState<string | null>((useLocation().state as { tab?: string } | null)?.tab ?? null);
   // The post-save preview is the server's projection (`/statblock`), the same one print and export read;
   // it loads only while shown (and refetches when shown again).
   const previewQuery = useCharacterStatBlock(isExistingId && shown ? id : undefined);
@@ -197,7 +197,7 @@ export function CharacterBuilder({
       toast?.push({ kind: 'success', text: `Saved ${(created ?? updated)?.name || 'character'}` });
       if (created) {
         skipGuard();
-        return navigate(`/characters/${created.id}`);
+        return navigate(`/characters/${created.id}`, { state: { tab: 'creation' } });
       }
       // The PUT returns the row at its new version: the next save's base, no refetch to wait on.
       setBase(updated);

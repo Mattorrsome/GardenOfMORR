@@ -15,7 +15,9 @@ export function useToast() {
 const DISMISS_MS = 6000;
 
 function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   // Hover or focus pauses; leaving restarts the full interval.
@@ -28,12 +30,12 @@ function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
   return (
     <div
       className="pointer-events-auto relative flex items-start gap-2 border-2 border-blood bg-parchment-light px-3 py-2 text-[length:var(--fs-body)] font-semibold shadow"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
-      <p className="flex-1 pr-5">
+      <p className="flex-1 pr-11">
         <span aria-hidden="true">{error ? '\u26A0 ' : '\u2713 '}</span>
         {error ? <span className="text-blood-dark">Error: </span> : null}
         {item.text}

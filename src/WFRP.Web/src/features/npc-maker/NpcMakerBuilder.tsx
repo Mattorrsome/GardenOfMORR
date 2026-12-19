@@ -156,7 +156,7 @@ function optionsUrl(draft: NpcDraft): string {
  */
 /** What Save hands `/npcs/:id` in router state: the draft and name it just saved, and the row
  * version that save produced -- browsers keep this state across reloads and Back. */
-export type SavedNpcState = { draft: NpcDraft; name: string; version: number | undefined };
+export type SavedNpcState = { draft: NpcDraft; name: string; version: number | undefined; tab?: string };
 
 export function NpcMakerBuilder({
   initialDraft,
@@ -198,7 +198,7 @@ export function NpcMakerBuilder({
   const baseDraft = useRef<NpcDraft | null>(carried?.draft ?? null);
   const [shown, setShown] = usePreviewShown();
   const previewId = useId();
-  const [chosenTab, setChosenTab] = useState<string | null>(null);
+  const [chosenTab, setChosenTab] = useState<string | null>(carried?.tab ?? null);
   const advancementQuery = useAdvancement(isExistingId ? id : undefined);
   // A purchase or tab write in flight holds the steps: an edit now would race it from a stale version.
   const writing = useAdvancementWriting(isExistingId ? id : undefined);
@@ -321,7 +321,7 @@ export function NpcMakerBuilder({
       setDirty(false);
       void queryClient.invalidateQueries({ queryKey: advancementKey(saved.id) });
       skipGuard();
-      navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
+      navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version, tab: 'creation' } satisfies SavedNpcState });
     },
   });
 

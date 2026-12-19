@@ -657,6 +657,27 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(screen.getByRole('button', { name: 'Random name' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('the first save of a new PC stays on Creation instead of jumping to Advancement', async () => {
+    stubSaved(freshDocument());
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/characters' && init?.method === 'POST'
+        ? { ok: true, status: 200, json: async () => row(freshDocument()) }
+        : stubbed(url, init));
+    const user = userEvent.setup();
+    renderWithProviders(<div><CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" /></div>, {
+      route: '/characters/new', path: '/characters/new',
+      extraRoutes: [{ path: '/characters/:id', element: <CharacterBuilder /> }],
+    });
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).not.toBeDisabled());
+    await user.click(save);
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: 'Creation' })).toHaveAttribute('aria-selected', 'true');
+    expect(adv).toHaveAttribute('aria-selected', 'false');
+  });
+
   it('save success shows "Saved Grethe Vogel" toast', async () => {
     stubSaved(freshDocument());
     renderWithProviders(<ToastProvider><CharacterBuilder /></ToastProvider>, { route: `/characters/${id}`, path: '/characters/:id' });
@@ -944,6 +965,31 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     refuse(400, { code: 'insufficient-xp', message: 'Not enough XP.', field: 'xp' });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     expect(await screen.findByText(/Not enough XP\./)).toBeInTheDocument();
+  });
+
+  it('a failed Special Training buy shows its error inside the dialog and raises no toast behind the modal', async () => {
+    const { refuse } = stubHeldAdvance(freshDocument());
+    const held = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (/\/api\/(skills|talents)/.test(url)) {
+        const items = url.includes('/api/skills')
+          ? [{ slug: 'gamble', name: 'Gamble', characteristic: 'Int', type: 'Basic', description: '', isGrouped: false, book: 'WFRPCore' }]
+          : [];
+        return { ok: true, status: 200, json: async () => ({ items, booksExplicitlyEmpty: false }) };
+      }
+      return held(url, init);
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<ToastProvider><CharacterBuilder /></ToastProvider>, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    await user.click(await screen.findByRole('button', { name: 'Special Training…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Special Training' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Buy Gamble as Special Training' }));
+    refuse(400, { code: 'insufficient-xp', message: 'Not enough XP.', field: 'xp' });
+
+    expect(await within(dialog).findByText(/Not enough XP\./)).toBeInTheDocument();
+    expect(screen.getAllByText(/Not enough XP\./)).toHaveLength(1);
+    expect(screen.queryByText(/Couldn't advance/)).toBeNull();
   });
 
   it('the preview toggle is in the bar and hides the preview', async () => {

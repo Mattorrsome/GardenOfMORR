@@ -465,6 +465,27 @@ describe('NpcMakerBuilder -- an unlocked saved NPC mid-write', () => {
     expect(screen.getByRole('button', { name: 'Random name' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('the first save of a new NPC stays on Creation instead of jumping to Advancement', async () => {
+    stubHeldPut();
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/characters' && init?.method === 'POST'
+        ? { ok: true, status: 200, json: async () => row }
+        : stubbed(url, init));
+    const user = userEvent.setup();
+    renderWithProviders(<div><NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="Grethe Vogel" /></div>, {
+      route: '/npcs/new', path: '/npcs/new',
+      extraRoutes: [{ path: '/npcs/:id', element: <NpcMakerBuilder /> }],
+    });
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: 'Creation' })).toHaveAttribute('aria-selected', 'true');
+    expect(adv).toHaveAttribute('aria-selected', 'false');
+  });
+
   it('the steps are disabled while a trapping save is in flight', async () => {
     const { release } = stubHeldPut();
     const user = userEvent.setup();

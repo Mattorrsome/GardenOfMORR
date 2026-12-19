@@ -48,6 +48,26 @@ describe('Toast', () => {
     act(() => void vi.advanceTimersByTime(6000));
     expect(screen.getByRole('status')).not.toHaveTextContent('one');
   });
+  it('mouse leaving while focus is still inside keeps dismissal paused (WCAG 2.2.1)', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    const card = screen.getByRole('status').firstElementChild!;
+    fireEvent.focus(card.querySelector('button')!);
+    fireEvent.mouseEnter(card);
+    fireEvent.mouseLeave(card);
+    act(() => void vi.advanceTimersByTime(10000));
+    expect(screen.getByRole('status')).toHaveTextContent('one');
+    fireEvent.blur(card.querySelector('button')!);
+    act(() => void vi.advanceTimersByTime(6000));
+    expect(screen.getByRole('status')).not.toHaveTextContent('one');
+  });
+
+  it('the text keeps clear of the 44px corner close', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    expect(screen.getByRole('status').querySelector('p')).toHaveClass('pr-11');
+  });
+
 
   it('close button removes the toast', () => {
     render(<ToastProvider><Pusher text="one" /></ToastProvider>);
