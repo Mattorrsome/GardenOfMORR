@@ -15,7 +15,7 @@ import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { isCreationLocked } from '../character-builder/characterDraftAdapter';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, mergeForSave, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
-import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, noRandomTalentsText, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
 import { useToast } from '../shared/Toast';
 import { RandomNameButton, RANDOMISE_OFF } from '../shared/RandomNameButton';
@@ -276,6 +276,7 @@ export function NpcMakerBuilder({
     placeholderData: keepPreviousData,
   });
   const options = optionsQuery.data;
+  const noTalents = !!draft.race && options?.randomTalentCount === 0;
   // Page-level wait for the first options answer only; later race/career changes keep the page up.
   const [optionsSettled, setOptionsSettled] = useState(false);
   if (!optionsQuery.isPending && !optionsSettled) setOptionsSettled(true);
@@ -476,10 +477,11 @@ export function NpcMakerBuilder({
               <StepRow
                 number={5}
                 label="Random talents"
-                value={<RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={talentName} />}
-                isResolved={draft.randomTalents.length > 0}
+                value={noTalents ? noRandomTalentsText(draft.race!) : <RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={talentName} />}
+                isResolved={noTalents || draft.randomTalents.length > 0}
                 onRoll={() => edit({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
+                rollDisabledReason={noTalents ? noRandomTalentsText(draft.race!) : undefined}
                 note={draft.randomTalents.length > 0 ? 'Resolved' : undefined}
                 stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined}
                 picker={

@@ -367,6 +367,8 @@ export const characterStepOptionsSchema = z.object({
   sexes: z.array(z.string()),
   races: z.array(z.string()),
   startingCareers: z.array(z.object({ slug: z.string(), name: z.string() })),
+  /** How many random talents the race rolls (0 for Dwarfs and Wood Elves); null until a race is set. */
+  randomTalentCount: z.number().nullable().optional(),
 });
 
 /** `CharacterResponseDto` -- the saved-document envelope `/api/characters/{id}` returns.

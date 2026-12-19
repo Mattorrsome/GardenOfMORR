@@ -428,6 +428,21 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
         Assert.False(body.TryGetProperty("creatureCareers", out _));
     }
 
+    [Theory]
+    [InlineData("?race=dwarf", 0)]
+    [InlineData("?race=wood-elf", 0)]
+    [InlineData("?race=halfling", 1)]
+    [InlineData("?race=human", 2)]
+    [InlineData("", null)]
+    public async Task Options_CarryRandomTalentCount_FromTheRulesCore(string query, int? expected)
+    {
+        var client = await AuthedClientAsync(fixture, "char-opts-count");
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/characters/options" + query);
+        var count = body.GetProperty("randomTalentCount");
+        if (expected is null) Assert.Equal(JsonValueKind.Null, count.ValueKind);
+        else Assert.Equal(expected, count.GetInt32());
+    }
+
     [Fact]
     public async Task Options_UnknownRace_400()
     {

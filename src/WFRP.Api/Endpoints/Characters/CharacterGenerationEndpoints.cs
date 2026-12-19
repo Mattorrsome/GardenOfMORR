@@ -72,7 +72,8 @@ public sealed record CharacterDraftDto(
 public sealed record StartingKitItemDto(string Kind, string? Slug, string Name, int Quantity);
 
 public sealed record CharacterStepOptionsDto(
-    IReadOnlyList<string> Sexes, IReadOnlyList<string> Races, IReadOnlyList<NpcOption> StartingCareers);
+    IReadOnlyList<string> Sexes, IReadOnlyList<string> Races, IReadOnlyList<NpcOption> StartingCareers,
+    int? RandomTalentCount);
 
 public sealed record CharacterGenerateRequest(
     CharacterDraftDto? Draft,
@@ -112,7 +113,7 @@ public static class CharacterGenerationEndpoints
             var (options, error) = await NpcStepOptions.LoadAsync(db, race, null, null, null, ct);
             return error is not null
                 ? TypedResults.BadRequest(error)
-                : TypedResults.Ok(new CharacterStepOptionsDto(options!.Sexes, options.Races, options.StartingCareers));
+                : TypedResults.Ok(new CharacterStepOptionsDto(options!.Sexes, options.Races, options.StartingCareers, race is null ? null : options.RandomTalentCount));
         });
 
         characters.MapPost("/generate", async Task<Results<Ok<CharacterDraftDto>, BadRequest<ErrorEnvelope>>>

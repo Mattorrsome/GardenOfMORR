@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { CharacterDraft, characterStepOptionsSchema } from '../../lib/schemas';
-import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from '../npc-maker/StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, noRandomTalentsText, RacialLists, RuleTextNames, StepRow } from '../npc-maker/StepRow';
 import { CareerPicker } from '../careers/CareerPicker';
 import { PickPills } from '../shared/pickers';
 import { capitalise, characteristicLabel, raceLabel, titleCase } from '../npc-maker/npcDraftAdapter';
@@ -24,6 +24,7 @@ export function PcSteps({ draft, options, careerOptionsReady, edit, saved = fals
   const roll = (step: string) => (edit ? () => edit({ steps: [step] }) : undefined);
   const stale = (step: string) =>
     edit && draft.staleSteps.includes(step) ? { reason: draft.staleReasons[step] ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined;
+  const noTalents = !!draft.race && options?.randomTalentCount === 0;
   const careerOverridden = draft.rolledCareerSlug !== null && draft.rolledCareerSlug !== draft.careerSlug;
   const rolledCareerName = draft.rolledCareerSlug
     ? options?.startingCareers.find((c) => c.slug === draft.rolledCareerSlug)?.name ?? titleCase(draft.rolledCareerSlug)
@@ -86,10 +87,11 @@ export function PcSteps({ draft, options, careerOptionsReady, edit, saved = fals
       <StepRow
         number={5}
         label="Random talents"
-        value={<RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={(slug) => draft.ruleTexts[`talent:${slug}`]?.name ?? titleCase(slug)} />}
-        isResolved={draft.randomTalents.length > 0}
+        value={noTalents ? noRandomTalentsText(draft.race!) : <RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={(slug) => draft.ruleTexts[`talent:${slug}`]?.name ?? titleCase(slug)} />}
+        isResolved={noTalents || draft.randomTalents.length > 0}
         onRoll={roll('randomTalents')}
         rollDisabled={!draft.race}
+        rollDisabledReason={noTalents ? noRandomTalentsText(draft.race!) : undefined}
         stale={stale('randomTalents')}
         note={draft.randomTalents.length > 0 ? 'Resolved' : undefined}
       />

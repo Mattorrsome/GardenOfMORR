@@ -709,7 +709,7 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
       ...EMPTY_NPC_DRAFT, race: 'human', randomTalents: ['savvy'],
       ruleTexts: { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } },
     };
-    stubPickerFetch(draft);
+    stubPickerFetch(draft, { ...OPTIONS, randomTalentCount: 2 });
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
 
@@ -884,6 +884,30 @@ describe('NpcMakerBuilder -- characteristics and random-talent pickers', () => {
 
     await screen.findByRole('button', { name: 'Pick Characteristics' });
     expect(screen.queryByRole('button', { name: 'Pick Random talents' })).not.toBeInTheDocument();
+  });
+
+  it.each([['dwarf', 'Dwarfs'], ['wood-elf', 'Wood Elves']])('%s rolls no random talents: row says None and the dice is aria-disabled with that tooltip', async (race, plural) => {
+    const draft = { ...EMPTY_NPC_DRAFT, race };
+    stubPickerFetch(draft, { ...HUMAN_OPTIONS, randomTalentCount: 0, randomTalents: [] });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    const text = `None — ${plural} roll no random talents`;
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    const dice = screen.getByRole('button', { name: 'Randomise Random talents' });
+    expect(dice).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(dice);
+    expect(dice).toHaveAccessibleDescription(text);
+  });
+
+  it('a race that rolls talents keeps its dice enabled and no None text', async () => {
+    const draft = { ...EMPTY_NPC_DRAFT, race: 'human' };
+    stubPickerFetch(draft, HUMAN_OPTIONS);
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await screen.findByRole('button', { name: 'Pick Random talents' });
+    expect(screen.getByRole('button', { name: 'Randomise Random talents' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.queryByText(/roll no random talents/)).not.toBeInTheDocument();
   });
 });
 

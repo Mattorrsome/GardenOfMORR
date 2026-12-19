@@ -464,6 +464,38 @@ describe('CharacterBuilder -- picking a step by hand', () => {
     await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ race: 'dwarf' }));
   });
 
+  it.each([['dwarf', 'Dwarfs', 0], ['wood-elf', 'Wood Elves', 0]])('%s rolls no random talents: row says None, dice aria-disabled with that tooltip', async (race, plural, count) => {
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { ...OPTIONS, races: ['human', race], randomTalentCount: count },
+    });
+    const user = userEvent.setup();
+    render({ ...EMPTY_CHARACTER_DRAFT, race });
+    const text = `None — ${plural} roll no random talents`;
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    const dice = screen.getByRole('button', { name: 'Randomise Random talents' });
+    expect(dice).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(dice);
+    expect(dice).toHaveAccessibleDescription(text);
+  });
+
+  it('human (2) keeps the dice enabled; no race keeps today\'s disabled state with no None text', async () => {
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { ...OPTIONS, randomTalentCount: 2 },
+    });
+    const { unmount } = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
+    await screen.findByText('Random talents');
+    expect(screen.getByRole('button', { name: 'Randomise Random talents' })).not.toHaveAttribute('aria-disabled');
+    unmount();
+    render(EMPTY_CHARACTER_DRAFT);
+    await screen.findByText('Random talents');
+    expect(screen.getByRole('button', { name: 'Randomise Random talents' })).toBeDisabled();
+    expect(screen.queryByText(/roll no random talents/)).not.toBeInTheDocument();
+  });
+
   it('Starting career picker is hidden until a race is set', async () => {
     stubPicker();
     render(EMPTY_CHARACTER_DRAFT);
