@@ -37,31 +37,37 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     const c = buy?.characteristics.find((x) => x.key === key);
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
-    const gap = (glyph: string) => (
-      <span aria-hidden="true" className="invisible min-w-6">
+    const gap = (glyph: string, side: string) => (
+      <span aria-hidden="true" className={`invisible min-w-6 ${side}`}>
         {glyph}
       </span>
     );
+    const atCeiling = c.taken >= c.ceiling;
     return (
-      <span className="inline-flex flex-nowrap items-center gap-0.5 whitespace-nowrap">
-        {c.undoIndex !== null
-          ? button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
-              buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))
-          : gap('−')}
-        <span>
-          {show(row?.taken ?? null)}
-          {c.taken >= c.ceiling ? (
-            <>
-              <span aria-hidden="true"> ✓</span>
-              <span className="sr-only">At the ceiling</span>
-            </>
-          ) : null}
-        </span>
-        {c.canBuy
-          ? button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
+      <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-0.5">
+        {c.undoIndex !== null ? (
+          <span className="justify-self-end">
+            {button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
+              buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))}
+          </span>
+        ) : (
+          gap('−', 'justify-self-end')
+        )}
+        <span className="tabular-nums">{show(row?.taken ?? null)}</span>
+        {c.canBuy ? (
+          <span className="justify-self-start">
+            {button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
               c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
-              () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))
-          : gap('+')}
+              () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))}
+          </span>
+        ) : atCeiling ? (
+          <span className="justify-self-start">
+            <span aria-hidden="true" className="inline-block min-w-6 text-center">✓</span>
+            <span className="sr-only">At the ceiling</span>
+          </span>
+        ) : (
+          gap('+', 'justify-self-start')
+        )}
       </span>
     );
   };
