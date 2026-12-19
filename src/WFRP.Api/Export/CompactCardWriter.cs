@@ -25,6 +25,11 @@ public static class CompactCardWriter
         var c = card.Profile;
         Table(sb, plain, ["WS", "BS", "S", "T", "Ag", "Int", "WP", "Fel"], [c.WS, c.BS, c.S, c.T, c.Ag, c.Int, c.WP, c.Fel]);
         Table(sb, plain, ["A", "W", "SB", "TB", "M", "Mag", "IP", "FP"], [c.A, c.W, c.SB, c.TB, c.M, c.Mag, c.IP, c.FP]);
+        if (card.Fate is int fate)
+        {
+            sb.Append($"Fate {fate}\n\n");
+        }
+
 
         string Bold(object value) => plain ? $"{value}" : $"**{value}**";
         void Row(string label, string text) => sb.Append(plain ? $"{label}: " : $"**{label}:** ").Append(text).Append("\n\n");

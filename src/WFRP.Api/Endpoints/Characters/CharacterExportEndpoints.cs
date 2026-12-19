@@ -139,7 +139,7 @@ public static partial class CharacterExportEndpoints
             };
         }
 
-        return TypedResults.File(Encoding.UTF8.GetBytes(CompactCardWriter.Write(CompactCard.From(dto), show, plain)),
+        return TypedResults.File(Encoding.UTF8.GetBytes(CompactCardWriter.Write(CompactCard.From(dto) with { Fate = CompactCard.CurrentFate(load.Document!) }, show, plain)),
             plain ? "text/plain; charset=utf-8" : "text/markdown; charset=utf-8", FileName(dto.Name, plain ? "txt" : "md"));
     }
 

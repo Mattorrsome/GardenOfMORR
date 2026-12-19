@@ -35,7 +35,11 @@ public sealed record CharacterSheet(
     IReadOnlyList<SheetTalent> Talents, IReadOnlyList<SheetSkill> Skills, IReadOnlyList<SheetTrapping> Trappings,
     int? MaxEnc, int TotalEnc, IReadOnlyList<SheetWeapon> Weapons, IReadOnlyList<SheetArmour> Armour,
     SheetArmourPoints ArmourPoints, string? DodgeBlow, MovementRates? Movement, int? Wounds,
-    SheetCombatScores Combat, CharacterMoneyDto Money, IReadOnlyList<SheetSpell> Spells);
+    SheetCombatScores Combat, CharacterMoneyDto Money, IReadOnlyList<SheetSpell> Spells)
+{
+    /// <summary>Current Fate (saved <c>state.fate</c>); null when none is saved. Profile FP is the base, in <c>Combat</c>.</summary>
+    public int? Fate { get; init; }
+}
 
 public static class CharacterSheetProjection
 {
@@ -106,7 +110,10 @@ public static class CharacterSheetProjection
             new SheetCombatScores(c.WS, c.BS, c.Ag, c.SB, c.TB, c.FP),
             dto.Money,
             // Bestiary Lores spells excluded: the sheet PDF is PC-only.
-            [.. dto.Spells.Select(s => new SheetSpell(s.Name, s.CastingNumber, s.CastingTime, s.Ingredient, s.Description))]);
+            [.. dto.Spells.Select(s => new SheetSpell(s.Name, s.CastingNumber, s.CastingTime, s.Ingredient, s.Description))])
+        {
+            Fate = CompactCard.CurrentFate(document),
+        };
 
         int At(string location) => HitLocation.ArmourAt(location, pieces);
     }

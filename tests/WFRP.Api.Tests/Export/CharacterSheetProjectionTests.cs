@@ -52,6 +52,17 @@ public class CharacterSheetProjectionTests
         new(name.ToLowerInvariant().Replace(' ', '-'), name, spec, "Ag", mastery, total, "", null, 0);
 
     [Fact]
+    public void Fate_IsSavedStateFate_ProfileFpUntouched()
+    {
+        var doc = Doc();
+        doc["state"] = new JsonObject { ["fate"] = 1 };
+        var s = Sheet(doc);
+        Assert.Equal(1, s.Fate);
+        Assert.Equal(2, s.Combat.FP);
+        Assert.Null(Sheet().Fate);
+    }
+
+    [Fact]
     public void CareerPath_IsHistoryInOrder() => Assert.Equal("Bounty Hunter → Watchman", Sheet().CareerPath);
 
     [Fact]

@@ -226,7 +226,7 @@ public static class SheetPdf
         w.Text(SheetFields.CombatAg, c.Ag?.ToString());
         w.Text(SheetFields.CombatSB, c.SB?.ToString());
         w.Text(SheetFields.CombatTB, c.TB?.ToString());
-        w.Text(SheetFields.CombatFP, c.FP?.ToString());
+        w.Text(SheetFields.CombatFP, (sheet.Fate ?? c.FP)?.ToString());
 
         w.Text(SheetFields.Gold, sheet.Money.Gc.ToString());
         w.Text(SheetFields.Silver, sheet.Money.S.ToString());
