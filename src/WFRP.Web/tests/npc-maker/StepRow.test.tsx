@@ -192,8 +192,8 @@ describe('ChoiceGroupPicker', () => {
   it('a choice pill caret sits tight to the pill (no left margin, 24px tall)', () => {
     render(<ChoiceGroupPicker groups={groups} ruleTexts={ruleTexts} onPick={vi.fn()} />);
     const caret = screen.getByRole('button', { name: 'About Savvy' });
-    expect(caret).toHaveClass('-mr-1', 'min-h-6');
-    expect(caret).not.toHaveClass('ml-0.5', 'min-w-6');
+    expect(caret).toHaveClass('-mr-1', 'min-h-6', 'min-w-6', 'justify-start');
+    expect(caret).not.toHaveClass('ml-0.5');
   });
 
   it('has no trailing "— pick one"', () => {
