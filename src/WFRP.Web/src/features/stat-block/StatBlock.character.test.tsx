@@ -117,3 +117,12 @@ describe('StatBlock -- career line', () => {
     expect(screen.queryByText('Career:')).not.toBeInTheDocument();
   });
 });
+
+describe('StatBlock compact -- current Fate', () => {
+  it('shows a Fate line only when the saved character carries one', () => {
+    const { rerender } = render(<StatBlock variant="compact" data={characterStatBlockToData(casterStatBlock({ fate: 1 }))} />);
+    expect(screen.getByText('Fate:').parentElement).toHaveTextContent('Fate: 1');
+    rerender(<StatBlock variant="compact" data={characterStatBlockToData(casterStatBlock())} />);
+    expect(screen.queryByText('Fate:')).toBeNull();
+  });
+});

@@ -77,6 +77,7 @@ export function characterStatBlockToData(dto: CharacterStatBlock): StatBlockData
     career: dto.career ?? undefined,
     identity: dto.identity ?? undefined,
     armourPoints: dto.armourPoints ?? undefined,
+    fate: dto.fate ?? undefined,
     mainProfile: { ws: c.ws, bs: c.bs, s: c.s, t: c.t, ag: c.ag, int: c.int, wp: c.wp, fel: c.fel },
     secondaryProfile: { a: c.a, w: c.w, sb: c.sb, tb: c.tb, m: c.m, mag: c.mag, ip: c.ip, fp: c.fp },
     skills: dto.skills.map((s) => ({

@@ -37,8 +37,8 @@ public class CompactCardWriterTests
     [Fact]
     public void Fate_LineWhenSet_AbsentWhenNull()
     {
-        Assert.Contains("\nFate 1\n", Md(Gunther() with { Fate = 1 }));
-        Assert.Contains("\nFate 1\n", CompactCardWriter.Write(Gunther() with { Fate = 1 }, Off, plain: true));
+        Assert.Contains("\n**Fate:** 1\n", Md(Gunther() with { Fate = 1 }));
+        Assert.Contains("\nFate: 1\n", CompactCardWriter.Write(Gunther() with { Fate = 1 }, Off, plain: true));
         Assert.DoesNotContain("Fate", Md(Gunther()));
     }
 

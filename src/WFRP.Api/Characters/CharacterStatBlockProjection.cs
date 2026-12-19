@@ -53,7 +53,8 @@ public sealed record CharacterStatBlockDto(
     IReadOnlyList<StatBlockLoreDto> Lores,
     string? Career = null,
     string? Identity = null,
-    string? ArmourPoints = null);
+    string? ArmourPoints = null,
+    int? Fate = null);
 
 /// <summary>
 /// The enriched projection of a saved <c>character.v3</c> document: the one shape the builder
@@ -235,7 +236,8 @@ public static class CharacterStatBlockProjection
                 return (rules.CareerNames.GetValueOrDefault(slug) ?? TitleCase(slug), h["completed"]?.GetValue<bool>() ?? false);
             })]),
             identity,
-            ArmourPointsLine(armour));
+            ArmourPointsLine(armour),
+            document["kind"]?.GetValue<string>() == "npc" ? null : WFRP.Api.Export.CompactCard.CurrentFate(document));
     }
 
     /// <summary>`Head n · Arms n · Body n · Legs n` for worn armour (null with none): the one line both the card

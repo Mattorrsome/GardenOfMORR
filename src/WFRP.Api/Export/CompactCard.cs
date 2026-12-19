@@ -54,7 +54,10 @@ public sealed record CompactCard(
              .. d.Lores.SelectMany(l => l.Spells).Select(LoreSpell)],
             [.. d.Insanities.Select(i => i.Name)], [.. d.Injuries.Select(i => i.Name)],
             [.. d.Trappings.Select(t => t.Quantity > 1 ? $"{t.Name} ×{t.Quantity}" : t.Name)],
-            $"{d.Money.Gc} gc, {d.Money.S} s, {d.Money.P} p");
+            $"{d.Money.Gc} gc, {d.Money.S} s, {d.Money.P} p")
+        {
+            Fate = d.Fate,
+        };
     }
 
     public static CompactCard From(StatBlockDetailDto d) => new(

@@ -607,6 +607,7 @@ export const characterStatBlockSchema = z.object({
   career: z.string().nullable().optional(),
   identity: z.string().nullable().optional(),
   armourPoints: z.string().nullable().optional(),
+  fate: z.number().nullable().optional(),
 });
 export type CharacterStatBlock = z.infer<typeof characterStatBlockSchema>;
 
