@@ -5,11 +5,11 @@ import { axe } from 'vitest-axe';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { RawDamageForm } from './RawDamageForm';
 
-const locations = ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'].map((location, i) => ({ location, armourPoints: i }));
+const locations = ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'].map((location, i) => ({ location, armourPoints: i, soak: 4 + i }));
 const combatant = { id: 'c1', label: 'Bandit A' } as never;
 
 function setup(onApply = vi.fn(async (): Promise<string | null> => null)) {
-  const view = render(<RawDamageForm combatant={combatant} locations={locations} onApply={onApply} onCancel={vi.fn()} />);
+  const view = render(<RawDamageForm combatant={combatant} locations={locations} toughnessBonus={4} onApply={onApply} onCancel={vi.fn()} />);
   return { onApply, view, user: userEvent.setup() };
 }
 
@@ -120,5 +120,29 @@ describe('RawDamageForm', () => {
     const { view } = setup();
     expect((await axe(view.container)).violations).toEqual([]);
     expectEveryButtonHasTooltip(view.container);
+  });
+});
+
+describe('RawDamageForm soak line', () => {
+  it('shows TB, armour and soak for the picked location', async () => {
+    const { user } = setup();
+    await user.selectOptions(screen.getByLabelText('Hit location'), 'Right Arm');
+    expect(screen.getByText('TB 4 · Armour 1 · Soak 5')).toBeInTheDocument();
+  });
+
+  it('Ignore armour shows TB alone as the soak', async () => {
+    const { user } = setup();
+    await user.click(screen.getByLabelText('Ignore armour'));
+    expect(screen.getByText('TB 4 · Armour 0 · Soak 4')).toBeInTheDocument();
+  });
+
+  it('no location and not ignoring shows TB only', () => {
+    setup();
+    expect(screen.getByText('TB 4')).toBeInTheDocument();
+  });
+
+  it('hides the line when TB is unknown', () => {
+    render(<RawDamageForm combatant={combatant} locations={locations} toughnessBonus={null} onApply={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByText(/TB \d/)).not.toBeInTheDocument();
   });
 });

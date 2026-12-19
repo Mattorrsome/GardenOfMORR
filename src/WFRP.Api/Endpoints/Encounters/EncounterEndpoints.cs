@@ -47,10 +47,10 @@ public sealed record CombatantResolutionDto(
     CharacterStateDto? CharacterState, string WoundState, string? MissingId,
     IReadOnlyList<string>? HitLocations = null,
     string? HitLocationTableCode = null, IReadOnlyList<HitLocationRowDto>? HitLocationTable = null,
-    int? UnarmedDamage = null, bool HasNaturalWeapon = false);
+    int? UnarmedDamage = null, bool HasNaturalWeapon = false, int? ToughnessBonus = null);
 
 /// <summary>One row of a combatant's hit-location table; <c>ArmourPoints</c> is the server-derived AP there (AD-13).</summary>
-public sealed record HitLocationRowDto(int RollMin, int RollMax, string Location, int ArmourPoints);
+public sealed record HitLocationRowDto(int RollMin, int RollMax, string Location, int ArmourPoints, int Soak);
 
 public sealed record EncounterResponseDto(
     Guid Id, int SchemaVersion, string Name, JsonNode? Document,
@@ -711,7 +711,8 @@ public static partial class EncounterEndpoints
 
             var hitLocations = entries.Select(e => e.Result).Distinct().ToList();
             var hitLocationTable = entries
-                .Select(e => new HitLocationRowDto(e.RollMin, e.RollMax, e.Result, HitLocation.ArmourAt(e.Result, profile.Armour)))
+                .Select(e => new HitLocationRowDto(e.RollMin, e.RollMax, e.Result, HitLocation.ArmourAt(e.Result, profile.Armour),
+                    DamageApplication.Soak(profile.Characteristics.TB ?? 0, HitLocation.ArmourAt(e.Result, profile.Armour))))
                 .ToList();
 
             resolutions[slot["id"]!.GetValue<string>()] = new CombatantResolutionDto(
@@ -720,7 +721,7 @@ public static partial class EncounterEndpoints
                 profile.State is { } s ? new CharacterStateDto(s.Fortune, s.Fate, s.Insanity) : null,
                 woundState, null, hitLocations, profile.HitLocationTableCode, hitLocationTable,
                 profile.Characteristics.SB is { } sb ? AttackDamage.UnarmedDamage(sb) : null,
-                profile.Weapons.Any(w => w.Natural));
+                profile.Weapons.Any(w => w.Natural), profile.Characteristics.TB);
         }
 
         return new EncounterResponseDto(row.Id, EncounterSchemaValidator.CurrentVersion, row.Name, document, resolutions, row.CreatedUtc, row.UpdatedUtc, row.Version);

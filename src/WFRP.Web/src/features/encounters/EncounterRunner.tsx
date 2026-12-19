@@ -506,6 +506,7 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
                   key={`raw-${selected.id}`}
                   combatant={selected}
                   locations={distinctLocations(selectedResolution.hitLocationTable ?? [])}
+                  toughnessBonus={selectedResolution.toughnessBonus ?? null}
                   onApply={applyDamage}
                 />
               ) : undefined

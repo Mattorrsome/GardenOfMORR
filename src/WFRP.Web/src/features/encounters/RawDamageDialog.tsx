@@ -10,10 +10,12 @@ import type { Combatant } from './schemas';
 export function RawDamageDialog({
   combatant,
   locations,
+  toughnessBonus,
   onApply,
 }: {
   combatant: Combatant;
-  locations: { location: string; armourPoints: number }[];
+  locations: { location: string; armourPoints: number; soak: number }[];
+  toughnessBonus: number | null;
   onApply: (req: ApplyDamageRequest) => Promise<string | null>;
 }) {
   const titleId = useId();
@@ -39,12 +41,13 @@ export function RawDamageDialog({
       >
         <CornerClose onClick={close} />
         <h2 id={titleId}>
-          Roll damage
+          Add Damage
         </h2>
         <p className="mb-3 text-ink-muted">to {combatant.label}</p>
         <RawDamageForm
           combatant={combatant}
           locations={locations}
+          toughnessBonus={toughnessBonus}
           onCancel={close}
           onApply={async (req) => {
             const refusal = await onApply(req);

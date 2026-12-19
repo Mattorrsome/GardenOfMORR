@@ -60,12 +60,12 @@ function resolved(woundState: string, extra: object = {}) {
     hitLocations: ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'],
     hitLocationTableCode: 'OWB:AP-1',
     hitLocationTable: [
-      { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0 },
-      { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0 },
-      { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0 },
-      { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1 },
-      { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0 },
-      { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0 },
+      { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0, soak: 3 },
+      { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0, soak: 3 },
+      { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0, soak: 3 },
+      { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1, soak: 4 },
+      { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0, soak: 3 },
+      { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0, soak: 3 },
     ],
     ...extra,
   };
@@ -408,8 +408,8 @@ describe('EncounterRunner', () => {
       renderRunner();
       await screen.findByRole('heading', { name: 'Ambush' });
       await user.keyboard('d');
-      expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
-      await user.click(within(screen.getByRole('dialog', { name: 'Roll damage' })).getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('dialog', { name: 'Add Damage' })).toBeInTheDocument();
+      await user.click(within(screen.getByRole('dialog', { name: 'Add Damage' })).getByRole('button', { name: 'Cancel' }));
       (document.activeElement as HTMLElement).blur();
       await user.keyboard('w');
       expect(screen.getByLabelText('Wounds for Bandit A')).toHaveFocus();
@@ -464,12 +464,12 @@ describe('EncounterRunner', () => {
     await screen.findByRole('heading', { name: 'Ambush' });
 
     await user.keyboard('d');
-    expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add Damage' })).toBeInTheDocument();
     screen.getByLabelText('Raw damage').focus();
     await user.keyboard('1'); // typing target: shortcuts must not fire
     await user.keyboard('n');
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
-    await user.click(within(screen.getByRole('dialog', { name: 'Roll damage' })).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Add Damage' })).getByRole('button', { name: 'Cancel' }));
     (document.activeElement as HTMLElement).blur();
 
     await user.keyboard('r');

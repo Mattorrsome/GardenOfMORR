@@ -650,6 +650,24 @@ public class EncounterEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_Resolution_CarriesToughnessBonusAndRowSoak_ForCharacterAndStatBlock()
+    {
+        var (client, ids) = await SignInWithCharactersAsync("soak", Character("Hero", wounds: 12, armour: "leather-jerkin"));
+        var id = await CreateEncounter(client);
+        await AddCombatant(client, id, new { @ref = new { type = "character", id = ids[0] } });
+        await AddCombatant(client, id, new { @ref = new { type = "statblock", slug = "bandit" } });
+
+        var resolutions = (await Get(client, $"/api/encounters/{id}")).GetProperty("resolutions");
+        foreach (var c in resolutions.EnumerateObject())
+        {
+            var tb = c.Value.GetProperty("toughnessBonus").GetInt32();
+            var rows = c.Value.GetProperty("hitLocationTable").EnumerateArray().ToArray();
+            Assert.NotEmpty(rows);
+            Assert.All(rows, r => Assert.Equal(tb + r.GetProperty("armourPoints").GetInt32(), r.GetProperty("soak").GetInt32()));
+        }
+    }
+
+    [Fact]
     public async Task Get_StatBlockCombatant_HitLocationTableIsItsOwn()
     {
         var client = await SignInAsync("hlt-own");
