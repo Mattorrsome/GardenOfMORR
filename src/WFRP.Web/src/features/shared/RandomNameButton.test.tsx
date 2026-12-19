@@ -30,6 +30,15 @@ describe('RandomNameButton', () => {
     expect(calls.find((c) => c.url.endsWith('/api/roll'))?.body).toEqual({ tableCode: 'WFRPCore:2-19', column: 'female' });
   });
 
+  it('with a tableCode rolls that table with no column, needing no race or sex', async () => {
+    const calls = stubFetch();
+    const onName = vi.fn();
+    renderWithProviders(<RandomNameButton tableCode="WFRPCore:encounter-locations" label="Roll a random encounter name" onName={onName} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Roll a random encounter name' }));
+    await vi.waitFor(() => expect(onName).toHaveBeenCalledWith('Hilda'));
+    expect(calls.find((c) => c.url.endsWith('/api/roll'))?.body).toEqual({ tableCode: 'WFRPCore:encounter-locations' });
+  });
+
   it.each([[null, 'male'], ['human', null], ['high-elf', 'male']])('is aria-disabled with a reason for race %s sex %s', async (race, sex) => {
     const calls = stubFetch();
     const user = userEvent.setup();

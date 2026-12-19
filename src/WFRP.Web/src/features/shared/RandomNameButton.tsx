@@ -12,21 +12,24 @@ const nameRollSchema = z.object({ result: z.string() });
 export const RANDOMISE_OFF = 'Switch to Creation to randomise';
 const NEEDS = 'Pick a sex and a Human, Dwarf, Wood Elf or Halfling race first';
 
-/** Rolls a name from the race's table for the chosen sex (2026-12-15 feedback). */
-export function RandomNameButton({ race, sex, onName, disabledReason }: { race: string | null; sex: string | null; onName: (name: string) => void; disabledReason?: string }) {
-  const tableCode = race ? NAME_TABLES[race] : undefined;
+/**
+ * Rolls a name from the race's table for the chosen sex (2026-12-15 feedback). With `tableCode` it rolls that
+ * column-less table instead (encounter names, 2026-12-18) and needs no race or sex; `label` names the button.
+ */
+export function RandomNameButton({ race = null, sex = null, tableCode: fixedTable, label, onName, disabledReason }: { race?: string | null; sex?: string | null; tableCode?: string; label?: string; onName: (name: string) => void; disabledReason?: string }) {
+  const tableCode = fixedTable ?? (race ? NAME_TABLES[race] : undefined);
   const roll = useMutation({
-    mutationFn: () => apiPost('/api/roll', { tableCode, column: sex }, nameRollSchema),
+    mutationFn: () => apiPost('/api/roll', fixedTable ? { tableCode } : { tableCode, column: sex }, nameRollSchema),
     onSuccess: (r) => onName(r.result),
   });
-  const blocked = !tableCode || !sex;
+  const blocked = !tableCode || (!fixedTable && !sex);
   const disabled = blocked || roll.isPending || !!disabledReason;
   return (
     <>
-      <Tooltip text={disabledReason ?? (blocked ? NEEDS : 'Roll a random name')}>
+      <Tooltip text={disabledReason ?? (blocked ? NEEDS : (label ?? 'Roll a random name'))}>
         <button
           type="button"
-          aria-label="Random name"
+          aria-label={label ?? 'Random name'}
           aria-disabled={disabled}
           onClick={() => {
             if (!disabled) roll.mutate();

@@ -4972,6 +4972,715 @@
         }
       ],
       "sourceBook": "WFRPCore"
+    },
+    {
+      "code": "WFRPCore:encounter-locations",
+      "name": "Encounter Locations",
+      "dieExpression": "1d100",
+      "supersededBy": null,
+      "entries": [
+        {
+          "columnKey": null,
+          "rollMin": 1,
+          "rollMax": 1,
+          "result": "Smelly Swamp",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 2,
+          "rollMax": 2,
+          "result": "Bleak Pass",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 3,
+          "rollMax": 3,
+          "result": "Dark Alley",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 4,
+          "rollMax": 4,
+          "result": "Old Forest",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 5,
+          "rollMax": 5,
+          "result": "Abandoned Warehouse",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 6,
+          "rollMax": 6,
+          "result": "Broken Bridge",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 7,
+          "rollMax": 7,
+          "result": "Flooded Crypt",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 8,
+          "rollMax": 8,
+          "result": "Crowded Market",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 9,
+          "rollMax": 9,
+          "result": "Windy Ridge",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 10,
+          "rollMax": 10,
+          "result": "Dusty Tavern",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 11,
+          "rollMax": 11,
+          "result": "Sunken Chapel",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 12,
+          "rollMax": 12,
+          "result": "Mossy Ruins",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 13,
+          "rollMax": 13,
+          "result": "Rocky Ford",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 14,
+          "rollMax": 14,
+          "result": "Empty Stables",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 15,
+          "rollMax": 15,
+          "result": "Thorny Hollow",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 16,
+          "rollMax": 16,
+          "result": "Burnt Farmstead",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 17,
+          "rollMax": 17,
+          "result": "Foggy Docks",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 18,
+          "rollMax": 18,
+          "result": "Leaning Tower",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 19,
+          "rollMax": 19,
+          "result": "Frozen Pond",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 20,
+          "rollMax": 20,
+          "result": "Hidden Courtyard",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 21,
+          "rollMax": 21,
+          "result": "Rotten Pier",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 22,
+          "rollMax": 22,
+          "result": "Silent Orchard",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 23,
+          "rollMax": 23,
+          "result": "Cracked Aqueduct",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 24,
+          "rollMax": 24,
+          "result": "Shady Crossroads",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 25,
+          "rollMax": 25,
+          "result": "Steaming Springs",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 26,
+          "rollMax": 26,
+          "result": "Deserted Barracks",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 27,
+          "rollMax": 27,
+          "result": "Muddy Trail",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 28,
+          "rollMax": 28,
+          "result": "Crumbling Watchtower",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 29,
+          "rollMax": 29,
+          "result": "Moonlit Glade",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 30,
+          "rollMax": 30,
+          "result": "Rat-Infested Cellar",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 31,
+          "rollMax": 31,
+          "result": "Dry Well",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 32,
+          "rollMax": 32,
+          "result": "Ruined Bathhouse",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 33,
+          "rollMax": 33,
+          "result": "Gull Island",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 34,
+          "rollMax": 34,
+          "result": "Hollow Oak",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 35,
+          "rollMax": 35,
+          "result": "Busy Ferry",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 36,
+          "rollMax": 36,
+          "result": "Black Sand Beach",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 37,
+          "rollMax": 37,
+          "result": "Overgrown Graveyard",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 38,
+          "rollMax": 38,
+          "result": "Smoky Forge",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 39,
+          "rollMax": 39,
+          "result": "Narrow Ravine",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 40,
+          "rollMax": 40,
+          "result": "Boarded Inn",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 41,
+          "rollMax": 41,
+          "result": "Ivy-Covered Shrine",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 42,
+          "rollMax": 42,
+          "result": "Salt Flats",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 43,
+          "rollMax": 43,
+          "result": "Rope Bridge",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 44,
+          "rollMax": 44,
+          "result": "Damp Sewers",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 45,
+          "rollMax": 45,
+          "result": "Ransacked Camp",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 46,
+          "rollMax": 46,
+          "result": "Old Quarry",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 47,
+          "rollMax": 47,
+          "result": "Whispering Reeds",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 48,
+          "rollMax": 48,
+          "result": "Shattered Gatehouse",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 49,
+          "rollMax": 49,
+          "result": "Echoing Cavern",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 50,
+          "rollMax": 50,
+          "result": "Dusty Attic",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 51,
+          "rollMax": 51,
+          "result": "Crooked Staircase",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 52,
+          "rollMax": 52,
+          "result": "Red Cliffs",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 53,
+          "rollMax": 53,
+          "result": "Forgotten Tomb",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 54,
+          "rollMax": 54,
+          "result": "Lonely Windmill",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 55,
+          "rollMax": 55,
+          "result": "Fish Market",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 56,
+          "rollMax": 56,
+          "result": "Spider Woods",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 57,
+          "rollMax": 57,
+          "result": "Flooded Mine",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 58,
+          "rollMax": 58,
+          "result": "Barren Hilltop",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 59,
+          "rollMax": 59,
+          "result": "Secluded Cove",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 60,
+          "rollMax": 60,
+          "result": "Candlelit Hall",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 61,
+          "rollMax": 61,
+          "result": "Charred Battlefield",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 62,
+          "rollMax": 62,
+          "result": "Misty Moor",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 63,
+          "rollMax": 63,
+          "result": "Creaking Watermill",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 64,
+          "rollMax": 64,
+          "result": "Wolf Den",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 65,
+          "rollMax": 65,
+          "result": "Tangled Thicket",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 66,
+          "rollMax": 66,
+          "result": "Empty Gallows",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 67,
+          "rollMax": 67,
+          "result": "Marble Courtyard",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 68,
+          "rollMax": 68,
+          "result": "Sinking Barge",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 69,
+          "rollMax": 69,
+          "result": "Snowbound Lodge",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 70,
+          "rollMax": 70,
+          "result": "Walled Garden",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 71,
+          "rollMax": 71,
+          "result": "Crumbling Lighthouse",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 72,
+          "rollMax": 72,
+          "result": "Muddy Stockyard",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 73,
+          "rollMax": 73,
+          "result": "Crystal Grotto",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 74,
+          "rollMax": 74,
+          "result": "Wildflower Meadow",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 75,
+          "rollMax": 75,
+          "result": "Collapsed Tunnel",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 76,
+          "rollMax": 76,
+          "result": "Noisy Taproom",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 77,
+          "rollMax": 77,
+          "result": "Gnarled Grove",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 78,
+          "rollMax": 78,
+          "result": "Rusted Portcullis",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 79,
+          "rollMax": 79,
+          "result": "Dry Riverbed",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 80,
+          "rollMax": 80,
+          "result": "Dusty Library",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 81,
+          "rollMax": 81,
+          "result": "Swaying Treetops",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 82,
+          "rollMax": 82,
+          "result": "Wrecked Caravan",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 83,
+          "rollMax": 83,
+          "result": "Winding Catacombs",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 84,
+          "rollMax": 84,
+          "result": "Frosty Pinewood",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 85,
+          "rollMax": 85,
+          "result": "Cobbled Square",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 86,
+          "rollMax": 86,
+          "result": "Smuggler’s Cave",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 87,
+          "rollMax": 87,
+          "result": "Leaking Boathouse",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 88,
+          "rollMax": 88,
+          "result": "Scorched Heath",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 89,
+          "rollMax": 89,
+          "result": "Steep Switchback",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 90,
+          "rollMax": 90,
+          "result": "Bell Tower",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 91,
+          "rollMax": 91,
+          "result": "Drowned Village",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 92,
+          "rollMax": 92,
+          "result": "Lantern Market",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 93,
+          "rollMax": 93,
+          "result": "Splintered Palisade",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 94,
+          "rollMax": 94,
+          "result": "Bubbling Bog",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 95,
+          "rollMax": 95,
+          "result": "Clifftop Monastery",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 96,
+          "rollMax": 96,
+          "result": "Shallow Reef",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 97,
+          "rollMax": 97,
+          "result": "Abandoned Tollhouse",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 98,
+          "rollMax": 98,
+          "result": "Raven Roost",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 99,
+          "rollMax": 99,
+          "result": "Buried Temple",
+          "resultRef": null
+        },
+        {
+          "columnKey": null,
+          "rollMin": 100,
+          "rollMax": 100,
+          "result": "Mushroom Circle",
+          "resultRef": null
+        }
+      ],
+      "sourceBook": "WFRPCore"
     }
   ]
 }

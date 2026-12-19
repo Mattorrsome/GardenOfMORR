@@ -187,6 +187,7 @@ function stubApi(options: {
     if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
     const served = (next: object) => ('code' in next ? refuse(next) : ok(next));
     if (url.includes('/api/roll/') && options.rollGate) await options.rollGate;
+    if (url.endsWith('/api/roll')) return ok({ requestedCode: 'WFRPCore:encounter-locations', rolledCode: 'WFRPCore:encounter-locations', column: null, dieExpression: '1d100', dice: [1], roll: 1, result: 'Smelly Swamp', resultRef: null });
     if (url.endsWith('/api/roll/attack')) return served(options.attacks?.shift() ?? attackHit);
     if (url.endsWith('/api/roll/skill-test')) return served(options.skillTests?.shift() ?? skillTest(false));
     if (url.endsWith('/api/roll/critical'))
@@ -1214,6 +1215,15 @@ describe('EncounterRunner', () => {
       await user.type(input, 'Bridge fight{Enter}');
       await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
       expect((calls.find((c) => c.method === 'PUT')!.body as { name: string }).name).toBe('Bridge fight');
+    });
+
+    it('the dice button rolls an encounter name into the heading input and saves it', async () => {
+      const { user, calls } = await load({ doc: { mode: 'edit' } });
+      await user.click(screen.getByRole('button', { name: 'Roll a random encounter name' }));
+      await waitFor(() => expect(screen.getByLabelText('Encounter name')).toHaveValue('Smelly Swamp'));
+      expect(calls.find((c) => c.url.endsWith('/api/roll'))!.body).toEqual({ tableCode: 'WFRPCore:encounter-locations' });
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+      expect((calls.find((c) => c.method === 'PUT')!.body as { name: string }).name).toBe('Smelly Swamp');
     });
 
     it('Esc restores the name', async () => {

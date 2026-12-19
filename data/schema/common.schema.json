@@ -33,10 +33,10 @@
     },
     "tableCode": {
       "title": "Namespaced random-table code",
-      "description": "Always BOOK:N-M (or BOOK:AP-N for the hit-location appendix). A bare number is never a key.",
+      "description": "Always BOOK:N-M (or BOOK:AP-N for the hit-location appendix, or BOOK:kebab-slug for a table that is not from a book, e.g. WFRPCore:encounter-locations). A bare number is never a key.",
       "$comment": "The prefix before the colon is #/$defs/bookCode's pattern verbatim, less its anchors. Asserted in tools/contracts/test_validate_contracts.py.",
       "type": "string",
-      "pattern": "^[A-Za-z][A-Za-z0-9]{0,31}:(AP-[0-9]+|[0-9]+-[0-9]+)$",
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,31}:(AP-[0-9]+|[0-9]+-[0-9]+|[a-z]+(-[a-z]+)*)$",
       "examples": ["WFRPCore:9-1", "NDM:7-4", "OWB:AP-1"]
     },
     "nullableCharacteristic": {
