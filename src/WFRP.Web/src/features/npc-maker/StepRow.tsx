@@ -135,7 +135,7 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             </button>
           </Tooltip>
         ) : (
-          <span className="text-ink-muted">{note}</span>
+          <span className="text-blood-dark">{note}</span>
         )}
         {onRoll ? (
           <Tooltip text={rollDisabledReason ?? `Randomise ${label}`} announce={!!rollDisabledReason}>
@@ -246,7 +246,7 @@ function ChoiceOption({
               // Grant names are plain text: the box is just the caret wide so the comma hugs it (WCAG 2.5.8
               // spacing exception); on touch an invisible 44px pseudo-element widens the tap without moving
               // anything. A pill's caret keeps its 24px box, pulled back so "or" still hugs.
-              className={`inline-flex min-h-6 items-center justify-start ${fixed ? `pl-0.5 pr-0 ${GRANT_CARET_TOUCH}` : 'ml-0.5 -mr-1 min-w-6 pr-0.5'}`}
+              className={`inline-flex min-h-6 items-center justify-start ${fixed ? `pl-0.5 pr-0 ${GRANT_CARET_TOUCH}` : '-mr-1 pl-0 pr-0.5'}`}
             >
               <span aria-hidden="true" className="caret" />
             </button>

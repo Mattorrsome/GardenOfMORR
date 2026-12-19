@@ -464,6 +464,21 @@ describe('CharacterBuilder -- picking a step by hand', () => {
     await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ race: 'dwarf' }));
   });
 
+  it('Free Advance: career picked but not rolled shows red Not rolled; no career shows nothing; rolled shows the characteristic', async () => {
+    stubPicker();
+    const notRolled = 'Not rolled — roll before advancing';
+    const first = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw' });
+    expect(await screen.findByText(notRolled)).toHaveClass('text-blood-dark');
+    first.unmount();
+    const second = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
+    await screen.findByRole('button', { name: 'Randomise Sex' });
+    expect(screen.queryByText(notRolled)).not.toBeInTheDocument();
+    second.unmount();
+    render({ ...EMPTY_CHARACTER_DRAFT, race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw', freeAdvanceKey: 'WS' });
+    await screen.findByRole('button', { name: 'Randomise Sex' });
+    expect(screen.queryByText(notRolled)).not.toBeInTheDocument();
+  });
+
   it.each([['dwarf', 'Dwarfs', 0], ['wood-elf', 'Wood Elves', 0]])('%s rolls no random talents: row says None, dice aria-disabled with that tooltip', async (race, plural, count) => {
     stubFetch({
       '/api/settings/books': [],

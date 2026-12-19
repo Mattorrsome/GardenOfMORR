@@ -151,7 +151,7 @@ export function PcSteps({ draft, options, careerOptionsReady, edit, saved = fals
       <StepRow
         number={9}
         label="Free Advance"
-        value={draft.freeAdvanceKey ? characteristicLabel(draft.freeAdvanceKey) : ''}
+        value={draft.freeAdvanceKey ? characteristicLabel(draft.freeAdvanceKey) : draft.careerSlug ? <span className="text-blood-dark">Not rolled — roll before advancing</span> : ''}
         isResolved={draft.freeAdvanceKey !== null}
         onRoll={roll('freeAdvance')}
         rollDisabled={!draft.careerSlug}
