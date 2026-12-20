@@ -6836,7 +6836,7 @@
       "slug": "runebearer",
       "name": "Runebearer",
       "type": "Basic",
-      "description": "[Description text not provided in source material]",
+      "description": "The Undgrin Ankor, a network of elaborate tunnels that once ran the length of the World’s Edge Mountains, connects the Dwarfholds east of the Empire. Communication between holds is carried out by means of Runebearers —specially trained young Dwarfs who risk life and limb to carry messages (written in the runic script of the Dwarfs) from one hold to another. Over recent centuries, as more Dwarfholds have fallen to the Goblinoids and more tunnels have become ruined, the Runebearers’ lot has become increasingly difficult. They are forced to take more circuitous routes, and even these are fraught with danger as the enemies discover the routes. Often, Runebearers must leave the tunnels altogether and cross mountains and valleys on the surface. Runebearers who specialize in long distances are sometimes used to carry messages between the Dwarf communities of the Empire and those of mountains.",
       "note": "Only Dwarfs can enter this career.",
       "raceRestriction": [
         "dwarf"
