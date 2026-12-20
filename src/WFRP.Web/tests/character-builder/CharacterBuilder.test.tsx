@@ -361,7 +361,7 @@ describe('CharacterBuilder -- unsaved-work guard on create', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" />, {
+    renderWithProviders(<CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human', characteristics: { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 30, bs: 30, s: 30, t: 30, ag: 30, int: 30, wp: 30, fel: 30 } }} initialName="Grethe" />, {
       route: '/characters/new',
       path: '/characters/new',
       extraRoutes: [{ path: '/characters/:id', element: <p>The saved page</p> }],
@@ -386,6 +386,41 @@ describe('CharacterBuilder -- unsaved-work guard on create', () => {
   });
 });
 
+describe('CharacterBuilder -- Save unavailable while choices are invalid', () => {
+  const rolled = { ws: 30, bs: 30, s: 30, t: 30, ag: 30, int: 30, wp: 30, fel: 30 };
+  const stubFetch = () => {
+    const fetchMock = vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => (url.includes('/api/auth/antiforgery-token') ? { token: 't' } : []) }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+  const renderDraft = (draft: typeof EMPTY_CHARACTER_DRAFT) =>
+    renderWithProviders(<CharacterBuilder initialDraft={draft} initialName="Grethe" />, { route: '/characters/new', path: '/characters/new' });
+
+  it('save is unavailable while a step is stale', async () => {
+    const fetchMock = stubFetch();
+    const user = userEvent.setup();
+    renderDraft({ ...EMPTY_CHARACTER_DRAFT, race: 'human', characteristics: { ...EMPTY_CHARACTER_DRAFT.characteristics, ...rolled }, staleSteps: ['characteristics'] });
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toHaveAttribute('aria-disabled', 'true'));
+    await user.hover(save);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Re-roll or reselect the invalid steps first');
+    const before = fetchMock.mock.calls.length;
+    await user.click(save);
+    expect(fetchMock.mock.calls.length).toBe(before);
+    expect(fetchMock.mock.calls.some(([u]) => u === '/api/characters')).toBe(false);
+  });
+
+  it('save is unavailable until characteristics are rolled', async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    renderDraft({ ...EMPTY_CHARACTER_DRAFT, race: 'human', sex: 'male' });
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toHaveAttribute('aria-disabled', 'true'));
+    await user.hover(save);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Roll the characteristics first');
+  });
+});
+
 describe('CharacterBuilder -- signed-out save keeps the work', () => {
   it('a 401 on save shows the signed-out notice with new-tab sign-in links and keeps the typed name', async () => {
     vi.stubGlobal(
@@ -400,7 +435,7 @@ describe('CharacterBuilder -- signed-out save keeps the work', () => {
     );
     const user = userEvent.setup();
     renderWithProviders(
-      <CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" />,
+      <CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human', characteristics: { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 30, bs: 30, s: 30, t: 30, ag: 30, int: 30, wp: 30, fel: 30 } }} initialName="Grethe" />,
       { route: '/characters/new', path: '/characters/new' },
     );
     const saveButton = await screen.findByRole('button', { name: 'Save' });
@@ -665,7 +700,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
         ? { ok: true, status: 200, json: async () => row(freshDocument()) }
         : stubbed(url, init));
     const user = userEvent.setup();
-    renderWithProviders(<div><CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" /></div>, {
+    renderWithProviders(<div><CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human', characteristics: { ...EMPTY_CHARACTER_DRAFT.characteristics, ws: 30, bs: 30, s: 30, t: 30, ag: 30, int: 30, wp: 30, fel: 30 } }} initialName="Grethe" /></div>, {
       route: '/characters/new', path: '/characters/new',
       extraRoutes: [{ path: '/characters/:id', element: <CharacterBuilder /> }],
     });

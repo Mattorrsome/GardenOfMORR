@@ -32,6 +32,8 @@ import { careerPicksFromDocument, characteristicLabel, raceLabel, selectionsForP
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
+
+const MAIN_CHARACTERISTICS = ['ws', 'bs', 's', 't', 'ag', 'int', 'wp', 'fel'] as const;
 import { useUnsavedGuard } from '../shared/useUnsavedGuard';
 
 
@@ -227,6 +229,16 @@ export function CharacterBuilder({
 
   const locked = saved !== undefined && isCreationLocked(saved.document);
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
+  // Save stays unavailable (aria-disabled, so focus and the tooltip stay) while a step is stale or the
+  // main characteristics are unrolled. Not in locked-rename mode, where the steps are read-only.
+  const saveBlock =
+    draftIsEmpty || locked
+      ? null
+      : draft.staleSteps.length > 0
+        ? 'Re-roll or reselect the invalid steps first'
+        : MAIN_CHARACTERISTICS.some((k) => draft.characteristics[k] === null)
+          ? 'Roll the characteristics first'
+          : null;
   const advancement = advancementQuery.data;
   // Default: Advancement for a saved character, Creation for a new one; the user's pick wins after.
   const tab = chosenTab ?? (saved ? 'advancement' : 'creation');
@@ -307,10 +319,13 @@ export function CharacterBuilder({
                   hasSpells={previewQuery.data ? (previewQuery.data.spells?.length ?? 0) > 0 : undefined}
                 />
               ) : null}
-              <Tooltip text={locked ? 'Save the new name' : 'Save this character to your account'}>
+              <Tooltip text={saveBlock ?? (locked ? 'Save the new name' : 'Save this character to your account')}>
                 <button
                   type="button"
-                  onClick={() => save.mutate()}
+                  aria-disabled={saveBlock ? true : undefined}
+                  onClick={() => {
+                    if (!saveBlock) save.mutate();
+                  }}
                   disabled={save.isPending || generate.isPending || !reopened || draftIsEmpty || booksQuery.isPending || writing}
                   className="btn btn-primary"
                 >
