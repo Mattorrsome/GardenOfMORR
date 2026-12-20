@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ConflictError } from '../../lib/api-client';
 import type { CharacterResponse, ProfileRow } from '../../lib/schemas';
 import { useCharacterStatBlock } from '../character-builder/useCharacterStatBlock';
@@ -53,6 +54,12 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
     announce(message);
   };
   const action = useAdvancementAction(id, done);
+  // A modal dialog shows its own failure inline; remember whether the last run came from one so the tab-level copy (a toast) stays quiet.
+  const [fromDialog, setFromDialog] = useState(false);
+  const run: typeof action.run = (...args) => {
+    setFromDialog(document.activeElement?.closest('dialog') != null);
+    action.run(...args);
+  };
   const xpPut = useFieldPut(id, saved, onWrite);
   const trappingsPut = useFieldPut(id, saved, onWrite);
   const statBlock = useCharacterStatBlock(active ? id : undefined);
@@ -70,8 +77,9 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
   }
 
   const blocked = dirty ? SAVE_FIRST : advancement.creationChoicesOpen ? CREATION_CHOICES_OPEN : null;
-  const buy: BuyProps = { blocked, pending, run: action.run, xpAvailable: advancement.xp?.available ?? null, message, error: action.error };
+  const buy: BuyProps = { blocked, pending, run, xpAvailable: advancement.xp?.available ?? null, message, error: action.error };
   const doc = saved.document;
+  const fate = (doc.state as { fate?: number } | undefined)?.fate ?? null;
   const skills = (doc.skills as { skillSlug: string; spec: string | null }[] | undefined) ?? [];
   const talents = (doc.talents as { talentSlug: string; times: number }[] | undefined) ?? [];
   const known = {
@@ -88,6 +96,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
       {advancement.xp ? (
         <XpStrip
           xp={advancement.xp}
+          fate={fate}
           pending={pending}
           error={xpPut.error instanceof ConflictError ? null : xpPut.error}
           onAward={(amount) => xpPut.save((d) => {
@@ -107,12 +116,12 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
         onSave={trappingsPut.save}
         pending={pending}
         addStarting={advancement.startingTrappingsMissing && starting
-          ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run: action.run, pending, error: action.error }
+          ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run, pending, error: action.error }
           : undefined}
       />
       {trappingsPut.error instanceof ConflictError ? null : <InlineError error={trappingsPut.error} action="save the trappings" />}
       <ConflictBanner error={putError} onReload={onConflictReload} />
-      {action.error instanceof ConflictError ? <ConflictBanner error={action.error} onReload={onConflictReload} /> : <InlineError error={action.error} action="advance" />}
+      {action.error instanceof ConflictError ? <ConflictBanner error={action.error} onReload={onConflictReload} /> : <InlineError error={fromDialog ? null : action.error} action="advance" />}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using WFRP.Api.Characters;
 using WFRP.Api.Endpoints.Rules.Dtos;
 using WFRP.Rules.Combat;
@@ -30,6 +31,13 @@ public sealed record CompactCard(
     IReadOnlyList<CardEntry> Spells, IReadOnlyList<string> Insanities, IReadOnlyList<string> Injuries,
     IReadOnlyList<string> Trappings, string? Money)
 {
+    /// <summary>Current Fate (saved <c>state.fate</c>, lowered by Burn Fate); the profile FP stays the base. Null for NPCs/creatures.</summary>
+    public int? Fate { get; init; }
+
+    /// <summary>Saved character's <c>state.fate</c>, read as stored (projection, not a calculation).</summary>
+    public static int? CurrentFate(JsonObject document) =>
+        document["state"]?["fate"] is JsonValue v && v.TryGetValue<int>(out var f) ? f : null;
+
     public static CompactCard From(CharacterStatBlockDto d)
     {
         var armour = d.Armour.Select(a => a.Craftsmanship == "Common" ? a.Name : $"{a.Name} ({a.Craftsmanship})").Distinct().ToList();
@@ -46,7 +54,10 @@ public sealed record CompactCard(
              .. d.Lores.SelectMany(l => l.Spells).Select(LoreSpell)],
             [.. d.Insanities.Select(i => i.Name)], [.. d.Injuries.Select(i => i.Name)],
             [.. d.Trappings.Select(t => t.Quantity > 1 ? $"{t.Name} ×{t.Quantity}" : t.Name)],
-            $"{d.Money.Gc} gc, {d.Money.S} s, {d.Money.P} p");
+            $"{d.Money.Gc} gc, {d.Money.S} s, {d.Money.P} p")
+        {
+            Fate = d.Fate,
+        };
     }
 
     public static CompactCard From(StatBlockDetailDto d) => new(

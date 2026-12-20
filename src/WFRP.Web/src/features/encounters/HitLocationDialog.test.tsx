@@ -16,12 +16,12 @@ beforeAll(() => {
 });
 
 const biped: HitLocationRow[] = [
-  { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0 },
-  { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0 },
-  { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0 },
-  { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1 },
-  { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0 },
-  { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0 },
+  { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0, soak: 3 },
+  { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0, soak: 3 },
+  { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0, soak: 3 },
+  { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1, soak: 4 },
+  { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0, soak: 3 },
+  { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0, soak: 3 },
 ];
 
 function setup() {

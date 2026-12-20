@@ -25,6 +25,7 @@ function stub() {
       const method = init?.method ?? 'GET';
       calls.push({ method, url, headers: init?.headers });
       if (url.includes('antiforgery-token')) return new Response(JSON.stringify({ token: 't' }), { status: 200 });
+      if (url.endsWith('/api/roll')) return new Response(JSON.stringify({ requestedCode: 'WFRPCore:encounter-locations', rolledCode: 'WFRPCore:encounter-locations', column: null, dieExpression: '1d100', dice: [1], roll: 1, result: 'Smelly Swamp', resultRef: null }), { status: 200 });
       if (method === 'DELETE') return new Response(null, { status: 204 });
       return new Response(JSON.stringify([{ id: 'e1', name: 'Ambush', round: 1, combatantCount: 3, version: 2, updatedUtc: 'x' }]), { status: 200 });
     }),
@@ -50,6 +51,15 @@ describe('EncounterList', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(1));
     expect(JSON.stringify(calls.find((c) => c.method === 'DELETE')?.headers)).toMatch(/if-match/i);
+  });
+
+  it('the dice button fills the name box with a rolled encounter name', async () => {
+    const user = userEvent.setup();
+    stub();
+    renderWithProviders(<EncounterList />, { route: '/encounters', path: '/encounters' });
+    await screen.findByRole('link', { name: 'Ambush' });
+    await user.click(screen.getByRole('button', { name: 'Roll a random encounter name' }));
+    await waitFor(() => expect(screen.getByLabelText('Encounter name')).toHaveValue('Smelly Swamp'));
   });
 
   it('blank name warns, does not POST, focuses the input; typing clears it', async () => {

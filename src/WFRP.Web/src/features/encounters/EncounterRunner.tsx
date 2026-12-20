@@ -23,6 +23,7 @@ import { canRetarget, describeRoll, failed, sendRoll, type FortuneOffer, type Ro
 import type { Combatant, DamageResult, EncounterResponse, HitLocationRow } from './schemas';
 import { useEncounter, useEncounterWriter } from './useEncounter';
 import { InlineError } from '../shared/InlineError';
+import { RandomNameButton } from '../shared/RandomNameButton';
 import { Tooltip } from '../shared/Tooltip';
 
 const TABLET = '(min-width: 48rem)';
@@ -75,32 +76,46 @@ function EncounterNameHeading({
   onRename: (name: string) => void;
 }) {
   const [length, setLength] = useState(name.length);
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <h1 ref={headingRef} tabIndex={-1} className={headingInRow}>
-      <input
-        aria-label="Encounter name"
-        defaultValue={name}
-        style={{ '--name-ch': Math.max(length, 8) } as React.CSSProperties}
-        className="heading-input"
-        onChange={(e) => setLength(e.currentTarget.value.length)}
-        onBlur={(e) => {
-          const next = e.currentTarget.value.trim();
-          if (next && next !== name) onRename(next);
-          else if (!next) {
-            e.currentTarget.value = name;
-            setLength(name.length);
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          else if (e.key === 'Escape') {
-            e.currentTarget.value = name;
-            setLength(name.length);
-            e.currentTarget.blur();
-          }
+    <>
+      <h1 ref={headingRef} tabIndex={-1} className={headingInRow}>
+        <input
+          ref={input}
+          aria-label="Encounter name"
+          defaultValue={name}
+          style={{ '--name-ch': Math.max(length, 8) } as React.CSSProperties}
+          className="heading-input"
+          onChange={(e) => setLength(e.currentTarget.value.length)}
+          onBlur={(e) => {
+            const next = e.currentTarget.value.trim();
+            if (next && next !== name) onRename(next);
+            else if (!next) {
+              e.currentTarget.value = name;
+              setLength(name.length);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+            else if (e.key === 'Escape') {
+              e.currentTarget.value = name;
+              setLength(name.length);
+              e.currentTarget.blur();
+            }
+          }}
+        />
+      </h1>
+      <RandomNameButton
+        tableCode="WFRPCore:encounter-locations"
+        label="Roll a random encounter name"
+        onName={(n) => {
+          // Same path as typing: fill the input, then save like a blur would.
+          input.current!.value = n;
+          setLength(n.length);
+          if (n !== name) onRename(n);
         }}
       />
-    </h1>
+    </>
   );
 }
 
@@ -458,7 +473,7 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(12rem,16rem)_1fr]">
-        <div className="flex flex-col items-start gap-2.5 md:sticky md:top-[var(--site-header-h)] md:max-h-[calc(100dvh-var(--site-header-h)-var(--log-h))] md:self-start md:overflow-y-auto">
+        <div className="flex flex-col items-start gap-2.5 md:sticky md:top-[var(--site-header-h)] md:self-start">
           <div className="w-full">
             <InitiativeList
               combatants={doc.combatants}
@@ -506,6 +521,7 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
                   key={`raw-${selected.id}`}
                   combatant={selected}
                   locations={distinctLocations(selectedResolution.hitLocationTable ?? [])}
+                  toughnessBonus={selectedResolution.toughnessBonus ?? null}
                   onApply={applyDamage}
                 />
               ) : undefined
@@ -548,6 +564,8 @@ function Runner({ encounter, headingRef: pageHeadingRef }: { encounter: Encounte
               />
             ) : null}
           </CombatantPanel>
+        ) : doc.combatants.length === 0 ? (
+          <p className="m-0 flex items-center justify-center text-center">Select Add Combatants to add to the encounter</p>
         ) : null}
       </div>
 

@@ -15,9 +15,10 @@ import { StatBlock } from '../stat-block/StatBlock';
 import { z } from 'zod';
 import { isCreationLocked } from '../character-builder/characterDraftAdapter';
 import { capitalise, careerPicksFromDocument, characteristicLabel, EMPTY_NPC_DRAFT, fromCharacterDocument, mergeForSave, raceLabel, selectionsForPicks, titleCase, toCharacterDocument, toStatBlockData } from './npcDraftAdapter';
-import { CharacteristicsSummary, ChoiceGroupPicker, RacialLists, RuleTextNames, StepRow } from './StepRow';
+import { CharacteristicsSummary, ChoiceGroupPicker, noRandomTalentsText, RacialLists, RuleTextNames, StepRow } from './StepRow';
 import { InlineError, InlineFrame } from '../shared/InlineError';
-import { RandomNameButton } from '../shared/RandomNameButton';
+import { useToast } from '../shared/Toast';
+import { RandomNameButton, RANDOMISE_OFF } from '../shared/RandomNameButton';
 import { PickPills, PickSelect } from '../shared/pickers';
 import { characterExportUrl, ExportDialog, NPC_EXPORT_FORMATS } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
@@ -155,7 +156,7 @@ function optionsUrl(draft: NpcDraft): string {
  */
 /** What Save hands `/npcs/:id` in router state: the draft and name it just saved, and the row
  * version that save produced -- browsers keep this state across reloads and Back. */
-export type SavedNpcState = { draft: NpcDraft; name: string; version: number | undefined };
+export type SavedNpcState = { draft: NpcDraft; name: string; version: number | undefined; tab?: string };
 
 export function NpcMakerBuilder({
   initialDraft,
@@ -166,6 +167,7 @@ export function NpcMakerBuilder({
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const toast = useToast();
   const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
 
   const loadQuery = useQuery({
@@ -196,7 +198,7 @@ export function NpcMakerBuilder({
   const baseDraft = useRef<NpcDraft | null>(carried?.draft ?? null);
   const [shown, setShown] = usePreviewShown();
   const previewId = useId();
-  const [chosenTab, setChosenTab] = useState<string | null>(null);
+  const [chosenTab, setChosenTab] = useState<string | null>(carried?.tab ?? null);
   const advancementQuery = useAdvancement(isExistingId ? id : undefined);
   // A purchase or tab write in flight holds the steps: an edit now would race it from a stale version.
   const writing = useAdvancementWriting(isExistingId ? id : undefined);
@@ -274,6 +276,7 @@ export function NpcMakerBuilder({
     placeholderData: keepPreviousData,
   });
   const options = optionsQuery.data;
+  const noTalents = !!draft.race && options?.randomTalentCount === 0;
   // Page-level wait for the first options answer only; later race/career changes keep the page up.
   const [optionsSettled, setOptionsSettled] = useState(false);
   if (!optionsQuery.isPending && !optionsSettled) setOptionsSettled(true);
@@ -312,12 +315,13 @@ export function NpcMakerBuilder({
       return apiPost('/api/characters', document, characterResponseSchema);
     },
     onSuccess: (saved) => {
+      toast?.push({ kind: 'success', text: `Saved ${saved.name || 'NPC'}` });
       baseDraft.current = draft;
       setBaseVersion(saved.version);
       setDirty(false);
       void queryClient.invalidateQueries({ queryKey: advancementKey(saved.id) });
       skipGuard();
-      navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version } satisfies SavedNpcState });
+      navigate(`/npcs/${saved.id}`, { state: { draft, name, version: saved.version, tab: 'creation' } satisfies SavedNpcState });
     },
   });
 
@@ -354,8 +358,9 @@ export function NpcMakerBuilder({
     draft.ruleTexts[`talent:${slug}`]?.name ?? options?.randomTalents.find((t) => t.slug === slug)?.name ?? titleCase(slug);
 
   const advancement = advancementQuery.data;
-  // Default: Advancement once a saved NPC is locked, else Creation; the user's pick wins after.
-  const tab = chosenTab ?? (saved && advancement?.locked ? 'advancement' : 'creation');
+  // Default: Advancement for a saved character, Creation for a new one; the user's pick wins after.
+  const tab = chosenTab ?? (saved ? 'advancement' : 'creation');
+  const randomiseOff = tab === 'advancement' ? RANDOMISE_OFF : undefined;
   const reload = () => {
     rehydrateNext.current = true;
     void loadQuery.refetch();
@@ -472,10 +477,11 @@ export function NpcMakerBuilder({
               <StepRow
                 number={5}
                 label="Random talents"
-                value={<RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={talentName} />}
-                isResolved={draft.randomTalents.length > 0}
+                value={noTalents ? noRandomTalentsText(draft.race!) : <RuleTextNames kind="talent" slugs={draft.randomTalents} ruleTexts={draft.ruleTexts} name={talentName} />}
+                isResolved={noTalents || draft.randomTalents.length > 0}
                 onRoll={() => edit({ steps: ['randomTalents'] })}
                 rollDisabled={!draft.race}
+                rollDisabledReason={noTalents ? noRandomTalentsText(draft.race!) : undefined}
                 note={draft.randomTalents.length > 0 ? 'Resolved' : undefined}
                 stale={draft.staleSteps.includes('randomTalents') ? { reason: draft.staleReasons.randomTalents ?? 'Choice Invalid due to Changes Re-roll or Reselect' } : undefined}
                 picker={
@@ -610,8 +616,16 @@ export function NpcMakerBuilder({
           actions={
             <>
               {locked || writing ? null : (
-                <Tooltip text="Roll every step at random">
-                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                <Tooltip text={randomiseOff ?? 'Roll every step at random'}>
+                  <button
+                    type="button"
+                    aria-disabled={randomiseOff ? true : undefined}
+                    onClick={() => {
+                      if (!randomiseOff) edit({ randomiseAll: true });
+                    }}
+                    disabled={generate.isPending}
+                    className="btn"
+                  >
                     Randomise all
                   </button>
                 </Tooltip>
@@ -655,6 +669,7 @@ export function NpcMakerBuilder({
             <RandomNameButton
               race={draft.race}
               sex={draft.sex}
+              disabledReason={randomiseOff}
               onName={(n) => {
                 setName(n);
                 setDirty(true);

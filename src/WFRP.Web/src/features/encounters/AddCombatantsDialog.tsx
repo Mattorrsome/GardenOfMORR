@@ -47,13 +47,13 @@ export function AddCombatantsDialog({ heldCharacterIds, onAdd }: {
           ref={trigger}
           type="button"
           aria-haspopup="dialog"
-          className="btn w-full"
+          className="add-box"
           onClick={() => {
             setOpen(true);
             dialog.current?.showModal();
           }}
         >
-          Add combatants…
+          + Add combatants
         </button>
       </Tooltip>
       <dialog

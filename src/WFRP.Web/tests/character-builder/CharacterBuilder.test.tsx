@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { ToastProvider } from '../../src/features/shared/Toast';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { CharacterBuilder } from '../../src/features/character-builder/CharacterBuilder';
 import { EMPTY_CHARACTER_DRAFT, isCreationLocked } from '../../src/features/character-builder/characterDraftAdapter';
@@ -463,6 +464,53 @@ describe('CharacterBuilder -- picking a step by hand', () => {
     await waitFor(() => expect(posted(calls).at(-1)).toMatchObject({ race: 'dwarf' }));
   });
 
+  it('Free Advance: career picked but not rolled shows red Not rolled; no career shows nothing; rolled shows the characteristic', async () => {
+    stubPicker();
+    const notRolled = 'Not rolled — roll before advancing';
+    const first = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw' });
+    expect(await screen.findByText(notRolled)).toHaveClass('text-blood-dark');
+    first.unmount();
+    const second = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
+    await screen.findByRole('button', { name: 'Randomise Sex' });
+    expect(screen.queryByText(notRolled)).not.toBeInTheDocument();
+    second.unmount();
+    render({ ...EMPTY_CHARACTER_DRAFT, race: 'human', careerSlug: 'outlaw', careerName: 'Outlaw', freeAdvanceKey: 'WS' });
+    await screen.findByRole('button', { name: 'Randomise Sex' });
+    expect(screen.queryByText(notRolled)).not.toBeInTheDocument();
+  });
+
+  it.each([['dwarf', 'Dwarfs', 0], ['wood-elf', 'Wood Elves', 0]])('%s rolls no random talents: row says None, dice aria-disabled with that tooltip', async (race, plural, count) => {
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { ...OPTIONS, races: ['human', race], randomTalentCount: count },
+    });
+    const user = userEvent.setup();
+    render({ ...EMPTY_CHARACTER_DRAFT, race });
+    const text = `None — ${plural} roll no random talents`;
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    const dice = screen.getByRole('button', { name: 'Randomise Random talents' });
+    expect(dice).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(dice);
+    expect(dice).toHaveAccessibleDescription(text);
+  });
+
+  it('human (2) keeps the dice enabled; no race keeps today\'s disabled state with no None text', async () => {
+    stubFetch({
+      '/api/settings/books': [],
+      '/api/auth/antiforgery-token': { token: 't' },
+      '/api/characters/options': { ...OPTIONS, randomTalentCount: 2 },
+    });
+    const { unmount } = render({ ...EMPTY_CHARACTER_DRAFT, race: 'human' });
+    await screen.findByText('Random talents');
+    expect(screen.getByRole('button', { name: 'Randomise Random talents' })).not.toHaveAttribute('aria-disabled');
+    unmount();
+    render(EMPTY_CHARACTER_DRAFT);
+    await screen.findByText('Random talents');
+    expect(screen.getByRole('button', { name: 'Randomise Random talents' })).toBeDisabled();
+    expect(screen.queryByText(/roll no random talents/)).not.toBeInTheDocument();
+  });
+
   it('Starting career picker is hidden until a race is set', async () => {
     stubPicker();
     render(EMPTY_CHARACTER_DRAFT);
@@ -565,6 +613,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     const calls = stubSaved(freshDocument());
     const user = userEvent.setup();
     const { container } = render();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     expect(await screen.findByRole('button', { name: 'Pick Sex' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument();
@@ -585,6 +634,58 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
       kind: 'pc', name: 'Grethe Vogel', notes: 'Owes Hans 3 gc.', books: ['WFRPCore'],
       xp: { total: 0, spent: 0 }, state: { wounds: 9, fate: 2 },
     });
+  });
+
+  it('a saved, unlocked PC opens on Advancement; there Randomise all and Random name are aria-disabled, on Creation they are enabled', async () => {
+    stubSaved(freshDocument());
+    const user = userEvent.setup();
+    render();
+
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(adv).toHaveAttribute('aria-selected', 'true'));
+    const all = screen.getByRole('button', { name: 'Randomise all' });
+    const name = screen.getByRole('button', { name: 'Random name' });
+    expect(all).toHaveAttribute('aria-disabled', 'true');
+    expect(name).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(all);
+    expect(all).toHaveAccessibleDescription('Switch to Creation to randomise');
+    await user.hover(name);
+    expect(name).toHaveAccessibleDescription('Switch to Creation to randomise');
+
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    expect(screen.getByRole('button', { name: 'Randomise all' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Random name' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('the first save of a new PC stays on Creation instead of jumping to Advancement', async () => {
+    stubSaved(freshDocument());
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/characters' && init?.method === 'POST'
+        ? { ok: true, status: 200, json: async () => row(freshDocument()) }
+        : stubbed(url, init));
+    const user = userEvent.setup();
+    renderWithProviders(<div><CharacterBuilder initialDraft={{ ...EMPTY_CHARACTER_DRAFT, race: 'human' }} initialName="Grethe" /></div>, {
+      route: '/characters/new', path: '/characters/new',
+      extraRoutes: [{ path: '/characters/:id', element: <CharacterBuilder /> }],
+    });
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).not.toBeDisabled());
+    await user.click(save);
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: 'Creation' })).toHaveAttribute('aria-selected', 'true');
+    expect(adv).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('save success shows "Saved Grethe Vogel" toast', async () => {
+    stubSaved(freshDocument());
+    renderWithProviders(<ToastProvider><CharacterBuilder /></ToastProvider>, { route: `/characters/${id}`, path: '/characters/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Saved Grethe Vogel/)).toBeInTheDocument();
   });
 
   it('a saved character adds Export to the bar, before Save', async () => {
@@ -620,6 +721,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
     renderWithList();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
     await screen.findByText('9 · 2');
@@ -865,6 +967,31 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     expect(await screen.findByText(/Not enough XP\./)).toBeInTheDocument();
   });
 
+  it('a failed Special Training buy shows its error inside the dialog and raises no toast behind the modal', async () => {
+    const { refuse } = stubHeldAdvance(freshDocument());
+    const held = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (/\/api\/(skills|talents)/.test(url)) {
+        const items = url.includes('/api/skills')
+          ? [{ slug: 'gamble', name: 'Gamble', characteristic: 'Int', type: 'Basic', description: '', isGrouped: false, book: 'WFRPCore' }]
+          : [];
+        return { ok: true, status: 200, json: async () => ({ items, booksExplicitlyEmpty: false }) };
+      }
+      return held(url, init);
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<ToastProvider><CharacterBuilder /></ToastProvider>, { route: `/characters/${id}`, path: '/characters/:id' });
+
+    await user.click(await screen.findByRole('button', { name: 'Special Training…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Special Training' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Buy Gamble as Special Training' }));
+    refuse(400, { code: 'insufficient-xp', message: 'Not enough XP.', field: 'xp' });
+
+    expect(await within(dialog).findByText(/Not enough XP\./)).toBeInTheDocument();
+    expect(screen.getAllByText(/Not enough XP\./)).toHaveLength(1);
+    expect(screen.queryByText(/Couldn't advance/)).toBeNull();
+  });
+
   it('the preview toggle is in the bar and hides the preview', async () => {
     stubSaved(freshDocument());
     const user = userEvent.setup();
@@ -896,6 +1023,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
     }));
     const user = userEvent.setup();
     render();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Save' }));
     const alert = await screen.findByRole('alert');
@@ -962,6 +1090,7 @@ describe('CharacterBuilder -- re-editing a saved PC\'s creation steps', () => {
       return ok([]);
     }));
     render();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -1036,6 +1165,7 @@ describe('CharacterBuilder -- step 10, starting money and gear', () => {
     });
     const user = userEvent.setup();
     renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Randomise all' }));
     await waitFor(() => expect(calls.some((c) => c.url.includes('/generate') && (c.body as { randomiseAll?: boolean }).randomiseAll === true)).toBe(true));
@@ -1075,6 +1205,7 @@ describe('CharacterBuilder -- step 10, starting money and gear', () => {
     });
     const user = userEvent.setup();
     renderWithProviders(<CharacterBuilder />, { route: `/characters/${id}`, path: '/characters/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     await user.click(await screen.findByRole('button', { name: 'Randomise Wounds & Fate' }));
     await waitFor(() => expect(calls.filter((c) => c.url.includes('/generate'))).toHaveLength(2));

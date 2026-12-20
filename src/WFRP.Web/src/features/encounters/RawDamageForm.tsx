@@ -15,12 +15,14 @@ export interface ApplyDamageRequest {
 export function RawDamageForm({
   combatant,
   locations,
+  toughnessBonus,
   onCancel,
   onApply,
 }: {
   combatant: Combatant;
   /** One per distinct location in table order; armour as served (AD-13). */
-  locations: { location: string; armourPoints: number }[];
+  locations: { location: string; armourPoints: number; soak: number }[];
+  toughnessBonus: number | null;
   onCancel: () => void;
   /** Resolves null when applied, else the refusal message. */
   onApply: (req: ApplyDamageRequest) => Promise<string | null>;
@@ -30,6 +32,13 @@ export function RawDamageForm({
   const [ignoreArmour, setIgnoreArmour] = useState(false);
   const [formWarning, setFormWarning] = useState<string | null>(null);
   const locationRef = useRef<HTMLSelectElement>(null);
+  const picked = locations.find((l) => l.location === location);
+  // AD-13: every figure is the server's; Ignore armour shows TB alone (its soak with 0 armour).
+  const soakLine =
+    toughnessBonus === null ? null
+    : ignoreArmour ? `TB ${toughnessBonus} · Armour 0 · Soak ${toughnessBonus}`
+    : picked ? `TB ${toughnessBonus} · Armour ${picked.armourPoints} · Soak ${picked.soak}`
+    : `TB ${toughnessBonus}`;
   const amountRef = useRef<HTMLInputElement>(null);
   // A ref, not state: a second submit in the same tick must already see the first.
   const sending = useRef(false);
@@ -113,6 +122,7 @@ export function RawDamageForm({
         />{' '}
         Ignore armour
       </label>
+      {soakLine && <p className="mb-3 text-ink-muted">{soakLine}</p>}
       <div className="mb-2 min-h-[1lh]">
         <NoMatchStatus text={formWarning} />
       </div>

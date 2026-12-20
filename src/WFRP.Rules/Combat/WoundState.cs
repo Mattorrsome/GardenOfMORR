@@ -31,6 +31,9 @@ public sealed record DamageApplicationResult(
 
 public static class DamageApplication
 {
+    /// <summary>What a hit must beat before any wound lands: Toughness Bonus + armour points.</summary>
+    public static int Soak(int toughnessBonus, int armourPoints) => toughnessBonus + armourPoints;
+
     /// <summary>
     /// Raw damage -> <see cref="Damage.DamageTaken"/> (TB + AP) -> wounds floored at 0 ->
     /// <see cref="CriticalHits.EvaluateCritical"/> (strictly exceeds remaining wounds). The caller
@@ -38,7 +41,7 @@ public static class DamageApplication
     /// </summary>
     public static DamageApplicationResult Apply(int rawDamage, int toughnessBonus, int armourPoints, int woundsBefore)
     {
-        var reduced = Damage.DamageTaken(rawDamage, toughnessBonus, armourPoints);
+        var reduced = Math.Max(0, rawDamage - Soak(toughnessBonus, armourPoints));
         var (critical, value) = CriticalHits.EvaluateCritical(reduced, woundsBefore);
         return new DamageApplicationResult(
             rawDamage, toughnessBonus, armourPoints, reduced, woundsBefore,

@@ -59,7 +59,7 @@ export const woundStateSchema = z.enum(['Unhurt', 'LightlyWounded', 'HeavilyWoun
 export type WoundState = z.infer<typeof woundStateSchema>;
 
 export const hitLocationRowSchema = z.object({
-  rollMin: z.number(), rollMax: z.number(), location: z.string(), armourPoints: z.number(),
+  rollMin: z.number(), rollMax: z.number(), location: z.string(), armourPoints: z.number(), soak: z.number(),
 });
 export type HitLocationRow = z.infer<typeof hitLocationRowSchema>;
 
@@ -79,6 +79,7 @@ export const resolutionSchema = z.object({
   hitLocationTable: z.array(hitLocationRowSchema).nullable(),
   unarmedDamage: z.number().nullable().optional(),
   hasNaturalWeapon: z.boolean().optional(),
+  toughnessBonus: z.number().nullable().optional(),
 });
 export type Resolution = z.infer<typeof resolutionSchema>;
 

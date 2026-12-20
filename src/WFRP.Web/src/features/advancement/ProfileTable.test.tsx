@@ -59,7 +59,7 @@ describe('ProfileTable', () => {
     expect(run.mock.lastCall![2]({ ...r, xpCost: -100 })).toBe('Undid WS +5%. 100 XP refunded.');
   });
 
-  it('Taken is one line: − value +, in both tables', () => {
+  it('Taken is a three-slot grid: undo, value, buy, in both tables', () => {
     renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 5, cost: 100, canBuy: true, affordable: true, undoIndex: 0, step: 5 }] });
     expect(main()).toHaveClass('table-fixed');
     expect(screen.getByRole('table', { name: 'Secondary' })).toHaveClass('table-fixed');
@@ -67,12 +67,13 @@ describe('ProfileTable', () => {
     for (const table of [main(), phone]) {
       const undo = within(table).getByRole('button', { name: 'Undo WS +5%' });
       const buy = within(table).getByRole('button', { name: 'Buy WS +5%' });
-      const line = undo.closest('.flex-nowrap')!;
-      expect(line).toBe(buy.closest('.flex-nowrap'));
-      expect(line.closest('td')!.querySelector('.flex-col')).toBeNull();
-      const value = within(line as HTMLElement).getByText('5');
-      expect(undo.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(value.compareDocumentPosition(buy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const grid = undo.closest('.grid')!;
+      expect(grid).toBe(buy.closest('.grid'));
+      expect(grid.children).toHaveLength(3);
+      expect(grid.children[0]).toContainElement(undo);
+      expect(grid.children[2]).toContainElement(buy);
+      expect(grid.children[1]).toHaveTextContent('5');
+      expect(grid.children[1]).toHaveClass('tabular-nums');
     }
   });
 
@@ -85,26 +86,25 @@ describe('ProfileTable', () => {
     expect(within(main()).getByRole('button', { name: 'Undo WS +5%' })).toHaveTextContent('−');
   });
 
-  it('a missing − or + keeps its slot', () => {
+  it('a missing - or + keeps an invisible slot; the ceiling puts the check in the third slot', () => {
     renderTable({
       characteristics: [
         { key: 'BS', ceiling: 10, taken: 0, cost: 100, canBuy: true, affordable: true, undoIndex: null, step: 5 },
         { key: 'WS', ceiling: 10, taken: 10, cost: 100, canBuy: false, affordable: true, undoIndex: 1, step: 5 },
       ],
     });
-    const slot = (name: string) => within(main()).getByRole('button', { name }).closest('.flex-nowrap')!;
-    const first = slot('Buy BS +5%').firstElementChild!;
-    expect(first).toHaveAttribute('aria-hidden', 'true');
-    expect(first).toHaveClass('invisible');
-    const last = slot('Undo WS +5%').lastElementChild!;
-    expect(last).toHaveAttribute('aria-hidden', 'true');
-    expect(last).toHaveClass('invisible');
-  });
-
-  it('marks a characteristic at its ceiling', () => {
-    renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 10, cost: 100, canBuy: false, affordable: true, undoIndex: 1, step: 5 }] });
-    expect(within(main()).getByText('At the ceiling')).toBeInTheDocument();
-    expect(within(main()).queryByRole('button', { name: 'Buy WS +5%' })).toBeNull();
+    for (const table of [main(), screen.getByRole('table', { name: 'Profile' })]) {
+      const bs = within(table).getByRole('button', { name: 'Buy BS +5%' }).closest('.grid')!;
+      expect(bs.children).toHaveLength(3);
+      expect(bs.children[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(bs.children[0]).toHaveClass('invisible');
+      const ws = within(table).getByRole('button', { name: 'Undo WS +5%' }).closest('.grid')!;
+      expect(ws.children).toHaveLength(3);
+      expect(ws.children[1]).toHaveTextContent(/^\d+$/);
+      expect(within(ws.children[2] as HTMLElement).queryByRole('button')).toBeNull();
+      expect(ws.children[2].querySelector('[aria-hidden="true"]')).toHaveTextContent('✓');
+      expect(ws.children[2]).toHaveTextContent('At the ceiling');
+    }
   });
 
   it('an unaffordable + is aria-disabled with the needs-XP tooltip', async () => {

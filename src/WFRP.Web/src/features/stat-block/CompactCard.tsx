@@ -232,6 +232,7 @@ export function CompactCard({ data, descriptions, extras = {} }: { data: StatBlo
           <ProfileRows labels={['A', 'W', 'SB', 'TB', 'M', 'Mag', 'IP', 'FP']} values={[s.a, s.w, s.sb, s.tb, s.m, s.mag, s.ip, s.fp]} />
         </tbody>
       </table>
+      {data.fate === undefined ? null : <p><b>Fate:</b> {data.fate}</p>}
       {skills.length > 0 ? (
         <p>
           <b>Skills:</b>{' '}

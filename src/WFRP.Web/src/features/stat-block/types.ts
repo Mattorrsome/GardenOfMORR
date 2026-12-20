@@ -137,6 +137,8 @@ export interface StatBlockData {
   specialRules: EnrichedSpecialRule[];
   armour: EnrichedArmour[];
   armourPoints?: string;
+  /** Current Fate (saved characters only): the base FP in the profile, lowered by Burn Fate. */
+  fate?: number;
   weapons: EnrichedWeapon[];
   /** The book's printed Slaughter Margin (`Challenging`), shown under the secondary profile. */
   slaughterMargin?: string;

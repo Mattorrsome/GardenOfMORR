@@ -60,12 +60,12 @@ function resolved(woundState: string, extra: object = {}) {
     hitLocations: ['Head', 'Right Arm', 'Left Arm', 'Body', 'Right Leg', 'Left Leg'],
     hitLocationTableCode: 'OWB:AP-1',
     hitLocationTable: [
-      { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0 },
-      { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0 },
-      { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0 },
-      { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1 },
-      { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0 },
-      { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0 },
+      { rollMin: 1, rollMax: 15, location: 'Head', armourPoints: 0, soak: 3 },
+      { rollMin: 16, rollMax: 35, location: 'Right Arm', armourPoints: 0, soak: 3 },
+      { rollMin: 36, rollMax: 55, location: 'Left Arm', armourPoints: 0, soak: 3 },
+      { rollMin: 56, rollMax: 80, location: 'Body', armourPoints: 1, soak: 4 },
+      { rollMin: 81, rollMax: 90, location: 'Right Leg', armourPoints: 0, soak: 3 },
+      { rollMin: 91, rollMax: 100, location: 'Left Leg', armourPoints: 0, soak: 3 },
     ],
     ...extra,
   };
@@ -187,6 +187,7 @@ function stubApi(options: {
     if (url.includes('/api/statblocks')) return ok({ items: options.statblocks ? [BANDIT_ITEM] : [], total: 0, booksExplicitlyEmpty: false });
     const served = (next: object) => ('code' in next ? refuse(next) : ok(next));
     if (url.includes('/api/roll/') && options.rollGate) await options.rollGate;
+    if (url.endsWith('/api/roll')) return ok({ requestedCode: 'WFRPCore:encounter-locations', rolledCode: 'WFRPCore:encounter-locations', column: null, dieExpression: '1d100', dice: [1], roll: 1, result: 'Smelly Swamp', resultRef: null });
     if (url.endsWith('/api/roll/attack')) return served(options.attacks?.shift() ?? attackHit);
     if (url.endsWith('/api/roll/skill-test')) return served(options.skillTests?.shift() ?? skillTest(false));
     if (url.endsWith('/api/roll/critical'))
@@ -408,8 +409,8 @@ describe('EncounterRunner', () => {
       renderRunner();
       await screen.findByRole('heading', { name: 'Ambush' });
       await user.keyboard('d');
-      expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
-      await user.click(within(screen.getByRole('dialog', { name: 'Roll damage' })).getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('dialog', { name: 'Add Damage' })).toBeInTheDocument();
+      await user.click(within(screen.getByRole('dialog', { name: 'Add Damage' })).getByRole('button', { name: 'Cancel' }));
       (document.activeElement as HTMLElement).blur();
       await user.keyboard('w');
       expect(screen.getByLabelText('Wounds for Bandit A')).toHaveFocus();
@@ -464,12 +465,12 @@ describe('EncounterRunner', () => {
     await screen.findByRole('heading', { name: 'Ambush' });
 
     await user.keyboard('d');
-    expect(screen.getByRole('dialog', { name: 'Roll damage' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Add Damage' })).toBeInTheDocument();
     screen.getByLabelText('Raw damage').focus();
     await user.keyboard('1'); // typing target: shortcuts must not fire
     await user.keyboard('n');
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
-    await user.click(within(screen.getByRole('dialog', { name: 'Roll damage' })).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Add Damage' })).getByRole('button', { name: 'Cancel' }));
     (document.activeElement as HTMLElement).blur();
 
     await user.keyboard('r');
@@ -715,6 +716,11 @@ describe('EncounterRunner', () => {
       await within(screen.getByRole('dialog')).findByRole('button', { name: 'Apply 4 damage to Bandit B' });
       expect((await axe(view.container)).violations).toEqual([]);
       expectEveryButtonHasTooltip(document.body);
+    });
+
+    it('Fortune reads "Fortune N · Fate F"', async () => {
+      await load(hansDoc);
+      expect(await screen.findByRole('group', { name: /Fortune 2 · Fate 2/ })).toBeInTheDocument();
     });
 
     describe('Fortune re-roll', () => {
@@ -1011,12 +1017,29 @@ describe('EncounterRunner', () => {
     });
   });
 
+  it('the turn-order column does not scroll on its own', async () => {
+    stubApi({ empty: true, doc: { mode: 'edit' } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    const column = screen.getByRole('heading', { name: 'Combatants' }).parentElement!.parentElement!.parentElement!;
+    expect(column.className).not.toMatch(/overflow-y-auto|max-h/);
+  });
+
+  it('an empty encounter centres a prompt to add combatants in the main area', async () => {
+    stubApi({ empty: true, doc: { mode: 'edit' } });
+    stubMatchMedia(true);
+    renderRunner();
+    await screen.findByRole('heading', { name: 'Ambush' });
+    expect(screen.getByText('Select Add Combatants to add to the encounter')).toHaveClass('text-center');
+  });
+
   it('an empty encounter offers Add combatants under the empty turn order', async () => {
     stubApi({ empty: true, doc: { mode: 'edit' } });
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const add = screen.getByRole('button', { name: 'Add combatants…' });
+    const add = screen.getByRole('button', { name: '+ Add combatants' });
     const log = screen.getByRole('region', { name: 'Encounter log' });
     expect(add.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1028,7 +1051,7 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    await user.click(screen.getByRole('button', { name: 'Add combatants…' }));
+    await user.click(screen.getByRole('button', { name: '+ Add combatants' }));
     await screen.findByRole('option', { name: /Bandit/ });
     await user.keyboard('{ArrowDown}{Enter}');
     await user.click(screen.getByRole('button', { name: 'Add 1' }));
@@ -1077,8 +1100,8 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const bar = screen.getByRole('heading', { name: 'Turn order' }).parentElement!;
-    const trigger = screen.getByRole('button', { name: 'Add combatants…' });
+    const bar = screen.getByRole('heading', { name: 'Combatants' }).parentElement!;
+    const trigger = screen.getByRole('button', { name: '+ Add combatants' });
     expect(bar.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bar.contains(trigger)).toBe(false);
     await user.click(trigger);
@@ -1086,7 +1109,7 @@ describe('EncounterRunner', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     await user.click(screen.getByRole('button', { name: 'Add 1' }));
     await waitFor(() => expect(screen.getByTestId('live-region')).toHaveTextContent('Added 1 combatant.'));
-    expect(screen.getByRole('button', { name: 'Add combatants…' })).toBe(trigger);
+    expect(screen.getByRole('button', { name: '+ Add combatants' })).toBe(trigger);
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -1095,7 +1118,7 @@ describe('EncounterRunner', () => {
     stubMatchMedia(true);
     renderRunner();
     await screen.findByRole('heading', { name: 'Ambush' });
-    const add = screen.getByRole('button', { name: 'Add combatants…' });
+    const add = screen.getByRole('button', { name: '+ Add combatants' });
     expect(screen.getByRole('list', { name: 'Turn order' }).compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1157,7 +1180,7 @@ describe('EncounterRunner', () => {
       expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByLabelText('Encounter name')).toHaveValue('Ambush');
-      expect(screen.getByRole('button', { name: 'Add combatants…' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '+ Add combatants' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Remove Bandit A' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Next turn' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: /^Roll for/ })).not.toBeInTheDocument();
@@ -1192,6 +1215,15 @@ describe('EncounterRunner', () => {
       await user.type(input, 'Bridge fight{Enter}');
       await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
       expect((calls.find((c) => c.method === 'PUT')!.body as { name: string }).name).toBe('Bridge fight');
+    });
+
+    it('the dice button rolls an encounter name into the heading input and saves it', async () => {
+      const { user, calls } = await load({ doc: { mode: 'edit' } });
+      await user.click(screen.getByRole('button', { name: 'Roll a random encounter name' }));
+      await waitFor(() => expect(screen.getByLabelText('Encounter name')).toHaveValue('Smelly Swamp'));
+      expect(calls.find((c) => c.url.endsWith('/api/roll'))!.body).toEqual({ tableCode: 'WFRPCore:encounter-locations' });
+      await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+      expect((calls.find((c) => c.method === 'PUT')!.body as { name: string }).name).toBe('Smelly Swamp');
     });
 
     it('Esc restores the name', async () => {
@@ -1248,7 +1280,7 @@ describe('EncounterRunner', () => {
       const { user, calls } = await load();
       expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.queryByLabelText('Encounter name')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Add combatants…' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '+ Add combatants' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Remove Bandit A' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next turn' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: "Change Bandit A's initiative" })).toHaveTextContent('10');

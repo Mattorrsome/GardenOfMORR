@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { apiGet, apiPost, apiPut, ConflictError } from '../../lib/api-client';
 import { AdvancementTab } from '../advancement/AdvancementTab';
 import { advancementKey, useAdvancement, useAdvancementWriting } from '../advancement/useAdvancement';
@@ -19,11 +19,12 @@ import { ConflictBanner } from '../shared/ConflictBanner';
 import { ErrorPanel } from '../shared/ErrorPanel';
 import { errorCode, isNotFound } from '../shared/errorCopy';
 import { InlineError } from '../shared/InlineError';
+import { useToast } from '../shared/Toast';
 import { LocalLoader } from '../shared/LocalLoader';
 import { usePageHold } from '../../lib/useDelayedFlag';
 import { FadeIn, PageLoader } from '../shared/PageLoader';
 import { StatBlock } from '../stat-block/StatBlock';
-import { RandomNameButton } from '../shared/RandomNameButton';
+import { RandomNameButton, RANDOMISE_OFF } from '../shared/RandomNameButton';
 import { z } from 'zod';
 import { EMPTY_CHARACTER_DRAFT, fromCharacterDocument, isCreationLocked, mergeForSave, toCharacterDocument, toStatBlockData } from './characterDraftAdapter';
 import { PcSteps } from './PcSteps';
@@ -51,6 +52,7 @@ export function CharacterBuilder({
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const isExistingId = Boolean(id) && id !== 'new' && !initialDraft;
 
@@ -82,7 +84,7 @@ export function CharacterBuilder({
   const baseDraft = useRef<CharacterDraft | null>(null);
   const [shown, setShown] = usePreviewShown();
   const previewId = useId();
-  const [chosenTab, setChosenTab] = useState<string | null>(null);
+  const [chosenTab, setChosenTab] = useState<string | null>((useLocation().state as { tab?: string } | null)?.tab ?? null);
   // The post-save preview is the server's projection (`/statblock`), the same one print and export read;
   // it loads only while shown (and refetches when shown again).
   const previewQuery = useCharacterStatBlock(isExistingId && shown ? id : undefined);
@@ -192,9 +194,10 @@ export function CharacterBuilder({
       return { created: await apiPost('/api/characters', built, characterResponseSchema) };
     },
     onSuccess: ({ created, updated }) => {
+      toast?.push({ kind: 'success', text: `Saved ${(created ?? updated)?.name || 'character'}` });
       if (created) {
         skipGuard();
-        return navigate(`/characters/${created.id}`);
+        return navigate(`/characters/${created.id}`, { state: { tab: 'creation' } });
       }
       // The PUT returns the row at its new version: the next save's base, no refetch to wait on.
       setBase(updated);
@@ -225,8 +228,9 @@ export function CharacterBuilder({
   const locked = saved !== undefined && isCreationLocked(saved.document);
   const draftIsEmpty = draft.race === null && draft.sex === null && draft.careerSlug === null;
   const advancement = advancementQuery.data;
-  // Default: Advancement once a saved character is locked, else Creation; the user's pick wins after.
-  const tab = chosenTab ?? (saved && advancement?.locked ? 'advancement' : 'creation');
+  // Default: Advancement for a saved character, Creation for a new one; the user's pick wins after.
+  const tab = chosenTab ?? (saved ? 'advancement' : 'creation');
+  const randomiseOff = tab === 'advancement' ? RANDOMISE_OFF : undefined;
   const reload = () => {
     rehydrateNext.current = true;
     void loadQuery.refetch();
@@ -279,8 +283,16 @@ export function CharacterBuilder({
           actions={
             <>
               {locked || writing ? null : (
-                <Tooltip text="Roll every step at random">
-                  <button type="button" onClick={() => edit({ randomiseAll: true })} disabled={generate.isPending} className="btn">
+                <Tooltip text={randomiseOff ?? 'Roll every step at random'}>
+                  <button
+                    type="button"
+                    aria-disabled={randomiseOff ? true : undefined}
+                    onClick={() => {
+                      if (!randomiseOff) edit({ randomiseAll: true });
+                    }}
+                    disabled={generate.isPending}
+                    className="btn"
+                  >
                     Randomise all
                   </button>
                 </Tooltip>
@@ -323,6 +335,7 @@ export function CharacterBuilder({
             <RandomNameButton
               race={draft.race}
               sex={draft.sex}
+              disabledReason={randomiseOff}
               onName={(n) => {
                 setName(n);
                 setDirty(true);

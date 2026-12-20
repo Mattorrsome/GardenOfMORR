@@ -28,6 +28,11 @@ public static class CompactCardWriter
 
         string Bold(object value) => plain ? $"{value}" : $"**{value}**";
         void Row(string label, string text) => sb.Append(plain ? $"{label}: " : $"**{label}:** ").Append(text).Append("\n\n");
+        if (card.Fate is int fate)
+        {
+            Row("Fate", fate.ToString());
+        }
+
         void Names(string label, IEnumerable<string> items)
         {
             var list = items.ToList();

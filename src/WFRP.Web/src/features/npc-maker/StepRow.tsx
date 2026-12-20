@@ -1,5 +1,6 @@
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import type { NpcChoiceGroup } from '../../lib/schemas';
+import { raceLabel } from './npcDraftAdapter';
 import { DiceIcon, PickIcon } from '../shared/icons';
 import { Tooltip } from '../shared/Tooltip';
 import { entryId } from '../stat-block/StatBlock';
@@ -16,6 +17,8 @@ export interface StepRowProps {
   /** Step 6 (racial skills & talents) has no dice control -- automatic, shown not rolled. */
   onRoll?: () => void;
   rollDisabled?: boolean;
+  /** The dice stays focusable (`aria-disabled`, no-op) and its tooltip says why, e.g. a race that rolls nothing here. */
+  rollDisabledReason?: string;
   stale?: { reason: string; onRestore?: () => void; restoreLabel?: string };
   /** Hand-pick controls (EXPERIENCE.md "Override") -- shown in a disclosure, closed by default. */
   picker?: ReactNode;
@@ -98,9 +101,15 @@ export function RacialLists({
   );
 }
 
+/** Value and dice tooltip for the random-talents row of a race that rolls none (server's `randomTalentCount` is 0). */
+export function noRandomTalentsText(race: string): string {
+  const name = raceLabel(race);
+  return `None — ${name.endsWith('Elf') ? `${name.slice(0, -1)}ves` : `${name}s`} roll no random talents`;
+}
+
 /** One row of the NPC Maker's step stack (DESIGN.md § step-row): number/label/value/dice-glyph,
  * the stale banner, and a slot for a nested choice-group picker. Shared by all nine steps. */
-export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, stale, picker, note, children }: StepRowProps) {
+export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled, rollDisabledReason, stale, picker, note, children }: StepRowProps) {
   const [picking, setPicking] = useState(false);
   const panelId = useId();
 
@@ -126,14 +135,15 @@ export function StepRow({ number, label, value, isResolved, onRoll, rollDisabled
             </button>
           </Tooltip>
         ) : (
-          <span className="text-ink-muted">{note}</span>
+          <span className="text-blood-dark">{note}</span>
         )}
         {onRoll ? (
-          <Tooltip text={`Randomise ${label}`} announce={false}>
+          <Tooltip text={rollDisabledReason ?? `Randomise ${label}`} announce={!!rollDisabledReason}>
             <button
               type="button"
-              onClick={onRoll}
+              onClick={rollDisabledReason ? undefined : onRoll}
               disabled={rollDisabled}
+              aria-disabled={rollDisabledReason ? true : undefined}
               aria-label={`Randomise ${label}`}
               className="icon-button"
             >
@@ -236,7 +246,7 @@ function ChoiceOption({
               // Grant names are plain text: the box is just the caret wide so the comma hugs it (WCAG 2.5.8
               // spacing exception); on touch an invisible 44px pseudo-element widens the tap without moving
               // anything. A pill's caret keeps its 24px box, pulled back so "or" still hugs.
-              className={`inline-flex min-h-6 items-center justify-start ${fixed ? `pl-0.5 pr-0 ${GRANT_CARET_TOUCH}` : 'ml-0.5 -mr-1 min-w-6 pr-0.5'}`}
+              className={`inline-flex min-h-6 items-center justify-start ${fixed ? `pl-0.5 pr-0 ${GRANT_CARET_TOUCH}` : '-mr-1 min-w-6 pr-0.5'}`}
             >
               <span aria-hidden="true" className="caret" />
             </button>

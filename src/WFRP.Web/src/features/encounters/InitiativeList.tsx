@@ -183,7 +183,7 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
   const bar = (children: React.ReactNode) => (
     <div className="border-2 border-table-rule bg-slab">
       <h2 className="m-0 border-b-2 border-table-rule bg-table-header-bg px-2 py-1 font-display text-[length:var(--fs-label)] font-normal tracking-[0.03em] text-table-header-fg">
-        Turn order
+        {mode === 'edit' ? 'Combatants' : 'Turn order'}
       </h2>
       {children}
     </div>
@@ -211,7 +211,7 @@ export function InitiativeList({ combatants, mode, activeId, selectedId, narrow,
 
   return bar(
     <>
-      <ol aria-label="Turn order" className="m-0 min-h-[calc(4*var(--row-height))] list-none p-0 [--row-height:4.5rem]">
+      <ol aria-label="Turn order" className={`m-0 ${combatants.length ? 'min-h-[calc(4*var(--row-height))]' : 'min-h-4'} list-none p-0 [--row-height:4.5rem]`}>
         {combatants.map((c) => {
           const manual = c.ref.type === 'manual';
           const active = c.id === activeId;

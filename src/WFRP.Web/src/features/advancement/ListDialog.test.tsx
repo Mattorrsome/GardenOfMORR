@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { Tooltip } from '../shared/Tooltip';
 import { expectEveryButtonHasTooltip } from '../../test/expectButtonTooltips';
 import { FilteredList, ListDialog, type ListItem } from './ListDialog';
 
@@ -151,6 +152,28 @@ describe('ListDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('corner-close');
+  });
+
+  it('clicking a row buys it like its button; a row with no button does nothing; the button does not double fire', async () => {
+    const user = userEvent.setup();
+    const buy = vi.fn();
+    render(
+      <ListDialog trigger="Open" tooltip="t" title="T">
+        {() => (
+          <FilteredList searchLabel="s" kinds={kinds} items={items} row={(i) => (i.name === 'Swim'
+            ? <Tooltip text="Buy"><button type="button" onClick={() => buy(i.name)}>Buy</button></Tooltip> : null)} />
+        )}
+      </ListDialog>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.click(screen.getByText('Swim'));
+    expect(buy).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Buy' }));
+    expect(buy).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByText('Gossip'));
+    expect(buy).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Swim').closest('li')).toHaveClass('has-[button]:cursor-pointer');
+    expect(screen.getByText('Swim').closest('li')).not.toHaveAttribute('role');
   });
 
   it('axe clean and every button has a tooltip', async () => {

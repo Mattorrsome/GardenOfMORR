@@ -123,6 +123,18 @@ public class RollEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(expected, body.GetProperty("result").GetString());
     }
 
+    [Theory]
+    [InlineData(1, "Smelly Swamp")]
+    [InlineData(100, "Mushroom Circle")]
+    public async Task EncounterLocations_RollsANameWithNoColumn(int roll, string expected)
+    {
+        var client = await SignInAsync($"enc-loc-{roll}");
+
+        var body = await PostOk(client, "/api/roll", new { tableCode = "WFRPCore:encounter-locations", roll });
+
+        Assert.Equal(expected, body.GetProperty("result").GetString());
+    }
+
     [Fact]
     public async Task Table_RollsTheTable_AndNamesTheRolledCode()
     {

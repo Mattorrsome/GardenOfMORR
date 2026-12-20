@@ -10,6 +10,7 @@ import { NoMatchStatus } from '../shared/RulesListPage';
 import { RulesQueryBoundary } from '../shared/RulesQueryBoundary';
 import { encounterListSchema, encounterResponseSchema } from './schemas';
 import { InlineError } from '../shared/InlineError';
+import { RandomNameButton } from '../shared/RandomNameButton';
 import { Tooltip } from '../shared/Tooltip';
 import { useFocusAfterDelete } from '../shared/useFocusAfterDelete';
 
@@ -76,6 +77,7 @@ export function EncounterList() {
             maxLength={200}
             className="control-h min-w-0 flex-1 border border-table-rule bg-parchment-light px-2 py-1 text-ink"
           />
+          <RandomNameButton tableCode="WFRPCore:encounter-locations" label="Roll a random encounter name" onName={(n) => { setName(n); setBlank(false); }} />
           <Tooltip text="Create an empty encounter with this name">
             <button type="submit" className="btn btn-primary">
               New encounter

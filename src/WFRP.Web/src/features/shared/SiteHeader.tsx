@@ -98,7 +98,7 @@ export function SiteHeader() {
           <ol className="m-0 flex min-w-0 list-none items-center gap-2 p-0 font-display text-[length:var(--fs-micro)] sm:text-[length:var(--fs-label)] uppercase tracking-[0.08em]">
             <li className="min-w-0">
               <Link to="/" onClick={close} className="block truncate text-band-ink no-underline">
-                The Garden of Morr
+                The Garden of MORR
               </Link>
             </li>
             {section ? (

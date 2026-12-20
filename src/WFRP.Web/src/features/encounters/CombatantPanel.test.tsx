@@ -34,7 +34,7 @@ const resolved = (extra: Partial<Resolution> = {}): Resolution => ({
   status: 'resolved', kind: 'statBlock', name: 'Bandit', rollRef: { kind: 'statBlock', id: null, slug: 'bandit' },
   character: null, statBlock: banditBlock, disabledBookCode: null, characterState: null, woundState: 'LightlyWounded',
   missingId: null, hitLocations: ['Head'], hitLocationTableCode: 'OWB:AP-1',
-  hitLocationTable: [{ rollMin: 1, rollMax: 100, location: 'Head', armourPoints: 0 }],
+  hitLocationTable: [{ rollMin: 1, rollMax: 100, location: 'Head', armourPoints: 0, soak: 3 }],
   ...extra,
 }) as Resolution;
 const unresolved = {

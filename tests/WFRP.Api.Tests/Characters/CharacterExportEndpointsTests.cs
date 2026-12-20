@@ -100,6 +100,25 @@ public class CharacterExportEndpointsTests(PostgresFixture fixture) : IAsyncLife
     }
 
     [Fact]
+    public async Task ExportMd_CarriesCurrentFateForPcs_NotNpcs()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var (client, userId, db) = await SignInAsync(factory, "exp-fate-md");
+        var pc = ExportFixtures.Character("Fated");
+        pc["state"]!["fate"] = 1;
+        var npc = ExportFixtures.Character("Unfated");
+        npc["kind"] = "npc";
+        npc["statBlockSlug"] = "lahmian";
+        npc["state"]!["fate"] = 1;
+
+        var pcMd = await client.GetStringAsync($"/api/characters/{await InsertAsync(db, userId, pc)}/export.md");
+        var npcMd = await client.GetStringAsync($"/api/characters/{await InsertAsync(db, userId, npc)}/export.md");
+
+        Assert.Contains("**Fate:** 1", pcMd);
+        Assert.DoesNotContain("Fate:", npcMd);
+    }
+
+    [Fact]
     public async Task ExportMd_NpcFromBestiary_ListsTheEntrysSpecialRulesInFull()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);

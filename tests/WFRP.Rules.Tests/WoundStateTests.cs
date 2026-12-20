@@ -17,6 +17,14 @@ public class WoundStateTests
     }
 
     [Fact]
+    public void Soak_IsToughnessBonusPlusArmour_AndApplyUsesIt()
+    {
+        Assert.Equal(6, DamageApplication.Soak(4, 2));
+        Assert.Equal(3, DamageApplication.Apply(9, 4, 2, 12).Reduced);
+        Assert.Equal(0, DamageApplication.Apply(5, 4, 2, 12).Reduced);
+    }
+
+    [Fact]
     public void Apply_HandlesEveryCaseInTheFixture()
     {
         foreach (var c in FixtureFile.DerivedValues().GetProperty("damageApplication").EnumerateArray())

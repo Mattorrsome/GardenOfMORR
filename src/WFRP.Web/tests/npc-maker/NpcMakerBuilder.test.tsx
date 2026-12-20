@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { ToastProvider } from '../../src/features/shared/Toast';
 import { renderWithProviders } from '../../src/test/renderWithProviders';
 import { NpcMakerBuilder } from '../../src/features/npc-maker/NpcMakerBuilder';
 import { EMPTY_NPC_DRAFT } from '../../src/features/npc-maker/npcDraftAdapter';
@@ -443,11 +444,54 @@ describe('NpcMakerBuilder -- an unlocked saved NPC mid-write', () => {
     return { release: () => release() };
   };
 
+  it('a saved NPC opens on Advancement; there Randomise all and Random name are aria-disabled, on Creation they are enabled', async () => {
+    stubHeldPut();
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${npcId}`, path: '/npcs/:id' });
+
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(adv).toHaveAttribute('aria-selected', 'true'));
+    const all = screen.getByRole('button', { name: 'Randomise all' });
+    const name = screen.getByRole('button', { name: 'Random name' });
+    expect(all).toHaveAttribute('aria-disabled', 'true');
+    expect(name).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(all);
+    expect(all).toHaveAccessibleDescription('Switch to Creation to randomise');
+    await user.hover(name);
+    expect(name).toHaveAccessibleDescription('Switch to Creation to randomise');
+
+    await user.click(screen.getByRole('tab', { name: 'Creation' }));
+    expect(screen.getByRole('button', { name: 'Randomise all' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Random name' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('the first save of a new NPC stays on Creation instead of jumping to Advancement', async () => {
+    stubHeldPut();
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/characters' && init?.method === 'POST'
+        ? { ok: true, status: 200, json: async () => row }
+        : stubbed(url, init));
+    const user = userEvent.setup();
+    renderWithProviders(<div><NpcMakerBuilder initialDraft={{ ...EMPTY_NPC_DRAFT, race: 'human' }} initialName="Grethe Vogel" /></div>, {
+      route: '/npcs/new', path: '/npcs/new',
+      extraRoutes: [{ path: '/npcs/:id', element: <NpcMakerBuilder /> }],
+    });
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    const adv = await screen.findByRole('tab', { name: 'Advancement' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise all' })).toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: 'Creation' })).toHaveAttribute('aria-selected', 'true');
+    expect(adv).toHaveAttribute('aria-selected', 'false');
+  });
+
   it('the steps are disabled while a trapping save is in flight', async () => {
     const { release } = stubHeldPut();
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${npcId}`, path: '/npcs/:id' });
 
+    await user.click(await screen.findByRole('tab', { name: 'Creation' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Randomise Sex' })).toBeEnabled());
     await user.click(screen.getByRole('tab', { name: 'Advancement' }));
     await user.click(screen.getByRole('button', { name: /^Add item/ }));
@@ -648,6 +692,7 @@ describe('NpcMakerBuilder -- top bar and Back (2026-11-15 feedback)', () => {
     stubSaved(409);
     const user = userEvent.setup();
     renderSaved();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
     await user.type(await screen.findByDisplayValue('Grethe Vogel'), ' the Bold');
     const save = screen.getByRole('button', { name: 'Save' });
     await waitFor(() => expect(save).toBeEnabled());
@@ -685,7 +730,7 @@ describe('NpcMakerBuilder -- picking a step by hand', () => {
       ...EMPTY_NPC_DRAFT, race: 'human', randomTalents: ['savvy'],
       ruleTexts: { 'talent:savvy': { name: 'Savvy', description: 'Gain +5% Intelligence.' } },
     };
-    stubPickerFetch(draft);
+    stubPickerFetch(draft, { ...OPTIONS, randomTalentCount: 2 });
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
 
@@ -861,6 +906,30 @@ describe('NpcMakerBuilder -- characteristics and random-talent pickers', () => {
     await screen.findByRole('button', { name: 'Pick Characteristics' });
     expect(screen.queryByRole('button', { name: 'Pick Random talents' })).not.toBeInTheDocument();
   });
+
+  it.each([['dwarf', 'Dwarfs'], ['wood-elf', 'Wood Elves']])('%s rolls no random talents: row says None and the dice is aria-disabled with that tooltip', async (race, plural) => {
+    const draft = { ...EMPTY_NPC_DRAFT, race };
+    stubPickerFetch(draft, { ...HUMAN_OPTIONS, randomTalentCount: 0, randomTalents: [] });
+    const user = userEvent.setup();
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    const text = `None — ${plural} roll no random talents`;
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    const dice = screen.getByRole('button', { name: 'Randomise Random talents' });
+    expect(dice).toHaveAttribute('aria-disabled', 'true');
+    await user.hover(dice);
+    expect(dice).toHaveAccessibleDescription(text);
+  });
+
+  it('a race that rolls talents keeps its dice enabled and no None text', async () => {
+    const draft = { ...EMPTY_NPC_DRAFT, race: 'human' };
+    stubPickerFetch(draft, HUMAN_OPTIONS);
+    renderWithProviders(<NpcMakerBuilder initialDraft={draft} />, { route: '/npcs/new', path: '/npcs/new' });
+
+    await screen.findByRole('button', { name: 'Pick Random talents' });
+    expect(screen.getByRole('button', { name: 'Randomise Random talents' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.queryByText(/roll no random talents/)).not.toBeInTheDocument();
+  });
 });
 
 describe('NpcMakerBuilder -- 409 edit_conflict (story 29b)', () => {
@@ -897,6 +966,7 @@ describe('NpcMakerBuilder -- 409 edit_conflict (story 29b)', () => {
     }));
     const user = userEvent.setup();
     renderWithProviders(<NpcMakerBuilder />, { route: `/npcs/${existingId}`, path: '/npcs/:id' });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Creation' }));
 
     const nameInput = await screen.findByDisplayValue('Grethe Vogel');
     await user.clear(nameInput);

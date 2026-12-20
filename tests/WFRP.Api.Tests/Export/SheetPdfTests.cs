@@ -65,6 +65,15 @@ public class SheetPdfTests
     }
 
     [Fact]
+    public void CombatFP_StampsCurrentFate_NotProfileFP()
+    {
+        using var pdf = Open(Sample() with { Combat = new SheetCombatScores(41, 38, 33, 3, 4, 77), Fate = 88 });
+        var page = pdf.GetPage(2);
+        Assert.NotEmpty(Find(page, "88"));
+        Assert.DoesNotContain("77", string.Concat(page.Letters.Select(l => l.Value)));
+    }
+
+    [Fact]
     public void NonCaster_HasTwoPages()
     {
         using var pdf = Open(Sample());
