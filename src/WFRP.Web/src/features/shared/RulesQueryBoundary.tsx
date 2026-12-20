@@ -28,7 +28,7 @@ export function RulesQueryBoundary<T>({
   ownLocalLoader?: boolean;
   /** A change on a working page (not a page load): pending shows the local loader, never the page one. */
   local?: boolean;
-  /** Passed to the LocalLoader: hides the stale content and centres the loader over it. */
+  /** Passed to the LocalLoader: swaps the stale content for the loader (for a scrolling pane). */
   cover?: boolean;
   children: (data: T, busy: boolean) => ReactNode;
 }) {
