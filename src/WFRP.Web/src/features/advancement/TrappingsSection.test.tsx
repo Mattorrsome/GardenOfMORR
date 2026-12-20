@@ -111,12 +111,22 @@ describe('TrappingsSection', () => {
     expect(within(dialog).queryByRole('button', { name: 'Add Claws' })).toBeNull();
   });
 
-  it('Add item list buttons keep .3em right padding', async () => {
+  it('Add button wrapper carries the padding', async () => {
     const user = userEvent.setup();
     stubFetch();
     renderSection();
     await openAdd(user);
-    expect(await screen.findByRole('button', { name: 'Add Dagger' })).toHaveClass('pr-[.3em]');
+    const add = await screen.findByRole('button', { name: 'Add Dagger' });
+    expect(add).not.toHaveClass('pr-[.3em]');
+    expect(add.parentElement).toHaveClass('relative', 'inline-block', 'pr-[.3em]');
+  });
+
+  it('search and quantity share a row', async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    renderSection();
+    await openAdd(user);
+    expect((await screen.findByLabelText('Search items')).parentElement).toBe(screen.getByLabelText('Quantity').parentElement);
   });
 
   it('adds a picked weapon and closes', async () => {

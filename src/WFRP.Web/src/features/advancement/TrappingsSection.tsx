@@ -140,21 +140,23 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
 
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <label htmlFor={quantityId} className="[font-variant-caps:all-small-caps]">
-          Quantity
-        </label>
-        <input id={quantityId} type="number" min={1} step={1} className="control-h w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-      </div>
       {SOURCES.map((s, i) => <InlineError key={s.kind} error={queries[i].error} action={`load the ${s.kind}`} />)}
       {queries.some((q) => q.isPending) ? <LocalLoader busy label="Loading…">{null}</LocalLoader> : null}
       {queries.some((q) => q.isPending) || queries.every((q) => q.isError) ? null : <FilteredList
         searchLabel="Search items"
+        toolbar={(
+          <>
+            <label htmlFor={quantityId} className="[font-variant-caps:all-small-caps]">
+              Quantity
+            </label>
+            <input id={quantityId} type="number" min={1} step={1} className="control-h w-20" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          </>
+        )}
         kinds={[{ kind: 'weapons', label: 'Weapons' }, { kind: 'armour', label: 'Armour' }, { kind: 'trappings', label: 'Trappings' }]}
         items={items}
         row={(r) => (
           <>
-            <ActionButton variant="btn-sm min-w-8 pr-[.3em]" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
+            <ActionButton variant="btn-sm min-w-8" wrapperClassName="relative inline-block pr-[.3em]" label={`Add ${r.name}`} tooltip={`Add ${r.name} (${KIND_LABEL[r.kind]})`} buy={{ blocked: null, pending }}
               unusable={r.kind === 'trappings' && !quantityOk ? 'Type a quantity of 1 or more first' : null}
               onRun={() => add(r.kind, r.slug)}>
               Add
