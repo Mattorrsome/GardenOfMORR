@@ -79,6 +79,16 @@ function EncounterNameHeading({
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
+      <RandomNameButton
+        tableCode="WFRPCore:encounter-locations"
+        label="Roll a random encounter name"
+        onName={(n) => {
+          // Same path as typing: fill the input, then save like a blur would.
+          input.current!.value = n;
+          setLength(n.length);
+          if (n !== name) onRename(n);
+        }}
+      />
       <h1 ref={headingRef} tabIndex={-1} className={headingInRow}>
         <input
           ref={input}
@@ -105,16 +115,6 @@ function EncounterNameHeading({
           }}
         />
       </h1>
-      <RandomNameButton
-        tableCode="WFRPCore:encounter-locations"
-        label="Roll a random encounter name"
-        onName={(n) => {
-          // Same path as typing: fill the input, then save like a blur would.
-          input.current!.value = n;
-          setLength(n.length);
-          if (n !== name) onRename(n);
-        }}
-      />
     </>
   );
 }
