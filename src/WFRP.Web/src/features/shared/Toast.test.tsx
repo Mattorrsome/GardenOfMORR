@@ -79,10 +79,17 @@ describe('Toast', () => {
     expect(screen.getByRole('alert').firstElementChild).toHaveClass('border-blood');
   });
 
+  it('success tick is green', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    expect(screen.getByRole('status').querySelector('span[aria-hidden]')).toHaveClass('text-success');
+  });
+
   it('close button sits inside the toast corner', () => {
     render(<ToastProvider><Pusher text="one" /></ToastProvider>);
     click('push one');
-    expect(screen.getByRole('status').firstElementChild).toHaveClass('pr-10');
+    expect(screen.getByRole('status').firstElementChild).not.toHaveClass('pr-10');
+    expect(screen.getByRole('status').querySelector('p')).toHaveClass('pr-11');
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('corner-close-inset');
   });
 

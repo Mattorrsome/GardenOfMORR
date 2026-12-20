@@ -29,14 +29,14 @@ function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
   const error = item.kind === 'error';
   return (
     <div
-      className={`pointer-events-auto relative flex items-start gap-2 border-2 ${error ? 'border-blood' : 'border-success'} bg-parchment-light py-2 pr-10 pl-3 text-[length:var(--fs-body)] font-semibold shadow`}
+      className={`pointer-events-auto relative flex items-start gap-2 border-2 ${error ? 'border-blood' : 'border-success'} bg-parchment-light py-2 pl-3 text-[length:var(--fs-body)] font-semibold shadow`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
       <p className="flex-1 pr-11">
-        <span aria-hidden="true">{error ? '\u26A0 ' : '\u2713 '}</span>
+        <span aria-hidden="true" className={error ? undefined : 'text-success'}>{error ? '\u26A0 ' : '\u2713 '}</span>
         {error ? <span className="text-blood-dark">Error: </span> : null}
         {item.text}
       </p>

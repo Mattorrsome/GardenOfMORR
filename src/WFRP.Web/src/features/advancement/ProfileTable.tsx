@@ -19,9 +19,10 @@ type Buy = BuyProps & { characteristics: Advancement['characteristics'] };
 const show = (value: number | null) => (value === null ? '—' : String(value));
 
 /** The Advancement profile table (spec decided 2, 14): a Main and a Secondary block, rows Starting,
- * Advance, Taken, Current. With `buy` each Taken cell is one line: "−" (undo the latest step), the
- * value (✓ at the ceiling) and "+" (one step), as bare step glyphs. A missing − or + keeps an
- * invisible slot so the values line up -- every state from the projection (AD-13). Below `sm` a second markup of the
+ * Advance, Taken, Current. With `buy` each Taken cell is a 3×3 corner grid: the value centred, "+"
+ * (one step) top-right and "−" (undo the latest step) bottom-left, both 18×18 and blood-dark, with a
+ * ✓ in `text-success` after the value at the ceiling. An absent glyph leaves its corner empty, so the
+ * values stay centred -- every state from the projection (AD-13). Below `sm` a second markup of the
  * same rows lists one characteristic per row (plan Call 8); CSS keeps the hidden copy out of the tree. */
 export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
   const byKey = new Map(rows.map((r) => [r.key, r]));

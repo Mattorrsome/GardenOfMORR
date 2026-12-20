@@ -51,8 +51,8 @@ const withQuantity = (name: string, quantity: number) => (quantity > 1 ? `${name
 
 /** Everything the character carries, one list; every change saves at once through `onSave` (locked or
  * not, never blocked). Add opens a dialog with the three item lists in full, or takes free text. */
-export function TrappingsSection({ document, names, onSave, addStarting, pending = false }: {
-  document: Doc; names: ItemNames | null; onSave: (edit: (doc: Doc) => Doc) => void; addStarting?: AddStarting; pending?: boolean;
+export function TrappingsSection({ document, names, onSave, addStarting, pending = false, allowNaturalWeapons = false }: {
+  document: Doc; names: ItemNames | null; onSave: (edit: (doc: Doc) => Doc) => void; addStarting?: AddStarting; pending?: boolean; /** NPC Maker: creature weapons (claws, bite) stay in Add item; a PC never carries them. */ allowNaturalWeapons?: boolean;
 }) {
   const panelId = useId();
   const addItem = useRef<HTMLDivElement>(null);
@@ -104,7 +104,7 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
       <div className="flex flex-wrap gap-2">
         <div ref={addItem}>
           <ListDialog trigger="Add item…" tooltip="Add a weapon, armour, trapping or anything else" title="Add item">
-            {(close) => <AddBody onSave={onSave} pending={pending} close={close} />}
+            {(close) => <AddBody onSave={onSave} pending={pending} close={close} allowNatural={allowNaturalWeapons} />}
           </ListDialog>
         </div>
         {/* Once added the starting trappings' button goes away, taking focus with it: hand it to Add item. */}
@@ -118,7 +118,7 @@ export function TrappingsSection({ document, names, onSave, addStarting, pending
   );
 }
 
-function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc) => void; pending: boolean; close: () => void }) {
+function AddBody({ onSave, pending, close, allowNatural }: { onSave: (edit: (doc: Doc) => Doc) => void; pending: boolean; close: () => void; allowNatural: boolean }) {
   const textId = useId();
   const quantityId = useId();
   const [text, setText] = useState('');
@@ -127,7 +127,7 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
   const count = Number(quantity);
   const quantityOk = Number.isInteger(count) && count >= 1;
 
-  const items = SOURCES.flatMap((s, i) => (queries[i].data?.items ?? []).filter((n) => !n.natural).map((n) => ({ kind: s.kind, key: `${s.kind}:${n.slug}`, slug: n.slug, name: n.name })));
+  const items = SOURCES.flatMap((s, i) => (queries[i].data?.items ?? []).filter((n) => allowNatural || !n.natural).map((n) => ({ kind: s.kind, key: `${s.kind}:${n.slug}`, slug: n.slug, name: n.name })));
   const KIND_LABEL: Record<Kind, string> = { weapons: 'weapon', armour: 'armour', trappings: 'trapping' };
 
   const add = (kind: Kind, slug: string) => {

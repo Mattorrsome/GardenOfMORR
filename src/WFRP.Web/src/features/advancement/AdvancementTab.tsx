@@ -30,11 +30,13 @@ type Props = {
   /** The tab is showing: only then does it load the stat block its trapping names come from. */
   active: boolean;
   onConflictReload: () => void;
+  /** NPC Maker: its Add item keeps creature weapons. */
+  allowNaturalWeapons?: boolean;
 };
 
 /** The Advancement tab (spec goal 1). Before the first save it is the draft's profile table; after,
  * everything the projection offers. The client only collects picks -- the server judges (AD-13). */
-export function AdvancementTab({ id, saved, draftProfile, race, dirty, active, onWrite, onConflictReload }: Props) {
+export function AdvancementTab({ id, saved, draftProfile, race, dirty, active, onWrite, onConflictReload, allowNaturalWeapons }: Props) {
   if (!id || !saved) {
     return (
       <div>
@@ -43,10 +45,10 @@ export function AdvancementTab({ id, saved, draftProfile, race, dirty, active, o
       </div>
     );
   }
-  return <SavedAdvancement id={id} saved={saved} race={race} dirty={dirty} active={active} onWrite={onWrite} onConflictReload={onConflictReload} />;
+  return <SavedAdvancement id={id} saved={saved} race={race} dirty={dirty} active={active} onWrite={onWrite} onConflictReload={onConflictReload} allowNaturalWeapons={allowNaturalWeapons} />;
 }
 
-function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictReload }: Omit<Props, 'draftProfile' | 'id' | 'saved'> & { id: string; saved: CharacterResponse }) {
+function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictReload, allowNaturalWeapons }: Omit<Props, 'draftProfile' | 'id' | 'saved'> & { id: string; saved: CharacterResponse }) {
   const query = useAdvancement(id);
   const { message, announce, region } = useAnnouncer();
   const done = (_: unknown, message: string) => {
@@ -115,6 +117,7 @@ function SavedAdvancement({ id, saved, race, dirty, active, onWrite, onConflictR
         names={statBlock.data ? { weapons: statBlock.data.weapons ?? [], armour: statBlock.data.armour ?? [], trappings: statBlock.data.trappings ?? [] } : null}
         onSave={trappingsPut.save}
         pending={pending}
+        allowNaturalWeapons={allowNaturalWeapons}
         addStarting={advancement.startingTrappingsMissing && starting
           ? { careerName: starting.careerName, careerSlug: starting.careerSlug, characterId: id, run, pending, error: action.error }
           : undefined}

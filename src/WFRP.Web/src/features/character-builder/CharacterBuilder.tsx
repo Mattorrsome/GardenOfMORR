@@ -32,9 +32,9 @@ import { careerPicksFromDocument, characteristicLabel, raceLabel, selectionsForP
 import { characterStatBlockKey, useCharacterStatBlock } from './useCharacterStatBlock';
 import { CHARACTER_EXPORT_FORMATS, characterExportUrl, ExportDialog } from '../shared/ExportDialog';
 import { Tooltip } from '../shared/Tooltip';
+import { useUnsavedGuard } from '../shared/useUnsavedGuard';
 
 const MAIN_CHARACTERISTICS = ['ws', 'bs', 's', 't', 'ag', 'int', 'wp', 'fel'] as const;
-import { useUnsavedGuard } from '../shared/useUnsavedGuard';
 
 
 /**

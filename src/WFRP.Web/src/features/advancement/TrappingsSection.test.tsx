@@ -111,6 +111,15 @@ describe('TrappingsSection', () => {
     expect(within(dialog).queryByRole('button', { name: 'Add Claws' })).toBeNull();
   });
 
+  it('Add item lists natural weapons when allowed (NPC Maker)', async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    renderSection({ allowNaturalWeapons: true });
+    const dialog = await openAdd(user);
+    expect(await within(dialog).findByRole('heading', { name: 'Weapons (3)' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Add Claws' })).toBeInTheDocument();
+  });
+
   it('Add button wrapper carries the padding', async () => {
     const user = userEvent.setup();
     stubFetch();
