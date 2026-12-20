@@ -20,7 +20,7 @@ public record WeaponQualityDto(string Slug, string Name, string Description, str
 public record WeaponDto(
     string Slug, string Name, string Class, string? Cost, int? Encumbrance, string GroupName,
     string DamageFormula, string? Range, string? Reload, string? Availability, bool TwoHanded,
-    IReadOnlyList<WeaponQualityDto> Qualities, string Book);
+    IReadOnlyList<WeaponQualityDto> Qualities, string Book, bool Natural);
 
 public record ArmourDto(
     string Slug, string Name, string Type, string? Cost, int Encumbrance,

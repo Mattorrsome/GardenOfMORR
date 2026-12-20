@@ -35,8 +35,8 @@ const names = {
   trappings: [{ slug: 'rope', name: 'Rope' }, { slug: '', name: 'A lucky charm' }],
 };
 
-const lists: Record<string, { slug: string; name: string }[]> = {
-  '/api/weapons': [{ slug: 'dagger', name: 'Dagger' }, { slug: 'sword', name: 'Sword' }],
+const lists: Record<string, { slug: string; name: string; natural?: boolean }[]> = {
+  '/api/weapons': [{ slug: 'dagger', name: 'Dagger', natural: false }, { slug: 'sword', name: 'Sword', natural: false }, { slug: 'claws', name: 'Claws', natural: true }],
   '/api/armour': [{ slug: 'mail-shirt', name: 'Mail Shirt' }],
   '/api/trappings': [{ slug: 'lantern', name: 'Lantern' }],
 };
@@ -100,6 +100,15 @@ describe('TrappingsSection', () => {
     expect(await within(dialog).findByRole('heading', { name: 'Weapons (2)' })).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Armour (1)' })).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Trappings (1)' })).toBeInTheDocument();
+  });
+
+  it('Add item hides natural weapons', async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    renderSection();
+    const dialog = await openAdd(user);
+    expect(await within(dialog).findByRole('heading', { name: 'Weapons (2)' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Add Claws' })).toBeNull();
   });
 
   it('Add item list buttons keep .3em right padding', async () => {

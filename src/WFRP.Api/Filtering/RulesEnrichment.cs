@@ -25,7 +25,7 @@ public static class RulesEnrichment
 
     public static WeaponDto ToDto(this Weapon w) =>
         new(w.Slug, w.Name, w.Class, w.Cost, w.Encumbrance, w.GroupName, w.DamageFormula,
-            w.Range, w.Reload, w.Availability, w.TwoHanded, w.Qualities(), w.SourceBook.Code);
+            w.Range, w.Reload, w.Availability, w.TwoHanded, w.Qualities(), w.SourceBook.Code, w.Natural);
 
     public static ArmourDto ToDto(this Armour a) =>
         new(a.Slug, a.Name, a.Type, a.Cost, a.Encumbrance, a.LocationsCovered,

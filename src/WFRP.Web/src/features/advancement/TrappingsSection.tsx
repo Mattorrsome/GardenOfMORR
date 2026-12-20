@@ -27,7 +27,7 @@ export type ItemNames = Record<Kind, { slug: string; name: string }[]>;
 /** Adding the starting career's trappings late (Plan 2 decided 7): its trapping picks, then the POST. */
 export type AddStarting = { careerName: string; careerSlug: string; characterId: string; run: RunAction; pending: boolean; error?: unknown };
 
-const itemList = rulesListSchema(z.object({ slug: z.string(), name: z.string() }));
+const itemList = rulesListSchema(z.object({ slug: z.string(), name: z.string(), natural: z.boolean().optional() }));
 const SOURCES: { kind: Kind; path: string }[] = [
   { kind: 'weapons', path: '/api/weapons' },
   { kind: 'armour', path: '/api/armour' },
@@ -127,7 +127,7 @@ function AddBody({ onSave, pending, close }: { onSave: (edit: (doc: Doc) => Doc)
   const count = Number(quantity);
   const quantityOk = Number.isInteger(count) && count >= 1;
 
-  const items = SOURCES.flatMap((s, i) => (queries[i].data?.items ?? []).map((n) => ({ kind: s.kind, key: `${s.kind}:${n.slug}`, slug: n.slug, name: n.name })));
+  const items = SOURCES.flatMap((s, i) => (queries[i].data?.items ?? []).filter((n) => !n.natural).map((n) => ({ kind: s.kind, key: `${s.kind}:${n.slug}`, slug: n.slug, name: n.name })));
   const KIND_LABEL: Record<Kind, string> = { weapons: 'weapon', armour: 'armour', trappings: 'trapping' };
 
   const add = (kind: Kind, slug: string) => {
