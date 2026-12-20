@@ -67,7 +67,24 @@ describe('Toast', () => {
     click('push one');
     expect(screen.getByRole('status').querySelector('p')).toHaveClass('pr-11');
   });
+  it('success toast uses the success border', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    expect(screen.getByRole('status').firstElementChild).toHaveClass('border-success');
+  });
 
+  it('error toast keeps the blood border', () => {
+    render(<ToastProvider><Pusher kind="error" text="bad" /></ToastProvider>);
+    click('push bad');
+    expect(screen.getByRole('alert').firstElementChild).toHaveClass('border-blood');
+  });
+
+  it('close button sits inside the toast corner', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    expect(screen.getByRole('status').firstElementChild).toHaveClass('pr-10');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('corner-close-inset');
+  });
 
   it('close button removes the toast', () => {
     render(<ToastProvider><Pusher text="one" /></ToastProvider>);

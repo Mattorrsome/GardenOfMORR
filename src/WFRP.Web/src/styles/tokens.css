@@ -29,6 +29,7 @@
 
   /* Accents */
   --blood: #b72b2e;
+  --success: #043826; /* success toast border and tick; ~12:1 on parchment-light */
   --blood-dark: #8e1a20;
   /* Ordinary buttons (2026-12-08 feedback): blue fill, parchment-light text. */
   --button: #34508c;
