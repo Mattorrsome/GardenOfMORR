@@ -385,6 +385,29 @@ public class CharacterGenerationEndpointsTests(PostgresFixture fixture) : IAsync
         var reasons = updated.GetProperty("staleReasons").EnumerateObject().ToList();
         Assert.NotEmpty(reasons);
         Assert.All(reasons, r => Assert.Equal("Choice Invalid due to Changes Re-roll or Reselect", r.Value.GetString()));
+        Assert.DoesNotContain("randomTalents", updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
+        Assert.Empty(updated.GetProperty("randomTalents").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ChangingRace_ThenRandomiseRandomTalents_RollsFresh()
+    {
+        var client = await AuthedClientAsync(fixture, "char-gen-race-then-talents");
+        var seed = await client.PostAsJsonAsync("/api/characters/generate", new { sex = "female", race = "dwarf", careerSlug = "outlaw" });
+        seed.EnsureSuccessStatusCode();
+        var draft = await seed.Content.ReadFromJsonAsync<JsonElement>();
+
+        var response = await client.PostAsJsonAsync("/api/characters/generate", new
+        {
+            draft = JsonSerializer.Deserialize<object>(draft.GetRawText()),
+            race = "human",
+            steps = new[] { "race", "randomTalents" },
+        });
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.NotEmpty(updated.GetProperty("randomTalents").EnumerateArray());
+        Assert.DoesNotContain("randomTalents", updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()));
     }
 
     [Fact]
