@@ -19,15 +19,16 @@ type Buy = BuyProps & { characteristics: Advancement['characteristics'] };
 const show = (value: number | null) => (value === null ? '—' : String(value));
 
 /** The Advancement profile table (spec decided 2, 14): a Main and a Secondary block, rows Starting,
- * Advance, Taken, Current. With `buy` each Taken cell is one line: "−" (undo the latest step), the
- * value (✓ at the ceiling) and "+" (one step), as bare step glyphs. A missing − or + keeps an
- * invisible slot so the values line up -- every state from the projection (AD-13). Below `sm` a second markup of the
+ * Advance, Taken, Current. With `buy` each Taken cell is a 3×3 corner grid: the value centred, "+"
+ * (one step) top-right and "−" (undo the latest step) bottom-left, both 18×18 and blood-dark, with a
+ * ✓ in `text-success` after the value at the ceiling. An absent glyph leaves its corner empty, so the
+ * values stay centred -- every state from the projection (AD-13). Below `sm` a second markup of the
  * same rows lists one characteristic per row (plan Call 8); CSS keeps the hidden copy out of the tree. */
 export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
   const byKey = new Map(rows.map((r) => [r.key, r]));
 
   const button = (label: string, glyph: string, tooltip: string, unusable: string | null, onRun: () => void) => (
-    <ActionButton label={label} tooltip={tooltip} unusable={unusable} buy={buy!} onRun={onRun} glyph="step">
+    <ActionButton label={label} tooltip={tooltip} unusable={unusable} buy={buy!} onRun={onRun} glyph="step" className="size-[18px] min-h-0 min-w-0 text-blood-dark">
       {glyph}
     </ActionButton>
   );
@@ -37,36 +38,30 @@ export function ProfileTable({ rows, buy }: { rows: ProfileRow[]; buy?: Buy }) {
     const c = buy?.characteristics.find((x) => x.key === key);
     if (!buy || !c) return show(row?.taken ?? null);
     const label = `${key} +${c.step}${MAIN.includes(key) ? '%' : ''}`;
-    const gap = (glyph: string, side: string) => (
-      <span aria-hidden="true" className={`invisible min-w-6 ${side}`}>
-        {glyph}
-      </span>
-    );
     const atCeiling = c.taken >= c.ceiling;
     return (
-      <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-0.5">
-        {c.undoIndex !== null ? (
-          <span className="justify-self-end">
-            {button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
-              buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))}
-          </span>
-        ) : (
-          gap('−', 'justify-self-end')
-        )}
-        <span className="tabular-nums">{show(row?.taken ?? null)}</span>
-        {c.canBuy ? (
-          <span className="justify-self-start">
+      <span className="grid justify-center grid-cols-[18px_auto_18px] grid-rows-[10px_auto_10px] -my-1 items-center justify-items-center">
+        <span className="col-start-2 row-start-2">
+          <span className="tabular-nums">{show(row?.taken ?? null)}</span>
+          {atCeiling && !c.canBuy && (
+            <>
+              <span aria-hidden="true" className="font-bold text-success">{' ✓'}</span>
+              <span className="sr-only">At the ceiling</span>
+            </>
+          )}
+        </span>
+        {c.canBuy && (
+          <span className="col-start-3 row-start-1">
             {button(`Buy ${label}`, '+', `Buy ${label} for ${c.cost} XP`,
               c.affordable ? null : `Needs ${c.cost} XP, ${buy.xpAvailable ?? 0} available`,
               () => buy.run('/advance', { kind: 'characteristic', key }, boughtMessage(label)))}
           </span>
-        ) : atCeiling ? (
-          <span className="justify-self-start">
-            <span aria-hidden="true" className="inline-block min-w-6 text-center">✓</span>
-            <span className="sr-only">At the ceiling</span>
+        )}
+        {c.undoIndex !== null && (
+          <span className="col-start-1 row-start-3">
+            {button(`Undo ${label}`, '−', `Undo the last ${key} step`, null, () =>
+              buy.run(`/purchases/${c.undoIndex}/undo`, {}, undidMessage(label)))}
           </span>
-        ) : (
-          gap('+', 'justify-self-start')
         )}
       </span>
     );

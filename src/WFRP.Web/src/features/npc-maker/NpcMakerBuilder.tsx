@@ -713,6 +713,7 @@ export function NpcMakerBuilder({
                       }}
                       active={tab === 'advancement'}
                       onConflictReload={reload}
+                      allowNaturalWeapons
                     />
                   ),
                 },

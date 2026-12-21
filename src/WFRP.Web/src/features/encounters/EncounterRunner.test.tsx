@@ -1217,6 +1217,15 @@ describe('EncounterRunner', () => {
       expect((calls.find((c) => c.method === 'PUT')!.body as { name: string }).name).toBe('Bridge fight');
     });
 
+    it('edit mode header order is back, dice, name', async () => {
+      await load({ doc: { mode: 'edit' } });
+      const back = screen.getByRole('button', { name: 'Back to Encounters' });
+      const dice = screen.getByRole('button', { name: 'Roll a random encounter name' });
+      const name = screen.getByLabelText('Encounter name');
+      expect(back.compareDocumentPosition(dice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(dice.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it('the dice button rolls an encounter name into the heading input and saves it', async () => {
       const { user, calls } = await load({ doc: { mode: 'edit' } });
       await user.click(screen.getByRole('button', { name: 'Roll a random encounter name' }));

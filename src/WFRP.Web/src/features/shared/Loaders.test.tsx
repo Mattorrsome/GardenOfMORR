@@ -77,12 +77,19 @@ describe('loaders', () => {
     expect(screen.getByRole('status')).toHaveClass('text-blood-dark');
   });
 
-  it('cover hides the stale content and centres the loader', () => {
-    render(<LocalLoader busy cover>rows here</LocalLoader>);
-    advance(200);
-    expect(screen.getByText('rows here')).toHaveClass('invisible');
-    const status = screen.getByRole('status');
-    expect(status.parentElement).toHaveClass('justify-center', 'inset-0');
+  // 2026-12-20: in a scrolled pane, stale content kept for height pushed a centred loader out of
+  // view (plain pane, no loader). Cover now swaps the content for the first-load loader block.
+  it('cover swaps the stale content for the loader, then brings the content back', () => {
+    const { rerender } = render(<LocalLoader busy cover>rows here</LocalLoader>);
+    advance(199);
+    expect(screen.getByText('rows here')).toBeVisible();
+    advance(1);
+    expect(screen.queryByText('rows here')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Updating…');
+    rerender(<LocalLoader busy={false} cover>rows here</LocalLoader>);
+    advance(300);
+    expect(screen.getByText('rows here')).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('cover loader is axe clean', async () => {

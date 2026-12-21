@@ -100,6 +100,16 @@ public class EnrichmentTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Weapons_FlagNaturalWeapons()
+    {
+        var client = new ApiFactory(fixture.ConnectionString).CreateClient();
+        var (weapons, _) = await BookFilterTests.ListAsync(client, "/api/weapons");
+        var bySlug = weapons.ToDictionary(w => w.GetProperty("slug").GetString()!, w => w.GetProperty("natural").GetBoolean());
+        Assert.True(bySlug["claws"]);
+        Assert.False(bySlug["dagger"]);
+    }
+
+    [Fact]
     public async Task WeaponQualities_CarryTheirDescriptions()
     {
         var client = new ApiFactory(fixture.ConnectionString).CreateClient();

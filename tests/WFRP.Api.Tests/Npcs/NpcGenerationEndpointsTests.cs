@@ -98,6 +98,8 @@ public class NpcGenerationEndpointsTests(PostgresFixture fixture) : IAsyncLifeti
 
         var stale = updated.GetProperty("staleSteps").EnumerateArray().Select(e => e.GetString()).ToList();
         Assert.Contains("career", stale);
+        Assert.DoesNotContain("randomTalents", stale);
+        Assert.Empty(updated.GetProperty("randomTalents").EnumerateArray());
         Assert.All(updated.GetProperty("staleReasons").EnumerateObject(), r => Assert.Equal("Choice Invalid due to Changes Re-roll or Reselect", r.Value.GetString()));
     }
 

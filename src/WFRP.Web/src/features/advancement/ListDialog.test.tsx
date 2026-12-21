@@ -118,7 +118,9 @@ describe('ListDialog', () => {
     setup();
     await user.click(screen.getByRole('button', { name: 'Special Training…' }));
     const wrapper = screen.getByRole('list', { name: 'Skills' }).closest('div')!;
-    expect(wrapper).toHaveClass('max-h-[55vh]', 'overflow-y-auto');
+    expect(wrapper).toHaveClass('flex-1', 'min-h-0', 'overflow-y-auto');
+    expect(wrapper).not.toHaveClass('max-h-[55vh]');
+    expect(screen.getByRole('dialog')).toHaveClass('max-h-[90vh]');
     expect(screen.getByRole('heading', { name: 'Skills (3)' })).toHaveClass('sticky', 'top-0');
   });
 

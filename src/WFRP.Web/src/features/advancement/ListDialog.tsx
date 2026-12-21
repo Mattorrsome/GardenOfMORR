@@ -49,7 +49,7 @@ export function ListDialog({
         ref={dialog}
         aria-labelledby={titleId}
         // open:flex-col lets the list shrink to fit the dialog's height, so only the list scrolls.
-        className="m-auto w-[34rem] max-w-[calc(100vw-3.5rem)] dialog-frame open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
+        className="m-auto max-h-[90vh] w-[34rem] max-w-[calc(100vw-3.5rem)] dialog-frame open:flex open:flex-col border-4 border-double border-woodcut bg-parchment p-5 text-ink backdrop:bg-ink/50"
         {...backdrop}
         onClose={() => {
           setOpen(false);
@@ -83,7 +83,10 @@ export function FilteredList<T extends ListItem>({
   kinds,
   items,
   row,
+  toolbar,
 }: {
+  /** Shown on the search row, right of the search box. */
+  toolbar?: ReactNode;
   searchLabel: string;
   kinds: { kind: string; label: string }[];
   items: T[];
@@ -99,14 +102,17 @@ export function FilteredList<T extends ListItem>({
     .filter((g) => g.items.length > 0);
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <input
-        type="search"
-        aria-label={searchLabel}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="mb-2 w-full border border-woodcut bg-parchment px-2 py-1 text-ink"
-      />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-2 flex items-center gap-2">
+        <input
+          type="search"
+          aria-label={searchLabel}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="min-w-0 flex-1 border border-woodcut bg-parchment px-2 py-1 text-ink"
+        />
+        {toolbar}
+      </div>
       <div role="radiogroup" aria-label="Show" className="mb-2 flex flex-wrap gap-1">
         {[{ kind: null, label: 'All' }, ...kinds].map((k) => (
           <Tooltip key={k.kind ?? 'all'} text={k.kind === null ? 'Show everything' : `Show only ${k.label.toLowerCase()}`}>
@@ -125,7 +131,7 @@ export function FilteredList<T extends ListItem>({
       <p aria-live="polite" className="mb-1 text-sm">
         {shown.length} {shown.length === 1 ? 'match' : 'matches'}
       </p>
-      <div className="max-h-[55vh] overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {groups.length === 0 && <p>Nothing matches.</p>}
         {groups.map((g) => (
           <section key={g.kind}>

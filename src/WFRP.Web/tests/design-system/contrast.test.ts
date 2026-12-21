@@ -21,6 +21,8 @@ const PAIRS: [foreground: string, background: string][] = [
   ['parchment', 'terracotta'],
   ['parchment', 'ink'],
   ['band-ink', 'band'],
+  ['success-on-band', 'band'], // toast tick and border
+  ['blood-on-band', 'band'], // toast warning, Error: label and border
   ['table-header-fg', 'table-header-bg'],
   ['ink', 'table-cell-bg'],
   ['ink', 'table-cell-alt'],

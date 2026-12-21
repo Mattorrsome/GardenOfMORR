@@ -158,9 +158,9 @@ public static class CharacterGenerationEndpoints
 
             if (draft.Race is not null && previousRace is not null && previousRace != draft.Race)
             {
-                draft = MarkStale(draft, ["characteristics", "woundsFate", "randomTalents", "career"],
+                draft = MarkStale(draft, ["characteristics", "woundsFate", "career"],
                     "Choice Invalid due to Changes Re-roll or Reselect");
-                draft = draft with { RolledCareerSlug = null };
+                draft = draft with { RolledCareerSlug = null, RandomTalents = [] };
             }
 
             Race? raceEnum = draft.Race is not null && TryParseRace(draft.Race, out var parsedRace) ? parsedRace : null;

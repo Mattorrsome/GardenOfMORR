@@ -29,18 +29,18 @@ function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
   const error = item.kind === 'error';
   return (
     <div
-      className="pointer-events-auto relative flex items-start gap-2 border-2 border-blood bg-parchment-light px-3 py-2 text-[length:var(--fs-body)] font-semibold shadow"
+      className={`pointer-events-auto relative flex items-start gap-2 border-2 ${error ? 'border-blood-on-band' : 'border-success-on-band'} bg-band py-2 pl-3 text-[length:var(--fs-small)] font-semibold text-band-ink shadow`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
       <p className="flex-1 pr-11">
-        <span aria-hidden="true">{error ? '\u26A0 ' : '\u2713 '}</span>
-        {error ? <span className="text-blood-dark">Error: </span> : null}
+        <span aria-hidden="true" className={error ? 'text-blood-on-band' : 'text-success-on-band'}>{error ? '\u26A0 ' : '\u2713 '}</span>
+        {error ? <span className="text-blood-on-band">Error: </span> : null}
         {item.text}
       </p>
-      <CornerClose onClick={onClose} tooltip="Dismiss this notification" />
+      <CornerClose onClick={onClose} tooltip="Dismiss this notification" inset />
     </div>
   );
 }

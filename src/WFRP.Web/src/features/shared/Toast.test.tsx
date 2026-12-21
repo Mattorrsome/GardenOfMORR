@@ -67,7 +67,29 @@ describe('Toast', () => {
     click('push one');
     expect(screen.getByRole('status').querySelector('p')).toHaveClass('pr-11');
   });
+  it('success toast is a small dark box with a light green border and tick', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    expect(screen.getByRole('status').firstElementChild).toHaveClass('bg-band', 'text-band-ink', 'text-[length:var(--fs-small)]', 'border-success-on-band');
+    expect(screen.getByRole('status').querySelector('span[aria-hidden]')).toHaveClass('text-success-on-band');
+  });
 
+  it('error toast uses the light red border, warning and label', () => {
+    render(<ToastProvider><Pusher kind="error" text="bad" /></ToastProvider>);
+    click('push bad');
+    const alert = screen.getByRole('alert');
+    expect(alert.firstElementChild).toHaveClass('border-blood-on-band');
+    expect(alert.querySelector('span[aria-hidden]')).toHaveClass('text-blood-on-band');
+    expect(screen.getByText('Error:', { exact: false })).toHaveClass('text-blood-on-band');
+  });
+
+  it('close button sits inside the toast corner', () => {
+    render(<ToastProvider><Pusher text="one" /></ToastProvider>);
+    click('push one');
+    expect(screen.getByRole('status').firstElementChild).not.toHaveClass('pr-10');
+    expect(screen.getByRole('status').querySelector('p')).toHaveClass('pr-11');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('corner-close-inset');
+  });
 
   it('close button removes the toast', () => {
     render(<ToastProvider><Pusher text="one" /></ToastProvider>);

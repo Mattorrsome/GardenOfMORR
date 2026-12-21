@@ -59,7 +59,7 @@ describe('ProfileTable', () => {
     expect(run.mock.lastCall![2]({ ...r, xpCost: -100 })).toBe('Undid WS +5%. 100 XP refunded.');
   });
 
-  it('Taken is a three-slot grid: undo, value, buy, in both tables', () => {
+  it('Taken is a corner grid: + top-right, − bottom-left, value centred', () => {
     renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 5, cost: 100, canBuy: true, affordable: true, undoIndex: 0, step: 5 }] });
     expect(main()).toHaveClass('table-fixed');
     expect(screen.getByRole('table', { name: 'Secondary' })).toHaveClass('table-fixed');
@@ -69,12 +69,29 @@ describe('ProfileTable', () => {
       const buy = within(table).getByRole('button', { name: 'Buy WS +5%' });
       const grid = undo.closest('.grid')!;
       expect(grid).toBe(buy.closest('.grid'));
-      expect(grid.children).toHaveLength(3);
-      expect(grid.children[0]).toContainElement(undo);
-      expect(grid.children[2]).toContainElement(buy);
-      expect(grid.children[1]).toHaveTextContent('5');
-      expect(grid.children[1]).toHaveClass('tabular-nums');
+      expect(grid).toHaveClass('grid-cols-[18px_auto_18px]');
+      expect(buy.closest('.col-start-3')).toHaveClass('col-start-3', 'row-start-1');
+      expect(undo.closest('.col-start-1')).toHaveClass('col-start-1', 'row-start-3');
+      const value = within(grid as HTMLElement).getByText('5');
+      expect(value.closest('.col-start-2')).toHaveClass('row-start-2');
+      expect(value).toHaveClass('tabular-nums');
     }
+  });
+
+  it('every value cell is centred', () => {
+    renderTable();
+    for (const table of [main(), screen.getByRole('table', { name: 'Secondary' })]) {
+      for (const row of ['Starting', 'Advance', 'Taken', 'Current']) {
+        const tr = within(table).getByRole('rowheader', { name: row }).closest('tr')!;
+        for (const td of within(tr as HTMLElement).getAllByRole('cell')) expect(td).toHaveClass('text-center');
+      }
+    }
+  });
+
+  it('step glyphs are blood-dark', () => {
+    renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 5, cost: 100, canBuy: true, affordable: true, undoIndex: 0, step: 5 }] });
+    expect(within(main()).getByRole('button', { name: 'Undo WS +5%' })).toHaveClass('text-blood-dark');
+    expect(within(main()).getByRole('button', { name: 'Buy WS +5%' })).toHaveClass('text-blood-dark');
   });
 
   it('stepper buttons are bare glyphs', () => {
@@ -86,7 +103,7 @@ describe('ProfileTable', () => {
     expect(within(main()).getByRole('button', { name: 'Undo WS +5%' })).toHaveTextContent('−');
   });
 
-  it('a missing - or + keeps an invisible slot; the ceiling puts the check in the third slot', () => {
+  it('a missing - or + keeps an empty corner; the ceiling tick follows the value', () => {
     renderTable({
       characteristics: [
         { key: 'BS', ceiling: 10, taken: 0, cost: 100, canBuy: true, affordable: true, undoIndex: null, step: 5 },
@@ -95,16 +112,21 @@ describe('ProfileTable', () => {
     });
     for (const table of [main(), screen.getByRole('table', { name: 'Profile' })]) {
       const bs = within(table).getByRole('button', { name: 'Buy BS +5%' }).closest('.grid')!;
-      expect(bs.children).toHaveLength(3);
-      expect(bs.children[0]).toHaveAttribute('aria-hidden', 'true');
-      expect(bs.children[0]).toHaveClass('invisible');
+      expect(bs.querySelector('.col-start-1.row-start-3')).toBeNull();
+      expect(bs.querySelector('.col-start-2.row-start-2')).not.toBeNull();
       const ws = within(table).getByRole('button', { name: 'Undo WS +5%' }).closest('.grid')!;
-      expect(ws.children).toHaveLength(3);
-      expect(ws.children[1]).toHaveTextContent(/^\d+$/);
-      expect(within(ws.children[2] as HTMLElement).queryByRole('button')).toBeNull();
-      expect(ws.children[2].querySelector('[aria-hidden="true"]')).toHaveTextContent('✓');
-      expect(ws.children[2]).toHaveTextContent('At the ceiling');
+      expect(within(ws as HTMLElement).queryByRole('button', { name: /Buy/ })).toBeNull();
+      const value = ws.querySelector('.col-start-2.row-start-2')!;
+      expect(value).toHaveTextContent('At the ceiling');
+      expect(value.querySelector('[aria-hidden="true"]')).toHaveTextContent('✓');
     }
+  });
+
+  it('ceiling tick is success-coloured, number stays ink', () => {
+    renderTable({ characteristics: [{ key: 'WS', ceiling: 10, taken: 10, cost: 100, canBuy: false, affordable: true, undoIndex: 1, step: 5 }] });
+    const value = within(main()).getByRole('button', { name: 'Undo WS +5%' }).closest('.grid')!.querySelector('.col-start-2')!;
+    expect(value.querySelector('[aria-hidden="true"]')).toHaveClass('text-success');
+    expect(value.querySelector('.tabular-nums')).not.toHaveClass('text-success');
   });
 
   it('an unaffordable + is aria-disabled with the needs-XP tooltip', async () => {
