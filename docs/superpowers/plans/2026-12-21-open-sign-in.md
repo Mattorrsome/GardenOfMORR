@@ -1,6 +1,6 @@
 # Open sign-in with a block list Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Any verified Google/Discord account can sign in; an admin can block (and unblock) an account, which ends its session on the next request.
 
@@ -45,7 +45,7 @@
 - Produces: `public class BlockedAccount { Guid Id; required string Provider; required string ProviderSubjectId; DateTime CreatedUtc; }` and `AppDbContext.BlockedAccounts` (`DbSet<BlockedAccount>`), unique on `(Provider, ProviderSubjectId)`.
 - Produces: `AllowlistValidation.IsBlockedAsync(AppDbContext db, string provider, string providerSubjectId) -> Task<bool>` — the one query every gate uses.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `FirstLoginTests`:
 - Rename `AllowlistedFirstLogin_ProvisionalThenCompleteProfile_IssuesRealSession` → `UnknownAccount_FirstLogin_ProvisionalThenCompleteProfile_IssuesRealSession`; delete its `AllowlistEntries.Add` seeding. Same assertions.
@@ -60,16 +60,16 @@
 - `BlockingAccount_EndsLiveSession_OnVeryNextRequest`: complete first login `Google/block-me`, `/api/auth/me` → 200; insert `BlockedAccount` for it directly in db; `/api/auth/me` → 401.
 - `RemovingAdminFlag_DoesNotEndSession_ButRemovesAdminAccess`: admin logs in (`isAdmin: true`); delete their `AllowlistEntries` row; `/api/auth/me` → 200; `GET /api/admin/allowlist` → 403.
 
-- [ ] **Step 2: Run — expect failures**
+- [x] **Step 2: Run — expect failures**
 
 Run: `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~FirstLoginTests|FullyQualifiedName~AllowlistTests|FullyQualifiedName~RevocationTests"`
 Expected: compile error (`BlockedAccount` / `BlockedAccounts` undefined).
 
-- [ ] **Step 3: Add `BlockedAccount`, DbSet, index; generate migration `AddBlockedAccounts`**
+- [x] **Step 3: Add `BlockedAccount`, DbSet, index; generate migration `AddBlockedAccounts`**
 
 Doc comment on `BlockedAccount`: who may not sign in; no email, no display name.
 
-- [ ] **Step 4: Flip the gates**
+- [x] **Step 4: Flip the gates**
 
 - `IsBlockedAsync` = `db.BlockedAccounts.AnyAsync(b => b.Provider == provider && b.ProviderSubjectId == providerSubjectId)`.
 - `HandleExternalLoginAsync`: `if (await IsBlockedAsync(...))` → existing log + redirect; otherwise unchanged.
@@ -78,12 +78,12 @@ Doc comment on `BlockedAccount`: who may not sign in; no email, no display name.
 - `AuthEndpoints` complete-profile: `if (await AllowlistValidation.IsBlockedAsync(db, provider, subjectId)) return Results.Unauthorized();`
 - Update `TestAuth`, `PostgresFixture` as listed.
 
-- [ ] **Step 5: Run the full Api suite — expect pass**
+- [x] **Step 5: Run the full Api suite — expect pass**
 
 Run: `dotnet test tests/WFRP.Api.Tests`
 Expected: all pass (other suites use `CompleteFirstLoginAsync` and must still work with no allowlist row for non-admins).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/WFRP.Api tests/WFRP.Api.Tests
@@ -106,7 +106,7 @@ git commit -m "Open sign-in: gate on a block list instead of the allowlist"
   - `POST /api/admin/blocks { displayName }` → 201 `{ provider, providerSubjectId }`, Location `/api/admin/blocks/{provider}/{providerSubjectId}`; 400 `display_name_required` (blank); 404 `user_not_found` (no `AppUser` with that exact `DisplayName`); 400 `cannot_block_self` (target's `Id` == caller's `ClaimTypes.NameIdentifier`); 409 `block_exists` (already blocked, including the `DbUpdateException` race, mirroring the allowlist POST).
   - `DELETE /api/admin/blocks/{provider}/{providerSubjectId}` → 204; 404 if no row.
 
-- [ ] **Step 1: Write failing tests in `BlockTests.cs`** (same `[Collection(PostgresCollection.Name)]` / `ResetDatabaseAsync` shape as `AllowlistTests`)
+- [x] **Step 1: Write failing tests in `BlockTests.cs`** (same `[Collection(PostgresCollection.Name)]` / `ResetDatabaseAsync` shape as `AllowlistTests`)
 
 - `AdminBlocksUser_EndsTheirSession_AndRefusesNextSignIn`: admin + friend (`Discord/friend-b1`, "Friend") log in; admin POST `{ displayName = "Friend" }` → 201; friend `/api/auth/me` → 401; friend simulate-login `Discord/friend-b1` → redirect `/auth/not-authorized`.
 - `AdminUnblocks_ReturningUserGetsSessionDirectly`: block then DELETE `/api/admin/blocks/Discord/friend-b2` → 204; friend simulate-login → redirect `/` and `/api/auth/me` → 200; repeat DELETE → 404.
@@ -118,18 +118,18 @@ git commit -m "Open sign-in: gate on a block list instead of the allowlist"
 
 `AntiForgeryTests`: add `AdminBlock_WithoutToken_Returns400_AndCreatesNoRow` and `AdminUnblock_WithoutToken_Returns400_AndLeavesRow`, same shape as the allowlist pair.
 
-- [ ] **Step 2: Run — expect failures**
+- [x] **Step 2: Run — expect failures**
 
 Run: `dotnet test tests/WFRP.Api.Tests --filter "FullyQualifiedName~BlockTests|FullyQualifiedName~AntiForgeryTests"`
 Expected: 404s from unmapped routes.
 
-- [ ] **Step 3: Implement the `/api/admin/blocks` group** with `TypedResults` per AGENTS.md (the existing allowlist group uses `Results`; leave it).
+- [x] **Step 3: Implement the `/api/admin/blocks` group** with `TypedResults` per AGENTS.md (the existing allowlist group uses `Results`; leave it).
 
-- [ ] **Step 4: Run full Api suite — expect pass**
+- [x] **Step 4: Run full Api suite — expect pass**
 
 Run: `dotnet test tests/WFRP.Api.Tests`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/WFRP.Api/Endpoints/AdminEndpoints.cs tests/WFRP.Api.Tests
@@ -148,12 +148,12 @@ git commit -m "Add admin endpoints to block and unblock accounts"
 - Modify: `docs/specs/spec-wfrp2e-toolkit/stories/10-authentication-allowlist-ownership-and-reference-validation.md` — add an "Amended 2026-12-21" note under the title: sign-in is open; `BlockedAccount` replaces the allowlist gate; `AllowlistEntry` now only carries `IsAdmin`; see the design doc. Do not rewrite the original body.
 - Modify: `docs/runbook-first-admin.md` — new steps: sign in and complete profile (no refusal now); read the subject id from the `AppUsers` row (by display name) in Neon; `INSERT INTO "AllowlistEntries" (...) VALUES (..., true, now())`. Later admins/bans via `POST /api/admin/allowlist` and `/api/admin/blocks`.
 
-- [ ] **Step 1: Update the Routes test** — heading stays `"You can't sign in"`; add `expect(screen.getByText('This account has been blocked from The Garden of MORR.')).toBeInTheDocument();`
-- [ ] **Step 2: Run — expect fail**: `npm test -- Routes` in `src/WFRP.Web`.
-- [ ] **Step 3: Change `not-authorized.text`** to `'This account has been blocked from The Garden of MORR.'`
-- [ ] **Step 4: Run web suite — expect pass**: `npm test` in `src/WFRP.Web`.
-- [ ] **Step 5: Docs edits** listed above.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Update the Routes test** — heading stays `"You can't sign in"`; add `expect(screen.getByText('This account has been blocked from The Garden of MORR.')).toBeInTheDocument();`
+- [x] **Step 2: Run — expect fail**: `npm test -- Routes` in `src/WFRP.Web`.
+- [x] **Step 3: Change `not-authorized.text`** to `'This account has been blocked from The Garden of MORR.'`
+- [x] **Step 4: Run web suite — expect pass**: `npm test` in `src/WFRP.Web`.
+- [x] **Step 5: Docs edits** listed above.
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/WFRP.Web AGENTS.md docs
