@@ -7,7 +7,7 @@ export const ERROR_COPY: Record<ErrorKind, { title: string; text: string; image:
   'not-found': { title: 'Not found', text: "There's nothing at this address.", image: null },
   'not-authorized': {
     title: "You can't sign in",
-    text: "This account isn't on the list for The Garden of MORR. Ask the site owner to add you.",
+    text: 'This account has been blocked from The Garden of MORR.',
     image: null,
   },
   'sign-in-failed': {

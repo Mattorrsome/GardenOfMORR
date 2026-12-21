@@ -16,6 +16,11 @@ context:
   - '{project-root}/AGENTS.md'
 ---
 
+> **Amended 2026-12-21:** sign-in is now open to any verified Google or Discord account. A
+> `BlockedAccount` row replaces the allowlist gate (checked on every request); `AllowlistEntry`
+> now only carries `IsAdmin`. The original text below is kept as written. See
+> `docs/superpowers/specs/2026-12-21-open-sign-in-design.md`.
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent
