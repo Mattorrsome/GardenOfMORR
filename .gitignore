@@ -19,3 +19,7 @@ rules.sqlite
 node_modules/
 dist/
 .superpowers/
+
+# Local reference material and tool data, not part of the repo (seed files are the source of truth)
+Sources/
+rtk/

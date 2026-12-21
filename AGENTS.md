@@ -28,8 +28,8 @@ src/WFRP.Rules/        functional core — dice, derivation, advancement, combat
 src/WFRP.Api/          shell: endpoints, RulesDbContext + AppDbContext, auth, PNG/PDF/Markdown export
 src/WFRP.Web/          React client; features under src/features/, Vitest tests under tests/
 tests/                 xUnit (WFRP.Rules.Tests, WFRP.Api.Tests) + shared fixtures/
-tools/                 Python: ingest, contracts (seed schemas), build-rulesdb
-data/seed/             seed JSON that build-rulesdb turns into rules.sqlite
+tools/                 Python: contracts (seed schemas), build-rulesdb
+data/seed/             seed JSON (the rules source of truth) that build-rulesdb turns into rules.sqlite
 ```
 
 ---
@@ -132,7 +132,7 @@ Sources: [Minimal APIs, .NET 10 — Microsoft Learn](https://learn.microsoft.com
   skill's "Interaction patterns"; follow them for any new dialog or control.
 - `DESIGN.md`/`EXPERIENCE.md` in
   `docs/planning-artifacts/ux-designs/ux-GardenOfMORR-2026-09-01/` are the UX
-  contract per story; `tokens.css` and the parchment-style skill supersede `Sources/Style.md`
+  contract per story; `tokens.css` and the parchment-style skill supersede the old style notes
   on colour and type (2026-10-29 feedback restyle).
 
 **General 2026 React practice to follow where the spine is silent:**
@@ -227,8 +227,9 @@ test step in `superpowers:finishing-a-development-branch`.
 
 ## Seed files (MANDATORY)
 
-Never regenerate `data/seed/*.seed.json` from `Sources/` (no ingest re-run over seeds)
-unless I explicitly ask for it. Seed fixes are hand edits to the seed files.
+The seed files in `data/seed/` are the source of truth for rules content. The ingest
+pipeline and the `Sources/` rule text are gone from the repo (`Sources/` is gitignored,
+local reference only). Seed changes are hand edits to the seed files.
 
 ## Plan execution mode (MANDATORY)
 

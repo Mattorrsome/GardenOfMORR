@@ -8,7 +8,7 @@ src/WFRP.Rules/   functional core (dice, derivation, advancement, combat, genera
 src/WFRP.Api/     ASP.NET Core 10 API; serves the built client as static files
 src/WFRP.Web/     React 19 + Vite client
 tests/            xUnit suites
-tools/            rules ingest + rules.sqlite build (Python)
+tools/            seed contracts + rules.sqlite build (Python)
 ```
 
 ## Prerequisites

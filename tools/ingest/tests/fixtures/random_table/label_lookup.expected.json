@@ -1,5 +1,0 @@
-[
-  {"columnKey": "Challenging", "rollMin": 1, "rollMax": 1, "result": "Patient loses 1 Insanity Point", "resultRef": null},
-  {"columnKey": "Hard", "rollMin": 2, "rollMax": 2, "result": "Patient loses 1d10 Insanity Points", "resultRef": null},
-  {"columnKey": "Very Hard", "rollMin": 3, "rollMax": 3, "result": "Patient is cured of 1 insanity (disorder)", "resultRef": null}
-]

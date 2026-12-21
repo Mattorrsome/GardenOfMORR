@@ -1,9 +1,7 @@
 """Shared fixture plumbing for the build-rulesdb tests.
 
-Puts ``tools/build-rulesdb`` and ``tools/ingest`` on ``sys.path`` so test
-modules can import ``build``, ``loader``, ``schema``, ``errors`` and
-``assertions`` directly -- the same flat-script convention
-``tools/ingest/tests/conftest.py`` already uses.
+Puts ``tools/build-rulesdb`` on ``sys.path`` so test modules can import
+``build``, ``loader``, ``schema``, ``errors`` and ``assertions`` directly.
 """
 
 from __future__ import annotations
@@ -15,7 +13,6 @@ from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parent))
-sys.path.insert(0, str(_HERE.parents[1] / "ingest"))
 
 REPO_ROOT = _HERE.parents[2]
 SCHEMA_DIR = REPO_ROOT / "data" / "schema"  # real, unedited -- never a test double

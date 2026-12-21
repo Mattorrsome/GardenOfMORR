@@ -1,8 +1,0 @@
-[
-  {"columnKey": "+1", "rollMin": 1, "rollMax": 50, "result": "1", "resultRef": null},
-  {"columnKey": "+2", "rollMin": 1, "rollMax": 50, "result": "2", "resultRef": null},
-  {"columnKey": "+3", "rollMin": 1, "rollMax": 50, "result": "3", "resultRef": null},
-  {"columnKey": "+1", "rollMin": 51, "rollMax": 100, "result": "4", "resultRef": null},
-  {"columnKey": "+2", "rollMin": 51, "rollMax": 100, "result": "5", "resultRef": null},
-  {"columnKey": "+3", "rollMin": 51, "rollMax": 100, "result": "6", "resultRef": null}
-]

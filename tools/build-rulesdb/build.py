@@ -8,9 +8,8 @@
 Loads the 16 committed JSON seed families under ``data/seed/`` into a
 read-only SQLite artifact, ``rules.sqlite``, matching the schema
 ``data-model.md`` §1 describes. Every seed file is re-validated against its
-own ``.seed.schema.json`` (independent of whatever validation
-``tools/ingest/`` already did when it wrote the seed -- ``ingestion.md``'s
-own stated rationale: "neither language's types are the contract"), then
+own ``.seed.schema.json`` (the seed files are hand-edited, so this is the
+one check they get -- "neither language's types are the contract"), then
 families load in dependency order, resolving every slug reference as they
 go. Every unresolved reference and every post-load row-count mismatch is
 collected and reported together, once, rather than stopping at the first
@@ -42,7 +41,6 @@ from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
-sys.path.insert(0, str(_HERE.parents[0] / "ingest"))  # reuse assertions.validate_seed + errors.IngestError, unedited
 
 from errors import IngestError  # noqa: E402
 from assertions import validate_seed  # noqa: E402

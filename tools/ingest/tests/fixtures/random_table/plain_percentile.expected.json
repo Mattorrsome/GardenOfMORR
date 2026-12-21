@@ -1,7 +1,0 @@
-[
-  {"columnKey": null, "rollMin": 1, "rollMax": 20, "result": "A Surgical Triumph", "resultRef": null},
-  {"columnKey": null, "rollMin": 21, "rollMax": 40, "result": "You Won't Feel a Thing", "resultRef": null},
-  {"columnKey": null, "rollMin": 41, "rollMax": 60, "result": "Whoops!", "resultRef": null},
-  {"columnKey": null, "rollMin": 61, "rollMax": 80, "result": "I Hate It When They Thrash", "resultRef": null},
-  {"columnKey": null, "rollMin": 81, "rollMax": 100, "result": "We've Got a Bleeder!", "resultRef": null}
-]
