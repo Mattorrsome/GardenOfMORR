@@ -25,6 +25,8 @@
   --color-ink-faint: var(--ink-faint);
   --color-blood: var(--blood);
   --color-success: var(--success);
+  --color-success-on-band: var(--success-on-band);
+  --color-blood-on-band: var(--blood-on-band);
   --color-blood-dark: var(--blood-dark);
   --color-button: var(--button);
   --color-button-hover: var(--button-hover);
@@ -482,9 +484,9 @@ button:disabled {
   .corner-close {
     @apply absolute top-1 right-1 lg:-top-1 lg:-right-1 z-10 flex size-11 pointer-fine:size-8 lg:translate-x-1/2 lg:-translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-blood-dark bg-parchment text-blood-dark;
   }
-  /* Close sitting inside a box's corner (toast) instead of hanging off it. */
+  /* Close sitting inside a box's corner (toast) instead of hanging off it: a bare × in the box's text colour. */
   .corner-close-inset {
-    @apply lg:top-1 lg:right-1 lg:translate-x-0 lg:translate-y-0;
+    @apply lg:top-1 lg:right-1 lg:translate-x-0 lg:translate-y-0 border-0 bg-transparent text-current;
   }
 
   .btn-primary {
@@ -548,6 +550,10 @@ button:disabled {
   .corner-close:focus-visible {
     outline: 2px solid var(--blood);
     outline-offset: 2px;
+  }
+  /* Blood is under 3:1 on the dark toast: the inset close's ring takes its text colour. */
+  .corner-close-inset:focus-visible {
+    outline-color: currentColor;
   }
 
   @media (prefers-reduced-motion: no-preference) {
