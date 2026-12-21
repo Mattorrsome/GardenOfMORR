@@ -70,4 +70,40 @@ public class AntiForgeryTests(PostgresFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True(await db.AllowlistEntries.AnyAsync(e => e.Provider == "Discord" && e.ProviderSubjectId == "friend-6"));
     }
+
+    [Fact]
+    public async Task AdminBlock_WithoutToken_Returns400_AndCreatesNoRow()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "admin-6", "Operator6", isAdmin: true);
+        await TestAuth.CompleteFirstLoginAsync(factory.CreateAuthClient(), db, "Discord", "friend-7", "Friend7");
+
+        var response = await client.PostAsJsonAsync("/api/admin/blocks", new { displayName = "Friend7" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(await db.BlockedAccounts.AnyAsync(b => b.ProviderSubjectId == "friend-7"));
+    }
+
+    [Fact]
+    public async Task AdminUnblock_WithoutToken_Returns400_AndLeavesRow()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        await TestAuth.CompleteFirstLoginAsync(client, db, "Google", "admin-7", "Operator7", isAdmin: true);
+        await TestAuth.CompleteFirstLoginAsync(factory.CreateAuthClient(), db, "Discord", "friend-8", "Friend8");
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        await TestAuth.PostWithTokenAsync(client, "/api/admin/blocks", new { displayName = "Friend8" }, token);
+
+        var response = await client.DeleteAsync("/api/admin/blocks/Discord/friend-8");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(await db.BlockedAccounts.AnyAsync(b => b.ProviderSubjectId == "friend-8"));
+    }
 }

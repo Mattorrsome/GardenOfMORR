@@ -29,8 +29,8 @@ public static class TestAuth
     }
 
     /// <summary>
-    /// Seeds an admin AllowlistEntry only when isAdmin (sign-in is open to everyone else), drives the real simulate-login -> complete-profile flow, and
-    /// leaves the client holding a real session cookie. Exercises production endpoints end to end;
+    /// Seeds an admin AllowlistEntry only when isAdmin (sign-in is open to everyone else), drives the real simulate-login ->
+    /// complete-profile flow, and leaves the client holding a real session cookie. Exercises production endpoints end to end;
     /// only the provider round-trip itself is simulated.
     /// </summary>
     public static async Task<Guid> CompleteFirstLoginAsync(

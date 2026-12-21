@@ -65,7 +65,7 @@ public class AllowlistTests(PostgresFixture fixture) : IAsyncLifetime
         using var logged = JsonDocument.Parse(captured.ToString().Trim());
         Assert.Equal("signin_refused", logged.RootElement.GetProperty("event").GetString());
         Assert.Equal("Google", logged.RootElement.GetProperty("provider").GetString());
-        Assert.Equal("blocked-1",logged.RootElement.GetProperty("providerSubjectId").GetString());
+        Assert.Equal("blocked-1", logged.RootElement.GetProperty("providerSubjectId").GetString());
 
         // No email, no display name, nothing else — provider + subject id and that's it.
         var propertyNames = logged.RootElement.EnumerateObject().Select(p => p.Name).ToList();

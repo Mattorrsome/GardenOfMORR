@@ -70,7 +70,8 @@ public class FirstLoginTests(PostgresFixture fixture) : IAsyncLifetime
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        await client.GetAsync("/__test/simulate-login/Google/blocked-mid");
+        var login = await client.GetAsync("/__test/simulate-login/Google/blocked-mid");
+        Assert.Equal("/auth/complete-profile", login.Headers.Location!.OriginalString);
 
         db.BlockedAccounts.Add(new BlockedAccount
         {
