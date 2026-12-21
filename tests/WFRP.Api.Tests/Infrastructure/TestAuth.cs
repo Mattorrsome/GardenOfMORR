@@ -29,22 +29,25 @@ public static class TestAuth
     }
 
     /// <summary>
-    /// Seeds an AllowlistEntry, drives the real simulate-login -> complete-profile flow, and
+    /// Seeds an admin AllowlistEntry only when isAdmin (sign-in is open to everyone else), drives the real simulate-login -> complete-profile flow, and
     /// leaves the client holding a real session cookie. Exercises production endpoints end to end;
     /// only the provider round-trip itself is simulated.
     /// </summary>
     public static async Task<Guid> CompleteFirstLoginAsync(
         HttpClient client, AppDbContext db, string provider, string providerSubjectId, string displayName, bool isAdmin = false)
     {
-        db.AllowlistEntries.Add(new AllowlistEntry
+        if (isAdmin)
         {
-            Id = Guid.NewGuid(),
-            Provider = provider,
-            ProviderSubjectId = providerSubjectId,
-            IsAdmin = isAdmin,
-            CreatedUtc = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync();
+            db.AllowlistEntries.Add(new AllowlistEntry
+            {
+                Id = Guid.NewGuid(),
+                Provider = provider,
+                ProviderSubjectId = providerSubjectId,
+                IsAdmin = true,
+                CreatedUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
 
         await client.GetAsync($"/__test/simulate-login/{provider}/{providerSubjectId}");
 

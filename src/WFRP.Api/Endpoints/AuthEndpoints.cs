@@ -55,9 +55,7 @@ public static class AuthEndpoints
             var provider = authResult.Principal.FindFirst(AllowlistValidation.ProviderClaim)?.Value!;
             var subjectId = authResult.Principal.FindFirst(AllowlistValidation.ProviderSubjectIdClaim)?.Value!;
 
-            var isAllowed = await db.AllowlistEntries
-                .AnyAsync(e => e.Provider == provider && e.ProviderSubjectId == subjectId);
-            if (!isAllowed)
+            if (await AllowlistValidation.IsBlockedAsync(db, provider, subjectId))
             {
                 return Results.Unauthorized();
             }

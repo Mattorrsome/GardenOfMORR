@@ -16,19 +16,12 @@ public class FirstLoginTests(PostgresFixture fixture) : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task AllowlistedFirstLogin_ProvisionalThenCompleteProfile_IssuesRealSession()
+    public async Task UnknownAccount_FirstLogin_ProvisionalThenCompleteProfile_IssuesRealSession()
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
         var client = factory.CreateAuthClient();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        db.AllowlistEntries.Add(new AllowlistEntry
-        {
-            Id = Guid.NewGuid(), Provider = "Google", ProviderSubjectId = "user-42",
-            IsAdmin = false, CreatedUtc = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync();
 
         var loginResponse = await client.GetAsync("/__test/simulate-login/Google/user-42");
         Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
@@ -61,19 +54,35 @@ public class FirstLoginTests(PostgresFixture fixture) : IAsyncLifetime
         await TestAuth.CompleteFirstLoginAsync(firstClient, db, "Google", "user-a", "Taken");
 
         var secondClient = factory.CreateAuthClient();
-        db.AllowlistEntries.Add(new AllowlistEntry
-        {
-            Id = Guid.NewGuid(), Provider = "Google", ProviderSubjectId = "user-b",
-            IsAdmin = false, CreatedUtc = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync();
-
         await secondClient.GetAsync("/__test/simulate-login/Google/user-b");
         var token = await TestAuth.GetAntiforgeryTokenAsync(secondClient);
         var response = await TestAuth.PostWithTokenAsync(secondClient, "/api/auth/complete-profile", new { displayName = "Taken" }, token);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.False(await db.AppUsers.AnyAsync(u => u.Provider == "Google" && u.ProviderSubjectId == "user-b"));
+    }
+
+    [Fact]
+    public async Task BlockedAccount_WithProvisionalCookie_CompleteProfileReturns401_CreatesNoUser()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        await client.GetAsync("/__test/simulate-login/Google/blocked-mid");
+
+        db.BlockedAccounts.Add(new BlockedAccount
+        {
+            Id = Guid.NewGuid(), Provider = "Google", ProviderSubjectId = "blocked-mid", CreatedUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        var token = await TestAuth.GetAntiforgeryTokenAsync(client);
+        var response = await TestAuth.PostWithTokenAsync(client, "/api/auth/complete-profile", new { displayName = "Sneaky" }, token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.False(db.AppUsers.Any(u => u.ProviderSubjectId == "blocked-mid"));
     }
 
     [Fact]

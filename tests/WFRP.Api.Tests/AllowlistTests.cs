@@ -35,6 +35,15 @@ public class AllowlistTests(PostgresFixture fixture) : IAsyncLifetime
     {
         await using var factory = new ApiFactory(fixture.ConnectionString);
         var client = factory.CreateAuthClient();
+        using (var seedScope = factory.Services.CreateScope())
+        {
+            var seedDb = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            seedDb.BlockedAccounts.Add(new BlockedAccount
+            {
+                Id = Guid.NewGuid(), Provider = "Google", ProviderSubjectId = "blocked-1", CreatedUtc = DateTime.UtcNow
+            });
+            await seedDb.SaveChangesAsync();
+        }
 
         var originalOut = Console.Out;
         var captured = new StringWriter();
@@ -42,7 +51,7 @@ public class AllowlistTests(PostgresFixture fixture) : IAsyncLifetime
         HttpResponseMessage response;
         try
         {
-            response = await client.GetAsync("/__test/simulate-login/Google/not-on-list");
+            response = await client.GetAsync("/__test/simulate-login/Google/blocked-1");
         }
         finally
         {
@@ -50,16 +59,29 @@ public class AllowlistTests(PostgresFixture fixture) : IAsyncLifetime
         }
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/auth/not-authorized", response.Headers.Location!.OriginalString);
         Assert.False(response.Headers.Contains("Set-Cookie"));
 
         using var logged = JsonDocument.Parse(captured.ToString().Trim());
         Assert.Equal("signin_refused", logged.RootElement.GetProperty("event").GetString());
         Assert.Equal("Google", logged.RootElement.GetProperty("provider").GetString());
-        Assert.Equal("not-on-list", logged.RootElement.GetProperty("providerSubjectId").GetString());
+        Assert.Equal("blocked-1",logged.RootElement.GetProperty("providerSubjectId").GetString());
 
         // No email, no display name, nothing else — provider + subject id and that's it.
         var propertyNames = logged.RootElement.EnumerateObject().Select(p => p.Name).ToList();
         Assert.Equal(["event", "provider", "providerSubjectId"], propertyNames);
+    }
+
+    [Fact]
+    public async Task UnknownAccount_SignIn_RedirectsToCompleteProfile()
+    {
+        await using var factory = new ApiFactory(fixture.ConnectionString);
+        var client = factory.CreateAuthClient();
+
+        var response = await client.GetAsync("/__test/simulate-login/Discord/stranger-1");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/auth/complete-profile", response.Headers.Location!.OriginalString);
     }
 
     [Fact]

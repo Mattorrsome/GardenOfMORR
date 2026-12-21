@@ -1,7 +1,7 @@
 namespace WFRP.Api.Data;
 
 /// <summary>
-/// Who is allowed to sign in. No email, no display name — the operator identifies a logged
+/// Admin flag only: sign-in is open to any verified account (see BlockedAccount). No email, no display name — the operator identifies a logged
 /// subject id by context, not by a stored hint. Unique on (Provider, ProviderSubjectId).
 /// </summary>
 public class AllowlistEntry

@@ -11,8 +11,9 @@ namespace WFRP.Api.Auth;
 /// The refusal/first-login/returning-login decision shared by every provider's OnTicketReceived,
 /// plus the per-request revocation recheck (OnValidatePrincipal) for both cookie schemes.
 ///
-/// This is the security-critical surface: deleting an AllowlistEntry must end a session on its
-/// very next request, not on next cookie expiry.
+/// Sign-in is open to any verified account; the only gate is the BlockedAccounts table
+/// (AllowlistEntries is now just the admin flag). This is the security-critical surface:
+/// blocking an account must end its session on its very next request, not on next cookie expiry.
 /// </summary>
 public static class AllowlistValidation
 {
@@ -27,19 +28,15 @@ public static class AllowlistValidation
 
     /// <summary>
     /// Called once a provider (Google/Discord — or the test simulator) hands back a verified
-    /// (Provider, ProviderSubjectId). Refuses, issues a provisional cookie, or issues a real
-    /// session cookie. Never called with an unverified pair.
+    /// (Provider, ProviderSubjectId). Refuses a blocked account, issues a provisional cookie, or
+    /// issues a real session cookie. Never called with an unverified pair.
     /// </summary>
     public static async Task<IResult> HandleExternalLoginAsync(
         HttpContext http, AppDbContext db, string provider, string providerSubjectId)
     {
-        var allowed = await db.AllowlistEntries
-            .AnyAsync(e => e.Provider == provider && e.ProviderSubjectId == providerSubjectId);
-
-        if (!allowed)
+        if (await IsBlockedAsync(db, provider, providerSubjectId))
         {
-            // The load-bearing discovery mechanism: the operator reads this line and calls
-            // POST /api/admin/allowlist themselves. Names provider + subject id, nothing else.
+            // Names provider + subject id, nothing else (never an email or display name).
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 @event = "signin_refused",
@@ -67,6 +64,10 @@ public static class AllowlistValidation
             new AuthenticationProperties { IsPersistent = true });
         return Results.Redirect("/");
     }
+
+    /// <summary>The one block query every gate (sign-in, complete-profile, both cookie rechecks) uses.</summary>
+    public static Task<bool> IsBlockedAsync(AppDbContext db, string provider, string providerSubjectId) =>
+        db.BlockedAccounts.AnyAsync(b => b.Provider == provider && b.ProviderSubjectId == providerSubjectId);
 
     /// <summary>
     /// A provider error, cancelled consent or forged/expired callback: send the browser to the
@@ -108,7 +109,7 @@ public static class AllowlistValidation
         return new ClaimsPrincipal(identity);
     }
 
-    /// <summary>Real session: re-check the allowlist AND that the AppUser row still exists, every request.</summary>
+    /// <summary>Real session: re-check the block list AND that the AppUser row still exists, every request.</summary>
     public static async Task ValidateSessionPrincipal(CookieValidatePrincipalContext ctx)
     {
         var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
@@ -118,7 +119,7 @@ public static class AllowlistValidation
 
         var valid = provider is not null && subjectId is not null && userIdRaw is not null
             && Guid.TryParse(userIdRaw, out var userId)
-            && await db.AllowlistEntries.AnyAsync(e => e.Provider == provider && e.ProviderSubjectId == subjectId)
+            && !await IsBlockedAsync(db, provider, subjectId)
             && await db.AppUsers.AnyAsync(u => u.Id == userId);
 
         if (!valid)
@@ -128,7 +129,7 @@ public static class AllowlistValidation
         }
     }
 
-    /// <summary>Provisional cookie: re-check the allowlist only (no AppUser exists yet).</summary>
+    /// <summary>Provisional cookie: re-check the block list only (no AppUser exists yet).</summary>
     public static async Task ValidateProvisionalPrincipal(CookieValidatePrincipalContext ctx)
     {
         var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
@@ -136,7 +137,7 @@ public static class AllowlistValidation
         var subjectId = ctx.Principal?.FindFirst(ProviderSubjectIdClaim)?.Value;
 
         var valid = provider is not null && subjectId is not null
-            && await db.AllowlistEntries.AnyAsync(e => e.Provider == provider && e.ProviderSubjectId == subjectId);
+            && !await IsBlockedAsync(db, provider, subjectId);
 
         if (!valid)
         {
