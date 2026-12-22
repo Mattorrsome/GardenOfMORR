@@ -14,6 +14,7 @@ describe('error routes', () => {
   it('/auth/not-authorized', async () => {
     await at('/auth/not-authorized');
     expect(screen.getByRole('heading', { name: "You can't sign in" })).toBeInTheDocument();
+    expect(screen.getByText('This account has been blocked from The Garden of MORR.')).toBeInTheDocument();
   });
 
   it('/auth/sign-in-failed shows both sign-in links', async () => {

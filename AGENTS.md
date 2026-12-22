@@ -57,8 +57,8 @@ data/seed/             seed JSON (the rules source of truth) that build-rulesdb 
   consuming an API generally favors JWT/bearer tokens, but this app is same-origin
   (`WFRP.Api` serves `WFRP.Web` as static files per the spine's runtime diagram), so the
   spec is explicit: OAuth 2.0/OIDC (Google + Discord) → `HttpOnly`, `Secure`,
-  `SameSite=Lax` cookie session with sliding expiry, an allowlist gate that is necessary
-  but not sufficient post-sign-in, and anti-forgery tokens on every state-changing
+  `SameSite=Lax` cookie session with sliding expiry, open sign-in for any verified
+  Google/Discord account with an admin block list checked on every request, and anti-forgery tokens on every state-changing
   request. `MapIdentityApi<TUser>()`/bearer-token Identity endpoints are the generic 2026
   Minimal API default — do **not** reach for them here, they're the wrong shape for this
   auth model.

@@ -10,6 +10,7 @@ namespace WFRP.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<AllowlistEntry> AllowlistEntries => Set<AllowlistEntry>();
+    public DbSet<BlockedAccount> BlockedAccounts => Set<BlockedAccount>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBookPreference> UserBookPreferences => Set<UserBookPreference>();
     public DbSet<CharacterDocument> Characters => Set<CharacterDocument>();
@@ -21,6 +22,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AllowlistEntry>(e =>
+        {
+            e.HasIndex(x => new { x.Provider, x.ProviderSubjectId }).IsUnique();
+        });
+
+        modelBuilder.Entity<BlockedAccount>(e =>
         {
             e.HasIndex(x => new { x.Provider, x.ProviderSubjectId }).IsUnique();
         });

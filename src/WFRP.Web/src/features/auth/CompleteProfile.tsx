@@ -8,7 +8,7 @@ import { ME_QUERY_KEY } from '../shared/SiteHeader';
 import { InlineError } from '../shared/InlineError';
 import { Tooltip } from '../shared/Tooltip';
 
-/** First sign-in lands here (the API redirects an allowlisted, profile-less login to this path):
+/** First sign-in lands here (the API redirects an unblocked, profile-less login to this path):
  * pick a display name, which turns the provisional cookie into a real session. */
 export function CompleteProfile() {
   const headingRef = usePageHeading<HTMLHeadingElement>('Complete your profile');

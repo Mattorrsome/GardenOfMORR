@@ -106,6 +106,31 @@ namespace WFRP.Api.Migrations
                     b.ToTable("AppUsers");
                 });
 
+            modelBuilder.Entity("WFRP.Api.Data.BlockedAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProviderSubjectId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ProviderSubjectId")
+                        .IsUnique();
+
+                    b.ToTable("BlockedAccounts");
+                });
+
             modelBuilder.Entity("WFRP.Api.Data.CharacterDocument", b =>
                 {
                     b.Property<Guid>("Id")
